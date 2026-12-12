@@ -34,6 +34,9 @@ export class BullMQCronAdapter implements CronQueueAdapter {
         removeOnFail: { count: 200 },
       },
     });
+    this.queue.on("error", (err) => {
+      console.error("[zay:bullmq:cron] Queue error:", err.message);
+    });
   }
 
   async upsertScheduler(jobName: string, pattern: string): Promise<void> {
@@ -68,6 +71,10 @@ export class BullMQCronAdapter implements CronQueueAdapter {
         concurrency: this.concurrency,
       },
     );
+
+    this.worker.on("error", (err) => {
+      console.error("[zay:bullmq:cron] Worker error:", err.message);
+    });
 
     this.worker.on("failed", (job, err) => {
       console.error(

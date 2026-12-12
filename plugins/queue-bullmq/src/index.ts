@@ -5,6 +5,7 @@ import { createRedisClient } from "./connection.js";
 import { BullMQCronAdapter } from "./cron-adapter.js";
 import { BullMQOutboxQueue } from "./outbox-queue.js";
 import { RedisRateLimitStore } from "./rate-limit-store.js";
+import { withTimeout } from "./timeout.js";
 
 export * from "./cache-store.js";
 export * from "./connection.js";
@@ -27,6 +28,13 @@ export interface QueueBullMQPluginOptions {
   cronConcurrency?: number;
 }
 
+function assertPositiveInteger(name: string, value: number | undefined): void {
+  if (value === undefined) return;
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`[@zay/queue-bullmq] "${name}" must be a positive integer, received ${value}.`);
+  }
+}
+
 function logCloseWarning(resource: string, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
   console.warn(`[@zay/queue-bullmq] Non-critical error while closing ${resource}: ${message}`);
@@ -44,6 +52,11 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions): ZayPlugin 
       '[@zay/queue-bullmq] "redisUrl" option is required (e.g. process.env.REDIS_URL).',
     );
   }
+
+  assertPositiveInteger("attempts", options.attempts);
+  assertPositiveInteger("backoffDelayMs", options.backoffDelayMs);
+  assertPositiveInteger("concurrency", options.concurrency);
+  assertPositiveInteger("cronConcurrency", options.cronConcurrency);
 
   let redis: Redis | null = null;
   let outboxQueue: BullMQOutboxQueue | null = null;
@@ -124,7 +137,8 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions): ZayPlugin 
         cronAdapter = cron;
 
         const rateLimitStore = new RedisRateLimitStore(client, prefix);
-        const cacheStore = new RedisCacheStore(client, `${prefix}:`);
+        // Dedicated cache namespace: `clear()` must never touch BullMQ or rate-limit keys.
+        const cacheStore = new RedisCacheStore(client, `${prefix}:cache:`);
 
         ctx.registerRuntimeAdapters({
           mode: "bullmq",
@@ -133,7 +147,7 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions): ZayPlugin 
           rateLimitStore,
           cacheStore,
           healthCheck: async () => {
-            await client.ping();
+            await withTimeout(client.ping(), "health ping");
           },
           shutdown: disposeResources,
         });

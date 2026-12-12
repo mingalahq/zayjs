@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RateLimitConsumeResult, RateLimitStore } from "@zay/types";
+import { withTimeout } from "./timeout.js";
 
 export interface RedisEvalLike {
   eval(script: string, numKeys: number, ...args: Array<string | number>): Promise<unknown>;
@@ -39,13 +40,9 @@ export class RedisRateLimitStore implements RateLimitStore {
   async consume(key: string, windowMs: number): Promise<RateLimitConsumeResult> {
     const now = Date.now();
     const member = `${now}:${randomUUID()}`;
-    const result = (await this.redis.eval(
-      SLIDING_WINDOW_LUA,
-      1,
-      `${this.keyPrefix}:rl:${key}`,
-      now,
-      windowMs,
-      member,
+    const result = (await withTimeout(
+      this.redis.eval(SLIDING_WINDOW_LUA, 1, `${this.keyPrefix}:rl:${key}`, now, windowMs, member),
+      "rate-limit eval",
     )) as [number | string, number | string];
 
     return {

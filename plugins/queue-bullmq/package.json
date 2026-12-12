@@ -2,6 +2,7 @@
   "name": "@zay/queue-bullmq",
   "version": "0.1.0",
   "type": "module",
+  "sideEffects": false,
   "description": "Official Redis + BullMQ horizontal scale plugin for ZayJS (distributed webhooks, DLQ replay, repeatable cron, atomic rate limits, and Redis cache)",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

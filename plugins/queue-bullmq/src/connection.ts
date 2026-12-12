@@ -1,5 +1,6 @@
 import { Redis, type RedisOptions } from "ioredis";
 
+/** @deprecated Unused. Pass a Redis URL to `createRedisClient` / `queueBullMQPlugin` instead. */
 export interface ZayRedisOptions {
   /** Redis connection URL (e.g. `redis://localhost:6379` or `rediss://...`). */
   url: string;
@@ -72,9 +73,16 @@ export function parseRedisConnectionOptions(redisUrl: string): RedisOptions {
 
 /**
  * Creates a managed `ioredis` client for shared rate limiting, caching, and health checks.
+ *
+ * Unlike BullMQ connections (which require `maxRetriesPerRequest: null`), this client
+ * fails queued commands after one retry so a Redis outage surfaces as errors instead of
+ * requests waiting forever.
  */
 export function createRedisClient(redisUrl: string): Redis {
-  const client = new Redis(parseRedisConnectionOptions(redisUrl));
+  const client = new Redis({
+    ...parseRedisConnectionOptions(redisUrl),
+    maxRetriesPerRequest: 1,
+  });
   client.on("error", (err) => {
     console.error("[zay:redis] Connection error:", err.message);
   });

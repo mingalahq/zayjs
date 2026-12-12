@@ -1,7 +1,9 @@
 import type { CacheStore } from "@zay/types";
+import { withTimeout } from "./timeout.js";
 
 const SCAN_BATCH_SIZE = 100;
 const DELETE_CHUNK_SIZE = 100;
+const DEFAULT_TTL_MS = 30_000;
 
 export interface RedisLikeClient {
   get(key: string): Promise<string | null>;
@@ -20,15 +22,18 @@ export interface RedisLikeClient {
 /**
  * Distributed Redis CacheStore adapter for multi-instance deployments.
  * Uses non-blocking cursor-based `SCAN` for prefix invalidation when available.
+ *
+ * The `namespace` must be dedicated to cache entries: `clear()` and `delByPrefix("")`
+ * delete every key beneath it.
  */
 export class RedisCacheStore implements CacheStore {
   constructor(
     private readonly redis: RedisLikeClient,
-    private readonly namespace = "zay:",
+    private readonly namespace = "zay:cache:",
   ) {}
 
   async get<T>(key: string): Promise<T | null> {
-    const raw = await this.redis.get(`${this.namespace}${key}`);
+    const raw = await withTimeout(this.redis.get(`${this.namespace}${key}`), "cache get");
     if (!raw) return null;
     try {
       return JSON.parse(raw) as T;
@@ -37,12 +42,16 @@ export class RedisCacheStore implements CacheStore {
     }
   }
 
-  async set<T>(key: string, value: T, ttlMs = 30_000): Promise<void> {
-    await this.redis.set(`${this.namespace}${key}`, JSON.stringify(value), "PX", ttlMs);
+  async set<T>(key: string, value: T, ttlMs = DEFAULT_TTL_MS): Promise<void> {
+    const safeTtlMs = Number.isFinite(ttlMs) && ttlMs > 0 ? Math.ceil(ttlMs) : DEFAULT_TTL_MS;
+    await withTimeout(
+      this.redis.set(`${this.namespace}${key}`, JSON.stringify(value), "PX", safeTtlMs),
+      "cache set",
+    );
   }
 
   async del(key: string): Promise<void> {
-    await this.redis.del(`${this.namespace}${key}`);
+    await withTimeout(this.redis.del(`${this.namespace}${key}`), "cache del");
   }
 
   async delByPrefix(prefix: string): Promise<void> {
@@ -51,12 +60,9 @@ export class RedisCacheStore implements CacheStore {
     if (typeof this.redis.scan === "function") {
       let cursor = "0";
       do {
-        const [nextCursor, batch] = await this.redis.scan(
-          cursor,
-          "MATCH",
-          pattern,
-          "COUNT",
-          SCAN_BATCH_SIZE,
+        const [nextCursor, batch] = await withTimeout(
+          this.redis.scan(cursor, "MATCH", pattern, "COUNT", SCAN_BATCH_SIZE),
+          "cache scan",
         );
         await this.deleteInChunks(batch);
         cursor = nextCursor;
@@ -65,7 +71,7 @@ export class RedisCacheStore implements CacheStore {
     }
 
     if (typeof this.redis.keys === "function") {
-      const keys = await this.redis.keys(pattern);
+      const keys = await withTimeout(this.redis.keys(pattern), "cache keys");
       await this.deleteInChunks(keys);
     }
   }
@@ -78,7 +84,7 @@ export class RedisCacheStore implements CacheStore {
     for (let offset = 0; offset < keys.length; offset += DELETE_CHUNK_SIZE) {
       const chunk = keys.slice(offset, offset + DELETE_CHUNK_SIZE);
       if (chunk.length > 0) {
-        await this.redis.del(...chunk);
+        await withTimeout(this.redis.del(...chunk), "cache del");
       }
     }
   }

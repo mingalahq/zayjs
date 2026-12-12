@@ -9,6 +9,9 @@ import { parseRedisConnectionOptions } from "./connection.js";
 
 export const WEBHOOK_QUEUE_NAME = "zay-webhooks";
 
+/** Failed webhook jobs stay inspectable and replayable in the DLQ for 30 days. */
+const FAILED_JOB_RETENTION_SECONDS = 30 * 24 * 60 * 60;
+
 export interface BullMQOutboxQueueOptions {
   redisUrl: string;
   queueName?: string;
@@ -51,8 +54,11 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
           delay: this.backoffDelayMs,
         },
         removeOnComplete: { count: 1_000 },
-        removeOnFail: false,
+        removeOnFail: { age: FAILED_JOB_RETENTION_SECONDS },
       },
+    });
+    this.queue.on("error", (err) => {
+      console.error("[zay:bullmq:webhooks] Queue error:", err.message);
     });
   }
 
@@ -75,6 +81,10 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
         concurrency: this.concurrency,
       },
     );
+
+    this.worker.on("error", (err) => {
+      console.error("[zay:bullmq:webhooks] Worker error:", err.message);
+    });
 
     this.worker.on("failed", (job, err) => {
       console.error(

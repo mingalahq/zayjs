@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   BullMQCronAdapter,
@@ -9,6 +10,82 @@ import {
   RedisRateLimitStore,
   WEBHOOK_QUEUE_NAME,
 } from "../src/index.js";
+import { withTimeout } from "../src/timeout.js";
+
+describe("@zay/queue-bullmq hardening", () => {
+  it("never lets cache clear() or prefix invalidation touch BullMQ or rate-limit keys", async () => {
+    const keys = new Set<string>([
+      "zay:cache:products:1",
+      "zay:cache:orders:1",
+      "zay:zay-webhooks:wait",
+      "zay:zay-cron:repeat",
+      "zay:rl:127.0.0.1",
+    ]);
+    const redis = {
+      async get() {
+        return null;
+      },
+      async set() {},
+      async del(...toDelete: string[]) {
+        for (const k of toDelete) keys.delete(k);
+      },
+      async scan(_cursor: string, _m: "MATCH", pattern: string) {
+        const prefix = pattern.replace(/\*$/, "");
+        return ["0", [...keys].filter((k) => k.startsWith(prefix))] as [string, string[]];
+      },
+    };
+
+    await new RedisCacheStore(redis).clear();
+    expect([...keys].sort()).toEqual([
+      "zay:rl:127.0.0.1",
+      "zay:zay-cron:repeat",
+      "zay:zay-webhooks:wait",
+    ]);
+  });
+
+  it("falls back to the default TTL for invalid cache TTLs instead of sending invalid PX values", async () => {
+    const ttls: number[] = [];
+    const cache = new RedisCacheStore({
+      async get() {
+        return null;
+      },
+      async set(_k: string, _v: string, _m: "PX", ttl: number) {
+        ttls.push(ttl);
+      },
+      async del() {},
+    });
+    await cache.set("a", 1, 0);
+    await cache.set("b", 1, Number.NaN);
+    await cache.set("c", 1, 1500.2);
+    expect(ttls).toEqual([30_000, 30_000, 1501]);
+  });
+
+  it("rejects a hung Redis command instead of waiting forever", async () => {
+    const never = new Promise<never>(() => {});
+    await expect(withTimeout(never, "test op", 20)).rejects.toThrow(/test op timed out after 20ms/);
+    await expect(withTimeout(Promise.resolve(7), "ok", 20)).resolves.toBe(7);
+
+    const hungStore = new RedisRateLimitStore({ eval: () => never });
+    await expect(hungStore.consume("k", 1000)).rejects.toThrow(/timed out/);
+  });
+
+  it("validates numeric plugin options before opening any connection", () => {
+    const redisUrl = "redis://localhost:6379";
+    for (const bad of [0, -1, 1.5, Number.NaN]) {
+      expect(() => queueBullMQPlugin({ redisUrl, attempts: bad })).toThrow(/"attempts"/);
+      expect(() => queueBullMQPlugin({ redisUrl, concurrency: bad })).toThrow(/"concurrency"/);
+    }
+    expect(() => queueBullMQPlugin({ redisUrl, cronConcurrency: 0 })).toThrow(/cronConcurrency/);
+    expect(() => queueBullMQPlugin({ redisUrl, backoffDelayMs: -5 })).toThrow(/backoffDelayMs/);
+  });
+
+  it("keeps the declared plugin version in sync with package.json", () => {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+      version: string;
+    };
+    expect(queueBullMQPlugin({ redisUrl: "redis://localhost:6379" }).version).toBe(pkg.version);
+  });
+});
 
 describe("@zay/queue-bullmq", () => {
   it("parses Redis URLs with BullMQ-safe options", () => {
