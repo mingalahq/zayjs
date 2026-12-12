@@ -202,7 +202,7 @@ export const createServiceZoneSchema = z.object({
   geoZones: z.array(geoZoneSchema).min(1, "Add at least one country or province"),
 });
 
-export const createShippingOptionSchema = z.object({
+const baseShippingOptionSchema = z.object({
   serviceZoneId: z.string().trim().min(1, "Service zone is required"),
   shippingProfileId: z.string().trim().nullable().optional(),
   providerId: z.string().trim().min(1).optional().default("flat-rate"),
@@ -219,9 +219,26 @@ export const createShippingOptionSchema = z.object({
   isReturn: z.boolean().optional().default(false),
 });
 
-export const updateShippingOptionSchema = createShippingOptionSchema
+function validateSubtotalRange(
+  data: { minSubtotal?: number | null; maxSubtotal?: number | null },
+  ctx: z.RefinementCtx,
+): void {
+  if (data.minSubtotal != null && data.maxSubtotal != null && data.maxSubtotal < data.minSubtotal) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["maxSubtotal"],
+      message: "maxSubtotal must be greater than or equal to minSubtotal",
+    });
+  }
+}
+
+export const createShippingOptionSchema =
+  baseShippingOptionSchema.superRefine(validateSubtotalRange);
+
+export const updateShippingOptionSchema = baseShippingOptionSchema
   .omit({ serviceZoneId: true })
-  .partial();
+  .partial()
+  .superRefine(validateSubtotalRange);
 
 export type CreateShippingProfileInput = z.input<typeof createShippingProfileSchema>;
 export type CreateFulfillmentSetInput = z.input<typeof createFulfillmentSetSchema>;

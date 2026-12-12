@@ -4,10 +4,21 @@
  * combining marks attached to letters, and digits separated by single hyphens.
  */
 export const HANDLE_PATTERN =
-  /^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:-[\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*$/u;
+  /^(?!.*[\p{Lu}\p{Lt}])[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:-[\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*$/u;
 
 export function isValidHandle(value: string): boolean {
   return HANDLE_PATTERN.test(value);
+}
+
+function extractHandleSegments(input: string): string[] {
+  return input
+    .trim()
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .split("-")
+    .map((segment) => segment.replace(/^[\p{M}]+/u, ""))
+    .filter((segment) => segment.length > 0 && /^[\p{L}\p{N}]/u.test(segment));
 }
 
 /**
@@ -16,15 +27,11 @@ export function isValidHandle(value: string): boolean {
  * and digits while collapsing punctuation/whitespace into single hyphens.
  */
 export function slugifyHandle(title: string, fallbackPrefix = "item"): string {
-  const normalized = title.trim().normalize("NFKC").toLowerCase();
-  const segments = normalized
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
-    .split("-")
-    .map((segment) => segment.replace(/^[\p{M}]+/u, ""))
-    .filter((segment) => segment.length > 0 && /^[\p{L}\p{N}]/u.test(segment));
-
+  const segments = extractHandleSegments(title);
   if (segments.length === 0) {
-    return `${fallbackPrefix}-${Date.now()}`;
+    const prefixSegments = extractHandleSegments(fallbackPrefix);
+    const safePrefix = prefixSegments.length > 0 ? prefixSegments.join("-") : "item";
+    return `${safePrefix}-${Date.now()}`;
   }
 
   return segments.join("-");

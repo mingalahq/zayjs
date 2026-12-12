@@ -9,10 +9,28 @@ export interface PaginationProps {
   className?: string;
 }
 
+type PageEntry = number | "ellipsis-left" | "ellipsis-right";
+
+function buildPageRange(current: number, total: number, siblingCount = 1): PageEntry[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const left = Math.max(2, current - siblingCount);
+  const right = Math.min(total - 1, current + siblingCount);
+  const entries: PageEntry[] = [1];
+  if (left > 2) entries.push("ellipsis-left");
+  for (let p = left; p <= right; p += 1) {
+    entries.push(p);
+  }
+  if (right < total - 1) entries.push("ellipsis-right");
+  entries.push(total);
+  return entries;
+}
+
 export function Pagination({ page, totalPages, onPageChange, className }: PaginationProps) {
   if (totalPages <= 1) return null;
 
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+  const pages = buildPageRange(page, totalPages);
 
   return (
     <nav
@@ -28,17 +46,27 @@ export function Pagination({ page, totalPages, onPageChange, className }: Pagina
       >
         <ChevronLeft className="h-4 w-4" />
       </Button>
-      {pages.map((p) => (
-        <Button
-          key={p}
-          variant={p === page ? "primary" : "ghost"}
-          size="sm"
-          aria-current={p === page ? "page" : undefined}
-          onClick={() => onPageChange(p)}
-        >
-          {p}
-        </Button>
-      ))}
+      {pages.map((entry) =>
+        typeof entry === "number" ? (
+          <Button
+            key={entry}
+            variant={entry === page ? "primary" : "ghost"}
+            size="sm"
+            aria-current={entry === page ? "page" : undefined}
+            onClick={() => onPageChange(entry)}
+          >
+            {entry}
+          </Button>
+        ) : (
+          <span
+            key={entry}
+            aria-hidden="true"
+            className="px-1.5 text-xs text-[var(--zay-fg-subtle,#94a3b8)]"
+          >
+            …
+          </span>
+        ),
+      )}
       <Button
         variant="ghost"
         size="sm"

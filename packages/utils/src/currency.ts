@@ -47,19 +47,33 @@ export function toMajorAmount(minorAmount: number, currencyCode: string): number
 }
 
 export function toMinorAmount(majorAmount: number, currencyCode: string): number {
+  if (!Number.isFinite(majorAmount)) return 0;
   const decimals = getCurrencyDecimals(currencyCode);
-  return Math.round(majorAmount * 10 ** decimals);
+  const scaled = decimals === 0 ? majorAmount : Number(`${majorAmount}e${decimals}`);
+  const rounded = Math.round(Number.isFinite(scaled) ? scaled : majorAmount * 10 ** decimals);
+  return rounded === 0 ? 0 : rounded;
 }
 
 const MAX_FORMATTER_CACHE_SIZE = 128;
 const formatterCache = new Map<string, Intl.NumberFormat>();
+
+function setCachedFormatter(key: string, fmt: Intl.NumberFormat): Intl.NumberFormat {
+  if (formatterCache.size >= MAX_FORMATTER_CACHE_SIZE) {
+    const oldestKey = formatterCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      formatterCache.delete(oldestKey);
+    }
+  }
+  formatterCache.set(key, fmt);
+  return fmt;
+}
 
 function getCachedCurrencyFormatter(
   currencyCode: string,
   decimals: number,
   locale: string,
 ): Intl.NumberFormat | null {
-  const key = `${locale}:${currencyCode}:${decimals}`;
+  const key = `currency:${locale}:${currencyCode}:${decimals}`;
   const cached = formatterCache.get(key);
   if (cached) return cached;
 
@@ -71,16 +85,32 @@ function getCachedCurrencyFormatter(
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     });
-    if (formatterCache.size >= MAX_FORMATTER_CACHE_SIZE) {
-      const oldestKey = formatterCache.keys().next().value;
-      if (oldestKey !== undefined) {
-        formatterCache.delete(oldestKey);
-      }
-    }
-    formatterCache.set(key, fmt);
-    return fmt;
+    return setCachedFormatter(key, fmt);
   } catch {
     return null;
+  }
+}
+
+function getCachedDecimalFormatter(decimals: number, locale: string): Intl.NumberFormat {
+  const key = `decimal:${locale}:${decimals}`;
+  const cached = formatterCache.get(key);
+  if (cached) return cached;
+
+  try {
+    const fmt = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+    return setCachedFormatter(key, fmt);
+  } catch {
+    const fallbackKey = `decimal:en-US:${decimals}`;
+    const cachedFallback = formatterCache.get(fallbackKey);
+    if (cachedFallback) return cachedFallback;
+    const fmt = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+    return setCachedFormatter(fallbackKey, fmt);
   }
 }
 
@@ -105,14 +135,12 @@ export function formatCurrencyAmount(
   const upper = (currencyCode || "usd").trim().toUpperCase();
   const locale = options.locale ?? "en-US";
   const decimals = getCurrencyDecimals(upper);
-  const major = amount / 10 ** decimals;
+  const rawMajor = amount / 10 ** decimals;
+  const major = rawMajor === 0 ? 0 : rawMajor;
 
   // Keep familiar Myanmar e-commerce formatting ("45,000 MMK", "-5,000 MMK")
   if (upper === "MMK") {
-    const formatted = new Intl.NumberFormat(locale, {
-      maximumFractionDigits: 0,
-      minimumFractionDigits: 0,
-    }).format(major);
+    const formatted = getCachedDecimalFormatter(0, locale).format(major);
     return `${formatted} MMK`;
   }
 
@@ -121,10 +149,7 @@ export function formatCurrencyAmount(
     return formatter.format(major);
   }
 
-  // Fallback for non-ISO custom currency codes
-  const fallbackNumber = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(major);
+  // Fallback for non-ISO custom currency codes or invalid locale
+  const fallbackNumber = getCachedDecimalFormatter(decimals, locale).format(major);
   return `${fallbackNumber} ${upper}`;
 }

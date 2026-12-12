@@ -22,6 +22,8 @@ describe("Unicode slugifyHandle & isValidHandle", () => {
     expect(isValidHandle("trailing-hyphen-")).toBe(false);
     expect(isValidHandle("double--hyphen")).toBe(false);
     expect(isValidHandle("has space")).toBe(false);
+    expect(isValidHandle("UPPER-Case")).toBe(false);
+    expect(isValidHandle("Café")).toBe(false);
   });
 
   it("strips orphaned leading combining marks and falls back cleanly for symbol-only titles", () => {
@@ -29,8 +31,8 @@ describe("Unicode slugifyHandle & isValidHandle", () => {
     expect(cleaned).toBe("myanmar");
     expect(isValidHandle(cleaned)).toBe(true);
 
-    const fallback = slugifyHandle("!!! ??? ---", "prod");
-    expect(fallback.startsWith("prod-")).toBe(true);
+    const fallback = slugifyHandle("!!! ??? ---", "Bad Prefix!");
+    expect(fallback.startsWith("bad-prefix-")).toBe(true);
     expect(isValidHandle(fallback)).toBe(true);
   });
 });
@@ -51,7 +53,14 @@ describe("SemVer parser & range evaluator", () => {
     expect(satisfiesSemverRange("1.4.0", "1.X")).toBe(true);
     expect(satisfiesSemverRange("2.0.0", "1.X")).toBe(false);
     expect(satisfiesSemverRange("0.2.0", ">=0.1.0 <0.3.0")).toBe(true);
+    expect(satisfiesSemverRange("1.0.0", ">= 1.0.0 < 2.0.0")).toBe(true);
     expect(satisfiesSemverRange("1.0.0", "^0.1.0 || ^1.0.0")).toBe(true);
+    expect(satisfiesSemverRange("2.0.0-alpha.1", "^1.0.0")).toBe(false);
+    expect(satisfiesSemverRange("1.3.0-alpha.1", "~1.2.0")).toBe(false);
+    expect(satisfiesSemverRange("1.0.0-alpha.2", "^1.0.0-alpha.1")).toBe(true);
+    expect(satisfiesSemverRange("1.0.0", "||")).toBe(false);
+    expect(compareSemver("1.0.0-B", "1.0.0-a")).toBeLessThan(0);
+    expect(parseSemver("1.0.0-01")).toBeNull();
     expect(satisfiesSemverRange("bad-version", "^0.1.0")).toBe(false);
   });
 });

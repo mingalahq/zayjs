@@ -157,7 +157,7 @@ describe("handleKernelError persistence mapping", () => {
     const { status, body } = await get("/crash");
 
     expect(status).toBe(500);
-    expect(body.error.code).toBe("INTERNAL_ERROR");
+    expect(body.error.code).toBe("INTERNAL_SERVER_ERROR");
     expect(body.error.message).toBe("An unexpected error occurred.");
   });
 });

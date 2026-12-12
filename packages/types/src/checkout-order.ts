@@ -26,11 +26,12 @@ export interface PromotionDTO {
   updatedAt: string;
 }
 
-export const createPromotionSchema = z.object({
+const basePromotionSchema = z.object({
   code: z
     .string()
+    .trim()
     .min(2)
-    .transform((v) => v.trim().toUpperCase()),
+    .transform((v) => v.toUpperCase()),
   type: z.enum(["standard", "buyget"]).optional().default("standard"),
   valueType: z.enum(["percentage", "fixed"]),
   value: z.number().int().positive(),
@@ -47,7 +48,25 @@ export const createPromotionSchema = z.object({
   metadata: z.record(z.unknown()).optional(),
 });
 
-export const updatePromotionSchema = createPromotionSchema.partial();
+export const createPromotionSchema = basePromotionSchema.superRefine((data, ctx) => {
+  if (data.valueType === "percentage" && data.value > 100) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["value"],
+      message: "Percentage discount cannot exceed 100",
+    });
+  }
+});
+
+export const updatePromotionSchema = basePromotionSchema.partial().superRefine((data, ctx) => {
+  if (data.valueType === "percentage" && data.value !== undefined && data.value > 100) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["value"],
+      message: "Percentage discount cannot exceed 100",
+    });
+  }
+});
 
 export type CreatePromotionInput = z.input<typeof createPromotionSchema>;
 export type UpdatePromotionInput = z.input<typeof updatePromotionSchema>;
@@ -162,8 +181,9 @@ export const addCartShippingMethodSchema = z.object({
 export const applyCartPromoSchema = z.object({
   code: z
     .string()
+    .trim()
     .min(2)
-    .transform((v) => v.trim().toUpperCase()),
+    .transform((v) => v.toUpperCase()),
 });
 
 export type CreateCartInput = z.input<typeof createCartSchema>;

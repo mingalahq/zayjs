@@ -13,18 +13,23 @@ export interface TokenStorage {
   setToken(token: string | null): void | Promise<void>;
 }
 
-export interface AuthStrategyConfig {
-  /**
-   * - `"cookie"`: Web browser sessions using HTTP-only cookies (`credentials: "include"`).
-   * - `"bearer"`: Mobile / React Native sessions using `Authorization: Bearer <token>` + `tokenStorage`.
-   * - `"api-key"`: Server-to-server admin scripts using `Authorization: Bearer sk_zay_*`.
-   */
-  mode: AuthMode;
-  /** Token store used when `mode === "bearer"`. Defaults to an in-memory store. */
-  tokenStorage?: TokenStorage;
-  /** Static secret API key (`sk_zay_*`) used when `mode === "api-key"`. */
-  secretKey?: string;
-}
+export type AuthStrategyConfig =
+  | {
+      /** Web browser sessions using HTTP-only cookies (`credentials: "include"`). */
+      mode: "cookie";
+    }
+  | {
+      /** Mobile / React Native sessions using `Authorization: Bearer <token>` + `tokenStorage`. */
+      mode: "bearer";
+      /** Token store used when `mode === "bearer"`. Defaults to an in-memory store. */
+      tokenStorage?: TokenStorage;
+    }
+  | {
+      /** Server-to-server admin scripts using `Authorization: Bearer sk_zay_*`. */
+      mode: "api-key";
+      /** Static secret API key (`sk_zay_*`) used when `mode === "api-key"`. */
+      secretKey: string;
+    };
 
 export function createMemoryTokenStorage(initialToken: string | null = null): TokenStorage {
   let token: string | null = initialToken;
@@ -50,10 +55,20 @@ export function resolveAuthRuntime(
   publishableKey?: string,
 ): ResolvedAuthRuntime {
   const mode: AuthMode = auth?.mode ?? "cookie";
+  let tokenStorage = createMemoryTokenStorage();
+  if (auth?.mode === "bearer" && auth.tokenStorage) {
+    tokenStorage = auth.tokenStorage;
+  }
+
+  let secretKey: string | undefined;
+  if (auth?.mode === "api-key") {
+    secretKey = auth.secretKey.trim() || undefined;
+  }
+
   return {
     mode,
-    tokenStorage: auth?.tokenStorage ?? createMemoryTokenStorage(),
-    secretKey: auth?.secretKey?.trim() || undefined,
+    tokenStorage,
+    secretKey,
     publishableKey: publishableKey?.trim() || undefined,
   };
 }
@@ -76,7 +91,7 @@ export async function applyAuthToRequest(
   }
 
   if (runtime.mode === "cookie") {
-    return typeof window !== "undefined" ? { credentials: "include" } : {};
+    return { credentials: "include" };
   }
 
   if (runtime.mode === "bearer") {

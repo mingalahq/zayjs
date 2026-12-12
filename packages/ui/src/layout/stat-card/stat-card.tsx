@@ -31,13 +31,17 @@ export function StatCard({
     <Card className={cn("p-4 sm:p-5", className)} {...props}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+          <p className="text-xs font-medium text-[var(--zay-fg-muted,#64748b)]">{label}</p>
+          <p className="text-2xl font-semibold tracking-tight text-[var(--zay-fg,#0f172a)] tabular-nums">
             {value}
           </p>
           {change && <p className={cn("text-xs font-medium", TREND_CLASSES[trend])}>{change}</p>}
         </div>
-        {icon && <div className="rounded-xl bg-slate-100 p-2 text-slate-600">{icon}</div>}
+        {icon && (
+          <div className="rounded-xl bg-[var(--zay-bg-muted,#f1f5f9)] p-2 text-[var(--zay-fg-muted,#475569)]">
+            {icon}
+          </div>
+        )}
       </div>
     </Card>
   );

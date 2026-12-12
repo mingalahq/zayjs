@@ -58,6 +58,13 @@ describe("@zay/admin-sdk", () => {
 
     const routes = collectAdminRoutes([ext], ["orders:read"]);
     expect(routes.map((r) => r.path)).toEqual(["/loyalty"]);
+
+    // Omitting grantedPermissions fails closed for restricted widgets/routes
+    expect(collectZoneWidgets([ext], "order.details.after").map((w) => w.id)).toEqual([
+      "first",
+      "second",
+    ]);
+    expect(collectAdminRoutes([ext])).toEqual([]);
   });
 
   it("deduplicates widgets by id and routes by normalized path across extensions", () => {
@@ -140,5 +147,23 @@ describe("@zay/admin-sdk", () => {
     expect(allowedHtml).toContain("Allowed Content");
     expect(allowedHtml).toContain('data-zay-slot="dashboard.after"');
     expect(allowedHtml).toContain("Rendered in dashboard.after");
+
+    // Empty permission string fails closed even on PermissionGate
+    const emptyPermHtml = renderToStaticMarkup(
+      createElement(
+        RbacProvider,
+        { permissions: [] },
+        createElement(
+          PermissionGate,
+          {
+            permission: "" as "orders:read",
+            fallback: createElement("span", null, "Denied Empty"),
+          },
+          createElement("span", null, "Leaked"),
+        ),
+      ),
+    );
+    expect(emptyPermHtml).toContain("Denied Empty");
+    expect(emptyPermHtml).not.toContain("Leaked");
   });
 });

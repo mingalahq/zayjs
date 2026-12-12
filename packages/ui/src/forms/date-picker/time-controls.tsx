@@ -72,7 +72,9 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
           <button
             type="button"
             aria-pressed={!isPm}
-            onClick={() => onChange(normalizeHours(hours - 12), minutes)}
+            onClick={() => {
+              if (isPm) onChange(normalizeHours(hours - 12), minutes);
+            }}
             className={cn(
               "cursor-pointer rounded-md px-1.5 py-0.5 transition",
               !isPm
@@ -85,7 +87,9 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
           <button
             type="button"
             aria-pressed={isPm}
-            onClick={() => onChange(normalizeHours(hours + 12), minutes)}
+            onClick={() => {
+              if (!isPm) onChange(normalizeHours(hours + 12), minutes);
+            }}
             className={cn(
               "cursor-pointer rounded-md px-1.5 py-0.5 transition",
               isPm

@@ -1,6 +1,6 @@
 import { Toast as BaseToast } from "@base-ui/react/toast";
 import { CheckCircle2, Info, Loader2, TriangleAlert, X, XCircle } from "lucide-react";
-import { createContext, type ReactNode, useContext, useMemo, useRef } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 import { cn } from "#utils";
 
 export type ToastType = "success" | "error" | "warning" | "info" | "loading";
@@ -167,10 +167,10 @@ export function ToastProvider({
   position = "top-center",
   timeout = 4000,
 }: ToastProviderProps) {
-  const activeDedupeMapRef = useRef(new Map<string, string>());
+  const [activeDedupeMap] = useState(() => new Map<string, string>());
 
   return (
-    <ToastDedupeContext.Provider value={activeDedupeMapRef.current}>
+    <ToastDedupeContext.Provider value={activeDedupeMap}>
       <BaseToast.Provider timeout={timeout}>
         {children}
         <ToastViewportRenderer position={position} />

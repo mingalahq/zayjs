@@ -61,14 +61,19 @@ export function DialogHeader({ className, ...props }: HTMLAttributes<HTMLDivElem
 export function DialogTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <BaseDialog.Title
-      className={cn("text-base font-semibold text-slate-900", className)}
+      className={cn("text-base font-semibold text-[var(--zay-fg,#0f172a)]", className)}
       {...props}
     />
   );
 }
 
 export function DialogDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
-  return <BaseDialog.Description className={cn("text-xs text-slate-500", className)} {...props} />;
+  return (
+    <BaseDialog.Description
+      className={cn("text-xs text-[var(--zay-fg-muted,#64748b)]", className)}
+      {...props}
+    />
+  );
 }
 
 export function DialogFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

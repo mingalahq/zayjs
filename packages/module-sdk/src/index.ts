@@ -51,10 +51,9 @@ export function deriveModuleTablePrefix(moduleName: string): string {
 export function validateModuleManifest(manifest: ModuleManifest): ModuleManifest {
   const parsed = moduleManifestSchema.parse(manifest);
   return {
-    ...manifest,
     ...parsed,
     distribution: parsed.distribution ?? "private",
-    tablePrefix: parsed.tablePrefix ?? manifest.tablePrefix ?? deriveModuleTablePrefix(parsed.name),
+    tablePrefix: parsed.tablePrefix ?? deriveModuleTablePrefix(parsed.name),
   };
 }
 
@@ -113,7 +112,6 @@ export function requireModulePermission(
         status: 401,
         code: ZAY_ERROR_CODES.UNAUTHORIZED,
         message: "Authentication required for admin endpoint.",
-        details: { requiredPermission: permission },
       });
     }
 

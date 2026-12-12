@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyCartPromoSchema,
+  createCampaignSchema,
   createPriceListSchema,
   createProductSchema,
+  createPromotionSchema,
+  createReturnReasonSchema,
+  createShippingOptionSchema,
+  createWebhookSchema,
   defineConfig,
   definePlugin,
   moduleManifestSchema,
@@ -104,8 +110,81 @@ describe("@zay/types module, plugin, and product contracts", () => {
     ).toThrow();
   });
 
-  it("defaults product status to draft in createProductSchema", () => {
+  it("defaults product status to draft in createProductSchema and enforces lowercase handles", () => {
     const parsed = createProductSchema.parse({ title: "Essential Tee" });
     expect(parsed.status).toBe("draft");
+    expect(createProductSchema.safeParse({ title: "Tee", handle: "Upper-Case" }).success).toBe(
+      false,
+    );
+    expect(createProductSchema.safeParse({ title: "Tee", handle: "မြန်မာ့-လက်ဖက်" }).success).toBe(
+      true,
+    );
+  });
+
+  it("enforces HTTP(S) webhook URLs, promotion bounds, campaign dates, and min/max ranges", () => {
+    expect(
+      createWebhookSchema.safeParse({
+        url: "javascript:alert(1)",
+        events: ["order.placed"],
+      }).success,
+    ).toBe(false);
+    expect(
+      createWebhookSchema.safeParse({
+        url: "https://hooks.example.com/zay",
+        events: ["order.placed"],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createPromotionSchema.safeParse({
+        code: "   ",
+        valueType: "percentage",
+        value: 10,
+      }).success,
+    ).toBe(false);
+    expect(
+      createPromotionSchema.safeParse({
+        code: "SAVE500",
+        valueType: "percentage",
+        value: 101,
+      }).success,
+    ).toBe(false);
+    expect(applyCartPromoSchema.safeParse({ code: "  " }).success).toBe(false);
+
+    expect(
+      createCampaignSchema.safeParse({
+        name: "Launch",
+        campaignIdentifier: "!!!",
+      }).success,
+    ).toBe(false);
+    expect(
+      createCampaignSchema.safeParse({
+        name: "Launch",
+        campaignIdentifier: "launch-2026",
+        startsAt: "not-a-date",
+      }).success,
+    ).toBe(false);
+    expect(createReturnReasonSchema.safeParse({ value: "!!!", label: "Damaged" }).success).toBe(
+      false,
+    );
+
+    expect(
+      priceInputSchema.safeParse({
+        currencyCode: "usd",
+        amount: 1000,
+        minQuantity: 10,
+        maxQuantity: 5,
+      }).success,
+    ).toBe(false);
+    expect(
+      createShippingOptionSchema.safeParse({
+        serviceZoneId: "sz_1",
+        name: "Standard",
+        amount: 500,
+        currencyCode: "usd",
+        minSubtotal: 5000,
+        maxSubtotal: 1000,
+      }).success,
+    ).toBe(false);
   });
 });

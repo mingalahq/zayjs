@@ -6,7 +6,7 @@ export interface ParsedSemver {
 }
 
 const SEMVER_RE =
-  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+[0-9A-Za-z.-]+)?$/;
 
 export function parseSemver(version: string): ParsedSemver | null {
   const match = SEMVER_RE.exec(version.trim());
@@ -48,7 +48,7 @@ export function compareSemver(a: string | ParsedSemver, b: string | ParsedSemver
     } else if (aNum !== bNum) {
       return aNum ? -1 : 1;
     } else if (ai !== bi) {
-      return ai.localeCompare(bi);
+      return ai < bi ? -1 : 1;
     }
   }
   return 0;
@@ -99,13 +99,20 @@ function expandToken(token: string): string[] {
   return [trimmed];
 }
 
-function satisfiesComparator(version: ParsedSemver, comp: string): boolean {
-  if (comp === "INVALID") return false;
+function parseComparator(comp: string): { op: string; target: ParsedSemver } | null {
+  if (comp === "INVALID") return null;
   const match = /^(>=|<=|>|<|=)?\s*(.+)$/.exec(comp);
-  if (!match) return false;
+  if (!match) return null;
   const op = match[1] ?? "=";
   const target = parseSemver(match[2]!);
-  if (!target) return false;
+  if (!target) return null;
+  return { op, target };
+}
+
+function satisfiesComparator(version: ParsedSemver, comp: string): boolean {
+  const parsedComp = parseComparator(comp);
+  if (!parsedComp) return false;
+  const { op, target } = parsedComp;
 
   const cmp = compareSemver(version, target);
   switch (op) {
@@ -129,16 +136,34 @@ function satisfiesComparator(version: ParsedSemver, comp: string): boolean {
 export function satisfiesSemverRange(version: string, range: string): boolean {
   const parsed = parseSemver(version);
   if (!parsed) return false;
-  const orClauses = range
-    .split("||")
-    .map((c) => c.trim())
-    .filter(Boolean);
-  if (orClauses.length === 0) return true;
 
-  return orClauses.some((clause) => {
-    const tokens = clause.split(/\s+/).filter(Boolean);
+  const trimmedRange = range.trim();
+  if (trimmedRange === "") return true;
+
+  const rawClauses = trimmedRange.split("||").map((c) => c.trim());
+  if (rawClauses.some((c) => c.length === 0)) return false;
+
+  return rawClauses.some((clause) => {
+    const normalizedClause = clause.replace(/(>=|<=|>|<|=|\^|~)\s+/g, "$1");
+    const tokens = normalizedClause.split(/\s+/).filter(Boolean);
     const comparators = tokens.flatMap(expandToken);
-    if (comparators.length === 0) return true;
-    return comparators.every((comp) => satisfiesComparator(parsed, comp));
+    if (comparators.length === 0) {
+      return parsed.prerelease.length === 0;
+    }
+    if (!comparators.every((comp) => satisfiesComparator(parsed, comp))) {
+      return false;
+    }
+    if (parsed.prerelease.length > 0) {
+      return comparators.some((comp) => {
+        const parsedComp = parseComparator(comp);
+        if (!parsedComp || parsedComp.target.prerelease.length === 0) return false;
+        return (
+          parsedComp.target.major === parsed.major &&
+          parsedComp.target.minor === parsed.minor &&
+          parsedComp.target.patch === parsed.patch
+        );
+      });
+    }
+    return true;
   });
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Badge } from "#data-display/badge/badge";
 import { Skeleton } from "#data-display/skeleton/skeleton";
 import { Combobox } from "#forms/combobox/combobox";
@@ -151,6 +151,7 @@ export interface ProductVariantSelectorProps {
   value?: string;
   onValueChange?: (variantId: string) => void;
   label?: string;
+  name?: string;
   disabled?: boolean;
   className?: string;
 }
@@ -160,9 +161,12 @@ export function ProductVariantSelector({
   value,
   onValueChange,
   label = "Variant",
+  name,
   disabled = false,
   className,
 }: ProductVariantSelectorProps) {
+  const generatedName = useId();
+  const radioName = name ?? generatedName;
   return (
     <fieldset aria-label={label} className={cn("m-0 flex flex-wrap gap-2 border-0 p-0", className)}>
       {options.map((opt) => {
@@ -181,7 +185,7 @@ export function ProductVariantSelector({
           >
             <input
               type="radio"
-              name={label}
+              name={radioName}
               value={opt.id}
               checked={selected}
               disabled={isDisabled}

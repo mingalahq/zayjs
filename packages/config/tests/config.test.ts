@@ -33,6 +33,7 @@ describe("@zay/config", () => {
   it("respects custom ports, origins, REDIS_URL, WORKER_MODE, and production LAN lockdown", () => {
     const env = loadEnv({
       NODE_ENV: "production",
+      DATABASE_URL: "postgres://prod:secret@db.internal:5432/zay",
       PORT: "9100",
       REDIS_URL: "redis://redis-main:6379",
       WORKER_MODE: "worker",
@@ -52,9 +53,11 @@ describe("@zay/config", () => {
     // REDIS_URL is optional in production when running single-node without @zay/queue-bullmq
     const prodNoRedis = loadEnv({
       NODE_ENV: "production",
+      DATABASE_URL: "postgres://prod:secret@db.internal:5432/zay",
       AUTH_SECRET: "super-secure-production-secret-32chars",
     });
     expect(prodNoRedis.redisUrl).toBeUndefined();
+    expect(prodNoRedis.corsOrigins).toEqual([]);
   });
 
   it("identifies private LAN origins and rejects public ones", () => {
@@ -68,6 +71,10 @@ describe("@zay/config", () => {
     expect(isPrivateLanOrigin("http://172.32.0.1:3000")).toBe(false);
     expect(isPrivateLanOrigin("https://evil.example.com")).toBe(false);
     expect(isPrivateLanOrigin("not-a-url")).toBe(false);
+    expect(isPrivateLanOrigin("http://evil.com@localhost:3000")).toBe(false);
+    expect(isPrivateLanOrigin("http://localhost:3000/foo?a=1")).toBe(false);
+    expect(isPrivateLanOrigin("http://.local:3000")).toBe(false);
+    expect(isPrivateLanOrigin("http://127.0.0.2:3000")).toBe(true);
   });
 
   it("resolves CORS and Better Auth trusted origins for LAN in dev only", () => {
@@ -78,6 +85,10 @@ describe("@zay/config", () => {
     );
     expect(resolveCorsOrigin("http://192.168.1.25:3000", configured, false)).toBeNull();
     expect(resolveCorsOrigin("https://evil.example.com", configured, true)).toBeNull();
+    expect(resolveCorsOrigin("https://shop.example.com", ["https://Shop.Example.com"], false)).toBe(
+      "https://shop.example.com",
+    );
+    expect(resolveCorsOrigin("http://192.168.1.25:3000/path", [], true)).toBeNull();
 
     const resolver = createTrustedOriginsResolver(configured, true);
     const lanReq = new Request("http://192.168.1.25:9000/auth/sign-in/email", {
@@ -106,14 +117,15 @@ describe("@zay/config", () => {
     expect(resolveClientApiUrl(undefined, 8443)).toBe("https://shop.local:8443");
   });
 
-  it("throws ConfigValidationError when production AUTH_SECRET is missing, default, or too short", () => {
-    const cases = [
-      { NODE_ENV: "production" },
-      { NODE_ENV: "production", AUTH_SECRET: DEFAULTS.authSecret },
-      { NODE_ENV: "production", AUTH_SECRET: "too-short" },
+  it("throws ConfigValidationError when production AUTH_SECRET or DATABASE_URL is missing/weak, or NODE_ENV is invalid", () => {
+    const prodDb = "postgres://prod:secret@db.internal:5432/zay";
+    const secretCases = [
+      { NODE_ENV: "production", DATABASE_URL: prodDb },
+      { NODE_ENV: "production", DATABASE_URL: prodDb, AUTH_SECRET: DEFAULTS.authSecret },
+      { NODE_ENV: "production", DATABASE_URL: prodDb, AUTH_SECRET: "too-short-under-32-chars" },
     ];
 
-    for (const rawEnv of cases) {
+    for (const rawEnv of secretCases) {
       expect(() => loadEnv(rawEnv)).toThrow(ConfigValidationError);
       try {
         loadEnv(rawEnv);
@@ -123,6 +135,11 @@ describe("@zay/config", () => {
         expect((err as ConfigValidationError).variable).toBe("AUTH_SECRET");
       }
     }
+
+    expect(() =>
+      loadEnv({ NODE_ENV: "production", AUTH_SECRET: "super-secure-production-secret-32chars" }),
+    ).toThrow(ConfigValidationError);
+    expect(() => loadEnv({ NODE_ENV: "prod" })).toThrow(ConfigValidationError);
   });
 
   it("falls back safely on invalid ports, worker modes, and parses explicit boolean overrides", () => {
@@ -145,6 +162,7 @@ describe("@zay/config", () => {
 
     const env = loadEnv({
       NODE_ENV: " Production ",
+      DATABASE_URL: "postgres://prod:secret@db.internal:5432/zay",
       AUTH_URL: "https://api.example.com///",
       AUTH_SECRET: "super-secure-production-secret-32chars",
     });

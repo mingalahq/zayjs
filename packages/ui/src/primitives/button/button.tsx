@@ -16,7 +16,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     "bg-[var(--zay-primary,#0f172a)] text-[var(--zay-primary-fg,#ffffff)] hover:opacity-90 active:opacity-95",
   secondary:
-    "bg-[var(--zay-bg-muted,#f1f5f9)] text-[var(--zay-fg,#0f172a)] hover:bg-slate-200/80 active:bg-slate-200",
+    "bg-[var(--zay-bg-muted,#f1f5f9)] text-[var(--zay-fg,#0f172a)] hover:opacity-85 active:opacity-95",
   outline:
     "border border-[var(--zay-border,rgba(15,23,42,0.1))] bg-[var(--zay-bg,#ffffff)] text-[var(--zay-fg,#0f172a)] hover:bg-[var(--zay-bg-subtle,#f8fafc)] active:bg-[var(--zay-bg-muted,#f1f5f9)]",
   ghost:
@@ -53,7 +53,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 disabled:cursor-not-allowed disabled:opacity-45",
+        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zay-ring,#0f172a)] focus-visible:ring-offset-1 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 disabled:cursor-not-allowed disabled:opacity-45",
         variant !== "link" && SIZE_CLASSES[size],
         VARIANT_CLASSES[variant],
         className,

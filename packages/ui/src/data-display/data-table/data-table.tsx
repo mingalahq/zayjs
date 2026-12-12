@@ -50,7 +50,7 @@ export function DataTable<T>({
   const activeSort = controlledSort !== undefined ? controlledSort : internalSort;
 
   const sortedData = useMemo(() => {
-    if (!activeSort || onSortChange) return data;
+    if (!activeSort || controlledSort !== undefined) return data;
     const col = columns.find((c) => c.id === activeSort.id);
     if (!col?.sortValue) return data;
     const getVal = col.sortValue;
@@ -61,7 +61,7 @@ export function DataTable<T>({
       const cmp = av < bv ? -1 : 1;
       return activeSort.dir === "asc" ? cmp : -cmp;
     });
-  }, [data, columns, activeSort, onSortChange]);
+  }, [data, columns, activeSort, controlledSort]);
 
   const activePageSize = typeof pageSize === "number" && pageSize > 0 ? pageSize : null;
   const totalPages = activePageSize
@@ -108,8 +108,15 @@ export function DataTable<T>({
           <TableRow>
             {columns.map((col) => {
               const isSortable = Boolean(col.sortValue || col.sortable);
+              const ariaSort: "ascending" | "descending" | "none" | undefined = isSortable
+                ? activeSort?.id === col.id
+                  ? activeSort.dir === "asc"
+                    ? "ascending"
+                    : "descending"
+                  : "none"
+                : undefined;
               return (
-                <TableHead key={col.id} className={col.className}>
+                <TableHead key={col.id} aria-sort={ariaSort} className={col.className}>
                   {isSortable ? (
                     <button
                       type="button"
@@ -119,12 +126,12 @@ export function DataTable<T>({
                       <span>{col.header}</span>
                       {activeSort?.id === col.id ? (
                         activeSort.dir === "asc" ? (
-                          <ArrowUp className="h-3 w-3" />
+                          <ArrowUp className="h-3 w-3" aria-hidden="true" />
                         ) : (
-                          <ArrowDown className="h-3 w-3" />
+                          <ArrowDown className="h-3 w-3" aria-hidden="true" />
                         )
                       ) : (
-                        <ArrowUpDown className="h-3 w-3 opacity-50" />
+                        <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />
                       )}
                     </button>
                   ) : (
@@ -144,6 +151,7 @@ export function DataTable<T>({
               onKeyDown={
                 onRowClick
                   ? (e) => {
+                      if (e.target !== e.currentTarget) return;
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         onRowClick(row);

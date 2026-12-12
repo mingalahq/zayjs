@@ -1,8 +1,22 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
-import { forwardRef, type ReactNode } from "react";
+import { Children, forwardRef, isValidElement, type ReactNode } from "react";
 import { cn } from "#utils";
 import type { ControlSize } from "../input/input.js";
+
+function collectChildLabels(nodes: ReactNode, map: Map<string, ReactNode>): void {
+  Children.forEach(nodes, (node) => {
+    if (!isValidElement(node)) return;
+    const props = node.props as { value?: unknown; children?: ReactNode };
+    if (typeof props.value === "string" && props.children !== undefined) {
+      map.set(props.value, props.children);
+      return;
+    }
+    if (props.children !== undefined) {
+      collectChildLabels(props.children, map);
+    }
+  });
+}
 
 export interface SelectOption {
   value: string;
@@ -56,6 +70,10 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 ) {
   const selectedOption =
     value !== undefined ? options.find((opt) => opt.value === value) : undefined;
+  const childLabels = new Map<string, ReactNode>();
+  if (children) {
+    collectChildLabels(children, childLabels);
+  }
 
   return (
     <BaseSelect.Root
@@ -84,8 +102,12 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
           {(val) => {
             if (selectedOption) return selectedOption.label;
             if (val !== null && val !== undefined) {
-              const matched = options.find((o) => o.value === String(val));
-              return matched ? matched.label : String(val);
+              const key = String(val);
+              const matched = options.find((o) => o.value === key);
+              if (matched) return matched.label;
+              const childLabel = childLabels.get(key);
+              if (childLabel !== undefined) return childLabel;
+              return key;
             }
             return placeholder;
           }}

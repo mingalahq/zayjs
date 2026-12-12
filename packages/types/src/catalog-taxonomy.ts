@@ -76,7 +76,12 @@ export const createCampaignSchema = z.object({
     .trim()
     .min(2)
     .max(64)
-    .transform((v) => v.toLowerCase().replace(/[^a-z0-9_-]+/g, "-")),
+    .transform((v) => v.toLowerCase().replace(/[^a-z0-9_-]+/g, "-"))
+    .pipe(
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9_-]*$/, "Campaign identifier must start with a letter or digit"),
+    ),
   description: z.string().trim().nullable().optional(),
   budgetType: z.enum(["spend", "usage"]).optional().default("usage"),
   budgetLimit: z.number().int().positive().nullable().optional(),
@@ -87,8 +92,8 @@ export const createCampaignSchema = z.object({
     .nullable()
     .optional()
     .transform((v) => (v ? v.toLowerCase() : null)),
-  startsAt: z.string().nullable().optional(),
-  endsAt: z.string().nullable().optional(),
+  startsAt: z.string().datetime().nullable().optional(),
+  endsAt: z.string().datetime().nullable().optional(),
 });
 
 export const createPromotionRuleSchema = z.object({

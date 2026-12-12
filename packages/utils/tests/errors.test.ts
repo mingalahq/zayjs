@@ -59,12 +59,19 @@ describe("safe user error mapping", () => {
     ).toBe("Something went wrong on our side. Please try again.");
   });
 
-  it("redacts stack traces and internal file paths", () => {
+  it("redacts stack traces, internal file paths, and raw 401/403 status messages without over-matching UI routes", () => {
     const stackMsg =
       "ReferenceError: foo is not defined\n    at Object.handler (/Users/dev/zayjs/server.ts:42:10)";
     expect(isInternalErrorMessage(stackMsg)).toBe(true);
     expect(getUserErrorMessage(new Error(stackMsg), "Unable to save changes.")).toBe(
       "Unable to save changes.",
+    );
+    expect(isInternalErrorMessage("Open /app/settings to configure")).toBe(false);
+    expect(getUserErrorMessage({ status: 401, message: "jwt malformed" })).toBe(
+      "Your session has expired. Please sign in again.",
+    );
+    expect(getUserErrorMessage({ status: 403, message: "Missing orders:write" })).toBe(
+      "You do not have permission to perform this action.",
     );
   });
 

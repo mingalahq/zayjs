@@ -36,7 +36,12 @@ describe("@zay/utils", () => {
     expect(getCurrencyDecimals("kwd")).toBe(3);
     expect(toMajorAmount(12500, "kwd")).toBe(12.5);
     expect(toMinorAmount(29.99, "usd")).toBe(2999);
+    expect(toMinorAmount(1.005, "usd")).toBe(101);
+    expect(Object.is(toMinorAmount(-0, "usd"), 0)).toBe(true);
+    expect(toMinorAmount(Number.NaN, "usd")).toBe(0);
     expect(toMinorAmount(25000, "mmk")).toBe(25000);
+    expect(formatCurrencyAmount(-0, "usd")).toBe("$0.00");
+    expect(formatCurrencyAmount(1000, "mmk", { locale: "bad_locale!" })).toBe("1,000 MMK");
   });
 
   it("formats order numbers with 4-digit zero padding", () => {
@@ -52,6 +57,10 @@ describe("@zay/utils", () => {
     expect(formatDateTime(null)).toBe("—");
     expect(formatDateTime("not-a-date")).toBe("—");
     expect(formatDateTime("2026-12-03T10:30:00.000Z", "en-US")).toContain("2026");
+    expect(
+      formatDateTime("2026-12-03T10:30:00.000Z", { locale: "en-US", timeZone: "UTC" }),
+    ).toContain("10:30");
+    expect(formatDateTime("2026-12-03T10:30:00.000Z", "bad_locale!")).toContain("2026");
 
     expect(getErrorMessage(new Error("Boom"))).toBe("Boom");
     expect(getErrorMessage("raw", "Fallback")).toBe("Fallback");

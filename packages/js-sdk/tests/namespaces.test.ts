@@ -41,7 +41,7 @@ describe("@zay/js-sdk client error handling & namespace contracts", () => {
     const calls: Array<{ method: string; url: string }> = [];
     const sdk = createZaySDK({
       baseUrl: "https://api.example.com",
-      auth: { mode: "api-key", apiKey: "sk_zay_test" },
+      auth: { mode: "api-key", secretKey: "sk_zay_test" },
       fetch: async (input, init) => {
         calls.push({ method: init?.method ?? "GET", url: String(input) });
         return new Response(JSON.stringify({ data: { ok: true } }), {
@@ -53,6 +53,7 @@ describe("@zay/js-sdk client error handling & namespace contracts", () => {
 
     await sdk.admin.products.list({ q: "tee", limit: 10 });
     await sdk.admin.orders.retrieve("ord_1");
+    await sdk.admin.draftOrders.complete("dord_1");
     await sdk.admin.customers.list({ limit: 5 });
     await sdk.admin.regions.list();
     await sdk.admin.workflows.listExecutions({ limit: 20 });
@@ -60,9 +61,31 @@ describe("@zay/js-sdk client error handling & namespace contracts", () => {
     expect(calls).toEqual([
       { method: "GET", url: "https://api.example.com/admin/products?q=tee&limit=10" },
       { method: "GET", url: "https://api.example.com/admin/orders/ord_1" },
+      { method: "POST", url: "https://api.example.com/admin/draft-orders/dord_1/convert" },
       { method: "GET", url: "https://api.example.com/admin/customers?limit=5" },
       { method: "GET", url: "https://api.example.com/admin/regions" },
       { method: "GET", url: "https://api.example.com/admin/workflows/executions?limit=20" },
     ]);
+  });
+
+  it("handles JSON null/primitive error bodies without throwing TypeError and sends credentials in cookie mode", async () => {
+    let seenCredentials: RequestCredentials | undefined;
+    const sdk = createZaySDK({
+      baseUrl: "https://api.example.com",
+      auth: { mode: "cookie" },
+      fetch: async (_input, init) => {
+        seenCredentials = init?.credentials;
+        return new Response("null", {
+          status: 502,
+          statusText: "Bad Gateway",
+          headers: { "content-type": "application/json" },
+        });
+      },
+    });
+
+    await expect(sdk.store.products.list()).rejects.toSatisfy((err: unknown) => {
+      return err instanceof ZayApiError && err.status === 502 && err.message === "Bad Gateway";
+    });
+    expect(seenCredentials).toBe("include");
   });
 });

@@ -10,7 +10,7 @@ export function hasPermissionMatch(
 }
 
 export interface RbacContextValue {
-  permissions: PermissionString[];
+  permissions: readonly PermissionString[];
   roleLabel?: string;
 }
 
@@ -19,7 +19,7 @@ const RbacContext = createContext<RbacContextValue>({
 });
 
 export interface RbacProviderProps {
-  permissions: PermissionString[];
+  permissions: readonly PermissionString[];
   roleLabel?: string;
   children?: ReactNode;
 }
@@ -38,7 +38,7 @@ export function useRbac(): RbacContextValue {
 
 export function useCanPermission(permission?: PermissionString): boolean {
   const { permissions } = useRbac();
-  if (!permission) return true;
+  if (permission === undefined) return true;
   return hasPermissionMatch(permissions, permission);
 }
 
@@ -49,6 +49,7 @@ export interface PermissionGateProps {
 }
 
 export function PermissionGate({ permission, fallback = null, children }: PermissionGateProps) {
-  const allowed = useCanPermission(permission);
+  const { permissions } = useRbac();
+  const allowed = hasPermissionMatch(permissions, permission);
   return <>{allowed ? children : fallback}</>;
 }

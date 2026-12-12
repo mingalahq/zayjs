@@ -6,5 +6,8 @@ export default defineConfig({
   dts: true,
   clean: true,
   sourcemap: true,
+  banner: {
+    js: '"use client";',
+  },
   external: ["react", "react-dom"],
 });

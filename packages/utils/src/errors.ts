@@ -57,7 +57,7 @@ const INTERNAL_ERROR_PATTERNS: readonly RegExp[] = [
   /\b(ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ECONNRESET|EPIPE)\b/i,
   /\b(TypeError|ReferenceError|SyntaxError|RangeError):/,
   /\bat\s+[\w.$<>]+\s+\([^)]+:\d+:\d+\)/,
-  /(?:\/Users\/|\/home\/|\/var\/|\/app\/|C:\\)/,
+  /(?:\/Users\/|\/var\/|C:\\|\/home\/[^/\s]+\/|\/app\/(?:src|dist|node_modules)\/)/,
 ];
 
 const NETWORK_ERROR_PATTERNS: readonly RegExp[] = [
@@ -87,8 +87,14 @@ function extractRawErrorDetails(error: unknown): {
 } {
   if (error instanceof Error) {
     const structured = error as Error & StructuredErrorLike;
+    let code: string | undefined;
+    if (typeof structured.code === "string") {
+      code = structured.code;
+    } else if (typeof structured.error === "string") {
+      code = structured.error;
+    }
     return {
-      code: typeof structured.code === "string" ? structured.code : undefined,
+      code,
       status: typeof structured.status === "number" ? structured.status : undefined,
       message: error.message || undefined,
     };
@@ -149,6 +155,10 @@ export function getUserErrorMessage(
   if (typeof status === "number") {
     if (status >= 500) {
       return "Something went wrong on our side. Please try again.";
+    }
+    if (status === 401 || status === 403 || status === 429) {
+      const mappedByStatus = HTTP_STATUS_MESSAGES[status];
+      if (mappedByStatus) return mappedByStatus;
     }
     if (message && !isInternalErrorMessage(message)) {
       return message;

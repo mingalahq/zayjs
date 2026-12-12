@@ -26,6 +26,8 @@ export interface ComboboxProps {
   loadingMessage?: string;
   disabled?: boolean;
   invalid?: boolean;
+  id?: string;
+  name?: string;
   "aria-label"?: string;
   className?: string;
 }
@@ -44,6 +46,8 @@ export function Combobox({
   loadingMessage = "Searching...",
   disabled,
   invalid,
+  id,
+  name,
   "aria-label": ariaLabel,
   className,
 }: ComboboxProps) {
@@ -72,6 +76,8 @@ export function Combobox({
         onValueChange?.(next ? next.value : null);
       }}
       itemToStringLabel={(item) => item?.label ?? ""}
+      isItemEqualToValue={(a, b) => a.value === b.value}
+      name={name}
       disabled={disabled}
     >
       <div
@@ -82,6 +88,7 @@ export function Combobox({
         )}
       >
         <BaseCombobox.Input
+          id={id}
           placeholder={placeholder}
           aria-label={ariaLabel}
           aria-invalid={invalid || undefined}

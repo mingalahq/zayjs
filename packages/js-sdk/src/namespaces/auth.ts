@@ -110,7 +110,14 @@ export function createAuthNamespace(client: ZayHttpClient) {
         options?: ZayRequestOptions,
       ): Promise<AdminSessionDTO> {
         await client.post("/auth/admin/sign-in/email", payload, options);
-        return client.get<AdminSessionDTO>("/auth/admin/me", options);
+        const meOptions: ZayRequestOptions | undefined = options
+          ? {
+              signal: options.signal,
+              timeoutMs: options.timeoutMs,
+              cache: options.cache,
+            }
+          : undefined;
+        return client.get<AdminSessionDTO>("/auth/admin/me", meOptions);
       },
 
       getInvite(token: string, options?: ZayRequestOptions) {

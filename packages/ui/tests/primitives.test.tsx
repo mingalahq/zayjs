@@ -11,6 +11,7 @@ import {
   RadioGroup,
   RadioGroupItem,
   Select,
+  SelectItem,
   Separator,
   Skeleton,
   Spinner,
@@ -155,6 +156,19 @@ describe("ZayUI Phase 1 Primitives", () => {
       const mmkOption = await screen.findByRole("option", { name: "MMK" });
       await user.click(mmkOption);
       expect(onValueChange).toHaveBeenCalledWith("mmk");
+    });
+
+    it("renders human-readable labels when composed with SelectItem children", () => {
+      render(
+        <Select defaultValue="usd" aria-label="Composed currency">
+          <SelectItem value="usd">US Dollar</SelectItem>
+          <SelectItem value="mmk">Myanmar Kyat</SelectItem>
+        </Select>,
+      );
+
+      expect(screen.getByRole("combobox", { name: "Composed currency" })).toHaveTextContent(
+        "US Dollar",
+      );
     });
   });
 

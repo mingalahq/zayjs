@@ -243,6 +243,9 @@ export interface AnyZayModule<TRouter = unknown> {
   readonly manifest: ModuleManifest;
   readonly configSchema?: z.ZodType<unknown, z.ZodTypeDef, unknown>;
   readonly database?: ModuleDatabaseDeclaration;
+  readonly links?: ModuleLinkDefinition[];
+  readonly permissions?: PermissionDefinition[];
+  readonly roles?: RoleDefinition[];
   readonly admin?: ModuleAdminMetadata;
   register?(ctx: ModuleContext<TRouter, never>): Promise<void> | void;
   onStart?(ctx: ModuleContext<TRouter, never>): Promise<void> | void;

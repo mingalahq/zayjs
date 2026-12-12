@@ -19,7 +19,10 @@ import { hasPermissionMatch, useRbac } from "./rbac.js";
 
 export type ReactAdminWidget = AdminWidgetDefinition<ComponentType<AdminWidgetProps>>;
 export type ReactAdminRoute = AdminRouteDefinition<ComponentType>;
-export type ReactAdminExtension = AdminExtension<ComponentType<AdminWidgetProps>> & {
+export type ReactAdminExtension = Omit<
+  AdminExtension<ComponentType<AdminWidgetProps>>,
+  "routes"
+> & {
   routes?: ReactAdminRoute[];
 };
 
@@ -29,27 +32,28 @@ export function defineAdminExtension(extension: ReactAdminExtension): ReactAdmin
 
 function normalizeAdminRoutePath(path: string): string {
   const trimmed = path.trim().replace(/\/+$/, "");
-  return trimmed.length > 0 ? trimmed : "/";
+  if (trimmed.length === 0) return "/";
+  const withLeadingSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  return withLeadingSlash.toLowerCase();
 }
 
 export function collectZoneWidgets(
   extensions: readonly ReactAdminExtension[],
   zone: AdminZoneName,
-  grantedPermissions?: readonly PermissionString[],
+  grantedPermissions: readonly PermissionString[] = [],
 ): ReactAdminWidget[] {
   const widgets: ReactAdminWidget[] = [];
   const seenIds = new Set<string>();
   for (const extension of extensions) {
     for (const widget of extension.widgets ?? []) {
       if (widget.zone !== zone || seenIds.has(widget.id)) continue;
+      seenIds.add(widget.id);
       if (
-        grantedPermissions &&
         widget.requiredPermission &&
         !hasPermissionMatch(grantedPermissions, widget.requiredPermission)
       ) {
         continue;
       }
-      seenIds.add(widget.id);
       widgets.push(widget);
     }
   }
@@ -58,7 +62,7 @@ export function collectZoneWidgets(
 
 export function collectAdminRoutes(
   extensions: readonly ReactAdminExtension[],
-  grantedPermissions?: readonly PermissionString[],
+  grantedPermissions: readonly PermissionString[] = [],
 ): ReactAdminRoute[] {
   const routes: ReactAdminRoute[] = [];
   const seenPaths = new Set<string>();
@@ -66,14 +70,13 @@ export function collectAdminRoutes(
     for (const route of extension.routes ?? []) {
       const normalizedPath = normalizeAdminRoutePath(route.path);
       if (seenPaths.has(normalizedPath)) continue;
+      seenPaths.add(normalizedPath);
       if (
-        grantedPermissions &&
         route.requiredPermission &&
         !hasPermissionMatch(grantedPermissions, route.requiredPermission)
       ) {
         continue;
       }
-      seenPaths.add(normalizedPath);
       routes.push(route);
     }
   }
@@ -105,16 +108,26 @@ export function useAdminRoutes(): ReactAdminRoute[] {
 }
 
 class WidgetBoundary extends Component<
-  { widgetId: string; children: ReactNode },
+  { widgetId: string; resetKey?: unknown; children: ReactNode },
   { hasError: boolean }
 > {
-  constructor(props: { widgetId: string; children: ReactNode }) {
+  constructor(props: { widgetId: string; resetKey?: unknown; children: ReactNode }) {
     super(props);
     this.state = { hasError: false };
   }
 
   static getDerivedStateFromError(): { hasError: boolean } {
     return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: {
+    widgetId: string;
+    resetKey?: unknown;
+    children: ReactNode;
+  }): void {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
@@ -187,7 +200,7 @@ export function PluginSlot({ name, context, className }: PluginSlotProps) {
       {widgets.map((widget) => {
         const WidgetComponent = widget.component;
         return (
-          <WidgetBoundary key={widget.id} widgetId={widget.id}>
+          <WidgetBoundary key={widget.id} widgetId={widget.id} resetKey={context}>
             <WidgetComponent zone={name} context={context} />
           </WidgetBoundary>
         );

@@ -21,6 +21,8 @@ export interface ZayRequestOptions {
   headers?: Record<string, string>;
   query?: QueryParams;
   signal?: AbortSignal;
+  /** Optional per-request timeout in milliseconds. */
+  timeoutMs?: number;
   cache?: RequestCache;
   /** Supplies an `Idempotency-Key` header on mutating requests. */
   idempotencyKey?: string;
@@ -46,6 +48,8 @@ export interface ZaySDKConfig {
   headers?: Record<string, string>;
   /** Idempotency-Key defaults for mutating requests. */
   idempotency?: ZayIdempotencyConfig;
+  /** Optional default request timeout in milliseconds. */
+  timeoutMs?: number;
 }
 
 export class ZayApiError extends Error {
@@ -105,9 +109,9 @@ export function buildQueryString(params?: QueryParams): string {
   if (!params) return "";
   const qs = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== "") {
-      qs.set(key, String(value));
-    }
+    if (value === undefined || value === null || value === "") continue;
+    if (typeof value === "number" && !Number.isFinite(value)) continue;
+    qs.set(key, String(value));
   }
   const str = qs.toString();
   return str ? `?${str}` : "";
@@ -128,6 +132,7 @@ export class ZayHttpClient {
   private readonly fetchImpl: typeof globalThis.fetch;
   private readonly defaultHeaders: Record<string, string>;
   private readonly idempotencyConfig: ZayIdempotencyConfig;
+  private readonly defaultTimeoutMs?: number;
 
   constructor(config: ZaySDKConfig) {
     this.baseUrl = config.baseUrl.trim().replace(/\/+$/, "");
@@ -135,6 +140,7 @@ export class ZayHttpClient {
     this.fetchImpl = config.fetch ?? ((input, init) => globalThis.fetch(input, init));
     this.defaultHeaders = { ...(config.headers ?? {}) };
     this.idempotencyConfig = config.idempotency ?? {};
+    this.defaultTimeoutMs = config.timeoutMs;
   }
 
   get tokenStorage(): TokenStorage {
@@ -190,10 +196,32 @@ export class ZayHttpClient {
 
     const { credentials } = await applyAuthToRequest(normalizedPath, headers, this.authRuntime);
 
+    const timeoutMs = options.timeoutMs ?? this.defaultTimeoutMs;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    let combinedController: AbortController | undefined;
+    let onExternalAbort: (() => void) | undefined;
+    let requestSignal = options.signal;
+
+    if (typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0) {
+      combinedController = new AbortController();
+      requestSignal = combinedController.signal;
+      if (options.signal) {
+        if (options.signal.aborted) {
+          combinedController.abort(options.signal.reason);
+        } else {
+          onExternalAbort = () => combinedController?.abort(options.signal?.reason);
+          options.signal.addEventListener("abort", onExternalAbort, { once: true });
+        }
+      }
+      timeoutId = setTimeout(() => {
+        combinedController?.abort(new Error(`Request timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+    }
+
     const init: RequestInit = {
       method: upperMethod,
       headers,
-      signal: options.signal,
+      signal: requestSignal,
       ...(options.cache ? { cache: options.cache } : {}),
       ...(credentials ? { credentials } : {}),
       ...(body !== undefined
@@ -201,14 +229,24 @@ export class ZayHttpClient {
         : {}),
     };
 
-    const res = await this.fetchImpl(url, init);
-    await captureAuthTokenFromResponse(res, this.authRuntime);
+    let res: Response;
+    try {
+      res = await this.fetchImpl(url, init);
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      if (options.signal && onExternalAbort) {
+        options.signal.removeEventListener("abort", onExternalAbort);
+      }
+    }
 
     const requestId = res.headers.get("X-Request-Id") ?? undefined;
     const replayed = res.headers.get(IDEMPOTENCY_REPLAYED_HEADER) === "true";
 
     if (!res.ok) {
-      const errBody = (await res.json().catch(() => ({}))) as {
+      const rawErr: unknown = await res.json().catch(() => undefined);
+      const errBody = (
+        rawErr && typeof rawErr === "object" && !Array.isArray(rawErr) ? rawErr : {}
+      ) as {
         error?:
           | string
           | {
@@ -234,7 +272,7 @@ export class ZayHttpClient {
         nestedError?.message ??
         errBody.message ??
         (typeof errBody.error === "string" ? errBody.error : undefined) ??
-        getErrorMessage(errBody, `Request failed (${res.status})`);
+        getErrorMessage(errBody, res.statusText || `Request failed (${res.status})`);
       throw new ZayApiError({
         status: res.status,
         code,
@@ -243,6 +281,8 @@ export class ZayHttpClient {
         details: nestedError?.details ?? errBody.details,
       });
     }
+
+    await captureAuthTokenFromResponse(res, this.authRuntime);
 
     const meta: ZayResponseMeta = {
       status: res.status,

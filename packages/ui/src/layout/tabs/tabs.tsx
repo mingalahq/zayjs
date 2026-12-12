@@ -52,7 +52,7 @@ export const TabsTrigger = forwardRef<HTMLButtonElement, TabsTriggerProps>(funct
       value={value}
       disabled={disabled}
       className={cn(
-        "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 transition outline-none hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-900 data-[selected]:bg-white data-[selected]:text-slate-900 data-[selected]:shadow-xs disabled:cursor-not-allowed disabled:opacity-40",
+        "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--zay-fg-muted,#475569)] transition outline-none hover:text-[var(--zay-fg,#0f172a)] focus-visible:ring-2 focus-visible:ring-[var(--zay-ring,#0f172a)] data-[active]:bg-[var(--zay-bg,#ffffff)] data-[active]:text-[var(--zay-fg,#0f172a)] data-[active]:shadow-xs disabled:cursor-not-allowed disabled:opacity-40",
         className,
       )}
       {...props}

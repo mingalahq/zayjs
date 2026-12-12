@@ -143,9 +143,18 @@ describe("DateTimePicker component", () => {
     const pm = screen.getByRole("button", { name: "PM" });
     expect(pm).toHaveAttribute("aria-pressed", "true");
 
+    // Clicking PM while already PM is a no-op
+    await user.click(pm);
+    expect(onValueChange).not.toHaveBeenCalled();
+
     await user.click(am);
     expect(onValueChange).toHaveBeenLastCalledWith("2026-12-10T03:30");
     expect(am).toHaveAttribute("aria-pressed", "true");
+
+    // Clicking AM while already AM is a no-op
+    onValueChange.mockClear();
+    await user.click(am);
+    expect(onValueChange).not.toHaveBeenCalled();
 
     await user.click(pm);
     expect(onValueChange).toHaveBeenLastCalledWith("2026-12-10T15:30");

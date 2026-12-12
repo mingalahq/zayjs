@@ -86,7 +86,12 @@ export const createReturnReasonSchema = z.object({
     .trim()
     .min(1)
     .max(64)
-    .transform((v) => v.toLowerCase().replace(/[^a-z0-9_]+/g, "_")),
+    .transform((v) => v.toLowerCase().replace(/[^a-z0-9_]+/g, "_"))
+    .pipe(
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9_]*$/, "Return reason value must start with a letter or digit"),
+    ),
   label: z.string().trim().min(1, "Label is required").max(120),
   description: z.string().trim().nullable().optional(),
 });

@@ -91,7 +91,7 @@ describe("respond Hono HTTP integration", () => {
     expect(crashRes.status).toBe(500);
     expect(await crashRes.json()).toEqual({
       error: {
-        code: "INTERNAL_ERROR",
+        code: "INTERNAL_SERVER_ERROR",
         message: "An unexpected error occurred.",
         details: null,
         request_id: "req_trace_500",

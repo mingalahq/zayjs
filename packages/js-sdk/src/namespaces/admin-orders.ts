@@ -191,9 +191,10 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
         return client.post<{ draft_order: DraftOrderDTO }>("/admin/draft-orders", payload, options);
       },
 
+      /** @deprecated Use `convert(id, options)` instead. */
       complete(id: string, options?: ZayRequestOptions) {
-        return client.post<{ order: OrderDTO }>(
-          `/admin/draft-orders/${encodeURIComponent(id)}/complete`,
+        return client.post<{ draft_order: DraftOrderDTO; order: OrderDTO }>(
+          `/admin/draft-orders/${encodeURIComponent(id)}/convert`,
           undefined,
           options,
         );

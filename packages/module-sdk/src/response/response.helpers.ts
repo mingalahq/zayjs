@@ -1,3 +1,4 @@
+import { ZAY_ERROR_CODES } from "@zay/types";
 import { isInternalErrorMessage } from "@zay/utils";
 import { ZodError } from "zod";
 import type {
@@ -10,8 +11,10 @@ import type {
 } from "./response.types.js";
 
 const VALID_ERROR_STATUSES = new Set<number>([
-  400, 401, 403, 404, 409, 410, 413, 422, 429, 500, 502, 503,
+  400, 401, 403, 404, 405, 406, 408, 409, 410, 413, 415, 422, 429, 500, 501, 502, 503, 504,
 ]);
+
+const KNOWN_ERROR_CODES = new Set<string>(Object.values(ZAY_ERROR_CODES));
 
 function toHttpErrorStatus(value: unknown, fallback: HttpErrorStatus = 500): HttpErrorStatus {
   if (typeof value === "number" && VALID_ERROR_STATUSES.has(value)) {
@@ -82,16 +85,18 @@ export function normalizeErrorResponse(
 
   if (isRespondErrorInput(error)) {
     const status = statusOverride ?? toHttpErrorStatus(error.status, 400);
-    const safeMessage =
-      status >= 500 || isInternalErrorMessage(error.message)
-        ? "An unexpected error occurred."
-        : error.message;
+    const isRedacted = status >= 500 || isInternalErrorMessage(error.message);
+    const safeMessage = isRedacted ? "An unexpected error occurred." : error.message;
+    const safeCode =
+      status >= 500 && !KNOWN_ERROR_CODES.has(error.code)
+        ? ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR
+        : error.code;
     return {
       status,
       body: withRequestId({
-        code: error.code,
+        code: safeCode,
         message: safeMessage,
-        details: status >= 500 ? null : (error.details ?? null),
+        details: isRedacted ? null : (error.details ?? null),
       }),
     };
   }
@@ -100,7 +105,7 @@ export function normalizeErrorResponse(
     return {
       status: statusOverride ?? 400,
       body: withRequestId({
-        code: "VALIDATION_ERROR",
+        code: ZAY_ERROR_CODES.VALIDATION_ERROR,
         message: "Request validation failed.",
         details: error.issues,
       }),
@@ -114,25 +119,26 @@ export function normalizeErrorResponse(
       details?: unknown;
     };
     const status = statusOverride ?? toHttpErrorStatus(structured.status, 500);
+    const rawCode =
+      typeof structured.code === "string" && structured.code.length > 0
+        ? structured.code
+        : undefined;
     let code: string;
-    if (typeof structured.code === "string" && structured.code.length > 0) {
-      code = structured.code;
-    } else if (status >= 500) {
-      code = "INTERNAL_ERROR";
+    if (status >= 500) {
+      code =
+        rawCode && KNOWN_ERROR_CODES.has(rawCode) ? rawCode : ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR;
     } else {
-      code = "REQUEST_ERROR";
+      code = rawCode ?? ZAY_ERROR_CODES.BAD_REQUEST;
     }
-    const safeMessage =
-      status >= 500 || !error.message || isInternalErrorMessage(error.message)
-        ? "An unexpected error occurred."
-        : error.message;
+    const isRedacted = status >= 500 || !error.message || isInternalErrorMessage(error.message);
+    const safeMessage = isRedacted ? "An unexpected error occurred." : error.message;
 
     return {
       status,
       body: withRequestId({
         code,
         message: safeMessage,
-        details: status >= 500 ? null : (structured.details ?? null),
+        details: isRedacted ? null : (structured.details ?? null),
       }),
     };
   }
@@ -140,7 +146,7 @@ export function normalizeErrorResponse(
   return {
     status: statusOverride ?? 500,
     body: withRequestId({
-      code: "INTERNAL_ERROR",
+      code: ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR,
       message: "An unexpected error occurred.",
       details: null,
     }),

@@ -102,13 +102,41 @@ describe("respond HTTP helpers", () => {
       status: 500,
       payload: {
         error: {
-          code: "INTERNAL_ERROR",
+          code: "INTERNAL_SERVER_ERROR",
           message: "An unexpected error occurred.",
           details: null,
           request_id: "req_leak",
         },
       },
     });
+
+    const pgCodeLeak = createMockContext("req_pg");
+    respond.error(
+      pgCodeLeak.context,
+      Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:5432"), {
+        code: "ECONNREFUSED",
+        details: { host: "127.0.0.1" },
+      }),
+    );
+    expect(pgCodeLeak.captured).toEqual({
+      status: 500,
+      payload: {
+        error: {
+          code: "INTERNAL_SERVER_ERROR",
+          message: "An unexpected error occurred.",
+          details: null,
+          request_id: "req_pg",
+        },
+      },
+    });
+
+    const timeoutMock = createMockContext("req_timeout");
+    respond.error(timeoutMock.context, {
+      status: 408,
+      code: "REQUEST_TIMEOUT",
+      message: "Request timed out.",
+    });
+    expect(timeoutMock.captured.status).toBe(408);
   });
 
   it("formats ZodError validation failures with 400 status and issue details", () => {

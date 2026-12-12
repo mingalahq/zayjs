@@ -38,8 +38,11 @@ describe("@zay/js-sdk", () => {
       expect(prefixed.startsWith("checkout_")).toBe(true);
       expect(prefixed.length).toBeLessThanOrEqual(255);
 
-      const longPrefix = createIdempotencyKey("x".repeat(300));
-      expect(longPrefix.length).toBe(255);
+      const longPrefixA = createIdempotencyKey("x".repeat(300));
+      const longPrefixB = createIdempotencyKey("x".repeat(300));
+      expect(longPrefixA.length).toBe(255);
+      expect(longPrefixB.length).toBe(255);
+      expect(longPrefixA).not.toBe(longPrefixB);
     });
 
     it("supports explicit and auto-generated Idempotency-Key headers on mutating calls only", async () => {

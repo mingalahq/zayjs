@@ -154,7 +154,7 @@ export interface CalculatedPriceDTO {
   priceListType: PriceListType | null;
 }
 
-export const priceInputSchema = z.object({
+const basePriceInputSchema = z.object({
   currencyCode: z
     .string()
     .min(3)
@@ -166,6 +166,21 @@ export const priceInputSchema = z.object({
   rules: z.record(z.unknown()).optional(),
 });
 
+function validateQuantityRange(
+  data: { minQuantity?: number | null; maxQuantity?: number | null },
+  ctx: z.RefinementCtx,
+): void {
+  if (data.minQuantity != null && data.maxQuantity != null && data.maxQuantity < data.minQuantity) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["maxQuantity"],
+      message: "maxQuantity must be greater than or equal to minQuantity",
+    });
+  }
+}
+
+export const priceInputSchema = basePriceInputSchema.superRefine(validateQuantityRange);
+
 export const createPriceListSchema = z.object({
   title: z.string().min(1),
   description: z.string().nullable().optional(),
@@ -176,9 +191,11 @@ export const createPriceListSchema = z.object({
   rules: z.record(z.unknown()).optional(),
   prices: z
     .array(
-      priceInputSchema.extend({
-        priceSetId: z.string().min(1),
-      }),
+      basePriceInputSchema
+        .extend({
+          priceSetId: z.string().min(1),
+        })
+        .superRefine(validateQuantityRange),
     )
     .optional()
     .default([]),
@@ -265,7 +282,7 @@ export const createProductVariantSchema = z.object({
 });
 
 export const UNICODE_HANDLE_REGEX =
-  /^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:-[\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*$/u;
+  /^(?!.*[\p{Lu}\p{Lt}])[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:-[\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*$/u;
 
 export const createProductSchema = z.object({
   title: z.string().min(1),

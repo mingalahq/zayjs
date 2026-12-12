@@ -146,7 +146,11 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     );
   };
 
+  const isTodayOutOfRange =
+    (minDayKey !== null && todayKey < minDayKey) || (maxDayKey !== null && todayKey > maxDayKey);
+
   const setTodayOrNow = () => {
+    if (isTodayOutOfRange) return;
     const now = new Date();
     const next: ParsedDateTime = {
       year: now.getFullYear(),
@@ -258,7 +262,15 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
                 Clear
               </button>
               <div className="flex items-center gap-1.5">
-                <button type="button" onClick={setTodayOrNow} className={FOOTER_BUTTON_CLASSES}>
+                <button
+                  type="button"
+                  disabled={isTodayOutOfRange}
+                  onClick={setTodayOrNow}
+                  className={cn(
+                    FOOTER_BUTTON_CLASSES,
+                    isTodayOutOfRange && "cursor-not-allowed opacity-40",
+                  )}
+                >
                   {mode === "datetime" ? "Now" : "Today"}
                 </button>
                 {mode === "datetime" && (

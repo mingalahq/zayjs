@@ -1,7 +1,17 @@
 const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 
 export function normalizeOrigin(origin: string): string {
-  return origin.trim().replace(/\/+$/, "");
+  const trimmed = origin.trim();
+  if (!trimmed) return "";
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    if (url.username || url.password || url.search || url.hash) return "";
+    if (url.pathname !== "" && !/^\/+$/.test(url.pathname)) return "";
+    return url.origin;
+  } catch {
+    return "";
+  }
 }
 
 /**
@@ -33,7 +43,7 @@ export function isPrivateLanHostname(hostname: string): boolean {
     lower === "127.0.0.1" ||
     lower === "::1" ||
     lower === "[::1]" ||
-    lower.endsWith(".local")
+    (lower.length > 6 && lower.endsWith(".local"))
   ) {
     return true;
   }
@@ -45,6 +55,7 @@ export function isPrivateLanHostname(hostname: string): boolean {
   if (octets.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return false;
 
   const [a, b] = octets;
+  if (a === 127) return true;
   if (a === 10) return true;
   if (a === 192 && b === 168) return true;
   if (a === 172 && b !== undefined && b >= 16 && b <= 31) return true;
@@ -55,9 +66,10 @@ export function isPrivateLanHostname(hostname: string): boolean {
  * Returns true for `http://` or `https://` origins pointing at localhost or a private LAN IP.
  */
 export function isPrivateLanOrigin(origin: string): boolean {
+  const normalized = normalizeOrigin(origin);
+  if (!normalized) return false;
   try {
-    const url = new URL(origin);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    const url = new URL(normalized);
     return isPrivateLanHostname(url.hostname);
   } catch {
     return false;
@@ -75,6 +87,7 @@ export function resolveCorsOrigin(
 ): string | null {
   if (!origin) return null;
   const normalized = normalizeOrigin(origin);
+  if (!normalized) return null;
   if (allowedOrigins.some((allowed) => normalizeOrigin(allowed) === normalized)) {
     return normalized;
   }

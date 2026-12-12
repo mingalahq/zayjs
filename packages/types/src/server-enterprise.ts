@@ -152,7 +152,10 @@ export interface WebhookEndpointDTO {
 }
 
 export const createWebhookSchema = z.object({
-  url: z.string().url("Webhook URL must be a valid HTTP(S) URL"),
+  url: z
+    .string()
+    .url("Webhook URL must be a valid HTTP(S) URL")
+    .refine((value) => /^https?:\/\//i.test(value), "Webhook URL must use http:// or https://"),
   events: z.array(z.string().min(1)).min(1, "Subscribe to at least one event"),
   description: z.string().trim().nullable().optional(),
   isActive: z.boolean().optional().default(true),

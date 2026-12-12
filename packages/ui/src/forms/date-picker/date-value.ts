@@ -41,7 +41,7 @@ export const MONTHS = [
 /** Six calendar rows keep the popover height stable between months. */
 const CALENDAR_CELL_COUNT = 42;
 
-const ISO_VALUE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/;
+const ISO_VALUE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?$/;
 
 export function padTwoDigits(value: number): string {
   return String(value).padStart(2, "0");

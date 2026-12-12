@@ -32,8 +32,10 @@ function generateUuidV4(): string {
 export function createIdempotencyKey(prefix?: string): string {
   const uuid = generateUuidV4();
   const normalizedPrefix = prefix?.trim();
-  const key = normalizedPrefix ? `${normalizedPrefix}${uuid}` : uuid;
-  return key.slice(0, MAX_IDEMPOTENCY_KEY_LENGTH);
+  if (!normalizedPrefix) return uuid;
+  const maxPrefixLength = MAX_IDEMPOTENCY_KEY_LENGTH - uuid.length;
+  const safePrefix = normalizedPrefix.slice(0, Math.max(0, maxPrefixLength));
+  return `${safePrefix}${uuid}`;
 }
 
 /**
