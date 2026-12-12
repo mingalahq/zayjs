@@ -8,8 +8,13 @@ import type {
 } from "@zay/types";
 import { desc, eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
 import { eventOutbox, webhookEndpoints } from "../schemas/platform.js";
+
+function toIsoString(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
 
 function generateWebhookSecret(): { secret: string; redactedSecret: string } {
   const raw = randomBytes(24).toString("hex");
@@ -56,17 +61,19 @@ export class PostgresOutboxRepository implements OutboxRepository {
   }
 
   async enqueue(eventName: string, payload: unknown, tx?: unknown): Promise<OutboxEventDTO> {
-    const executor = (tx as NodePgDatabase<Record<string, unknown>> | undefined) ?? this.db;
-    const [row] = await executor
-      .insert(eventOutbox)
-      .values({
-        id: generateEntityId("evt"),
-        eventName,
-        payload,
-        status: "pending",
-      })
-      .returning();
-    return this.toDTO(row!);
+    return withPersistenceErrors(async () => {
+      const executor = (tx as NodePgDatabase<Record<string, unknown>> | undefined) ?? this.db;
+      const [row] = await executor
+        .insert(eventOutbox)
+        .values({
+          id: generateEntityId("evt"),
+          eventName,
+          payload,
+          status: "pending",
+        })
+        .returning();
+      return this.toDTO(row!);
+    });
   }
 
   async claimDue(limit = 25, leaseMs = 30_000): Promise<OutboxEventDTO[]> {
@@ -115,19 +122,9 @@ export class PostgresOutboxRepository implements OutboxRepository {
       status: row.status as OutboxStatus,
       attempts: Number(row.attempts ?? 0),
       lastError: row.lastError ?? null,
-      nextRetryAt:
-        row.nextRetryAt instanceof Date
-          ? row.nextRetryAt.toISOString()
-          : new Date(row.nextRetryAt).toISOString(),
-      createdAt:
-        row.createdAt instanceof Date
-          ? row.createdAt.toISOString()
-          : new Date(row.createdAt).toISOString(),
-      deliveredAt: row.deliveredAt
-        ? row.deliveredAt instanceof Date
-          ? row.deliveredAt.toISOString()
-          : new Date(row.deliveredAt).toISOString()
-        : null,
+      nextRetryAt: toIsoString(row.nextRetryAt),
+      createdAt: toIsoString(row.createdAt),
+      deliveredAt: row.deliveredAt ? toIsoString(row.deliveredAt) : null,
     }));
   }
 

@@ -37,7 +37,13 @@ import {
  * Safe to run multiple times without duplicating or overwriting existing records.
  */
 async function seed(): Promise<void> {
-  const url = loadEnv().databaseUrl;
+  const env = loadEnv();
+  if (env.isProduction && process.env.ZAY_ALLOW_PROD_SEED !== "true") {
+    throw new Error(
+      "[zay:seed] Refusing to run development seed in production (NODE_ENV=production). Set ZAY_ALLOW_PROD_SEED=true to override explicitly.",
+    );
+  }
+  const url = env.databaseUrl;
   const client = createDbClient(url, allCoreTables);
   const { db } = client;
   const linkStore = new PostgresLinkStore(db);

@@ -7,6 +7,7 @@ import type {
 } from "@zay/types";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
 import { currencies, regionCountries, regions } from "../schemas/region.js";
 
@@ -155,31 +156,33 @@ export class PostgresRegionRepository implements RegionRepository {
   }
 
   async update(id: string, input: UpdateRegionInput): Promise<RegionDTO | null> {
-    const updateValues: Partial<typeof regions.$inferInsert> = {
-      updatedAt: new Date(),
-    };
-    if (input.name !== undefined) updateValues.name = input.name;
-    if (input.currencyCode !== undefined) {
-      updateValues.currencyCode = input.currencyCode.toLowerCase();
-    }
-    if (input.taxInclusive !== undefined) updateValues.taxInclusive = input.taxInclusive;
-    if (input.automaticTaxes !== undefined) updateValues.automaticTaxes = input.automaticTaxes;
-    if (input.paymentProviderIds !== undefined) {
-      updateValues.paymentProviderIds = input.paymentProviderIds;
-    }
-    if (input.fulfillmentProviderIds !== undefined) {
-      updateValues.fulfillmentProviderIds = input.fulfillmentProviderIds;
-    }
-    if (input.metadata !== undefined) updateValues.metadata = input.metadata;
+    return withPersistenceErrors(async () => {
+      const updateValues: Partial<typeof regions.$inferInsert> = {
+        updatedAt: new Date(),
+      };
+      if (input.name !== undefined) updateValues.name = input.name;
+      if (input.currencyCode !== undefined) {
+        updateValues.currencyCode = input.currencyCode.toLowerCase();
+      }
+      if (input.taxInclusive !== undefined) updateValues.taxInclusive = input.taxInclusive;
+      if (input.automaticTaxes !== undefined) updateValues.automaticTaxes = input.automaticTaxes;
+      if (input.paymentProviderIds !== undefined) {
+        updateValues.paymentProviderIds = input.paymentProviderIds;
+      }
+      if (input.fulfillmentProviderIds !== undefined) {
+        updateValues.fulfillmentProviderIds = input.fulfillmentProviderIds;
+      }
+      if (input.metadata !== undefined) updateValues.metadata = input.metadata;
 
-    const rows = await this.db
-      .update(regions)
-      .set(updateValues)
-      .where(and(eq(regions.id, id), isNull(regions.deletedAt)))
-      .returning();
+      const rows = await this.db
+        .update(regions)
+        .set(updateValues)
+        .where(and(eq(regions.id, id), isNull(regions.deletedAt)))
+        .returning();
 
-    const hydrated = await this.hydrateRegions(rows);
-    return hydrated[0] ?? null;
+      const hydrated = await this.hydrateRegions(rows);
+      return hydrated[0] ?? null;
+    });
   }
 
   async softDelete(id: string): Promise<boolean> {

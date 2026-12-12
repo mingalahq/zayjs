@@ -10,6 +10,7 @@ import type {
 } from "@zay/types";
 import { desc, eq, inArray } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
 import { taxRateRules, taxRates, taxRegions } from "../schemas/tax.js";
 
@@ -114,22 +115,24 @@ export class PostgresTaxRepository implements TaxRepository {
   }
 
   async createRegion(input: CreateTaxRegionInput): Promise<TaxRegionDTO> {
-    const now = new Date();
-    const [row] = await this.db
-      .insert(taxRegions)
-      .values({
-        id: generateEntityId("txreg"),
-        countryCode: input.countryCode.toLowerCase(),
-        provinceCode: input.provinceCode ? input.provinceCode.toLowerCase() : null,
-        defaultRate: input.defaultRate ?? 0,
-        isTaxInclusive: input.isTaxInclusive ?? false,
-        providerId: input.providerId ?? "system",
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning();
-    const [hydrated] = await this.hydrateRegions([row!]);
-    return hydrated!;
+    return withPersistenceErrors(async () => {
+      const now = new Date();
+      const [row] = await this.db
+        .insert(taxRegions)
+        .values({
+          id: generateEntityId("txreg"),
+          countryCode: input.countryCode.toLowerCase(),
+          provinceCode: input.provinceCode ? input.provinceCode.toLowerCase() : null,
+          defaultRate: input.defaultRate ?? 0,
+          isTaxInclusive: input.isTaxInclusive ?? false,
+          providerId: input.providerId ?? "system",
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+      const [hydrated] = await this.hydrateRegions([row!]);
+      return hydrated!;
+    });
   }
 
   async updateRegion(id: string, input: UpdateTaxRegionInput): Promise<TaxRegionDTO | null> {
@@ -157,47 +160,49 @@ export class PostgresTaxRepository implements TaxRepository {
   }
 
   async createRate(regionId: string, input: CreateTaxRateInput): Promise<TaxRateDTO> {
-    const rateId = generateEntityId("txr");
-    const [row] = await this.db
-      .insert(taxRates)
-      .values({
-        id: rateId,
-        taxRegionId: regionId,
-        name: input.name,
-        code: input.code ?? null,
-        rate: input.rate,
-        isDefault: input.isDefault ?? false,
-        isCombinable: input.isCombinable ?? false,
-      })
-      .returning();
+    return withPersistenceErrors(async () => {
+      const rateId = generateEntityId("txr");
+      const [row] = await this.db
+        .insert(taxRates)
+        .values({
+          id: rateId,
+          taxRegionId: regionId,
+          name: input.name,
+          code: input.code ?? null,
+          rate: input.rate,
+          isDefault: input.isDefault ?? false,
+          isCombinable: input.isCombinable ?? false,
+        })
+        .returning();
 
-    const rules: TaxRateRuleDTO[] = [];
-    for (const rule of input.rules ?? []) {
-      const ruleId = generateEntityId("txrr");
-      await this.db.insert(taxRateRules).values({
-        id: ruleId,
-        taxRateId: rateId,
-        reference: rule.reference,
-        referenceId: rule.referenceId,
-      });
-      rules.push({
-        id: ruleId,
-        reference: rule.reference,
-        referenceId: rule.referenceId,
-      });
-    }
+      const rules: TaxRateRuleDTO[] = [];
+      for (const rule of input.rules ?? []) {
+        const ruleId = generateEntityId("txrr");
+        await this.db.insert(taxRateRules).values({
+          id: ruleId,
+          taxRateId: rateId,
+          reference: rule.reference,
+          referenceId: rule.referenceId,
+        });
+        rules.push({
+          id: ruleId,
+          reference: rule.reference,
+          referenceId: rule.referenceId,
+        });
+      }
 
-    return {
-      id: row!.id,
-      taxRegionId: row!.taxRegionId,
-      name: row!.name,
-      code: row!.code ?? null,
-      rate: row!.rate,
-      isDefault: row!.isDefault,
-      isCombinable: row!.isCombinable,
-      rules,
-      createdAt: row!.createdAt.toISOString(),
-    };
+      return {
+        id: row!.id,
+        taxRegionId: row!.taxRegionId,
+        name: row!.name,
+        code: row!.code ?? null,
+        rate: row!.rate,
+        isDefault: row!.isDefault,
+        isCombinable: row!.isCombinable,
+        rules,
+        createdAt: row!.createdAt.toISOString(),
+      };
+    });
   }
 
   async updateRate(rateId: string, input: UpdateTaxRateInput): Promise<TaxRateDTO | null> {

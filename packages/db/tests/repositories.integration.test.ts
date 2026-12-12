@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ZayDbClient } from "../src/index.js";
-import { UniqueConstraintViolationError } from "../src/index.js";
+import { ForeignKeyViolationError, UniqueConstraintViolationError } from "../src/index.js";
 import {
   allCoreTables,
   createDrizzleRemoteQueryAdapter,
@@ -13,12 +13,14 @@ import {
   orderItems,
   orders,
   PostgresCustomerRepository,
+  PostgresIdempotencyRepository,
   PostgresInventoryRepository,
   PostgresOrderRepository,
   PostgresProductRepository,
   PostgresPromotionRepository,
   PostgresRegionRepository,
   PostgresStockLocationRepository,
+  PostgresTaxRepository,
   products,
   stockLocations,
 } from "../src/internal.js";
@@ -285,5 +287,36 @@ describe("Postgres repositories integration (PGlite)", () => {
       pagination: { limit: 1.9, offset: 0.7 },
     });
     expect(paged).toHaveLength(1);
+  });
+
+  it("maps tax rate FK violations to ForeignKeyViolationError and supports per-key idempotency expiry & purgeExpired", async () => {
+    const taxRepo = new PostgresTaxRepository(db);
+    await expect(
+      taxRepo.createRate("txreg_missing", { name: "VAT", rate: 5 }),
+    ).rejects.toBeInstanceOf(ForeignKeyViolationError);
+
+    const idemRepo = new PostgresIdempotencyRepository(db);
+    const expired = await idemRepo.acquire({
+      key: "idem_expired_1",
+      method: "POST",
+      path: "/store/carts/c1/complete",
+      requestHash: "h1",
+      ttlMs: -1_000,
+    });
+    expect(expired.state).toBe("acquired");
+
+    // Re-acquiring the expired key succeeds and replaces it
+    const reacquired = await idemRepo.acquire({
+      key: "idem_expired_1",
+      method: "POST",
+      path: "/store/carts/c1/complete",
+      requestHash: "h2",
+      ttlMs: -1_000,
+    });
+    expect(reacquired.state).toBe("acquired");
+
+    // Explicit purgeExpired cleans up expired rows
+    const purged = await idemRepo.purgeExpired();
+    expect(purged).toBeGreaterThanOrEqual(1);
   });
 });
