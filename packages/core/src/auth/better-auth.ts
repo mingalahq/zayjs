@@ -2,6 +2,7 @@ import { createTrustedOriginsResolver, loadEnv } from "@zay/config";
 import type { ZayDbClient } from "@zay/db";
 import { authTables, customerAuthTables } from "@zay/db/internal";
 import type { ProviderRegistryLike } from "@zay/types";
+import { getErrorMessage } from "@zay/utils";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer } from "better-auth/plugins";
@@ -153,9 +154,10 @@ export function createPasswordResetNotifier(
         },
       });
     } catch (err) {
+      const errorMessage = getErrorMessage(err);
       console.error(
         `[zay:auth] Failed to dispatch ${audience} password reset email:`,
-        err instanceof Error ? err.message : String(err),
+        errorMessage,
       );
     }
   };

@@ -208,4 +208,36 @@ describe("createIdempotencyMiddleware", () => {
     expect(replayRes.headers.get("location")).toBe("/orders/ord_99");
     expect(await replayRes.text()).toBe("");
   });
+
+  it("scopes Idempotency-Key by authenticated actor so distinct actors cannot collide or replay each other", async () => {
+    const acquiredKeys: string[] = [];
+    const repo = makeRepo({
+      acquire: vi.fn(async (input) => {
+        acquiredKeys.push(input.key);
+        return { state: "acquired" as const };
+      }),
+    });
+
+    const app = new Hono<{ Variables: { authUser: { id: string; email: string } | null } }>();
+    app.use("*", async (c, next) => {
+      const uid = c.req.header("x-test-user");
+      c.set("authUser", uid ? { id: uid, email: `${uid}@example.com` } : null);
+      await next();
+    });
+    app.use("*", createIdempotencyMiddleware(repo));
+    app.post("/orders", (c) => c.json({ ok: true }, 201));
+
+    await app.request("/orders", {
+      method: "POST",
+      headers: { "idempotency-key": "checkout-1", "x-test-user": "cust_a" },
+      body: "{}",
+    });
+    await app.request("/orders", {
+      method: "POST",
+      headers: { "idempotency-key": "checkout-1", "x-test-user": "cust_b" },
+      body: "{}",
+    });
+
+    expect(acquiredKeys).toEqual(["customer:cust_a:checkout-1", "customer:cust_b:checkout-1"]);
+  });
 });

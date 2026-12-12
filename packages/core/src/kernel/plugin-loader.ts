@@ -3,10 +3,12 @@ import {
   type CronSchedulerLike,
   type EventSubscriber,
   type ModuleLinkDefinition,
+  type PermissionDefinition,
   type PermissionString,
   type ProviderKind,
   type ProviderMap,
   type ProviderRegistryLike,
+  type RoleDefinition,
   type RuntimeAdaptersRegistration,
   type ZayEventMap,
   type ZayPlugin,
@@ -16,10 +18,11 @@ import {
   zayPluginMetadataSchema,
 } from "@zay/types";
 import { getErrorMessage, satisfiesSemverRange } from "@zay/utils";
-import type { Hono } from "hono";
+import { Hono } from "hono";
 import type { InMemoryEventBus } from "../events/event-bus.js";
+import { handleKernelError } from "../http/utils.js";
 import type { ProviderRegistry } from "../providers/registry.js";
-import type { ZayHonoEnv } from "../rbac/middleware.js";
+import type { ZayHonoEnv, ZayHonoVariables } from "../rbac/middleware.js";
 import type { RbacService } from "../rbac/rbac-service.js";
 import type { WorkflowEngine } from "../workflow/engine.js";
 import type { ExtensionLifecycleTracker } from "./lifecycle.js";
@@ -116,7 +119,10 @@ async function resolvePluginDeclaration(
 interface PluginRollbackRecord {
   tables: Array<{ key: string; existed: boolean; previous: unknown }>;
   links: string[];
-  permissions: PermissionString[];
+  permissions: Array<{ key: PermissionString; previous?: PermissionDefinition }>;
+  roles: Array<{ id: string; previous?: RoleDefinition }>;
+  storePaths: string[];
+  adminPaths: string[];
   providers: Array<() => void>;
   eventUnsubscribers: Array<() => void>;
   cronJobs: string[];
@@ -131,10 +137,75 @@ export class PluginLoader {
   private readonly loaded = new Map<string, ZayPlugin<Hono<ZayHonoEnv>>>();
   private readonly summaries: LoadedPluginSummary[] = [];
   private readonly rollbackRecords = new Map<string, PluginRollbackRecord>();
+  private readonly storeRouters = new Map<string, Hono<ZayHonoEnv>>();
+  private readonly adminRouters = new Map<string, Hono<ZayHonoEnv>>();
+  private readonly forwardedVars = new WeakMap<Request, Partial<ZayHonoVariables>>();
   private readonly logger: ZayLogger;
+  private dispatchersAttached = false;
 
   constructor(private readonly deps: PluginLoaderDeps) {
     this.logger = deps.logger ?? defaultLogger;
+  }
+
+  private wrapSubRouter(router: Hono<ZayHonoEnv>): Hono<ZayHonoEnv> {
+    const bridge = new Hono<ZayHonoEnv>();
+    bridge.onError(handleKernelError);
+    bridge.use("*", async (subC, subNext) => {
+      const vars = this.forwardedVars.get(subC.req.raw);
+      if (vars) {
+        if (vars.principal !== undefined) subC.set("principal", vars.principal);
+        if (vars.authUser !== undefined) subC.set("authUser", vars.authUser);
+        if (vars.apiKey !== undefined) subC.set("apiKey", vars.apiKey);
+        if (vars.requestId !== undefined) subC.set("requestId", vars.requestId);
+        if (vars.scopedSalesChannelIds !== undefined) {
+          subC.set("scopedSalesChannelIds", vars.scopedSalesChannelIds);
+        }
+      }
+      await subNext();
+    });
+    bridge.route("/", router);
+    return bridge;
+  }
+
+  private attachRouteDispatchers(): void {
+    if (this.dispatchersAttached) return;
+    this.dispatchersAttached = true;
+
+    const attachDispatcher = (
+      app: Hono<ZayHonoEnv>,
+      routerMap: Map<string, Hono<ZayHonoEnv>>,
+      mountPrefix: string,
+    ) => {
+      app.all("*", async (c, next) => {
+        const rawPath = c.req.path;
+        const reqPath =
+          rawPath === mountPrefix || rawPath.startsWith(`${mountPrefix}/`)
+            ? rawPath.slice(mountPrefix.length) || "/"
+            : rawPath;
+        for (const [basePath, bridge] of routerMap.entries()) {
+          if (reqPath === basePath || reqPath.startsWith(`${basePath}/`)) {
+            const subPath = reqPath.slice(basePath.length) || "/";
+            const url = new URL(c.req.url);
+            url.pathname = subPath;
+            const subReq = new Request(url.toString(), c.req.raw);
+
+            this.forwardedVars.set(subReq, {
+              principal: c.get("principal"),
+              authUser: c.get("authUser"),
+              apiKey: c.get("apiKey"),
+              requestId: c.get("requestId"),
+              scopedSalesChannelIds: c.get("scopedSalesChannelIds"),
+            });
+
+            return bridge.fetch(subReq, c.env);
+          }
+        }
+        return next();
+      });
+    };
+
+    attachDispatcher(this.deps.storeApp, this.storeRouters, "/store");
+    attachDispatcher(this.deps.adminApp, this.adminRouters, "/admin");
   }
 
   private validatePluginContract(plugin: ZayPlugin<Hono<ZayHonoEnv>>): void {
@@ -246,8 +317,34 @@ export class PluginLoader {
       record.providers[i]!();
     }
 
+    for (let i = record.storePaths.length - 1; i >= 0; i--) {
+      const storePath = record.storePaths[i]!;
+      this.storeRouters.delete(storePath);
+      this.deps.lifecycleTracker?.releaseRoute("store", storePath, pluginName);
+    }
+
+    for (let i = record.adminPaths.length - 1; i >= 0; i--) {
+      const adminPath = record.adminPaths[i]!;
+      this.adminRouters.delete(adminPath);
+      this.deps.lifecycleTracker?.releaseRoute("admin", adminPath, pluginName);
+    }
+
+    for (let i = record.roles.length - 1; i >= 0; i--) {
+      const roleSnap = record.roles[i]!;
+      if (roleSnap.previous !== undefined) {
+        this.deps.rbac.registerRole(roleSnap.previous);
+      } else {
+        this.deps.rbac.deleteRole(roleSnap.id);
+      }
+    }
+
     for (let i = record.permissions.length - 1; i >= 0; i--) {
-      this.deps.rbac.unregisterPermission(record.permissions[i]!);
+      const permSnap = record.permissions[i]!;
+      if (permSnap.previous !== undefined) {
+        this.deps.rbac.registerPermissions([permSnap.previous]);
+      } else {
+        this.deps.rbac.unregisterPermission(permSnap.key);
+      }
     }
 
     for (let i = record.links.length - 1; i >= 0; i--) {
@@ -302,6 +399,9 @@ export class PluginLoader {
       tables: [],
       links: [],
       permissions: [],
+      roles: [],
+      storePaths: [],
+      adminPaths: [],
       providers: [],
       eventUnsubscribers: [],
       cronJobs: [],
@@ -404,13 +504,16 @@ export class PluginLoader {
       if (plugin.tables) registerTables(plugin.tables);
       if (plugin.links) registerLinks(plugin.links);
       if (plugin.permissions) {
-        this.deps.rbac.registerPermissions(plugin.permissions);
+        const existingPerms = new Map(this.deps.rbac.listPermissions().map((p) => [p.key, p]));
         for (const perm of plugin.permissions) {
-          rollback.permissions.push(perm.key);
+          rollback.permissions.push({ key: perm.key, previous: existingPerms.get(perm.key) });
         }
+        this.deps.rbac.registerPermissions(plugin.permissions);
       }
       if (plugin.roles) {
+        const existingRoles = new Map(this.deps.rbac.listRoles().map((r) => [r.id, r]));
         for (const role of plugin.roles) {
+          rollback.roles.push({ id: role.id, previous: existingRoles.get(role.id) });
           this.deps.rbac.registerRole(role);
         }
       }
@@ -424,13 +527,19 @@ export class PluginLoader {
         rbac: this.deps.rbac,
         remoteQuery: this.deps.remoteQuery,
         mountStoreRouter: (basePath, router) => {
+          this.attachRouteDispatchers();
           const normalized = normalizeRoutePath(basePath);
-          this.deps.storeApp.route(normalized, router);
+          this.deps.lifecycleTracker?.claimRoute("store", normalized, plugin.name);
+          this.storeRouters.set(normalized, this.wrapSubRouter(router));
+          rollback.storePaths.push(normalized);
           summary.mountedStorePaths.push(`/store${normalized}`);
         },
         mountAdminRouter: (basePath, router) => {
+          this.attachRouteDispatchers();
           const normalized = normalizeRoutePath(basePath);
-          this.deps.adminApp.route(normalized, router);
+          this.deps.lifecycleTracker?.claimRoute("admin", normalized, plugin.name);
+          this.adminRouters.set(normalized, this.wrapSubRouter(router));
+          rollback.adminPaths.push(normalized);
           summary.mountedAdminPaths.push(`/admin${normalized}`);
         },
         registerTables,

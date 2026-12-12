@@ -1,4 +1,5 @@
 import type { CronJobInfo, CronQueueAdapter, CronSchedulerLike, QueueStatsDTO } from "@zay/types";
+import { getErrorMessage } from "@zay/utils";
 
 export const LOCAL_CRON_QUEUE_NAME = "zay-cron";
 
@@ -110,10 +111,8 @@ export class LocalCronAdapter implements CronQueueAdapter {
       this.completed += 1;
     } catch (err) {
       this.failed += 1;
-      console.error(
-        `[zay:cron] Scheduled job "${jobName}" failed:`,
-        err instanceof Error ? err.message : String(err),
-      );
+      const errorMessage = getErrorMessage(err);
+      console.error(`[zay:cron] Scheduled job "${jobName}" failed:`, errorMessage);
     }
   }
 
@@ -178,12 +177,18 @@ export class CronScheduler implements CronSchedulerLike {
   unschedule(name: string): boolean {
     const deleted = this.jobs.delete(name);
     if (deleted && this.adapter.removeScheduler) {
-      void Promise.resolve(this.adapter.removeScheduler(name)).catch((err) => {
-        console.error(
-          `[zay:cron] Failed to remove scheduler "${name}" from adapter:`,
-          err instanceof Error ? err.message : String(err),
-        );
-      });
+      const removeScheduler = this.adapter.removeScheduler.bind(this.adapter);
+      void (async () => {
+        try {
+          await removeScheduler(name);
+        } catch (err) {
+          const errorMessage = getErrorMessage(err);
+          console.error(
+            `[zay:cron] Failed to remove scheduler "${name}" from adapter:`,
+            errorMessage,
+          );
+        }
+      })();
     }
     return deleted;
   }

@@ -22,10 +22,12 @@ import {
 import { satisfiesSemverRange } from "@zay/utils";
 import { Hono } from "hono";
 import type { DurableEventBus } from "../events/durable-event-bus.js";
+import { handleKernelError } from "../http/utils.js";
 import type { ProviderRegistry } from "../providers/registry.js";
-import type { ZayHonoEnv } from "../rbac/middleware.js";
+import type { ZayHonoEnv, ZayHonoVariables } from "../rbac/middleware.js";
 import type { RbacService } from "../rbac/rbac-service.js";
 import type { WorkflowEngine } from "../workflow/engine.js";
+import type { ExtensionLifecycleTracker } from "./lifecycle.js";
 import {
   normalizeDependencies,
   normalizeRoutePath,
@@ -81,6 +83,7 @@ export interface ModuleLoaderDeps {
   moduleRegistry: ModuleRegistry;
   moduleServices: ModuleServiceRegistry;
   adminExtensions: ModuleAdminMetadata[];
+  lifecycleTracker?: ExtensionLifecycleTracker;
 }
 
 interface ResolvedModuleEntry {
@@ -116,12 +119,33 @@ export class ModuleLoader {
   private readonly loaded = new Map<string, ActiveModuleRecord>();
   private readonly storeRouters = new Map<string, Hono<ZayHonoEnv>>();
   private readonly adminRouters = new Map<string, Hono<ZayHonoEnv>>();
+  private readonly forwardedVars = new WeakMap<Request, Partial<ZayHonoVariables>>();
   private readonly logger: ZayLogger;
   private dispatchersAttached = false;
   private started = false;
 
   constructor(private readonly deps: ModuleLoaderDeps) {
     this.logger = deps.logger ?? defaultLogger;
+  }
+
+  private wrapSubRouter(router: Hono<ZayHonoEnv>): Hono<ZayHonoEnv> {
+    const bridge = new Hono<ZayHonoEnv>();
+    bridge.onError(handleKernelError);
+    bridge.use("*", async (subC, subNext) => {
+      const vars = this.forwardedVars.get(subC.req.raw);
+      if (vars) {
+        if (vars.principal !== undefined) subC.set("principal", vars.principal);
+        if (vars.authUser !== undefined) subC.set("authUser", vars.authUser);
+        if (vars.apiKey !== undefined) subC.set("apiKey", vars.apiKey);
+        if (vars.requestId !== undefined) subC.set("requestId", vars.requestId);
+        if (vars.scopedSalesChannelIds !== undefined) {
+          subC.set("scopedSalesChannelIds", vars.scopedSalesChannelIds);
+        }
+      }
+      await subNext();
+    });
+    bridge.route("/", router);
+    return bridge;
   }
 
   private attachRouteDispatchers(): void {
@@ -139,23 +163,20 @@ export class ModuleLoader {
           rawPath === mountPrefix || rawPath.startsWith(`${mountPrefix}/`)
             ? rawPath.slice(mountPrefix.length) || "/"
             : rawPath;
-        for (const [basePath, router] of routerMap.entries()) {
+        for (const [basePath, bridge] of routerMap.entries()) {
           if (reqPath === basePath || reqPath.startsWith(`${basePath}/`)) {
             const subPath = reqPath.slice(basePath.length) || "/";
             const url = new URL(c.req.url);
             url.pathname = subPath;
             const subReq = new Request(url.toString(), c.req.raw);
 
-            const bridge = new Hono<ZayHonoEnv>();
-            bridge.use("*", async (subC, subNext) => {
-              subC.set("principal", c.get("principal"));
-              subC.set("authUser", c.get("authUser"));
-              subC.set("apiKey", c.get("apiKey"));
-              subC.set("requestId", c.get("requestId"));
-              subC.set("scopedSalesChannelIds", c.get("scopedSalesChannelIds"));
-              await subNext();
+            this.forwardedVars.set(subReq, {
+              principal: c.get("principal"),
+              authUser: c.get("authUser"),
+              apiKey: c.get("apiKey"),
+              requestId: c.get("requestId"),
+              scopedSalesChannelIds: c.get("scopedSalesChannelIds"),
             });
-            bridge.route("/", router);
 
             return bridge.fetch(subReq, c.env);
           }
@@ -363,9 +384,11 @@ export class ModuleLoader {
     }
     for (const storePath of rec.registeredStorePaths) {
       this.storeRouters.delete(storePath);
+      this.deps.lifecycleTracker?.releaseRoute("store", storePath, name);
     }
     for (const adminPath of rec.registeredAdminPaths) {
       this.adminRouters.delete(adminPath);
+      this.deps.lifecycleTracker?.releaseRoute("admin", adminPath, name);
     }
     for (const snap of rec.registeredPublicConfigSnapshots.reverse()) {
       if (snap.previous !== undefined) {
@@ -541,7 +564,8 @@ export class ModuleLoader {
             `Module "${manifest.name}" attempted to mount colliding store route "${normalized}"`,
           );
         }
-        this.storeRouters.set(normalized, router);
+        this.deps.lifecycleTracker?.claimRoute("store", normalized, manifest.name);
+        this.storeRouters.set(normalized, this.wrapSubRouter(router));
         registeredStorePaths.push(normalized);
         summary.mountedStorePaths.push(`/store${normalized}`);
       },
@@ -552,7 +576,8 @@ export class ModuleLoader {
             `Module "${manifest.name}" attempted to mount colliding admin route "${normalized}"`,
           );
         }
-        this.adminRouters.set(normalized, router);
+        this.deps.lifecycleTracker?.claimRoute("admin", normalized, manifest.name);
+        this.adminRouters.set(normalized, this.wrapSubRouter(router));
         registeredAdminPaths.push(normalized);
         summary.mountedAdminPaths.push(`/admin${normalized}`);
       },
@@ -641,19 +666,23 @@ export class ModuleLoader {
         await rec.module.onStart?.(rec.ctx);
         startedRecords.push(rec);
       } catch (err) {
-        await Promise.resolve(rec.module.onShutdown?.(rec.ctx)).catch((shutdownErr) => {
+        try {
+          await rec.module.onShutdown?.(rec.ctx);
+        } catch (shutdownErr) {
           this.logger.warn(
             `[zay:module:${rec.module.manifest.name}] Shutdown failed after start error:`,
             shutdownErr,
           );
-        });
+        }
         for (const prior of startedRecords.reverse()) {
-          await Promise.resolve(prior.module.onShutdown?.(prior.ctx)).catch((shutdownErr) => {
+          try {
+            await prior.module.onShutdown?.(prior.ctx);
+          } catch (shutdownErr) {
             this.logger.warn(
               `[zay:module:${prior.module.manifest.name}] Rollback shutdown failed:`,
               shutdownErr,
             );
-          });
+          }
         }
         throw err;
       }

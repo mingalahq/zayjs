@@ -211,6 +211,9 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     const started = Date.now();
     try {
       await dbClient.pool.query("SELECT 1");
+      for (const check of container.runtimeHealthChecks) {
+        await check();
+      }
       return respond.ok(c, {
         status: "ready",
         framework: "zay",
@@ -223,7 +226,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
       return respond.error(c, {
         status: 503,
         code: "SERVICE_UNAVAILABLE",
-        message: "Database readiness check failed",
+        message: "Service readiness check failed",
         details: {
           status: "not_ready",
           db: { ok: false, latencyMs: Date.now() - started },
@@ -232,13 +235,15 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     }
   });
 
-  app.get("/openapi.json", (c) =>
-    c.json(
-      buildOpenApiSpec({
+  let cachedOpenApiSpec: ReturnType<typeof buildOpenApiSpec> | null = null;
+  app.get("/openapi.json", (c) => {
+    if (!cachedOpenApiSpec) {
+      cachedOpenApiSpec = buildOpenApiSpec({
         version: ZAY_KERNEL_VERSION,
-      }),
-    ),
-  );
+      });
+    }
+    return c.json(cachedOpenApiSpec);
+  });
 
   storeApp.get("/health", (c) =>
     respond.ok(c, {

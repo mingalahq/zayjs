@@ -109,12 +109,16 @@ async function invokeWithTimeout<T>(
   stepPromise.then(
     (value) => {
       if (timedOut && onLateResolution) {
-        Promise.resolve(onLateResolution(value)).catch((err) => {
-          console.error(
-            `[zay:workflow] Late-resolution compensation failed for timed-out step "${stepName}":`,
-            err,
-          );
-        });
+        void (async () => {
+          try {
+            await onLateResolution(value);
+          } catch (err) {
+            console.error(
+              `[zay:workflow] Late-resolution compensation failed for timed-out step "${stepName}":`,
+              err,
+            );
+          }
+        })();
       }
     },
     () => {

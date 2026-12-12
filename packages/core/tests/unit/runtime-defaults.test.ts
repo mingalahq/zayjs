@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { signWebhookPayload, verifyWebhookSignature } from "#events/durable-event-bus";
 import { LocalOutboxQueue } from "#events/local-outbox-queue";
 import { InMemoryCacheStore } from "#http/cache";
+import { ModuleDatabaseIsolationError, validateModuleSqlScope } from "#kernel/module-db-guard";
 
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -111,5 +113,66 @@ describe("LocalOutboxQueue", () => {
     const fractionalResult = await queue.listFailed(1.9);
     expect(fractionalResult).toHaveLength(1);
     await queue.close();
+  });
+});
+
+describe("ModuleDatabaseGuard hardening", () => {
+  const scope = {
+    moduleName: "loyalty",
+    tablePrefix: "mod_loyalty_",
+    ownedTables: ["mod_loyalty_accounts"],
+    trustLevel: "scoped" as const,
+    readAccess: [],
+  };
+
+  it("blocks dollar-quoted DO blocks and non-table DDL targeting unowned tables", () => {
+    expect(() => validateModuleSqlScope("DO$$BEGIN PERFORM 1; END$$", scope)).toThrow(
+      ModuleDatabaseIsolationError,
+    );
+    expect(() =>
+      validateModuleSqlScope(
+        "MERGE INTO customer USING mod_loyalty_accounts ON customer.id = mod_loyalty_accounts.id WHEN MATCHED THEN DELETE",
+        scope,
+      ),
+    ).toThrow(ModuleDatabaseIsolationError);
+    expect(() =>
+      validateModuleSqlScope("CREATE INDEX idx_evil ON customer (email)", scope),
+    ).toThrow(ModuleDatabaseIsolationError);
+    expect(() =>
+      validateModuleSqlScope("SELECT * INTO hacked_copy FROM mod_loyalty_accounts", scope),
+    ).toThrow(ModuleDatabaseIsolationError);
+  });
+
+  it("allows parameterized queries on owned tables with dollar-quoted string literals", () => {
+    expect(() =>
+      validateModuleSqlScope(
+        "UPDATE mod_loyalty_accounts SET note = $$DROP TABLE customer;$$ WHERE id = $1",
+        scope,
+      ),
+    ).not.toThrow();
+  });
+});
+
+describe("verifyWebhookSignature replay tolerance", () => {
+  it("accepts fresh timestamps and rejects stale or non-numeric timestamps when toleranceSeconds is set", () => {
+    const secret = "whsec_test_123";
+    const body = JSON.stringify({ event: "order.placed" });
+    const nowMs = 1_700_000_000_000;
+    const nowSec = Math.floor(nowMs / 1000);
+
+    const freshSig = signWebhookPayload(secret, String(nowSec - 30), body);
+    expect(verifyWebhookSignature(secret, freshSig, body, { toleranceSeconds: 300, nowMs })).toBe(
+      true,
+    );
+
+    const staleSig = signWebhookPayload(secret, String(nowSec - 600), body);
+    expect(verifyWebhookSignature(secret, staleSig, body, { toleranceSeconds: 300, nowMs })).toBe(
+      false,
+    );
+
+    const nonNumericSig = signWebhookPayload(secret, "not-a-number", body);
+    expect(
+      verifyWebhookSignature(secret, nonNumericSig, body, { toleranceSeconds: 300, nowMs }),
+    ).toBe(false);
   });
 });

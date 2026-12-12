@@ -36,6 +36,35 @@ function normalizeQueryString(rawUrl: string): string {
   }
 }
 
+function resolveScopedIdempotencyKey(
+  c: { get: (key: "principal" | "authUser" | "apiKey") => unknown },
+  rawKey: string,
+): string {
+  const principal = c.get("principal") as { id?: string } | null | undefined;
+  const authUser = c.get("authUser") as { id?: string } | null | undefined;
+  const apiKey = c.get("apiKey") as { id?: string } | null | undefined;
+
+  let actorPrefix: string | null = null;
+  if (principal?.id) {
+    actorPrefix = `admin:${principal.id}`;
+  } else if (authUser?.id) {
+    actorPrefix = `customer:${authUser.id}`;
+  } else if (apiKey?.id) {
+    actorPrefix = `apikey:${apiKey.id}`;
+  }
+
+  if (!actorPrefix) {
+    return rawKey;
+  }
+
+  const scoped = `${actorPrefix}:${rawKey}`;
+  if (scoped.length <= 255) {
+    return scoped;
+  }
+  const digest = createHash("sha256").update(scoped).digest("hex");
+  return `${actorPrefix.slice(0, 64)}:${digest}`;
+}
+
 export interface IdempotencyMiddlewareOptions {
   /** Reclaim abandoned `in_progress` locks older than this threshold (default: 60s). */
   inProgressTimeoutMs?: number;
@@ -81,8 +110,10 @@ export function createIdempotencyMiddleware(
       .update(`${c.req.method}:${c.req.path}?${normalizedQuery}:${bodyText}`)
       .digest("hex");
 
+    const storageKey = resolveScopedIdempotencyKey(c, rawKey);
+
     const acquired = await repo.acquire({
-      key: rawKey,
+      key: storageKey,
       method: c.req.method,
       path: c.req.path,
       requestHash,
@@ -134,7 +165,7 @@ export function createIdempotencyMiddleware(
       await next();
       const status = c.res.status;
       if (status >= 500) {
-        await repo.release(rawKey);
+        await repo.release(storageKey);
         return;
       }
 
@@ -160,9 +191,9 @@ export function createIdempotencyMiddleware(
         body: responseBody,
         headers: capturedHeaders,
       };
-      await repo.complete(rawKey, status, envelope);
+      await repo.complete(storageKey, status, envelope);
     } catch (err) {
-      await repo.release(rawKey);
+      await repo.release(storageKey);
       throw err;
     }
   };

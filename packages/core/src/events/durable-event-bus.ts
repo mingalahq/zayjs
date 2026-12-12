@@ -56,10 +56,18 @@ export function signWebhookPayload(secret: string, timestamp: string, rawBody: s
   return `t=${timestamp},v1=${digest}`;
 }
 
+export interface VerifyWebhookSignatureOptions {
+  /** Reject signatures whose `t=` Unix timestamp differs from now by more than this many seconds. */
+  toleranceSeconds?: number;
+  /** Current wall-clock timestamp in milliseconds (primarily for deterministic testing). */
+  nowMs?: number;
+}
+
 export function verifyWebhookSignature(
   secret: string,
   signatureHeader: string,
   rawBody: string,
+  options?: VerifyWebhookSignatureOptions,
 ): boolean {
   const parts = Object.fromEntries(
     signatureHeader
@@ -71,6 +79,15 @@ export function verifyWebhookSignature(
   const provided = parts.v1;
   if (!timestamp || !provided) return false;
 
+  if (options?.toleranceSeconds !== undefined) {
+    if (!/^\d+$/.test(timestamp)) return false;
+    const parsedTs = Number(timestamp);
+    const nowSec = Math.floor((options.nowMs ?? Date.now()) / 1000);
+    if (Math.abs(nowSec - parsedTs) > Math.max(0, options.toleranceSeconds)) {
+      return false;
+    }
+  }
+
   const expected = createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
 
   const a = Buffer.from(provided, "utf8");
@@ -78,6 +95,8 @@ export function verifyWebhookSignature(
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
 }
+
+const MAX_TRACKED_DELIVERED_EVENTS = 5_000;
 
 /**
  * Durable Event Bus extending InMemoryEventBus:
@@ -274,6 +293,15 @@ export class DurableEventBus extends InMemoryEventBus {
       return { delivered: true, errors: [] };
     }
 
+    if (
+      !this.deliveredEndpoints.has(item.eventId) &&
+      this.deliveredEndpoints.size >= MAX_TRACKED_DELIVERED_EVENTS
+    ) {
+      const oldestEventId = this.deliveredEndpoints.keys().next().value;
+      if (oldestEventId !== undefined) {
+        this.deliveredEndpoints.delete(oldestEventId);
+      }
+    }
     this.deliveredEndpoints.set(item.eventId, alreadyDelivered);
     await this.outboxRepo.markRetryOrFailed(item.eventId, attemptNumber, errors.join("; "));
     return { delivered: false, errors };

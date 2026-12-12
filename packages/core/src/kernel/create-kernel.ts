@@ -39,6 +39,7 @@ import type { RbacService } from "../rbac/rbac-service.js";
 import type { WorkflowEngine } from "../workflow/engine.js";
 import type { buildCreateProductsWorkflow } from "../workflows/create-products.workflow.js";
 import { createKernelContainer, type ZayCoreModules, type ZayCoreWorkflows } from "./container.js";
+import { ExtensionLifecycleTracker } from "./lifecycle.js";
 import { defaultLogger, type ZayLogger } from "./logger.js";
 import { ModuleLoader, type ModuleServiceRegistry } from "./module-loader.js";
 import type { ModuleRegistry } from "./module-registry.js";
@@ -195,6 +196,8 @@ export async function createZayKernel(
     authMiddleware: options.authMiddleware,
   });
 
+  const lifecycleTracker = new ExtensionLifecycleTracker();
+
   const loader = new PluginLoader({
     coreVersion: ZAY_KERNEL_VERSION,
     storeApp,
@@ -208,6 +211,7 @@ export async function createZayKernel(
     remoteQuery: container.remoteQuery,
     mergedTables: container.tables,
     publicPluginConfig: container.publicPluginConfig,
+    lifecycleTracker,
     registerRuntimeAdapters: (adapters) => {
       if (adapters.outboxQueue) {
         container.events.setQueueAdapter(adapters.outboxQueue);
@@ -287,6 +291,7 @@ export async function createZayKernel(
     moduleRegistry: container.moduleRegistry,
     moduleServices: container.moduleServices,
     adminExtensions: container.adminExtensions,
+    lifecycleTracker,
     logger,
   });
 

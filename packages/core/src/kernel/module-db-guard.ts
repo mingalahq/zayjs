@@ -59,6 +59,37 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
       continue;
     }
 
+    // PostgreSQL dollar-quoted string literal $$...$$ or $tag$...$tag$
+    if (ch === "$") {
+      const tagMatch = /^\$([a-zA-Z_][a-zA-Z0-9_]*)?\$/.exec(rawSql.slice(i));
+      if (tagMatch) {
+        const tag = tagMatch[0];
+        const endIdx = rawSql.indexOf(tag, i + tag.length);
+        i = endIdx === -1 ? len : endIdx + tag.length;
+        out += " '' ";
+        continue;
+      }
+    }
+
+    // PostgreSQL escape string literal E'...' (handles \' and '' escapes)
+    if ((ch === "E" || ch === "e") && next === "'") {
+      i += 2;
+      while (i < len) {
+        if (rawSql[i] === "\\" && i + 1 < len) {
+          i += 2;
+        } else if (rawSql[i] === "'" && rawSql[i + 1] === "'") {
+          i += 2;
+        } else if (rawSql[i] === "'") {
+          i++;
+          break;
+        } else {
+          i++;
+        }
+      }
+      out += " '' ";
+      continue;
+    }
+
     // Single-quoted string literal '...' (handles '' escapes)
     if (ch === "'") {
       i++;
@@ -127,9 +158,9 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
     );
   }
 
-  // 2. Reject privileged session / system commands
+  // 2. Reject privileged session / system commands (including anonymous DO blocks)
   if (
-    /\b(?:SET\s+(?:LOCAL\s+|SESSION\s+)?ROLE|RESET\s+ROLE|COPY\s+|CREATE\s+EXTENSION|ALTER\s+SYSTEM|DO\s+\$)/i.test(
+    /\b(?:SET\s+(?:LOCAL\s+|SESSION\s+)?ROLE|RESET\s+ROLE|COPY\s+|CREATE\s+EXTENSION|ALTER\s+SYSTEM|DO(?:\s|$|'))/i.test(
       withoutTrailingSemi,
     )
   ) {
@@ -147,10 +178,16 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
     /\bINSERT\s+INTO\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bUPDATE\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bDELETE\s+FROM\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bMERGE\s+INTO\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bTRUNCATE\s+(?:TABLE\s+)?(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\s+)?ON\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bDROP\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:MATERIALIZED\s+)?VIEW\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bDROP\s+(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bSELECT\b[\s\S]*?\bINTO\s+(?:TEMP(?:ORARY)?\s+|UNLOGGED\s+)?(?:TABLE\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
   ];
 
   for (const pattern of writePatterns) {
