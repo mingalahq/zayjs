@@ -14,8 +14,10 @@ import {
   useToast,
 } from "@zay/ui";
 import { Check, Copy, MailPlus, Shield, Trash2, User } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useAuth } from "@/features/auth/context/AuthProvider";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { formatDateTime } from "@/shared/lib/format";
 import { useStaffInvites, useStaffUsers, useTeamMutations } from "../hooks/useOperations";
@@ -24,10 +26,14 @@ import { type InviteFormValues, inviteFormSchema } from "../schemas/settings.sch
 
 export function UsersSettingsPage() {
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [roleTarget, setRoleTarget] = useState<StaffUserDTO | null>(null);
+  const [deleteUserTarget, setDeleteUserTarget] = useState<StaffUserDTO | null>(null);
+  const [revokeInviteTarget, setRevokeInviteTarget] = useState<StaffInviteDTO | null>(null);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const wasInviteOpenRef = useRef(false);
 
   const usersQuery = useStaffUsers();
   const invitesQuery = useStaffInvites();
@@ -44,9 +50,10 @@ export function UsersSettingsPage() {
   });
 
   useEffect(() => {
-    if (inviteOpen) {
+    if (inviteOpen && !wasInviteOpenRef.current) {
       form.reset({ email: "", roleId: roles[0]?.id ?? "store_manager" });
     }
+    wasInviteOpenRef.current = inviteOpen;
   }, [inviteOpen, form, roles]);
 
   async function onCreateInvite(vals: InviteFormValues) {
@@ -124,8 +131,9 @@ export function UsersSettingsPage() {
             <Button
               size="sm"
               variant="danger"
-              disabled={deleteUserMutation.isPending}
-              onClick={() => deleteUserMutation.mutate(u.id)}
+              aria-label={`Remove ${u.name || u.email}`}
+              disabled={deleteUserMutation.isPending || u.id === currentUser?.id}
+              onClick={() => setDeleteUserTarget(u)}
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
@@ -168,23 +176,28 @@ export function UsersSettingsPage() {
       header: "",
       align: "right",
       render: (inv) => (
-        <div className="flex items-center justify-end gap-1.5">
-          {!inv.acceptedAt && (
-            <Button size="sm" variant="secondary" onClick={() => copyInviteToken(inv)}>
-              {copiedId === inv.id ? (
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              Copy Token
-            </Button>
-          )}
-          <PermissionGate permission="settings:manage">
-            <Button size="sm" variant="danger" onClick={() => deleteInviteMutation.mutate(inv.id)}>
+        <PermissionGate permission="settings:manage">
+          <div className="flex items-center justify-end gap-1.5">
+            {!inv.acceptedAt && (
+              <Button size="sm" variant="secondary" onClick={() => copyInviteToken(inv)}>
+                {copiedId === inv.id ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                Copy Token
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="danger"
+              disabled={deleteInviteMutation.isPending}
+              onClick={() => setRevokeInviteTarget(inv)}
+            >
               Revoke
             </Button>
-          </PermissionGate>
-        </div>
+          </div>
+        </PermissionGate>
       ),
     },
   ];
@@ -324,6 +337,42 @@ export function UsersSettingsPage() {
           })}
         </div>
       </Drawer>
+
+      <ConfirmDialog
+        open={Boolean(deleteUserTarget)}
+        onClose={() => setDeleteUserTarget(null)}
+        title="Remove Staff Account"
+        description={`Remove "${deleteUserTarget?.email ?? ""}" from the admin team? Their active sessions will be revoked.`}
+        confirmLabel="Remove Staff"
+        loading={deleteUserMutation.isPending}
+        onConfirm={async () => {
+          if (!deleteUserTarget) return;
+          try {
+            await deleteUserMutation.mutateAsync(deleteUserTarget.id);
+            setDeleteUserTarget(null);
+          } catch {
+            // Handled by mutation onError toast
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(revokeInviteTarget)}
+        onClose={() => setRevokeInviteTarget(null)}
+        title="Revoke Invitation"
+        description={`Revoke the pending staff invitation for "${revokeInviteTarget?.email ?? ""}"?`}
+        confirmLabel="Revoke Invite"
+        loading={deleteInviteMutation.isPending}
+        onConfirm={async () => {
+          if (!revokeInviteTarget) return;
+          try {
+            await deleteInviteMutation.mutateAsync(revokeInviteTarget.id);
+            setRevokeInviteTarget(null);
+          } catch {
+            // Handled by mutation onError toast
+          }
+        }}
+      />
     </div>
   );
 }

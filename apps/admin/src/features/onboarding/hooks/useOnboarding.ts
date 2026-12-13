@@ -93,14 +93,18 @@ export function useOnboarding() {
   const createProductMutation = useCreateOnboardingProduct();
 
   async function finishOnboarding() {
-    await updateStoreMutation.mutateAsync({
-      metadata: {
-        ...(existingStore?.metadata ?? {}),
-        onboardingCompleted: true,
-        onboardingCompletedAt: new Date().toISOString(),
-      },
-    });
-    navigate("/", { replace: true });
+    try {
+      await updateStoreMutation.mutateAsync({
+        metadata: {
+          ...(existingStore?.metadata ?? {}),
+          onboardingCompleted: true,
+          onboardingCompletedAt: new Date().toISOString(),
+        },
+      });
+      navigate("/", { replace: true });
+    } catch {
+      // Handled by mutation onError toast
+    }
   }
 
   async function handleSaveStore(e: React.FormEvent) {
@@ -118,19 +122,23 @@ export function useOnboarding() {
       ]),
     );
 
-    await updateStoreMutation.mutateAsync({
-      name: trimmedName,
-      defaultCurrencyCode: defaultCurrency,
-      supportedCurrencyCodes: supported,
-      defaultRegionId: existingStore?.defaultRegionId ?? regions[0]?.id ?? null,
-      defaultSalesChannelId:
-        existingStore?.defaultSalesChannelId ??
-        channels.find((c) => c.isDefault)?.id ??
-        channels[0]?.id ??
-        null,
-      defaultLocationId: existingStore?.defaultLocationId ?? null,
-    });
-    setStep(1);
+    try {
+      await updateStoreMutation.mutateAsync({
+        name: trimmedName,
+        defaultCurrencyCode: defaultCurrency,
+        supportedCurrencyCodes: supported,
+        defaultRegionId: existingStore?.defaultRegionId ?? regions[0]?.id ?? null,
+        defaultSalesChannelId:
+          existingStore?.defaultSalesChannelId ??
+          channels.find((c) => c.isDefault)?.id ??
+          channels[0]?.id ??
+          null,
+        defaultLocationId: existingStore?.defaultLocationId ?? null,
+      });
+      setStep(1);
+    } catch {
+      // Handled by mutation onError toast
+    }
   }
 
   async function handleCreateRegion(e: React.FormEvent) {
@@ -140,17 +148,21 @@ export function useOnboarding() {
       toast.warning("Enter a region name to continue.");
       return;
     }
-    await createRegionMutation.mutateAsync({
-      payload: {
-        name: trimmed,
-        currencyCode: regionCurrency,
-        taxInclusive: false,
-        automaticTaxes: true,
-        countries: [toRegionCountryInput(regionCountry)],
-      },
-    });
-    setRegionName("");
-    setAddingRegion(false);
+    try {
+      await createRegionMutation.mutateAsync({
+        payload: {
+          name: trimmed,
+          currencyCode: regionCurrency,
+          taxInclusive: false,
+          automaticTaxes: true,
+          countries: [toRegionCountryInput(regionCountry)],
+        },
+      });
+      setRegionName("");
+      setAddingRegion(false);
+    } catch {
+      // Handled by mutation onError toast
+    }
   }
 
   async function handleCreateProduct(e: React.FormEvent) {
@@ -161,7 +173,8 @@ export function useOnboarding() {
       return;
     }
 
-    const parsedPrice = Number(productPrice);
+    const rawPrice = productPrice.trim();
+    const parsedPrice = rawPrice === "" ? Number.NaN : Number(rawPrice);
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
       toast.warning("Enter a valid product price.");
       return;
@@ -170,23 +183,27 @@ export function useOnboarding() {
     const minorAmount = toMinorAmount(parsedPrice, defaultCurrency);
     const defaultChannel = channels.find((c) => c.isDefault) ?? channels[0];
 
-    await createProductMutation.mutateAsync({
-      title,
-      subtitle: null,
-      description: null,
-      thumbnail: null,
-      status: "published",
-      collectionId: null,
-      salesChannelIds: defaultChannel ? [defaultChannel.id] : [],
-      variants: [
-        {
-          title: "Default",
-          sku: productSku.trim() || null,
-          prices: [{ currencyCode: defaultCurrency, amount: minorAmount }],
-        },
-      ],
-    });
-    await finishOnboarding();
+    try {
+      await createProductMutation.mutateAsync({
+        title,
+        subtitle: null,
+        description: null,
+        thumbnail: null,
+        status: "published",
+        collectionId: null,
+        salesChannelIds: defaultChannel ? [defaultChannel.id] : [],
+        variants: [
+          {
+            title: "Default",
+            sku: productSku.trim() || null,
+            prices: [{ currencyCode: defaultCurrency, amount: minorAmount }],
+          },
+        ],
+      });
+      await finishOnboarding();
+    } catch {
+      // Handled by mutation onError toast
+    }
   }
 
   const priceUnitHint =

@@ -20,12 +20,20 @@ export function DashboardPage() {
     canProducts,
     canSettings,
   });
-  const storeQuery = useStoreSettings();
+  const storeQuery = useStoreSettings({ enabled: canSettings });
 
+  const defaultCurrency = storeQuery.data?.store?.defaultCurrencyCode ?? "usd";
   const orders = ordersQuery.data?.orders ?? [];
-  const grossUsd = orders
-    .filter((o) => o.currencyCode === "usd")
+  const recentTotal = orders
+    .filter((o) => o.currencyCode.toLowerCase() === defaultCurrency.toLowerCase())
     .reduce((sum, o) => sum + o.total, 0);
+
+  const checklistReady =
+    canSettings &&
+    !storeQuery.isLoading &&
+    !regionsQuery.isLoading &&
+    !productsQuery.isLoading &&
+    !ordersQuery.isLoading;
 
   return (
     <div className="space-y-6">
@@ -33,64 +41,79 @@ export function DashboardPage() {
 
       <PluginSlot name="dashboard.before" className="space-y-4" />
 
-      <OnboardingChecklistCard
-        storeConfigured={Boolean(channelsQuery.data?.sales_channels.length)}
-        onboardingCompleted={isStoreOnboardingCompleted(storeQuery.data?.store)}
-        regionsCount={regionsQuery.data?.regions.length ?? 0}
-        productsCount={productsQuery.data?.count ?? 0}
-        ordersCount={ordersQuery.data?.count ?? 0}
-      />
+      {checklistReady && (
+        <OnboardingChecklistCard
+          storeConfigured={Boolean(channelsQuery.data?.sales_channels.length)}
+          onboardingCompleted={isStoreOnboardingCompleted(storeQuery.data?.store)}
+          regionsCount={regionsQuery.data?.regions.length ?? 0}
+          productsCount={productsQuery.data?.count ?? 0}
+          ordersCount={ordersQuery.data?.count ?? 0}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Card>
-          <p className="text-xs font-medium text-slate-500">Orders</p>
-          {ordersQuery.isLoading ? (
-            <Skeleton className="mt-2 h-7 w-16" />
-          ) : (
-            <p className="mt-1 text-2xl font-semibold text-slate-900">
-              {ordersQuery.data?.count ?? 0}
+        {canOrders && (
+          <Card>
+            <p className="text-xs font-medium text-slate-500">Orders</p>
+            {ordersQuery.isLoading ? (
+              <Skeleton className="mt-2 h-7 w-16" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-slate-900">
+                {ordersQuery.data?.count ?? 0}
+              </p>
+            )}
+            <p className="mt-1 text-xs text-slate-500">
+              Last {orders.length} ({defaultCurrency.toUpperCase()}):{" "}
+              {formatMinorAmount(recentTotal, defaultCurrency)}
             </p>
-          )}
-          <p className="mt-1 text-xs text-slate-500">
-            Recent USD: {formatMinorAmount(grossUsd, "usd")}
-          </p>
-        </Card>
+          </Card>
+        )}
 
-        <Card>
-          <p className="text-xs font-medium text-slate-500">Products</p>
-          {productsQuery.isLoading ? (
-            <Skeleton className="mt-2 h-7 w-16" />
-          ) : (
-            <p className="mt-1 text-2xl font-semibold text-slate-900">
-              {productsQuery.data?.count ?? 0}
+        {canProducts && (
+          <Card>
+            <p className="text-xs font-medium text-slate-500">Products</p>
+            {productsQuery.isLoading ? (
+              <Skeleton className="mt-2 h-7 w-16" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-slate-900">
+                {productsQuery.data?.count ?? 0}
+              </p>
+            )}
+            <p className="mt-1 text-xs text-slate-500">
+              {channelsQuery.data?.sales_channels.length ?? 0} sales channel(s)
             </p>
-          )}
-          <p className="mt-1 text-xs text-slate-500">
-            {channelsQuery.data?.sales_channels.length ?? 0} sales channel(s)
-          </p>
-        </Card>
+          </Card>
+        )}
 
-        <Card>
-          <p className="text-xs font-medium text-slate-500">Regions</p>
-          {regionsQuery.isLoading ? (
-            <Skeleton className="mt-2 h-7 w-16" />
-          ) : (
-            <p className="mt-1 text-2xl font-semibold text-slate-900">
-              {regionsQuery.data?.regions.length ?? 0}
+        {canSettings && (
+          <Card>
+            <p className="text-xs font-medium text-slate-500">Regions</p>
+            {regionsQuery.isLoading ? (
+              <Skeleton className="mt-2 h-7 w-16" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-slate-900">
+                {regionsQuery.data?.regions.length ?? 0}
+              </p>
+            )}
+            <p className="mt-1 text-xs text-slate-500">Multi-currency &amp; tax rules</p>
+          </Card>
+        )}
+
+        {canSettings && (
+          <Card>
+            <p className="text-xs font-medium text-slate-500">Module Links</p>
+            {metaQuery.isLoading ? (
+              <Skeleton className="mt-2 h-7 w-16" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold text-slate-900">
+                {metaQuery.data?.links.length ?? 0}
+              </p>
+            )}
+            <p className="mt-1 text-xs text-slate-500">
+              {metaQuery.data?.plugins.length ?? 0} external plugin(s)
             </p>
-          )}
-          <p className="mt-1 text-xs text-slate-500">Multi-currency &amp; tax rules</p>
-        </Card>
-
-        <Card>
-          <p className="text-xs font-medium text-slate-500">Module Links</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">
-            {metaQuery.data?.links.length ?? 7}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {metaQuery.data?.plugins.length ?? 0} external plugin(s)
-          </p>
-        </Card>
+          </Card>
+        )}
       </div>
 
       {canOrders &&

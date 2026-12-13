@@ -88,7 +88,11 @@ export const shippingOptionFormSchema = z.object({
 });
 
 export const createWebhookFormSchema = z.object({
-  url: z.string().trim().url("Enter a valid https:// URL"),
+  url: z
+    .string()
+    .trim()
+    .url("Enter a valid https:// URL")
+    .refine((v) => /^https?:\/\//i.test(v), "URL must start with https:// or http://"),
   description: z.string().trim().max(240).optional(),
   events: z.array(z.string().min(1)).min(1, "Select at least one event"),
 });
@@ -98,7 +102,10 @@ export const campaignFormSchema = z.object({
   campaignIdentifier: z.string().trim().min(2, "Identifier is required"),
   description: z.string().trim().optional(),
   budgetType: z.enum(["usage", "spend"]),
-  budgetLimit: z.coerce.number().int().positive().optional(),
+  budgetLimit: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : v),
+    z.coerce.number().int().positive("Budget limit must be at least 1").optional(),
+  ),
 });
 
 export type StoreFormValues = z.infer<typeof storeFormSchema>;

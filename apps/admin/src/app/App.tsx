@@ -4,6 +4,7 @@ import { PluginRegistryProvider } from "@zay/admin-sdk";
 import { ToastProvider } from "@zay/ui";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/features/auth/context/AuthProvider";
+import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { queryClient } from "./query-client";
 import { AdminRouter } from "./router";
 
@@ -14,7 +15,9 @@ export function App() {
         <AuthProvider>
           <PluginRegistryProvider extensions={discoveredAdminExtensions}>
             <BrowserRouter>
-              <AdminRouter />
+              <ErrorBoundary>
+                <AdminRouter />
+              </ErrorBoundary>
             </BrowserRouter>
           </PluginRegistryProvider>
         </AuthProvider>

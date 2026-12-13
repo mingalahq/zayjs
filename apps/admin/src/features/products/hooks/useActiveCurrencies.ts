@@ -7,18 +7,23 @@ export interface ActiveCurrency {
   regionNames: string[];
 }
 
+const EMPTY_CODES: readonly string[] = [];
+
 /**
  * Resolves the deduplicated, ordered list of active currencies from Store Settings
  * (`defaultCurrencyCode` + `supportedCurrencyCodes`), configured Regions, and any
  * existing price codes already saved on a variant.
  */
-export function useActiveCurrencies(extraCurrencyCodes: string[] = []): {
+export function useActiveCurrencies(
+  extraCurrencyCodes: readonly string[] = EMPTY_CODES,
+  options?: { enabled?: boolean },
+): {
   currencies: ActiveCurrency[];
   defaultCurrencyCode: string;
   isLoading: boolean;
 } {
-  const storeQuery = useStoreSettings();
-  const regionsQuery = useRegionsList();
+  const storeQuery = useStoreSettings({ enabled: options?.enabled ?? true });
+  const regionsQuery = useRegionsList({ enabled: options?.enabled ?? true });
 
   const store = storeQuery.data?.store;
   const regions = regionsQuery.data?.regions ?? [];

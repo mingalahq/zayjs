@@ -45,7 +45,10 @@ export function CurrencyCombobox({
 }) {
   const normalizedValue = value.trim().toLowerCase();
   const extraCodes = useMemo(() => (normalizedValue ? [normalizedValue] : []), [normalizedValue]);
-  const { currencies: storeCurrencies } = useActiveCurrencies(scope === "store" ? extraCodes : []);
+  const { currencies: storeCurrencies } = useActiveCurrencies(
+    scope === "store" ? extraCodes : undefined,
+    { enabled: scope === "store" },
+  );
 
   const options = useMemo<ComboboxOption[]>(() => {
     if (scope === "store") {

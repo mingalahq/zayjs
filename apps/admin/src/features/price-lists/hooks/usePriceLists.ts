@@ -44,6 +44,8 @@ export function usePriceListDetailActions(id: string) {
     onSuccess: () => {
       toast.success("Price added successfully.");
       void queryClient.invalidateQueries({ queryKey: queryKeys.priceLists.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.priceLists.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.products.all() });
     },
     onError: (err) => toast.error("Unable to add price.", { description: getErrorMessage(err) }),
   });

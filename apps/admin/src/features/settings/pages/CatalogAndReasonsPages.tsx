@@ -163,7 +163,11 @@ export function CampaignsPage() {
                 )}
               />
             </Field>
-            <Field label="Budget Limit">
+            <Field
+              label="Budget Limit"
+              hint="Leave blank for unlimited"
+              error={form.formState.errors.budgetLimit?.message}
+            >
               <Input type="number" {...form.register("budgetLimit")} />
             </Field>
           </div>

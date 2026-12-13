@@ -5,10 +5,11 @@ import { queryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { settingsApi } from "../api/settings.api";
 
-export function useStoreSettings() {
+export function useStoreSettings(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.settings.store(),
     queryFn: settingsApi.getStore,
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -29,10 +30,11 @@ export function useUpdateStoreSettings() {
   });
 }
 
-export function useRegionsList() {
+export function useRegionsList(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.settings.regions(),
     queryFn: settingsApi.listRegions,
+    enabled: options?.enabled ?? true,
   });
 }
 

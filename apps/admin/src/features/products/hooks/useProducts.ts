@@ -43,6 +43,7 @@ export function useCreateProduct() {
     mutationFn: productsApi.create,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.products.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
       toast.success("Product created successfully.");
     },
     onError: (err) =>
@@ -73,7 +74,9 @@ export function useProductDetailActions(id: string) {
   const deleteMutation = useMutation({
     mutationFn: () => productsApi.delete(id),
     onSuccess: () => {
-      invalidate();
+      queryClient.removeQueries({ queryKey: queryKeys.products.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.products.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
       toast.success("Product deleted successfully.");
     },
     onError: (err) =>

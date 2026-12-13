@@ -2,6 +2,7 @@ import { useToast } from "@zay/ui";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getErrorMessage } from "@/shared/lib/format";
+import { sanitizeRedirectPath } from "@/shared/lib/redirect";
 import { authApi } from "../api/auth.api";
 import { useAuth } from "../context/AuthProvider";
 import type {
@@ -26,8 +27,8 @@ export function useLoginSubmit(isInitialSetup: boolean) {
       } else {
         await signInEmail(values.email, values.password);
         toast.success("Signed in successfully.");
-        const from = (location.state as { from?: string } | null)?.from ?? "/";
-        navigate(from === "/login" ? "/" : from, { replace: true });
+        const from = sanitizeRedirectPath((location.state as { from?: unknown } | null)?.from);
+        navigate(from, { replace: true });
       }
     } catch (err) {
       toast.error(isInitialSetup ? "Unable to create admin account." : "Unable to sign in.", {

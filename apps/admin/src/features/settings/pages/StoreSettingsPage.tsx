@@ -37,7 +37,7 @@ export function StoreSettingsPage() {
 
   useEffect(() => {
     const store = storeQuery.data?.store;
-    if (!store) return;
+    if (!store || form.formState.isDirty) return;
     form.reset({
       name: store.name,
       defaultCurrencyCode: store.defaultCurrencyCode,

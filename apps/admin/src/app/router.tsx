@@ -1,11 +1,16 @@
-import { useAdminRoutes } from "@zay/admin-sdk";
-import { ZayLogo } from "@zay/ui";
+import { hasPermissionMatch, useAdminRoutes, useCanPermission, useRbac } from "@zay/admin-sdk";
+import type { PermissionString } from "@zay/types";
+import { Button, Card, ZayLogo } from "@zay/ui";
+import { ShieldAlert } from "lucide-react";
 import { lazy, Suspense } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthProvider";
 import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding.constants";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
+import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { AppShell } from "@/shared/components/layout/AppShell";
+import { SETTINGS_NAV_ITEMS } from "@/shared/components/layout/navigation";
+import { sanitizeRedirectPath } from "@/shared/lib/redirect";
 
 const AcceptInvitePage = lazy(() =>
   import("@/features/auth/pages/AcceptInvitePage").then((m) => ({ default: m.AcceptInvitePage })),
@@ -177,14 +182,50 @@ function RequireAuth() {
 
   if (isLoading) return <AuthSplash />;
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    const returnTo = `${location.pathname}${location.search}${location.hash}`;
+    return <Navigate to="/login" state={{ from: returnTo }} replace />;
   }
   return <Outlet />;
 }
 
-function RequireOnboarding() {
-  const storeQuery = useStoreSettings();
+function RequirePermission({ permission }: { permission: PermissionString }) {
+  const allowed = useCanPermission(permission);
+  if (!allowed) {
+    return (
+      <Card className="mx-auto my-8 max-w-md text-center">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+          <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <h2 className="mt-4 text-base font-semibold text-[var(--zay-fg,#0f172a)]">
+          Access Restricted
+        </h2>
+        <p className="mt-1 text-xs text-[var(--zay-fg-muted,#64748b)]">
+          Your role does not include the required permission ({permission}) to view this section.
+        </p>
+        <div className="mt-5 flex justify-center">
+          <Link to="/">
+            <Button variant="secondary">Back to Dashboard</Button>
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+  return <Outlet />;
+}
 
+function SettingsIndexRedirect() {
+  const { permissions } = useRbac();
+  const firstAllowed = SETTINGS_NAV_ITEMS.find(
+    (item) => !item.permission || hasPermissionMatch(permissions, item.permission),
+  );
+  return <Navigate to={firstAllowed?.to ?? "/"} replace />;
+}
+
+function RequireOnboarding() {
+  const canReadSettings = useCanPermission("settings:read");
+  const storeQuery = useStoreSettings({ enabled: canReadSettings });
+
+  if (!canReadSettings) return <Outlet />;
   if (storeQuery.isLoading) return <AuthSplash />;
   if (storeQuery.error) {
     return <Outlet />;
@@ -197,9 +238,11 @@ function RequireOnboarding() {
 
 function PublicOnly() {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
   if (isLoading) return <AuthSplash />;
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    const target = sanitizeRedirectPath((location.state as { from?: unknown } | null)?.from);
+    return <Navigate to={target} replace />;
   }
   return <Outlet />;
 }
@@ -218,52 +261,77 @@ export function AdminRouter() {
         </Route>
 
         <Route element={<RequireAuth />}>
-          <Route path="/onboarding" element={<OnboardingPage />} />
+          <Route element={<RequirePermission permission="settings:write" />}>
+            <Route path="/onboarding" element={<OnboardingPage />} />
+          </Route>
 
           <Route element={<RequireOnboarding />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<DashboardPage />} />
 
-              <Route path="/orders" element={<OrdersPage />} />
-              <Route path="/orders/drafts" element={<DraftOrdersPage />} />
-              <Route path="/orders/:id" element={<OrderDetailPage />} />
+              <Route element={<RequirePermission permission="orders:read" />}>
+                <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/orders/drafts" element={<DraftOrdersPage />} />
+                <Route path="/orders/:id" element={<OrderDetailPage />} />
+              </Route>
 
-              <Route path="/products" element={<ProductsPage />} />
-              <Route path="/products/collections" element={<CollectionsPage />} />
-              <Route path="/products/categories" element={<CategoriesPage />} />
-              <Route path="/products/:id" element={<ProductDetailPage />} />
+              <Route element={<RequirePermission permission="products:read" />}>
+                <Route path="/products" element={<ProductsPage />} />
+                <Route path="/products/collections" element={<CollectionsPage />} />
+                <Route path="/products/categories" element={<CategoriesPage />} />
+                <Route path="/products/:id" element={<ProductDetailPage />} />
+                <Route path="/promotions" element={<PromotionsPage />} />
+                <Route path="/promotions/campaigns" element={<CampaignsPage />} />
+                <Route path="/price-lists" element={<PriceListsPage />} />
+                <Route path="/price-lists/:id" element={<PriceListDetailPage />} />
+                <Route path="/settings/product-types" element={<CatalogTaxonomySettingsPage />} />
+                <Route path="/settings/sales-channels" element={<SalesChannelsSettingsPage />} />
+              </Route>
 
-              <Route path="/inventory" element={<InventoryPage />} />
-              <Route path="/inventory/reservations" element={<ReservationsPage />} />
+              <Route element={<RequirePermission permission="inventory:read" />}>
+                <Route path="/inventory" element={<InventoryPage />} />
+                <Route path="/inventory/reservations" element={<ReservationsPage />} />
+                <Route path="/settings/locations" element={<LocationsSettingsPage />} />
+                <Route path="/settings/shipping" element={<ShippingSettingsPage />} />
+              </Route>
 
-              <Route path="/customers" element={<CustomersPage />} />
-              <Route path="/customers/groups" element={<CustomerGroupsPage />} />
-              <Route path="/customers/:id" element={<CustomerDetailPage />} />
+              <Route element={<RequirePermission permission="customers:read" />}>
+                <Route path="/customers" element={<CustomersPage />} />
+                <Route path="/customers/groups" element={<CustomerGroupsPage />} />
+                <Route path="/customers/:id" element={<CustomerDetailPage />} />
+              </Route>
 
-              <Route path="/promotions" element={<PromotionsPage />} />
-              <Route path="/promotions/campaigns" element={<CampaignsPage />} />
-              <Route path="/price-lists" element={<PriceListsPage />} />
-              <Route path="/price-lists/:id" element={<PriceListDetailPage />} />
+              <Route path="/settings" element={<SettingsIndexRedirect />} />
 
-              <Route path="/settings" element={<Navigate to="/settings/store" replace />} />
-              <Route path="/settings/store" element={<StoreSettingsPage />} />
-              <Route path="/settings/regions" element={<RegionsSettingsPage />} />
-              <Route path="/settings/taxes" element={<TaxSettingsPage />} />
-              <Route path="/settings/product-types" element={<CatalogTaxonomySettingsPage />} />
-              <Route path="/settings/reasons" element={<ReturnAndRefundReasonsPage />} />
-              <Route path="/settings/sales-channels" element={<SalesChannelsSettingsPage />} />
-              <Route path="/settings/locations" element={<LocationsSettingsPage />} />
-              <Route path="/settings/shipping" element={<ShippingSettingsPage />} />
-              <Route path="/settings/users" element={<UsersSettingsPage />} />
-              <Route path="/settings/roles" element={<RolesSettingsPage />} />
-              <Route path="/settings/api-keys" element={<ApiKeysSettingsPage />} />
-              <Route path="/settings/webhooks" element={<WebhooksSettingsPage />} />
-              <Route path="/settings/workflows" element={<WorkflowExecutionsPage />} />
-              <Route path="/settings/plugins" element={<PluginsSettingsPage />} />
+              <Route element={<RequirePermission permission="settings:read" />}>
+                <Route path="/settings/store" element={<StoreSettingsPage />} />
+                <Route path="/settings/regions" element={<RegionsSettingsPage />} />
+                <Route path="/settings/taxes" element={<TaxSettingsPage />} />
+                <Route path="/settings/reasons" element={<ReturnAndRefundReasonsPage />} />
+                <Route path="/settings/users" element={<UsersSettingsPage />} />
+                <Route path="/settings/roles" element={<RolesSettingsPage />} />
+                <Route path="/settings/api-keys" element={<ApiKeysSettingsPage />} />
+                <Route path="/settings/webhooks" element={<WebhooksSettingsPage />} />
+                <Route path="/settings/workflows" element={<WorkflowExecutionsPage />} />
+                <Route path="/settings/plugins" element={<PluginsSettingsPage />} />
+              </Route>
 
               {pluginRoutes.map((route) => {
                 const Component = route.component;
-                return <Route key={route.id} path={route.path} element={<Component />} />;
+                return (
+                  <Route
+                    key={route.id}
+                    path={route.path}
+                    element={
+                      <ErrorBoundary
+                        resetKey={route.path}
+                        title={`Extension "${route.label}" failed to render`}
+                      >
+                        <Component />
+                      </ErrorBoundary>
+                    }
+                  />
+                );
               })}
             </Route>
           </Route>

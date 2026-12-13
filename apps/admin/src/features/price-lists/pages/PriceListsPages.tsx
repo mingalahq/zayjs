@@ -414,7 +414,11 @@ export function PriceListDetailPage() {
           className="space-y-4"
           noValidate
         >
-          <Field label="Product">
+          <Field
+            label="Product"
+            required
+            error={!selectedProductId ? form.formState.errors.priceSetId?.message : undefined}
+          >
             <Combobox
               aria-label="Product"
               filterMode="server"

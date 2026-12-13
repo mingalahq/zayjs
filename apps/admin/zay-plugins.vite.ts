@@ -156,16 +156,29 @@ export function zayAdminPlugins(options?: { repoRoot?: string; adminSrcDir?: str
     },
 
     configureServer(server) {
-      server.watcher.add(configFilePath);
+      const extensionsDir = path.resolve(adminSrcDir, "extensions");
+      const resolvedConfig = path.resolve(configFilePath);
+      const invalidateExtensions = () => {
+        const mod = server.moduleGraph.getModuleById(RESOLVED_VIRTUAL_ID);
+        if (mod) {
+          server.moduleGraph.invalidateModule(mod);
+        }
+        server.ws.send({ type: "full-reload" });
+      };
+
+      server.watcher.add([resolvedConfig, extensionsDir]);
       server.watcher.on("change", (changedFile) => {
-        if (path.resolve(changedFile) === path.resolve(configFilePath)) {
-          const mod = server.moduleGraph.getModuleById(RESOLVED_VIRTUAL_ID);
-          if (mod) {
-            server.moduleGraph.invalidateModule(mod);
-          }
-          server.ws.send({ type: "full-reload" });
+        if (path.resolve(changedFile) === resolvedConfig) {
+          invalidateExtensions();
         }
       });
+      for (const event of ["add", "unlink"] as const) {
+        server.watcher.on(event, (changedFile) => {
+          if (path.resolve(changedFile).startsWith(`${extensionsDir}${path.sep}`)) {
+            invalidateExtensions();
+          }
+        });
+      }
     },
   };
 }

@@ -238,7 +238,7 @@ export function PromotionsPage() {
               />
             </Field>
             <Field
-              label={watchValueType === "percentage" ? "Percent (%)" : "Amount (cents)"}
+              label={watchValueType === "percentage" ? "Percent (%)" : "Amount (minor units)"}
               required
               error={form.formState.errors.value?.message}
             >

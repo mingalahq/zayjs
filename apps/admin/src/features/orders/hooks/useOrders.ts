@@ -77,6 +77,7 @@ export function useOrderActions(id: string) {
       }),
     onSuccess: () => {
       invalidate();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
       toast.success("Shipment created successfully.");
     },
     onError: (err) =>
@@ -114,6 +115,7 @@ export function useOrderActions(id: string) {
     mutationFn: (fulfillmentId: string) => ordersApi.cancelFulfillment(id, fulfillmentId),
     onSuccess: () => {
       invalidate();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
       toast.info("Shipment canceled.");
     },
     onError: (err) =>
@@ -134,6 +136,7 @@ export function useOrderActions(id: string) {
     mutationFn: () => ordersApi.cancel(id),
     onSuccess: () => {
       invalidate();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
       toast.info("Order canceled.");
     },
     onError: (err) => toast.error("Unable to cancel order.", { description: getErrorMessage(err) }),

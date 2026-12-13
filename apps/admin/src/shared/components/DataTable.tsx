@@ -61,7 +61,7 @@ export function DataTable<T>({
   emptyAction,
 }: DataTableProps<T>) {
   const totalCount = count ?? rows.length;
-  const start = totalCount === 0 ? 0 : offset + 1;
+  const start = rows.length === 0 ? 0 : Math.min(offset + 1, totalCount);
   const end = Math.min(totalCount, offset + rows.length);
 
   return (
@@ -73,6 +73,7 @@ export function DataTable<T>({
               <button
                 key={f.value}
                 type="button"
+                aria-pressed={activeFilter === f.value}
                 onClick={() => onFilterChange?.(f.value)}
                 className={cn(
                   "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition",
@@ -93,6 +94,7 @@ export function DataTable<T>({
                 value={searchValue ?? ""}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
                 className="w-full rounded-xl bg-slate-50 py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 ring-1 ring-slate-900/10 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
               />
             </div>
@@ -155,10 +157,23 @@ export function DataTable<T>({
                 rows.map((row) => (
                   <tr
                     key={rowKey(row)}
+                    tabIndex={onRowClick ? 0 : undefined}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    onKeyDown={
+                      onRowClick
+                        ? (e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onRowClick(row);
+                            }
+                          }
+                        : undefined
+                    }
                     className={cn(
                       "transition hover:bg-slate-50/80",
-                      onRowClick && "cursor-pointer",
+                      onRowClick &&
+                        "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900",
                     )}
                   >
                     {columns.map((col) => (

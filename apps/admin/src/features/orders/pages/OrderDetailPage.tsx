@@ -11,8 +11,9 @@ import {
   Truck,
   XCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import {
   DetailLoadingSkeleton,
   NotFoundCard,
@@ -33,6 +34,8 @@ export function OrderDetailPage() {
   const [refundOpen, setRefundOpen] = useState(false);
   const [fulfillOpen, setFulfillOpen] = useState(false);
   const [shippingTarget, setShippingTarget] = useState<FulfillmentDTO | null>(null);
+  const [cancelOrderOpen, setCancelOrderOpen] = useState(false);
+  const [cancelShipmentTarget, setCancelShipmentTarget] = useState<FulfillmentDTO | null>(null);
 
   const { data, isLoading, error, refetch } = useOrderDetail(id);
   const eventsQuery = useOrderEvents(id);
@@ -47,15 +50,19 @@ export function OrderDetailPage() {
     cancelMutation,
   } = useOrderActions(id ?? "");
 
+  const order = data?.order;
+  const unfulfilledItems = useMemo(
+    () => (order?.items ?? []).filter((item) => item.quantity - item.fulfilledQuantity > 0),
+    [order?.items],
+  );
+
   if (isLoading) return <DetailLoadingSkeleton />;
   if (error) return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
 
-  const order = data?.order;
   if (!order) {
     return <NotFoundCard label="Order not found." backTo="/orders" backLabel="Back to Orders" />;
   }
 
-  const unfulfilledItems = order.items.filter((item) => item.quantity - item.fulfilledQuantity > 0);
   const fulfillments = order.fulfillments ?? [];
   const paymentCollections = order.paymentCollections ?? [];
 
@@ -87,7 +94,7 @@ export function OrderDetailPage() {
           <Button
             variant="secondary"
             disabled={cancelMutation.isPending}
-            onClick={() => cancelMutation.mutate()}
+            onClick={() => setCancelOrderOpen(true)}
           >
             <XCircle className="h-4 w-4 text-rose-500" />
             Cancel Order
@@ -277,7 +284,7 @@ export function OrderDetailPage() {
                             size="sm"
                             variant="danger"
                             disabled={cancelFulfillmentMutation.isPending}
-                            onClick={() => cancelFulfillmentMutation.mutate(ful.id)}
+                            onClick={() => setCancelShipmentTarget(ful)}
                           >
                             Cancel
                           </Button>
@@ -366,6 +373,41 @@ export function OrderDetailPage() {
             fulfillmentId: shippingTarget.id,
             trackingNumber,
           });
+        }}
+      />
+
+      <ConfirmDialog
+        open={cancelOrderOpen}
+        onClose={() => setCancelOrderOpen(false)}
+        title={`Cancel Order ${formatOrderNumber(order.displayId)}`}
+        description="Canceling this order releases inventory reservations and marks the order as canceled. This action cannot be undone."
+        confirmLabel="Cancel Order"
+        loading={cancelMutation.isPending}
+        onConfirm={async () => {
+          try {
+            await cancelMutation.mutateAsync();
+            setCancelOrderOpen(false);
+          } catch {
+            // Handled by mutation onError toast
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(cancelShipmentTarget)}
+        onClose={() => setCancelShipmentTarget(null)}
+        title="Cancel Shipment"
+        description="Cancel this fulfillment shipment and return its items to unfulfilled status?"
+        confirmLabel="Cancel Shipment"
+        loading={cancelFulfillmentMutation.isPending}
+        onConfirm={async () => {
+          if (!cancelShipmentTarget) return;
+          try {
+            await cancelFulfillmentMutation.mutateAsync(cancelShipmentTarget.id);
+            setCancelShipmentTarget(null);
+          } catch {
+            // Handled by mutation onError toast
+          }
         }}
       />
     </div>

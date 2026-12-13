@@ -168,7 +168,11 @@ export function CreateProductDrawer({
 
       <form
         id="create-product-form"
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(onSubmit, (formErrors) => {
+          if (formErrors.title || formErrors.thumbnail) {
+            setStep(1);
+          }
+        })}
         className="space-y-4"
         noValidate
       >

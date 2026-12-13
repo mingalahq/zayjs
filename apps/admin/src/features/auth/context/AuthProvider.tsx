@@ -10,6 +10,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { onUnauthorizedSession } from "@/app/query-client";
 import { type AdminAuthUser, type AdminSessionDTO, authApi } from "../api/auth.api";
 
 export interface AuthContextValue {
@@ -49,6 +50,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshSession();
   }, [refreshSession]);
+
+  useEffect(() => {
+    return onUnauthorizedSession(() => {
+      setSession((current) => {
+        if (!current) return current;
+        queryClient.clear();
+        return null;
+      });
+    });
+  }, [queryClient]);
 
   const signInEmail = useCallback(
     async (email: string, password: string) => {

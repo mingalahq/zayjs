@@ -26,7 +26,14 @@ export const createProductFormSchema = z.object({
   title: z.string().trim().min(1, "Product title is required"),
   subtitle: z.string().trim().optional(),
   description: z.string().trim().optional(),
-  thumbnail: z.string().trim().optional(),
+  thumbnail: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || v.startsWith("/") || /^https?:\/\//i.test(v),
+      "Enter a valid http(s):// URL or /uploads/... path",
+    )
+    .optional(),
   status: z.enum(["published", "draft"]),
   collectionId: z.string().optional(),
   salesChannelIds: z.array(z.string()),

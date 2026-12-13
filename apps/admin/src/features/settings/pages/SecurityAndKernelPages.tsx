@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Checkbox,
+  DialogModal,
   Drawer,
   Field,
   Input,
@@ -19,6 +20,7 @@ import {
 import { Blocks, Check, Copy, KeyRound, Link2, Plus, Shield, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { QueryErrorCard } from "@/shared/components/QueryState";
 import { formatDateTime } from "@/shared/lib/format";
@@ -254,6 +256,8 @@ export function ApiKeysSettingsPage() {
   const { toast } = useToast();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [channelTarget, setChannelTarget] = useState<ApiKeyWithChannelsDTO | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<ApiKeyWithChannelsDTO | null>(null);
+  const [createdKey, setCreatedKey] = useState<{ title: string; token: string } | null>(null);
   const [selectedChannelIds, setSelectedChannelIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -290,8 +294,15 @@ export function ApiKeysSettingsPage() {
   }
 
   async function onCreate(vals: ApiKeyFormValues) {
-    await createMutation.mutateAsync(vals);
-    setDrawerOpen(false);
+    try {
+      const res = await createMutation.mutateAsync(vals);
+      setDrawerOpen(false);
+      if (res?.api_key?.token) {
+        setCreatedKey({ title: res.api_key.title, token: res.api_key.token });
+      }
+    } catch {
+      // Handled by mutation onError toast
+    }
   }
 
   function copyToken(key: ApiKeyWithChannelsDTO) {
@@ -370,17 +381,24 @@ export function ApiKeysSettingsPage() {
               </Button>
             </PermissionGate>
           )}
-          <Button size="sm" variant="secondary" onClick={() => copyToken(k)}>
-            {copiedId === k.id ? (
-              <Check className="h-3.5 w-3.5 text-emerald-600" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            Copy
-          </Button>
+          <PermissionGate permission="settings:manage">
+            <Button size="sm" variant="secondary" onClick={() => copyToken(k)}>
+              {copiedId === k.id ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              Copy
+            </Button>
+          </PermissionGate>
           {!k.revokedAt && (
             <PermissionGate permission="settings:manage">
-              <Button size="sm" variant="danger" onClick={() => revokeMutation.mutate(k.id)}>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={revokeMutation.isPending}
+                onClick={() => setRevokeTarget(k)}
+              >
                 Revoke
               </Button>
             </PermissionGate>
@@ -504,6 +522,61 @@ export function ApiKeysSettingsPage() {
           )}
         </div>
       </Drawer>
+
+      <ConfirmDialog
+        open={Boolean(revokeTarget)}
+        onClose={() => setRevokeTarget(null)}
+        title="Revoke API Key"
+        description={`Revoking "${revokeTarget?.title ?? ""}" immediately invalidates all clients using this key. This cannot be undone.`}
+        confirmLabel="Revoke Key"
+        loading={revokeMutation.isPending}
+        onConfirm={async () => {
+          if (!revokeTarget) return;
+          try {
+            await revokeMutation.mutateAsync(revokeTarget.id);
+            setRevokeTarget(null);
+          } catch {
+            // Handled by mutation onError toast
+          }
+        }}
+      />
+
+      <DialogModal
+        open={Boolean(createdKey)}
+        onClose={() => setCreatedKey(null)}
+        ariaLabel="API key created"
+      >
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold text-[var(--zay-fg,#0f172a)]">
+              API Key Created
+            </h3>
+            <p className="text-xs text-[var(--zay-fg-muted,#64748b)]">
+              Copy the token for &ldquo;{createdKey?.title}&rdquo; now and store it securely.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+            <code className="min-w-0 flex-1 break-all font-mono text-xs text-slate-900">
+              {createdKey?.token}
+            </code>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (!createdKey) return;
+                void navigator.clipboard.writeText(createdKey.token);
+                toast.info("API token copied to clipboard.");
+              }}
+            >
+              <Copy className="h-3.5 w-3.5" />
+              Copy
+            </Button>
+          </div>
+          <div className="flex justify-end">
+            <Button onClick={() => setCreatedKey(null)}>Done</Button>
+          </div>
+        </div>
+      </DialogModal>
     </div>
   );
 }
