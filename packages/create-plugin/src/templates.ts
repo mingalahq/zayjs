@@ -47,6 +47,7 @@ pnpm typecheck
         scripts: {
           build: "tsup",
           typecheck: "tsc --noEmit",
+          test: "vitest run",
         },
         peerDependencies: {
           "@zay/admin-sdk": "^0.1.0",
@@ -59,10 +60,15 @@ pnpm typecheck
           "@types/node": "^22.10.5",
           "@types/react": "^19.0.0",
           "@types/react-dom": "^19.0.0",
+          "@zay/admin-sdk": "^0.1.0",
+          "@zay/module-sdk": "^0.1.0",
+          "@zay/types": "^0.1.0",
+          hono: "^4.6.20",
           react: "^19.0.0",
           "react-dom": "^19.0.0",
           tsup: "^8.3.5",
           typescript: "^5.7.3",
+          vitest: "^3.0.5",
         },
       },
       null,
@@ -102,6 +108,7 @@ import { definePlugin } from "@zay/types";
 type PluginHonoEnv = {
   Variables: {
     principal: RbacPrincipal | null;
+    requestId?: string;
   };
 };
 
@@ -110,11 +117,13 @@ export interface ${pascalName}Options {
 }
 
 export function ${opts.camelName}Plugin(options: ${pascalName}Options = {}) {
+  let unsubscribeOrderPlaced: (() => void) | null = null;
+
   return definePlugin<Hono<PluginHonoEnv>>({
     name: "${opts.packageName}",
     version: "0.1.0",
     description: "Custom Zay commerce plugin",
-    compatibility: { core: "^0.1.0" },
+    compatibility: { core: ">=0.1.0 <1.0.0" },
     capabilities: ["${opts.slug}"],
     permissions: [
       {
@@ -141,14 +150,22 @@ export function ${opts.camelName}Plugin(options: ${pascalName}Options = {}) {
       );
       ctx.mountAdminRouter("/${opts.slug}", adminRouter);
 
-      ctx.events.subscribe("order.placed", (payload) => {
+      unsubscribeOrderPlaced = ctx.events.subscribe("order.placed", (payload) => {
         console.info("[${opts.packageName}] order.placed:", payload.orderId);
       });
     },
+    teardown() {
+      unsubscribeOrderPlaced?.();
+      unsubscribeOrderPlaced = null;
+    },
   });
 }
+
+export default ${opts.camelName}Plugin;
 `,
-    "src/admin.tsx": `import { defineAdminExtension } from "@zay/admin-sdk";
+    "src/admin.tsx": `"use client";
+
+import { defineAdminExtension } from "@zay/admin-sdk";
 import type { AdminWidgetProps } from "@zay/types";
 
 function SampleOrderWidget({ context }: AdminWidgetProps) {
@@ -186,6 +203,18 @@ export const adminExtension = defineAdminExtension({
       component: SampleOrderWidget,
     },
   ],
+});
+`,
+    [`tests/${opts.slug}.test.ts`]: `import { describe, expect, it } from "vitest";
+import ${opts.camelName}Plugin from "../src/index.js";
+
+describe("${opts.packageName}", () => {
+  it("defines valid plugin metadata and permissions", () => {
+    const plugin = ${opts.camelName}Plugin();
+    expect(plugin.name).toBe("${opts.packageName}");
+    expect(plugin.compatibility?.core).toBe(">=0.1.0 <1.0.0");
+    expect(plugin.permissions?.map((p) => p.key)).toContain("${opts.slug}:read");
+  });
 });
 `,
   };

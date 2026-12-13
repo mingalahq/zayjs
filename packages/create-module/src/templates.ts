@@ -241,7 +241,9 @@ export function create${pascalName}AdminRouter(
   return router;
 }
 `,
-    "src/admin.tsx": `import { defineModuleAdminExtension } from "@zay/admin-sdk";
+    "src/admin.tsx": `"use client";
+
+import { defineModuleAdminExtension } from "@zay/admin-sdk";
 
 /**
  * Tip: Use \`useToast()\` from \`@zay/ui\` and \`getUserErrorMessage()\` from \`@zay/utils\`
@@ -338,7 +340,8 @@ export function create${pascalName}Module(
       ],
     },
     register(ctx) {
-      const service = new ${pascalName}Service(ctx.db, options.defaultStatus);
+      const defaultStatus = ctx.config.defaultStatus ?? options.defaultStatus;
+      const service = new ${pascalName}Service(ctx.db, defaultStatus);
       ctx.services.register("${slug}.service", service);
       ctx.mountStoreRouter("${slug}", create${pascalName}StoreRouter(service));
       ctx.mountAdminRouter("${slug}", create${pascalName}AdminRouter(service, ctx.rbac));

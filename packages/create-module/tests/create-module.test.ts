@@ -45,6 +45,8 @@ describe("create-zay-module", () => {
     expect(Object.keys(files)).toContain("tests/restaurant.test.ts");
     expect(files["src/index.ts"]).toContain('distribution: "private"');
     expect(files["src/index.ts"]).toContain("defineModule");
+    expect(files["src/index.ts"]).toContain("ctx.config.defaultStatus ?? options.defaultStatus");
+    expect(files["src/admin.tsx"].startsWith('"use client";')).toBe(true);
     expect(files["src/service.ts"]).toContain('import { randomUUID } from "node:crypto"');
     expect(files["src/service.ts"]).not.toContain("Math.random");
   });

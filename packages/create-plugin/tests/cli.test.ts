@@ -39,6 +39,7 @@ describe("create-zay-plugin templates", () => {
       "package.json",
       "src/admin.tsx",
       "src/index.ts",
+      "tests/loyalty.test.ts",
       "tsconfig.json",
       "tsup.config.ts",
     ]);
@@ -71,6 +72,11 @@ describe("create-zay-plugin templates", () => {
     const pkg = JSON.parse(files["package.json"]);
     expect(pkg.devDependencies["@types/react"]).toBeDefined();
     expect(pkg.devDependencies["@types/node"]).toBeDefined();
+    expect(pkg.devDependencies["@zay/types"]).toBeDefined();
+    expect(pkg.devDependencies["@zay/module-sdk"]).toBeDefined();
+    expect(pkg.devDependencies["@zay/admin-sdk"]).toBeDefined();
+    expect(pkg.devDependencies.hono).toBeDefined();
+    expect(pkg.devDependencies.vitest).toBeDefined();
 
     const tsconfig = JSON.parse(files["tsconfig.json"]);
     expect(tsconfig.compilerOptions.lib).toContain("DOM");
@@ -88,7 +94,10 @@ describe("create-zay-plugin templates", () => {
     expect(files["src/index.ts"]).toContain('key: "gift-card:read"');
     expect(files["src/index.ts"]).toContain('ctx.mountStoreRouter("/gift-card", storeRouter)');
     expect(files["src/index.ts"]).toContain('requireModulePermission(ctx.rbac, "gift-card:read")');
-    expect(files["src/index.ts"]).toContain('compatibility: { core: "^0.1.0" }');
+    expect(files["src/index.ts"]).toContain('compatibility: { core: ">=0.1.0 <1.0.0" }');
+    expect(files["src/index.ts"]).toContain("export default giftCardPlugin;");
+    expect(files["src/index.ts"]).toContain("teardown()");
+    expect(files["src/admin.tsx"].startsWith('"use client";')).toBe(true);
     expect(files["src/index.ts"]).toContain('ctx.registerPublicConfig("gift-card"');
     expect(files["src/admin.tsx"]).toContain('id: "gift-card-order-widget"');
     expect(files["src/admin.tsx"]).toContain('requiredPermission: "gift-card:read"');
