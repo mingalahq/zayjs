@@ -554,6 +554,13 @@ describe("ModuleLoader & Module Lifecycle", () => {
 
     await expect(loader.startAll()).rejects.toThrow(/onStart failed/);
     expect(shutdownOrder).toEqual(["b", "a"]);
+    expect(loader.getModuleStatus("start-b")).toBe("failed");
+    expect(loader.getModuleStatus("start-a")).toBe("stopped");
+
+    // Subsequent teardownAll() must NOT invoke onShutdown() a second time
+    await loader.teardownAll();
+    expect(shutdownOrder).toEqual(["b", "a"]);
+    expect(loader.list()).toEqual([]);
   });
 
   it("loads a compiled dist/index.js module in plain Node without tsx and rejects unbuilt .ts in production", async () => {

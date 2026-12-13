@@ -56,4 +56,123 @@ describe("Kernel Lifecycle State Machine & Startup Rollback", () => {
     await kernel.shutdown();
     expect(kernel.state).toBe("stopped");
   });
+
+  it("tears down already-started modules on partial startup failure without duplicate onShutdown calls", async () => {
+    const dbClient = await createTestDbClient();
+    const shutdownLog: string[] = [];
+
+    const modA = defineModule({
+      manifest: { name: "partial-a", version: "1.0.0", distribution: "private" },
+      register(ctx) {
+        ctx.services.register("partial-a.svc", { ready: true });
+      },
+      onStart() {},
+      onShutdown() {
+        shutdownLog.push("a");
+      },
+    });
+
+    const modB = defineModule({
+      manifest: {
+        name: "partial-b",
+        version: "1.0.0",
+        distribution: "private",
+        dependencies: ["partial-a"],
+      },
+      register(ctx) {
+        ctx.services.register("partial-b.svc", { ready: true });
+      },
+      onStart() {
+        throw new Error("partial-b startup exploded");
+      },
+      onShutdown() {
+        shutdownLog.push("b");
+      },
+    });
+
+    const kernel = await createZayKernel(
+      { modules: [modA, modB] },
+      { dbClient, silentNotifications: true },
+    );
+
+    expect(kernel.moduleServices.has("partial-a.svc")).toBe(true);
+    expect(kernel.moduleServices.has("partial-b.svc")).toBe(true);
+
+    await expect(kernel.start()).rejects.toThrow("partial-b startup exploded");
+    expect(kernel.state).toBe("failed");
+    expect(shutdownLog).toEqual(["b", "a"]);
+    expect(kernel.moduleServices.has("partial-a.svc")).toBe(false);
+    expect(kernel.moduleServices.has("partial-b.svc")).toBe(false);
+
+    // Calling kernel.shutdown() afterward must not trigger duplicate onShutdown callbacks
+    await kernel.shutdown();
+    expect(kernel.state).toBe("stopped");
+    expect(shutdownLog).toEqual(["b", "a"]);
+  });
+
+  it("coordinates concurrent kernel.start() and kernel.shutdown() deterministically", async () => {
+    const dbClient = await createTestDbClient();
+
+    let resolveModAStart!: () => void;
+    let notifyModAEntered!: () => void;
+    const modAEntered = new Promise<void>((resolve) => {
+      notifyModAEntered = resolve;
+    });
+    const modAStartGate = new Promise<void>((resolve) => {
+      resolveModAStart = resolve;
+    });
+
+    const modBStartSpy = vi.fn();
+    const modAShutdownSpy = vi.fn();
+    const bootedSpy = vi.fn();
+
+    const modA = defineModule({
+      manifest: { name: "race-a", version: "1.0.0", distribution: "private" },
+      register() {},
+      async onStart() {
+        notifyModAEntered();
+        await modAStartGate;
+      },
+      onShutdown() {
+        modAShutdownSpy();
+      },
+    });
+
+    const modB = defineModule({
+      manifest: {
+        name: "race-b",
+        version: "1.0.0",
+        distribution: "private",
+        dependencies: ["race-a"],
+      },
+      register() {},
+      onStart() {
+        modBStartSpy();
+      },
+    });
+
+    const kernel = await createZayKernel(
+      { modules: [modA, modB] },
+      { dbClient, silentNotifications: true },
+    );
+
+    kernel.events.subscribe("kernel.booted", bootedSpy);
+
+    const startOp = kernel.start();
+
+    await modAEntered;
+    expect(kernel.state).toBe("starting");
+
+    const shutdownOp = kernel.shutdown();
+
+    resolveModAStart();
+
+    await expect(startOp).rejects.toThrow();
+    await expect(shutdownOp).resolves.toBeUndefined();
+
+    expect(kernel.state).toBe("stopped");
+    expect(modBStartSpy).not.toHaveBeenCalled();
+    expect(modAShutdownSpy).toHaveBeenCalledTimes(1);
+    expect(bootedSpy).not.toHaveBeenCalled();
+  });
 });
