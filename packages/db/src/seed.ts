@@ -38,11 +38,13 @@ import {
  */
 async function seed(): Promise<void> {
   const env = loadEnv();
+
   if (env.isProduction && process.env.ZAY_ALLOW_PROD_SEED !== "true") {
     throw new Error(
       "[zay:seed] Refusing to run development seed in production (NODE_ENV=production). Set ZAY_ALLOW_PROD_SEED=true to override explicitly.",
     );
   }
+
   const url = env.databaseUrl;
   const client = createDbClient(url, allCoreTables);
   const { db } = client;
@@ -55,12 +57,14 @@ async function seed(): Promise<void> {
       { code: "mmk", symbol: "MMK", symbolNative: "Ks", name: "Myanmar Kyat", decimalDigits: 0 },
       { code: "thb", symbol: "THB", symbolNative: "฿", name: "Thai Baht", decimalDigits: 2 },
     ];
+
     for (const cur of baseCurrencies) {
       await db.insert(currencies).values(cur).onConflictDoNothing();
     }
 
     // 2. Default Regions
     const existingRegions = await db.select().from(regions);
+
     if (existingRegions.length === 0) {
       const globalRegionId = generateEntityId("reg");
       const mmRegionId = generateEntityId("reg");
@@ -110,6 +114,7 @@ async function seed(): Promise<void> {
     // 3. Default Sales Channel
     let defaultChannelId: string;
     const existingChannels = await db.select().from(salesChannels);
+
     if (existingChannels.length === 0) {
       defaultChannelId = generateEntityId("sc");
       await db.insert(salesChannels).values({
@@ -127,6 +132,7 @@ async function seed(): Promise<void> {
     // 4. Default Stock Location + Link to Default Sales Channel
     let mainWarehouseId: string;
     const existingLocations = await db.select().from(stockLocations);
+
     if (existingLocations.length === 0) {
       mainWarehouseId = generateEntityId("sloc");
       await db.insert(stockLocations).values({
@@ -272,6 +278,7 @@ async function seed(): Promise<void> {
       .onConflictDoNothing();
 
     const existingCustomers = await db.select().from(customers).limit(1);
+
     if (existingCustomers.length === 0) {
       await db.insert(customers).values({
         id: generateEntityId("cus"),
@@ -315,6 +322,7 @@ async function seed(): Promise<void> {
       .onConflictDoNothing();
 
     const existingStores = await db.select().from(stores).limit(1);
+
     if (existingStores.length === 0) {
       const regList = await db.select().from(regions).limit(1);
       await db.insert(stores).values({
@@ -330,6 +338,7 @@ async function seed(): Promise<void> {
     }
 
     const existingKeys = await db.select().from(apiKeys).limit(1);
+
     if (existingKeys.length === 0) {
       await db.insert(apiKeys).values({
         id: generateEntityId("apk"),

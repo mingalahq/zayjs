@@ -36,6 +36,19 @@ export function CalendarGrid({
         const isOutOfBounds =
           (minDayKey !== null && key < minDayKey) || (maxDayKey !== null && key > maxDayKey);
 
+        let dayStateClass =
+          "text-[var(--zay-fg-subtle,#94a3b8)] hover:bg-[var(--zay-bg-subtle,#f8fafc)]";
+
+        if (isSelected) {
+          dayStateClass =
+            "bg-[var(--zay-primary,#0f172a)] font-semibold text-[var(--zay-primary-fg,#ffffff)]";
+        } else if (isToday) {
+          dayStateClass =
+            "bg-[var(--zay-bg-muted,#f1f5f9)] font-semibold text-[var(--zay-fg,#0f172a)] hover:bg-[var(--zay-bg-subtle,#f8fafc)]";
+        } else if (cell.inMonth) {
+          dayStateClass = "text-[var(--zay-fg,#0f172a)] hover:bg-[var(--zay-bg-muted,#f1f5f9)]";
+        }
+
         return (
           <button
             key={key}
@@ -46,13 +59,7 @@ export function CalendarGrid({
             onClick={() => onSelect(cell.year, cell.month, cell.day)}
             className={cn(
               "flex h-8 w-full cursor-pointer items-center justify-center rounded-lg text-xs tabular-nums transition",
-              isSelected
-                ? "bg-[var(--zay-primary,#0f172a)] font-semibold text-[var(--zay-primary-fg,#ffffff)]"
-                : isToday
-                  ? "bg-[var(--zay-bg-muted,#f1f5f9)] font-semibold text-[var(--zay-fg,#0f172a)] hover:bg-[var(--zay-bg-subtle,#f8fafc)]"
-                  : cell.inMonth
-                    ? "text-[var(--zay-fg,#0f172a)] hover:bg-[var(--zay-bg-muted,#f1f5f9)]"
-                    : "text-[var(--zay-fg-subtle,#94a3b8)] hover:bg-[var(--zay-bg-subtle,#f8fafc)]",
+              dayStateClass,
               isOutOfBounds && "cursor-not-allowed opacity-30 hover:bg-transparent",
             )}
           >

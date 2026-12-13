@@ -26,15 +26,19 @@ export class InMemoryRateLimitStore implements RateLimitStore {
   consume(key: string, windowMs: number): RateLimitConsumeResult {
     const now = Date.now();
     let bucket = this.buckets.get(key);
+
     if (!bucket || bucket.resetAt <= now) {
       bucket = { count: 0, resetAt: now + windowMs };
       this.buckets.set(key, bucket);
     }
+
     bucket.count += 1;
 
     if (this.buckets.size > 10_000) {
       for (const [k, v] of this.buckets.entries()) {
-        if (v.resetAt <= now) this.buckets.delete(k);
+        if (v.resetAt <= now) {
+          this.buckets.delete(k);
+        }
       }
     }
 
@@ -61,12 +65,14 @@ export function createRateLimitMiddleware(
       typeof options.store === "function" ? options.store() : (options.store ?? defaultStore);
 
     let result: RateLimitConsumeResult;
+
     try {
       result = await activeStore.consume(key, windowMs, maxRequests);
     } catch (err) {
       const errorMessage = getErrorMessage(err);
       logger.warn("[zay:rate-limit] Store error (failing open):", errorMessage);
       await next();
+
       return;
     }
 

@@ -30,6 +30,7 @@ export const catalogApi = {
       const data = await getStoreSdk(baseUrl).store.collections.list({
         cache: "no-store",
       });
+
       return data.collections ?? [];
     } catch {
       return [];
@@ -41,6 +42,7 @@ export const catalogApi = {
       const data = await getStoreSdk(baseUrl).store.categories.list({
         cache: "no-store",
       });
+
       return data.product_categories ?? [];
     } catch {
       return [];
@@ -56,6 +58,7 @@ export const catalogApi = {
         { regionId },
         { cache: "no-store" },
       );
+
       return data.shipping_options ?? [];
     } catch {
       return [];
@@ -71,6 +74,7 @@ export const catalogApi = {
         { currencyCode },
         { cache: "no-store" },
       );
+
       return { products: data.products ?? [], offline: false };
     } catch {
       return { products: [], offline: true };
@@ -88,11 +92,13 @@ export const catalogApi = {
         { currencyCode },
         { cache: "no-store" },
       );
+
       return data.product ?? null;
     } catch (err) {
       if (err instanceof ZayApiError && err.status === 404) {
         return null;
       }
+
       throw err;
     }
   },

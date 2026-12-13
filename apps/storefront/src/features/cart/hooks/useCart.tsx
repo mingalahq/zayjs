@@ -53,21 +53,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const cartQuery = useQuery({
     queryKey: storeQueryKeys.cart.active(cartId),
     queryFn: async () => {
-      if (!cartId) return null;
+      if (!cartId) {
+        return null;
+      }
+
       try {
         const res = await cartApi.retrieve(cartId);
+
         if (res.cart.completedAt) {
           window.localStorage.removeItem(CART_STORAGE_KEY);
           setCartId(null);
+
           return null;
         }
+
         return res.cart;
       } catch (err) {
         if (err instanceof ZayApiError && (err.status === 404 || err.status === 410)) {
           window.localStorage.removeItem(CART_STORAGE_KEY);
           setCartId(null);
+
           return null;
         }
+
         throw err;
       }
     },
@@ -94,6 +102,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const res = await cartApi.addLineItem(activeCartId, vars.variantId, vars.quantity ?? 1);
       window.localStorage.setItem(CART_STORAGE_KEY, res.cart.id);
       window.localStorage.setItem(REGION_STORAGE_KEY, vars.regionId);
+
       return res.cart;
     },
     onSuccess: (nextCart) => {
@@ -111,11 +120,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const qtyMutation = useMutation({
     mutationFn: async (vars: { lineId: string; quantity: number }) => {
-      if (!cartId) throw new Error("No active cart");
+      if (!cartId) {
+        throw new Error("No active cart");
+      }
+
       const res =
         vars.quantity <= 0
           ? await cartApi.removeLineItem(cartId, vars.lineId)
           : await cartApi.updateLineItem(cartId, vars.lineId, vars.quantity);
+
       return res.cart;
     },
     onSuccess: (nextCart) => setCartCache(nextCart),
@@ -127,8 +140,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const promoMutation = useMutation({
     mutationFn: async (code: string) => {
-      if (!cartId) throw new Error("No active cart");
+      if (!cartId) {
+        throw new Error("No active cart");
+      }
+
       const res = await cartApi.applyPromo(cartId, code.trim());
+
       return res.cart;
     },
     onSuccess: (nextCart) => {
@@ -143,8 +160,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const removePromoMutation = useMutation({
     mutationFn: async (code: string) => {
-      if (!cartId) throw new Error("No active cart");
+      if (!cartId) {
+        throw new Error("No active cart");
+      }
+
       const res = await cartApi.removePromo(cartId, code);
+
       return res.cart;
     },
     onSuccess: (nextCart) => {
@@ -217,6 +238,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
 export function useCart(): CartContextValue {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used inside CartProvider");
+
+  if (!ctx) {
+    throw new Error("useCart must be used inside CartProvider");
+  }
+
   return ctx;
 }

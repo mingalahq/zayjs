@@ -248,6 +248,7 @@ export function createStoreNamespace(client: ZayHttpClient) {
               providerId: payload.providerId ?? "flat-rate",
               name: payload.name ?? "Standard Shipping",
             };
+
         return client.post<{ cart: CartDTO }>(
           `/store/carts/${encodeURIComponent(cartId)}/shipping-methods`,
           body,
@@ -279,6 +280,7 @@ export function createStoreNamespace(client: ZayHttpClient) {
         const requestOptions = isPayload
           ? maybeOptions
           : (payloadOrOptions as ZayRequestOptions | undefined);
+
         return client.post<{ order: OrderDTO; guest_token?: string }>(
           `/store/carts/${encodeURIComponent(cartId)}/complete`,
           body,
@@ -303,6 +305,7 @@ export function createStoreNamespace(client: ZayHttpClient) {
               },
             }
           : options;
+
         return client.get<{ order: OrderDTO }>(
           `/store/orders/${encodeURIComponent(id)}`,
           mergedOptions,

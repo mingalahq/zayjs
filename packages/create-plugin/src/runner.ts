@@ -51,7 +51,11 @@ export function toPascal(slug: string): string {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join("");
-  if (!joined) return "Custom";
+
+  if (!joined) {
+    return "Custom";
+  }
+
   return /^[0-9]/.test(joined) ? `Plugin${joined}` : joined;
 }
 
@@ -86,6 +90,7 @@ export function parsePluginArgs(argv: readonly string[]): ParsedPluginArgs {
       if (!KNOWN_FLAGS.has(arg)) {
         throw new InvalidPluginArgumentsError(`Unknown flag "${arg}".`);
       }
+
       flags.add(arg);
     } else {
       positional.push(arg);
@@ -109,6 +114,7 @@ export function parsePluginArgs(argv: readonly string[]): ParsedPluginArgs {
 async function assertTargetDirectoryWritable(targetDir: string, force: boolean): Promise<void> {
   try {
     const entries = await readdir(targetDir);
+
     if (!force && entries.length > 0) {
       throw new NonEmptyTargetDirectoryError(targetDir);
     }
@@ -116,15 +122,19 @@ async function assertTargetDirectoryWritable(targetDir: string, force: boolean):
     if (error instanceof NonEmptyTargetDirectoryError) {
       throw error;
     }
+
     const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
+
     if (code === "ENOENT") {
       return;
     }
+
     if (code === "ENOTDIR") {
       throw new InvalidPluginArgumentsError(
         `Target path "${targetDir}" exists and is not a directory.`,
       );
     }
+
     throw error;
   }
 }
@@ -133,11 +143,13 @@ async function assertTargetDirectoryWritable(targetDir: string, force: boolean):
 export async function createPlugin(options: CreatePluginOptions): Promise<CreatePluginResult> {
   const trimmedName = options.name.trim();
   const slug = toSlug(trimmedName);
+
   if (!trimmedName || !VALID_PACKAGE_NAME_REGEX.test(trimmedName) || !slug) {
     throw new InvalidPluginArgumentsError(
       `Invalid plugin name "${options.name}". Provide a valid lowercase npm package name (e.g. "zay-plugin-s3" or "@acme/zay-plugin-stripe").`,
     );
   }
+
   const targetDir = resolve(options.targetDir ?? slug);
 
   await assertTargetDirectoryWritable(targetDir, Boolean(options.force));
@@ -191,17 +203,21 @@ export async function runPluginCli(
     io.log("Next steps:");
     io.log(`  cd ${result.targetDir}`);
     io.log("  pnpm install && pnpm build");
+
     return 0;
   } catch (error) {
     if (error instanceof InvalidPluginArgumentsError) {
       io.error(`[create-zay-plugin] ${error.message}\n\n${USAGE}`);
       return 1;
     }
+
     if (error instanceof NonEmptyTargetDirectoryError) {
       io.error(`[create-zay-plugin] ${error.message}`);
       return 1;
     }
+
     io.error("[create-zay-plugin] Failed:", error);
+
     return 1;
   }
 }

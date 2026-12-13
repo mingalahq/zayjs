@@ -49,6 +49,7 @@ describe("@zay/module-sdk", () => {
     expect(() => validateModuleConfig(schema, { maxPartySize: -3 }, "restaurant")).toThrow(
       ModuleConfigValidationError,
     );
+
     try {
       validateModuleConfig(schema, { maxPartySize: -3 }, "restaurant");
     } catch (err) {

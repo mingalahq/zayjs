@@ -114,7 +114,9 @@ export function CustomersPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) form.reset();
+    if (drawerOpen) {
+      form.reset();
+    }
   }, [drawerOpen, form]);
 
   async function onCreate(vals: CreateCustomerFormValues) {
@@ -292,8 +294,14 @@ export function CustomerDetailPage() {
     navigate("/customers");
   }
 
-  if (isLoading) return <DetailLoadingSkeleton />;
-  if (error) return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+  if (isLoading) {
+    return <DetailLoadingSkeleton />;
+  }
+
+  if (error) {
+    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+  }
+
   if (!customer) {
     return (
       <NotFoundCard label="Customer not found." backTo="/customers" backLabel="Back to Customers" />
@@ -524,7 +532,9 @@ export function CustomerGroupsPage() {
   });
 
   useEffect(() => {
-    if (createOpen) form.reset({ name: "" });
+    if (createOpen) {
+      form.reset({ name: "" });
+    }
   }, [createOpen, form]);
 
   async function onCreateGroup(vals: CustomerGroupFormValues) {
@@ -533,7 +543,10 @@ export function CustomerGroupsPage() {
   }
 
   async function onAssign() {
-    if (!assignGroup || !selectedCustomerId) return;
+    if (!assignGroup || !selectedCustomerId) {
+      return;
+    }
+
     await assignMutation.mutateAsync({
       groupId: assignGroup.id,
       customerId: selectedCustomerId,

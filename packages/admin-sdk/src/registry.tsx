@@ -32,8 +32,13 @@ export function defineAdminExtension(extension: ReactAdminExtension): ReactAdmin
 
 function normalizeAdminRoutePath(path: string): string {
   const trimmed = path.trim().replace(/\/+$/, "");
-  if (trimmed.length === 0) return "/";
+
+  if (trimmed.length === 0) {
+    return "/";
+  }
+
   const withLeadingSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+
   return withLeadingSlash.toLowerCase();
 }
 
@@ -44,19 +49,26 @@ export function collectZoneWidgets(
 ): ReactAdminWidget[] {
   const widgets: ReactAdminWidget[] = [];
   const seenIds = new Set<string>();
+
   for (const extension of extensions) {
     for (const widget of extension.widgets ?? []) {
-      if (widget.zone !== zone || seenIds.has(widget.id)) continue;
+      if (widget.zone !== zone || seenIds.has(widget.id)) {
+        continue;
+      }
+
       seenIds.add(widget.id);
+
       if (
         widget.requiredPermission &&
         !hasPermissionMatch(grantedPermissions, widget.requiredPermission)
       ) {
         continue;
       }
+
       widgets.push(widget);
     }
   }
+
   return widgets.sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }
 
@@ -66,20 +78,28 @@ export function collectAdminRoutes(
 ): ReactAdminRoute[] {
   const routes: ReactAdminRoute[] = [];
   const seenPaths = new Set<string>();
+
   for (const extension of extensions) {
     for (const route of extension.routes ?? []) {
       const normalizedPath = normalizeAdminRoutePath(route.path);
-      if (seenPaths.has(normalizedPath)) continue;
+
+      if (seenPaths.has(normalizedPath)) {
+        continue;
+      }
+
       seenPaths.add(normalizedPath);
+
       if (
         route.requiredPermission &&
         !hasPermissionMatch(grantedPermissions, route.requiredPermission)
       ) {
         continue;
       }
+
       routes.push(route);
     }
   }
+
   return routes;
 }
 
@@ -104,6 +124,7 @@ export function PluginRegistryProvider({ extensions, children }: PluginRegistryP
 export function useAdminRoutes(): ReactAdminRoute[] {
   const { extensions } = useContext(PluginRegistryContext);
   const { permissions } = useRbac();
+
   return useMemo(() => collectAdminRoutes(extensions, permissions), [extensions, permissions]);
 }
 
@@ -174,6 +195,7 @@ class WidgetBoundary extends Component<
         </div>
       );
     }
+
     return this.props.children;
   }
 }
@@ -193,7 +215,9 @@ export function PluginSlot({ name, context, className }: PluginSlotProps) {
     [extensions, name, permissions],
   );
 
-  if (widgets.length === 0) return null;
+  if (widgets.length === 0) {
+    return null;
+  }
 
   return (
     <div data-zay-slot={name} className={className}>

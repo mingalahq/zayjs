@@ -15,6 +15,7 @@ describe("Plugin Ecosystem & CLI Scaffolding", () => {
   it("scaffolds a complete standalone plugin via create-zay-plugin CLI with AGENTS.md", async () => {
     const cliPath = resolve(process.cwd(), "../create-plugin/dist/cli.js");
     const outDir = await mkdtemp(join(tmpdir(), "zay-e2e-plugin-"));
+
     try {
       await execFileAsync(process.execPath, [cliPath, "zay-plugin-rewards", outDir]);
 
@@ -66,7 +67,11 @@ describe("Plugin Ecosystem & CLI Scaffolding", () => {
         silentNotifications: true,
         authMiddleware: async (c, next) => {
           const role = c.req.header("x-zay-role");
-          if (role) c.set("principal", { id: "usr_1", roles: [role] });
+
+          if (role) {
+            c.set("principal", { id: "usr_1", roles: [role] });
+          }
+
           await next();
         },
       },

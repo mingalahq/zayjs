@@ -36,6 +36,7 @@ export class PostgresStockLocationRepository implements StockLocationRepository 
       .select()
       .from(stockLocations)
       .where(isNull(stockLocations.deletedAt));
+
     return rows.map(toDTO);
   }
 
@@ -45,15 +46,20 @@ export class PostgresStockLocationRepository implements StockLocationRepository 
       .from(stockLocations)
       .where(and(eq(stockLocations.id, id), isNull(stockLocations.deletedAt)))
       .limit(1);
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
   async findByIds(ids: string[]): Promise<StockLocationDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const rows = await this.db
       .select()
       .from(stockLocations)
       .where(and(inArray(stockLocations.id, ids), isNull(stockLocations.deletedAt)));
+
     return rows.map(toDTO);
   }
 
@@ -77,6 +83,7 @@ export class PostgresStockLocationRepository implements StockLocationRepository 
         metadata: input.metadata ?? null,
       })
       .returning();
+
     return toDTO(inserted!);
   }
 
@@ -84,7 +91,11 @@ export class PostgresStockLocationRepository implements StockLocationRepository 
     const values: Partial<typeof stockLocations.$inferInsert> = {
       updatedAt: new Date(),
     };
-    if (input.name !== undefined) values.name = input.name;
+
+    if (input.name !== undefined) {
+      values.name = input.name;
+    }
+
     if (input.address !== undefined) {
       values.address = input.address
         ? {
@@ -97,13 +108,17 @@ export class PostgresStockLocationRepository implements StockLocationRepository 
           }
         : null;
     }
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     const rows = await this.db
       .update(stockLocations)
       .set(values)
       .where(and(eq(stockLocations.id, id), isNull(stockLocations.deletedAt)))
       .returning();
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
@@ -113,6 +128,7 @@ export class PostgresStockLocationRepository implements StockLocationRepository 
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(stockLocations.id, id), isNull(stockLocations.deletedAt)))
       .returning({ id: stockLocations.id });
+
     return rows.length > 0;
   }
 }

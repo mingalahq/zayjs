@@ -28,9 +28,11 @@ function extractHandleSegments(input: string): string[] {
  */
 export function slugifyHandle(title: string, fallbackPrefix = "item"): string {
   const segments = extractHandleSegments(title);
+
   if (segments.length === 0) {
     const prefixSegments = extractHandleSegments(fallbackPrefix);
     const safePrefix = prefixSegments.length > 0 ? prefixSegments.join("-") : "item";
+
     return `${safePrefix}-${Date.now()}`;
   }
 

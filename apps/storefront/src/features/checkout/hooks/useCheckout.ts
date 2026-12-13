@@ -52,12 +52,16 @@ export function useSelectShippingOption() {
 
   return useMutation({
     mutationFn: async (option: StoreShippingOptionDTO) => {
-      if (!cartId) throw new Error("Your cart is empty");
+      if (!cartId) {
+        throw new Error("Your cart is empty");
+      }
+
       const res = await checkoutApi.addShippingMethod(cartId, {
         shippingOptionId: option.id,
         providerId: option.providerId,
         name: option.name,
       });
+
       return res.cart;
     },
     onSuccess: (nextCart) => {
@@ -93,7 +97,10 @@ export function usePlaceOrder() {
       shippingOption?: StoreShippingOptionDTO | null;
       paymentProviderId?: string | null;
     }) => {
-      if (!cart) throw new Error("Your cart is empty");
+      if (!cart) {
+        throw new Error("Your cart is empty");
+      }
+
       const { values, customerId, shippingAddressExtras, shippingOption, paymentProviderId } = vars;
       const fingerprint = buildCheckoutFingerprint({
         cartId: cart.id,
@@ -105,12 +112,14 @@ export function usePlaceOrder() {
         shippingOptionId: shippingOption?.id,
         paymentProviderId,
       });
+
       if (!pendingKeyRef.current || pendingKeyRef.current.fingerprint !== fingerprint) {
         pendingKeyRef.current = {
           fingerprint,
           key: createIdempotencyKey(`checkout_${cart.id}_`),
         };
       }
+
       await checkoutApi.updateCart(cart.id, {
         email: values.email,
         ...(customerId ? { customerId } : {}),
@@ -121,6 +130,7 @@ export function usePlaceOrder() {
           countryCode: values.countryCode.toLowerCase(),
         },
       });
+
       if (shippingOption) {
         await checkoutApi.addShippingMethod(cart.id, {
           shippingOptionId: shippingOption.id,
@@ -130,6 +140,7 @@ export function usePlaceOrder() {
       } else if (cart.shippingMethods.length === 0) {
         await checkoutApi.addShippingMethod(cart.id);
       }
+
       return checkoutApi.completeCart(cart.id, {
         idempotencyKey: pendingKeyRef.current.key,
         paymentProviderId: paymentProviderId ?? undefined,
@@ -149,6 +160,7 @@ export function usePlaceOrder() {
       if (err instanceof ZayApiError && err.status >= 400 && err.status < 500) {
         pendingKeyRef.current = null;
       }
+
       toast.error("Unable to complete checkout.", {
         description: getErrorMessage(err),
       });

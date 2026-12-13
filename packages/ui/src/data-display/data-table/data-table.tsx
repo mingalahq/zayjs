@@ -50,15 +50,28 @@ export function DataTable<T>({
   const activeSort = controlledSort !== undefined ? controlledSort : internalSort;
 
   const sortedData = useMemo(() => {
-    if (!activeSort || controlledSort !== undefined) return data;
+    if (!activeSort || controlledSort !== undefined) {
+      return data;
+    }
+
     const col = columns.find((c) => c.id === activeSort.id);
-    if (!col?.sortValue) return data;
+
+    if (!col?.sortValue) {
+      return data;
+    }
+
     const getVal = col.sortValue;
+
     return [...data].sort((a, b) => {
       const av = getVal(a);
       const bv = getVal(b);
-      if (av === bv) return 0;
+
+      if (av === bv) {
+        return 0;
+      }
+
       const cmp = av < bv ? -1 : 1;
+
       return activeSort.dir === "asc" ? cmp : -cmp;
     });
   }, [data, columns, activeSort, controlledSort]);
@@ -88,16 +101,19 @@ export function DataTable<T>({
 
   const toggleSort = (colId: string) => {
     setPage(1);
-    const nextSort: DataTableSort | null =
-      !activeSort || activeSort.id !== colId
-        ? { id: colId, dir: "asc" }
-        : activeSort.dir === "asc"
-          ? { id: colId, dir: "desc" }
-          : null;
+
+    let nextSort: DataTableSort | null = null;
+
+    if (!activeSort || activeSort.id !== colId) {
+      nextSort = { id: colId, dir: "asc" };
+    } else if (activeSort.dir === "asc") {
+      nextSort = { id: colId, dir: "desc" };
+    }
 
     if (controlledSort === undefined) {
       setInternalSort(nextSort);
     }
+
     onSortChange?.(nextSort);
   };
 
@@ -108,13 +124,28 @@ export function DataTable<T>({
           <TableRow>
             {columns.map((col) => {
               const isSortable = Boolean(col.sortValue || col.sortable);
-              const ariaSort: "ascending" | "descending" | "none" | undefined = isSortable
-                ? activeSort?.id === col.id
-                  ? activeSort.dir === "asc"
-                    ? "ascending"
-                    : "descending"
-                  : "none"
-                : undefined;
+              const isActiveSort = activeSort?.id === col.id;
+              let ariaSort: "ascending" | "descending" | "none" | undefined;
+
+              if (isSortable) {
+                if (isActiveSort) {
+                  ariaSort = activeSort.dir === "asc" ? "ascending" : "descending";
+                } else {
+                  ariaSort = "none";
+                }
+              }
+
+              let sortIcon = <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />;
+
+              if (isActiveSort) {
+                sortIcon =
+                  activeSort.dir === "asc" ? (
+                    <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                  );
+              }
+
               return (
                 <TableHead key={col.id} aria-sort={ariaSort} className={col.className}>
                   {isSortable ? (
@@ -124,15 +155,7 @@ export function DataTable<T>({
                       className="inline-flex cursor-pointer items-center gap-1 hover:text-[var(--zay-fg,#0f172a)]"
                     >
                       <span>{col.header}</span>
-                      {activeSort?.id === col.id ? (
-                        activeSort.dir === "asc" ? (
-                          <ArrowUp className="h-3 w-3" aria-hidden="true" />
-                        ) : (
-                          <ArrowDown className="h-3 w-3" aria-hidden="true" />
-                        )
-                      ) : (
-                        <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />
-                      )}
+                      {sortIcon}
                     </button>
                   ) : (
                     col.header
@@ -151,7 +174,10 @@ export function DataTable<T>({
               onKeyDown={
                 onRowClick
                   ? (e) => {
-                      if (e.target !== e.currentTarget) return;
+                      if (e.target !== e.currentTarget) {
+                        return;
+                      }
+
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         onRowClick(row);

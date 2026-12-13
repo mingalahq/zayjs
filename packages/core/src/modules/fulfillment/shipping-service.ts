@@ -50,9 +50,11 @@ export class ShippingService {
   ): Promise<FulfillmentSetDTO> {
     const parsed = createFulfillmentSetSchema.parse(rawInput);
     const fset = await this.repo.createFulfillmentSet(parsed);
+
     if (stockLocationId && this.linkRegistry) {
       await this.linkRegistry.createLink(stockLocationFulfillmentSetLink, stockLocationId, fset.id);
     }
+
     return fset;
   }
 

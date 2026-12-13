@@ -16,11 +16,13 @@ const SUPPORTED_PROTOCOLS = new Set(["redis:", "rediss:"]);
  */
 export function parseRedisConnectionOptions(redisUrl: string): RedisOptions {
   const trimmed = redisUrl.trim();
+
   if (!trimmed) {
     throw new Error('[@zay/queue-bullmq] "redisUrl" must be a non-empty Redis URL.');
   }
 
   let parsed: URL;
+
   try {
     parsed = new URL(trimmed);
   } catch {
@@ -34,23 +36,29 @@ export function parseRedisConnectionOptions(redisUrl: string): RedisOptions {
   }
 
   let port = 6379;
+
   if (parsed.port) {
     const parsedPort = Number(parsed.port);
+
     if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
       throw new Error(`[@zay/queue-bullmq] Invalid Redis port "${parsed.port}".`);
     }
+
     port = parsedPort;
   }
 
   let db = 0;
   const dbPath = parsed.pathname.replace(/^\//, "");
+
   if (dbPath) {
     const parsedDb = Number(dbPath);
+
     if (!Number.isInteger(parsedDb) || parsedDb < 0) {
       throw new Error(
         `[@zay/queue-bullmq] Invalid Redis database index "${dbPath}". Expected a non-negative integer.`,
       );
     }
+
     db = parsedDb;
   }
 
@@ -86,5 +94,6 @@ export function createRedisClient(redisUrl: string): Redis {
   client.on("error", (err) => {
     console.error("[zay:redis] Connection error:", err.message);
   });
+
   return client;
 }

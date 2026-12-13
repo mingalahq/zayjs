@@ -21,5 +21,6 @@ export const adminSdk = createZaySDK({
 export async function uploadAdminFile(file: File, folder = "products"): Promise<UploadedFileDTO> {
   const res = await adminSdk.admin.uploads.upload(file, folder);
   const url = res.file.url.startsWith("http") ? res.file.url : `${ADMIN_API_URL}${res.file.url}`;
+
   return { ...res.file, url };
 }

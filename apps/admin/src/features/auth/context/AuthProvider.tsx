@@ -38,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshSession = useCallback(async () => {
     setIsLoading(true);
+
     try {
       const [status, current] = await Promise.all([authApi.getStatus(), authApi.getAdminSession()]);
       setHasAdmin(status.hasAdmin || Boolean(current?.user));
@@ -54,8 +55,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return onUnauthorizedSession(() => {
       setSession((current) => {
-        if (!current) return current;
+        if (!current) {
+          return current;
+        }
+
         queryClient.clear();
+
         return null;
       });
     });
@@ -128,6 +133,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+
+  if (!ctx) {
+    throw new Error("useAuth must be used inside AuthProvider");
+  }
+
   return ctx;
 }

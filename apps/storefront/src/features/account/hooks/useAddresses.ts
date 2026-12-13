@@ -34,9 +34,11 @@ export function useSaveAddress(options: {
         phone: vals.phone || null,
         isDefaultShipping: Boolean(vals.isDefaultShipping),
       };
+
       if (editingAddress) {
         return accountApi.updateAddress(editingAddress.id, payload);
       }
+
       return accountApi.addAddress(payload);
     },
     onSuccess: () => {

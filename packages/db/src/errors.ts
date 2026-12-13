@@ -64,10 +64,22 @@ export class PersistenceError extends Error {
     super(message);
     this.name = new.target.name;
     this.code = options.code ?? "PERSISTENCE_ERROR";
-    if (options.constraint !== undefined) this.constraint = options.constraint;
-    if (options.table !== undefined) this.table = options.table;
-    if (options.detail !== undefined) this.detail = options.detail;
-    if (options.cause !== undefined) this.cause = options.cause;
+
+    if (options.constraint !== undefined) {
+      this.constraint = options.constraint;
+    }
+
+    if (options.table !== undefined) {
+      this.table = options.table;
+    }
+
+    if (options.detail !== undefined) {
+      this.detail = options.detail;
+    }
+
+    if (options.cause !== undefined) {
+      this.cause = options.cause;
+    }
   }
 }
 
@@ -128,14 +140,24 @@ const ERROR_BY_CODE: Readonly<Record<string, PersistenceErrorConstructor>> = {
 };
 
 function readStringField(value: unknown, key: string): string | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
+  if (typeof value !== "object" || value === null) {
+    return undefined;
+  }
+
   const candidate = (value as Record<string, unknown>)[key];
+
   return typeof candidate === "string" && candidate.length > 0 ? candidate : undefined;
 }
 
 function readMessage(error: unknown): string {
-  if (error instanceof Error && error.message.length > 0) return error.message;
-  if (typeof error === "string" && error.trim().length > 0) return error;
+  if (error instanceof Error && error.message.length > 0) {
+    return error.message;
+  }
+
+  if (typeof error === "string" && error.trim().length > 0) {
+    return error;
+  }
+
   return "Unknown persistence failure";
 }
 
@@ -143,25 +165,33 @@ const MAX_CAUSE_DEPTH = 5;
 
 function findDriverErrorSource(error: unknown): unknown {
   let current: unknown = error;
+
   for (let depth = 0; depth < MAX_CAUSE_DEPTH; depth += 1) {
     if (readStringField(current, "code") !== undefined) {
       return current;
     }
+
     if (typeof current !== "object" || current === null || !("cause" in current)) {
       break;
     }
+
     const next = (current as { cause?: unknown }).cause;
+
     if (next === undefined || next === null || next === current) {
       break;
     }
+
     current = next;
   }
+
   return error;
 }
 
 /** Converts any thrown value into a `PersistenceError` (already-typed errors pass through). */
 export function toPersistenceError(error: unknown): PersistenceError {
-  if (error instanceof PersistenceError) return error;
+  if (error instanceof PersistenceError) {
+    return error;
+  }
 
   const source = findDriverErrorSource(error);
   const code = readStringField(source, "code");
@@ -175,8 +205,15 @@ export function toPersistenceError(error: unknown): PersistenceError {
 
   const message = readMessage(source);
   const ErrorClass = code ? ERROR_BY_CODE[code] : undefined;
-  if (ErrorClass) return new ErrorClass(message, options);
-  if (code && CONNECTION_CODES.has(code)) return new ConnectionError(message, options);
+
+  if (ErrorClass) {
+    return new ErrorClass(message, options);
+  }
+
+  if (code && CONNECTION_CODES.has(code)) {
+    return new ConnectionError(message, options);
+  }
+
   return new PersistenceError(readMessage(error), options);
 }
 

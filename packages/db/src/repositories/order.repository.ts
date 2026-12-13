@@ -104,7 +104,10 @@ export class PostgresOrderRepository implements OrderRepository {
   constructor(private readonly db: NodePgDatabase<Record<string, unknown>>) {}
 
   private async hydrate(rows: Array<typeof orders.$inferSelect>): Promise<OrderDTO[]> {
-    if (rows.length === 0) return [];
+    if (rows.length === 0) {
+      return [];
+    }
+
     const ids = rows.map((r) => r.id);
 
     const [itemRows, retRows] = await Promise.all([
@@ -113,6 +116,7 @@ export class PostgresOrderRepository implements OrderRepository {
     ]);
 
     const itemsByOrder = new Map<string, OrderItemDTO[]>();
+
     for (const i of itemRows) {
       const list = itemsByOrder.get(i.orderId) ?? [];
       list.push({
@@ -133,6 +137,7 @@ export class PostgresOrderRepository implements OrderRepository {
     }
 
     const returnsByOrder = new Map<string, OrderReturnDTO[]>();
+
     for (const r of retRows) {
       const list = returnsByOrder.get(r.orderId) ?? [];
       list.push({
@@ -179,6 +184,7 @@ export class PostgresOrderRepository implements OrderRepository {
       .from(orders)
       .where(isNull(orders.deletedAt))
       .orderBy(desc(orders.displayId));
+
     return this.hydrate(rows);
   }
 
@@ -192,15 +198,19 @@ export class PostgresOrderRepository implements OrderRepository {
     if (filters.paymentStatus) {
       conditions.push(eq(orders.paymentStatus, filters.paymentStatus));
     }
+
     if (filters.fulfillmentStatus) {
       conditions.push(eq(orders.fulfillmentStatus, filters.fulfillmentStatus));
     }
+
     if (filters.customerId) {
       conditions.push(eq(orders.customerId, filters.customerId));
     }
+
     if (filters.email) {
       conditions.push(ilike(orders.email, filters.email));
     }
+
     if (filters.q) {
       const stripped = filters.q.trim().replace(/^#/, "");
       const asNum = Number.parseInt(stripped, 10);
@@ -209,7 +219,10 @@ export class PostgresOrderRepository implements OrderRepository {
         /^\d+$/.test(stripped) && Number.isSafeInteger(asNum)
           ? or(eq(orders.displayId, asNum), ilike(orders.id, pattern), ilike(orders.email, pattern))
           : or(ilike(orders.id, pattern), ilike(orders.email, pattern));
-      if (searchCond) conditions.push(searchCond);
+
+      if (searchCond) {
+        conditions.push(searchCond);
+      }
     }
 
     const whereClause = and(...conditions);
@@ -240,15 +253,20 @@ export class PostgresOrderRepository implements OrderRepository {
       .where(and(eq(orders.id, id), isNull(orders.deletedAt)))
       .limit(1);
     const hydrated = await this.hydrate(rows);
+
     return hydrated[0] ?? null;
   }
 
   async findByIds(ids: string[]): Promise<OrderDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const rows = await this.db
       .select()
       .from(orders)
       .where(and(inArray(orders.id, ids), isNull(orders.deletedAt)));
+
     return this.hydrate(rows);
   }
 
@@ -293,6 +311,7 @@ export class PostgresOrderRepository implements OrderRepository {
     }
 
     const hydrated = await this.hydrate(inserted ? [inserted] : []);
+
     return hydrated[0]!;
   }
 
@@ -305,9 +324,18 @@ export class PostgresOrderRepository implements OrderRepository {
     },
   ): Promise<OrderDTO | null> {
     const values: Partial<typeof orders.$inferInsert> = { updatedAt: new Date() };
-    if (patch.status) values.status = patch.status;
-    if (patch.paymentStatus) values.paymentStatus = patch.paymentStatus;
-    if (patch.fulfillmentStatus) values.fulfillmentStatus = patch.fulfillmentStatus;
+
+    if (patch.status) {
+      values.status = patch.status;
+    }
+
+    if (patch.paymentStatus) {
+      values.paymentStatus = patch.paymentStatus;
+    }
+
+    if (patch.fulfillmentStatus) {
+      values.fulfillmentStatus = patch.fulfillmentStatus;
+    }
 
     const rows = await this.db
       .update(orders)
@@ -315,20 +343,26 @@ export class PostgresOrderRepository implements OrderRepository {
       .where(and(eq(orders.id, id), isNull(orders.deletedAt)))
       .returning();
     const hydrated = await this.hydrate(rows);
+
     return hydrated[0] ?? null;
   }
 
   private async recalculateFulfillmentStatus(orderId: string): Promise<OrderDTO | null> {
     const current = await this.findById(orderId);
-    if (!current) return null;
+
+    if (!current) {
+      return null;
+    }
 
     const allFulfilled = current.items.every((i) => i.fulfilledQuantity >= i.quantity);
     const anyFulfilled = current.items.some((i) => i.fulfilledQuantity > 0);
-    const fulfillmentStatus: OrderFulfillmentStatus = allFulfilled
-      ? "fulfilled"
-      : anyFulfilled
-        ? "partially_fulfilled"
-        : "not_fulfilled";
+    let fulfillmentStatus: OrderFulfillmentStatus = "not_fulfilled";
+
+    if (allFulfilled) {
+      fulfillmentStatus = "fulfilled";
+    } else if (anyFulfilled) {
+      fulfillmentStatus = "partially_fulfilled";
+    }
 
     return this.updateStatuses(orderId, { fulfillmentStatus });
   }
@@ -345,6 +379,7 @@ export class PostgresOrderRepository implements OrderRepository {
         })
         .where(and(eq(orderItems.id, u.orderItemId), eq(orderItems.orderId, orderId)));
     }
+
     return this.recalculateFulfillmentStatus(orderId);
   }
 
@@ -360,6 +395,7 @@ export class PostgresOrderRepository implements OrderRepository {
         })
         .where(and(eq(orderItems.id, u.orderItemId), eq(orderItems.orderId, orderId)));
     }
+
     return this.recalculateFulfillmentStatus(orderId);
   }
 
@@ -417,7 +453,9 @@ export class PostgresOrderRepository implements OrderRepository {
         )
         .returning();
 
-      if (!retRow) return false;
+      if (!retRow) {
+        return false;
+      }
 
       for (const ri of retRow.items ?? []) {
         await tx
@@ -427,6 +465,7 @@ export class PostgresOrderRepository implements OrderRepository {
           })
           .where(and(eq(orderItems.id, ri.orderItemId), eq(orderItems.orderId, orderId)));
       }
+
       return true;
     });
   }
@@ -443,6 +482,7 @@ export class PostgresOrderRepository implements OrderRepository {
         metadata: input.metadata ?? null,
       })
       .returning();
+
     return {
       id: row!.id,
       orderId: row!.orderId,
@@ -460,6 +500,7 @@ export class PostgresOrderRepository implements OrderRepository {
       .from(orderEvents)
       .where(eq(orderEvents.orderId, orderId))
       .orderBy(desc(orderEvents.createdAt));
+
     return rows.map((row) => ({
       id: row.id,
       orderId: row.orderId,

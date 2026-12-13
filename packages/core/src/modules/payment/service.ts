@@ -65,6 +65,7 @@ export class PaymentService {
 
     if (authRes.status === "captured") {
       const captured = await this.repo.recordCapture(payment.id, input.amount);
+
       if (captured) {
         const refreshed = captured.payments.find((p) => p.id === payment.id) ?? payment;
         return { collection: captured, payment: refreshed };
@@ -72,6 +73,7 @@ export class PaymentService {
     }
 
     const [hydrated] = await this.repo.findCollectionsByIds([collection.id]);
+
     return { collection: hydrated ?? collection, payment };
   }
 
@@ -89,9 +91,13 @@ export class PaymentService {
 
   async capturePayment(paymentId: string, amount?: number): Promise<PaymentCollectionDTO> {
     const payment = await this.repo.findPaymentById(paymentId);
-    if (!payment) throw new Error(`Payment "${paymentId}" not found`);
+
+    if (!payment) {
+      throw new Error(`Payment "${paymentId}" not found`);
+    }
 
     const captureAmount = amount ?? payment.amount - payment.capturedAmount;
+
     if (captureAmount <= 0) {
       throw new Error(`Payment "${paymentId}" has no remaining capturable amount`);
     }
@@ -100,7 +106,10 @@ export class PaymentService {
     await provider.capture(payment.externalTransactionId, captureAmount);
 
     const collection = await this.repo.recordCapture(paymentId, captureAmount);
-    if (!collection) throw new Error(`Payment collection not found for "${paymentId}"`);
+
+    if (!collection) {
+      throw new Error(`Payment collection not found for "${paymentId}"`);
+    }
 
     await this.events?.emit("payment.captured", {
       paymentId,
@@ -116,9 +125,13 @@ export class PaymentService {
     reason?: string,
   ): Promise<{ collection: PaymentCollectionDTO; refund: PaymentRefundDTO }> {
     const payment = await this.repo.findPaymentById(paymentId);
-    if (!payment) throw new Error(`Payment "${paymentId}" not found`);
+
+    if (!payment) {
+      throw new Error(`Payment "${paymentId}" not found`);
+    }
 
     const refundable = payment.capturedAmount - payment.refundedAmount;
+
     if (amount > refundable) {
       throw new Error(
         `Refund amount ${amount} exceeds refundable balance ${refundable} for payment "${paymentId}"`,
@@ -129,7 +142,11 @@ export class PaymentService {
     await provider.refund(payment.externalTransactionId, amount, reason);
 
     const result = await this.repo.recordRefund(paymentId, amount, reason);
-    if (!result) throw new Error(`Failed to record refund for payment "${paymentId}"`);
+
+    if (!result) {
+      throw new Error(`Failed to record refund for payment "${paymentId}"`);
+    }
+
     return result;
   }
 
@@ -142,16 +159,19 @@ export class PaymentService {
     headers: Record<string, string | undefined>,
   ): Promise<WebhookReconcileResult> {
     const provider = this.providers.get("payment", providerId);
+
     if (!provider.handleWebhook) {
       return { handled: false, reason: `Provider "${providerId}" has no handleWebhook handler` };
     }
 
     const event = await provider.handleWebhook(rawBody, headers);
+
     if (!event) {
       return { handled: false, reason: "Webhook event ignored by provider" };
     }
 
     const payment = await this.repo.findPaymentByExternalTransactionId(event.externalTransactionId);
+
     if (!payment) {
       return {
         handled: false,
@@ -165,6 +185,7 @@ export class PaymentService {
     if (event.event === "captured") {
       const remaining = Math.max(0, payment.amount - payment.capturedAmount);
       const amount = Math.min(remaining, event.amount ?? remaining);
+
       if (amount > 0) {
         collection = await this.repo.recordCapture(payment.id, amount);
         await this.events?.emit("payment.captured", { paymentId: payment.id, amount });
@@ -192,6 +213,7 @@ export class PaymentService {
     } else if (event.event === "refunded") {
       const refundable = Math.max(0, payment.capturedAmount - payment.refundedAmount);
       const amount = Math.min(refundable, event.amount ?? refundable);
+
       if (amount > 0) {
         const refunded = await this.repo.recordRefund(
           payment.id,

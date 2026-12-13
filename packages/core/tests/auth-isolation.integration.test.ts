@@ -4,10 +4,13 @@ import { createTestZayKernel } from "./helpers/test-db.js";
 
 function extractCookieHeader(res: Response): string {
   const raw = res.headers.getSetCookie?.() ?? [];
+
   if (raw.length > 0) {
     return raw.map((c) => c.split(";")[0]).join("; ");
   }
+
   const single = res.headers.get("set-cookie");
+
   return single ? single.split(";")[0]! : "";
 }
 
@@ -125,20 +128,40 @@ describe("Better Auth & Admin/Store isolation integration", () => {
     process.env.DATABASE_URL = "postgres://zay:zay@localhost:5432/zay_prod_test";
 
     let kernel: Awaited<ReturnType<typeof createTestZayKernel>>;
+
     try {
       kernel = await createTestZayKernel();
       kernels.push(kernel);
     } finally {
-      if (originalEnv.nodeEnv === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = originalEnv.nodeEnv;
-      if (originalEnv.authSecret === undefined) delete process.env.AUTH_SECRET;
-      else process.env.AUTH_SECRET = originalEnv.authSecret;
-      if (originalEnv.authUrl === undefined) delete process.env.AUTH_URL;
-      else process.env.AUTH_URL = originalEnv.authUrl;
-      if (originalEnv.corsOrigins === undefined) delete process.env.CORS_ORIGINS;
-      else process.env.CORS_ORIGINS = originalEnv.corsOrigins;
-      if (originalEnv.databaseUrl === undefined) delete process.env.DATABASE_URL;
-      else process.env.DATABASE_URL = originalEnv.databaseUrl;
+      if (originalEnv.nodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = originalEnv.nodeEnv;
+      }
+
+      if (originalEnv.authSecret === undefined) {
+        delete process.env.AUTH_SECRET;
+      } else {
+        process.env.AUTH_SECRET = originalEnv.authSecret;
+      }
+
+      if (originalEnv.authUrl === undefined) {
+        delete process.env.AUTH_URL;
+      } else {
+        process.env.AUTH_URL = originalEnv.authUrl;
+      }
+
+      if (originalEnv.corsOrigins === undefined) {
+        delete process.env.CORS_ORIGINS;
+      } else {
+        process.env.CORS_ORIGINS = originalEnv.corsOrigins;
+      }
+
+      if (originalEnv.databaseUrl === undefined) {
+        delete process.env.DATABASE_URL;
+      } else {
+        process.env.DATABASE_URL = originalEnv.databaseUrl;
+      }
     }
 
     const setupRes = await kernel.app.request("/auth/admin/setup", {
@@ -159,6 +182,7 @@ describe("Better Auth & Admin/Store isolation integration", () => {
       setupRes.headers.get("set-cookie") ?? "",
     ];
     expect(cookieHeaders.length).toBeGreaterThan(0);
+
     for (const cookie of cookieHeaders) {
       expect(cookie).toMatch(/;\s*SameSite=None/i);
       expect(cookie).toMatch(/;\s*Secure(?:;|$)/i);

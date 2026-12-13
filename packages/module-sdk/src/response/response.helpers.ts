@@ -20,6 +20,7 @@ function toHttpErrorStatus(value: unknown, fallback: HttpErrorStatus = 500): Htt
   if (typeof value === "number" && VALID_ERROR_STATUSES.has(value)) {
     return value as HttpErrorStatus;
   }
+
   return fallback;
 }
 
@@ -27,7 +28,10 @@ function toHttpErrorStatus(value: unknown, fallback: HttpErrorStatus = 500): Htt
  * Extracts `requestId` attached by `createRequestContextMiddleware` on the Hono context.
  */
 export function extractRequestId(c: ResponseContextLike): string | undefined {
-  if (typeof c.get !== "function") return undefined;
+  if (typeof c.get !== "function") {
+    return undefined;
+  }
+
   try {
     const value = (c.get as (key: string) => unknown)("requestId");
     return typeof value === "string" && value.length > 0 ? value : undefined;
@@ -55,6 +59,7 @@ export function buildPaginationMetadata(
     typeof input?.offset === "number" && Number.isFinite(input.offset) && input.offset >= 0
       ? Math.floor(input.offset)
       : 0;
+
   return { count, limit, offset };
 }
 
@@ -91,6 +96,7 @@ export function normalizeErrorResponse(
       status >= 500 && !KNOWN_ERROR_CODES.has(error.code)
         ? ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR
         : error.code;
+
     return {
       status,
       body: withRequestId({
@@ -124,12 +130,14 @@ export function normalizeErrorResponse(
         ? structured.code
         : undefined;
     let code: string;
+
     if (status >= 500) {
       code =
         rawCode && KNOWN_ERROR_CODES.has(rawCode) ? rawCode : ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR;
     } else {
       code = rawCode ?? ZAY_ERROR_CODES.BAD_REQUEST;
     }
+
     const isRedacted = status >= 500 || !error.message || isInternalErrorMessage(error.message);
     const safeMessage = isRedacted ? "An unexpected error occurred." : error.message;
 

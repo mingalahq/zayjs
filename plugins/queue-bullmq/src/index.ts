@@ -29,7 +29,10 @@ export interface QueueBullMQPluginOptions {
 }
 
 function assertPositiveInteger(name: string, value: number | undefined): void {
-  if (value === undefined) return;
+  if (value === undefined) {
+    return;
+  }
+
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(`[@zay/queue-bullmq] "${name}" must be a positive integer, received ${value}.`);
   }

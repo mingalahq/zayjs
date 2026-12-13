@@ -129,6 +129,7 @@ export function definePlugin<TRouter = unknown>(plugin: ZayPlugin<TRouter>): Zay
     optionalDependencies: plugin.optionalDependencies,
     capabilities: plugin.capabilities,
   });
+
   return plugin;
 }
 

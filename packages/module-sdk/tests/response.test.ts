@@ -11,6 +11,7 @@ function createMockContext(requestId?: string): {
     const resolvedStatus = status ?? 200;
     captured.payload = data;
     captured.status = resolvedStatus;
+
     return new Response(JSON.stringify(data), {
       status: resolvedStatus,
       headers: { "Content-Type": "application/json" },
@@ -20,6 +21,7 @@ function createMockContext(requestId?: string): {
     const resolvedStatus = status ?? 204;
     captured.payload = data;
     captured.status = resolvedStatus;
+
     return new Response(null, { status: resolvedStatus });
   };
   const getFn = (key: string) => (key === "requestId" ? requestId : undefined);
@@ -28,6 +30,7 @@ function createMockContext(requestId?: string): {
     body: bodyFn as ResponseContextLike["body"],
     get: getFn as ResponseContextLike["get"],
   };
+
   return { context, captured };
 }
 

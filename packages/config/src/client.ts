@@ -55,16 +55,19 @@ export function resolveClientApiUrl(
   defaultPort: number = PORTS.server,
 ): string {
   const trimmed = explicitUrl?.trim();
+
   if (trimmed) {
     return trimmed.replace(/\/+$/, "");
   }
 
   const win = (globalThis as GlobalWithWindow).window;
   const hostname = win?.location?.hostname;
+
   if (hostname) {
     const protocol = win.location?.protocol === "https:" ? "https:" : "http:";
     const formattedHost =
       hostname.includes(":") && !hostname.startsWith("[") ? `[${hostname}]` : hostname;
+
     return `${protocol}//${formattedHost}:${defaultPort}`;
   }
 

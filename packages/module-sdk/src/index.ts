@@ -42,6 +42,7 @@ export function deriveModuleTablePrefix(moduleName: string): string {
     .replace(/^@/, "")
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
+
   return `mod_${sanitized || "custom"}_`;
 }
 
@@ -71,9 +72,11 @@ export function validateModuleConfig<TConfig>(
   }
 
   const parsed = schema.safeParse(rawConfig ?? {});
+
   if (!parsed.success) {
     throw new ModuleConfigValidationError(moduleName, parsed.error.issues);
   }
+
   return parsed.data;
 }
 
@@ -107,6 +110,7 @@ export function requireModulePermission(
     next: () => Promise<void>,
   ): Promise<Response | undefined> => {
     const principal = c.get("principal");
+
     if (!principal) {
       return respond.error(c, {
         status: 401,

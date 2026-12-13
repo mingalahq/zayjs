@@ -19,6 +19,7 @@ export function AddToCartButton({
 
   async function handleAdd() {
     setPending(true);
+
     try {
       await addToCart({ variantId, regionId, quantity });
     } finally {

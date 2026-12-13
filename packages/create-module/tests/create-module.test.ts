@@ -19,6 +19,7 @@ const tempDirs: string[] = [];
 async function makeTempDir(): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "zay-module-"));
   tempDirs.push(dir);
+
   return dir;
 }
 

@@ -19,7 +19,10 @@ export function useProfileForm(customer: CustomerDTO | null) {
   });
 
   useEffect(() => {
-    if (!customer || profileForm.formState.isDirty) return;
+    if (!customer || profileForm.formState.isDirty) {
+      return;
+    }
+
     profileForm.reset({
       firstName: customer.firstName ?? "",
       lastName: customer.lastName ?? "",

@@ -13,7 +13,11 @@ export interface ProductsListParams {
 
 export function extractVariantPrices(variant: ProductVariantDTO): PriceDTO[] {
   const raw = variant.metadata?.prices;
-  if (!Array.isArray(raw)) return [];
+
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
   return raw.filter(
     (entry): entry is PriceDTO =>
       typeof entry === "object" && entry !== null && "currencyCode" in entry && "amount" in entry,

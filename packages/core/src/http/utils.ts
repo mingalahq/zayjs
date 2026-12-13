@@ -33,8 +33,10 @@ export async function parseJsonBody<T = Record<string, unknown>>(
   options?: { allowEmpty?: boolean },
 ): Promise<T> {
   let raw: unknown;
+
   try {
     const text = await c.req.text();
+
     if (!text.trim()) {
       if (options?.allowEmpty) {
         raw = {};
@@ -45,9 +47,13 @@ export async function parseJsonBody<T = Record<string, unknown>>(
       raw = JSON.parse(text);
     }
   } catch (err) {
-    if (err instanceof ZayHttpError) throw err;
+    if (err instanceof ZayHttpError) {
+      throw err;
+    }
+
     throw new ZayHttpError(400, "INVALID_JSON", "Malformed JSON request body");
   }
+
   return schema ? schema.parse(raw) : (raw as T);
 }
 
@@ -58,6 +64,7 @@ export function parsePagination(c: Context): PaginationParams {
   const rawOffset = Number(c.req.query("offset") ?? "0");
   const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.floor(rawLimit))) : 20;
   const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.floor(rawOffset)) : 0;
+
   return { q, status, limit, offset };
 }
 
@@ -67,12 +74,15 @@ export function applyPagination<T>(
   extractSearchText?: (item: T) => string,
 ): { items: T[]; count: number; limit: number; offset: number } {
   let filtered = items;
+
   if (params.q && extractSearchText) {
     const needle = params.q.toLowerCase();
     filtered = filtered.filter((item) => extractSearchText(item).toLowerCase().includes(needle));
   }
+
   const count = filtered.length;
   const page = filtered.slice(params.offset, params.offset + params.limit);
+
   return {
     items: page,
     count,
@@ -101,9 +111,11 @@ export function handleKernelError(err: Error, c: Context): Response {
       details: err.details,
     });
   }
+
   if (err instanceof ZodError) {
     return respond.error(c, err);
   }
+
   if (err instanceof UniqueConstraintViolationError) {
     return respond.error(c, {
       status: 409,
@@ -111,6 +123,7 @@ export function handleKernelError(err: Error, c: Context): Response {
       message: "A record with the same unique value already exists.",
     });
   }
+
   if (err instanceof ForeignKeyViolationError) {
     return respond.error(c, {
       status: 422,
@@ -118,6 +131,7 @@ export function handleKernelError(err: Error, c: Context): Response {
       message: "A referenced record does not exist or is still in use.",
     });
   }
+
   if (err instanceof NotNullViolationError || err instanceof CheckConstraintViolationError) {
     return respond.error(c, {
       status: 400,
@@ -125,6 +139,7 @@ export function handleKernelError(err: Error, c: Context): Response {
       message: "A required field is missing or failed a constraint check.",
     });
   }
+
   if (err instanceof SerializationFailureError) {
     return respond.error(c, {
       status: 409,
@@ -132,6 +147,7 @@ export function handleKernelError(err: Error, c: Context): Response {
       message: "The operation conflicted with a concurrent transaction. Please retry.",
     });
   }
+
   if (err instanceof ConnectionError) {
     return respond.error(c, {
       status: 503,
@@ -139,6 +155,7 @@ export function handleKernelError(err: Error, c: Context): Response {
       message: "Database service is temporarily unavailable.",
     });
   }
+
   if (err instanceof InsufficientInventoryError) {
     return respond.error(c, {
       status: 409,
@@ -150,6 +167,7 @@ export function handleKernelError(err: Error, c: Context): Response {
       },
     });
   }
+
   if (err instanceof WorkflowExecutionError) {
     if (err.causeError instanceof ZodError) {
       return respond.error(c, {
@@ -159,6 +177,7 @@ export function handleKernelError(err: Error, c: Context): Response {
         details: err.causeError.issues,
       });
     }
+
     if (err.causeError instanceof InsufficientInventoryError) {
       return respond.error(c, {
         status: 409,
@@ -167,6 +186,7 @@ export function handleKernelError(err: Error, c: Context): Response {
         details: { compensations: err.compensations },
       });
     }
+
     return respond.error(c, {
       status: 400,
       code: "WORKFLOW_ERROR",
@@ -179,6 +199,7 @@ export function handleKernelError(err: Error, c: Context): Response {
   }
 
   defaultLogger.error("[zay:http] Unhandled error:", { requestId, err });
+
   return respond.error(c, {
     status: 500,
     code: ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR,

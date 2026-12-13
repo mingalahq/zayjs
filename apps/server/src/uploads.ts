@@ -57,6 +57,7 @@ export function createLocalUploadsRouter(uploadsDir: string): Hono {
   router.get("/*", async (c) => {
     const rawRelativePath = c.req.path.replace(/^\/uploads\/+/, "");
     let relativePath: string;
+
     try {
       relativePath = decodeURIComponent(rawRelativePath);
     } catch {
@@ -68,12 +69,14 @@ export function createLocalUploadsRouter(uploadsDir: string): Hono {
     }
 
     const requestedPath = resolve(uploadsRoot, relativePath);
+
     if (!isInsideDirectory(requestedPath, uploadsRoot)) {
       return errorResponse(c, 403, ZAY_ERROR_CODES.FORBIDDEN, "Forbidden.");
     }
 
     let realFilePath: string;
     let realRoot: string;
+
     try {
       realRoot = await realpath(uploadsRoot);
       realFilePath = await realpath(requestedPath);
@@ -87,6 +90,7 @@ export function createLocalUploadsRouter(uploadsDir: string): Hono {
     }
 
     const fileStat = await stat(realFilePath).catch(() => null);
+
     if (!fileStat?.isFile()) {
       return errorResponse(c, 404, ZAY_ERROR_CODES.NOT_FOUND, "File not found.");
     }
@@ -105,6 +109,7 @@ export function createLocalUploadsRouter(uploadsDir: string): Hono {
     const contentType =
       MIME_BY_EXT[extname(realFilePath).toLowerCase()] ?? "application/octet-stream";
     const body = Readable.toWeb(createReadStream(realFilePath)) as ReadableStream;
+
     return new Response(body, {
       headers: {
         ...cacheHeaders,

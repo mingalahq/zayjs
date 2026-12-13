@@ -56,12 +56,15 @@ export class UserInviteService {
   ): Promise<{ user: StaffUserDTO; invite: StaffInviteDTO }> {
     const parsed = acceptInviteSchema.parse(rawInput);
     const invite = await this.repo.findInviteByToken(parsed.token);
+
     if (!invite) {
       throw new Error("Invalid invite token");
     }
+
     if (invite.acceptedAt) {
       throw new Error("Invite has already been accepted");
     }
+
     if (new Date(invite.expiresAt).getTime() < Date.now()) {
       throw new Error("Invite token has expired");
     }
@@ -72,6 +75,7 @@ export class UserInviteService {
       roleIds: [invite.roleId],
     });
     const accepted = (await this.repo.markInviteAccepted(invite.id)) ?? invite;
+
     return { user, invite: accepted };
   }
 }

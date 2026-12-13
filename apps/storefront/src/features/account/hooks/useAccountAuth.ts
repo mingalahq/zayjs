@@ -32,8 +32,10 @@ export function useCustomerAuth(mode: AuthMode, options: { onSuccess?: () => voi
           password: vals.password,
         });
         await accountApi.getCustomerProfile();
+
         return;
       }
+
       await accountApi.signIn({ email: vals.email, password: vals.password });
     },
     onSuccess: () => {
@@ -63,6 +65,7 @@ export function useForgotPassword(options: { onSent?: (email: string) => void } 
         email: vals.email,
         redirectTo: `${window.location.origin}/account/reset-password`,
       });
+
       return vals.email;
     },
     onSuccess: (email) => {

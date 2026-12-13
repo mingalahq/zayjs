@@ -89,11 +89,13 @@ function extractRawErrorDetails(error: unknown): {
   if (error instanceof Error) {
     const structured = error as Error & StructuredErrorLike;
     let code: string | undefined;
+
     if (typeof structured.code === "string") {
       code = structured.code;
     } else if (typeof structured.error === "string") {
       code = structured.error;
     }
+
     return {
       code,
       status: typeof structured.status === "number" ? structured.status : undefined,
@@ -104,13 +106,16 @@ function extractRawErrorDetails(error: unknown): {
   if (typeof error === "object" && error !== null) {
     const record = error as StructuredErrorLike;
     let code: string | undefined;
+
     if (typeof record.code === "string") {
       code = record.code;
     } else if (typeof record.error === "string") {
       code = record.error;
     }
+
     const status = typeof record.status === "number" ? record.status : undefined;
     const message = typeof record.message === "string" ? record.message : undefined;
+
     return { code, status, message };
   }
 
@@ -138,6 +143,7 @@ export function getUserErrorMessage(
   if (code) {
     const normalizedCode = code.trim().toUpperCase();
     const mappedByCode = ERROR_CODE_MESSAGES[normalizedCode];
+
     if (mappedByCode) {
       // For validation/conflict errors, prefer a clean server message if it is safe and specific
       if (
@@ -149,6 +155,7 @@ export function getUserErrorMessage(
       ) {
         return message;
       }
+
       return mappedByCode;
     }
   }
@@ -157,21 +164,31 @@ export function getUserErrorMessage(
     if (status >= 500) {
       return "Something went wrong on our side. Please try again.";
     }
+
     if (status === 401 || status === 403 || status === 429) {
       const mappedByStatus = HTTP_STATUS_MESSAGES[status];
-      if (mappedByStatus) return mappedByStatus;
+
+      if (mappedByStatus) {
+        return mappedByStatus;
+      }
     }
+
     if (message && !isInternalErrorMessage(message)) {
       return message;
     }
+
     const mappedByStatus = HTTP_STATUS_MESSAGES[status];
-    if (mappedByStatus) return mappedByStatus;
+
+    if (mappedByStatus) {
+      return mappedByStatus;
+    }
   }
 
   if (message) {
     if (isInternalErrorMessage(message)) {
       return fallback;
     }
+
     return message;
   }
 
@@ -188,7 +205,12 @@ export function formatActionError(
   error?: unknown,
 ): { title: string; description?: string } {
   const title = `Unable to ${action} ${resource}.`;
-  if (error === undefined) return { title };
+
+  if (error === undefined) {
+    return { title };
+  }
+
   const description = getUserErrorMessage(error, "Please try again.");
+
   return { title, description };
 }

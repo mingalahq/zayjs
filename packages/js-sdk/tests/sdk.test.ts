@@ -53,6 +53,7 @@ describe("@zay/js-sdk", () => {
           method: init?.method ?? "GET",
           key: headers.get(IDEMPOTENCY_HEADER),
         });
+
         return jsonResponse(
           { order: { id: "ord_1" } },
           { headers: { [IDEMPOTENCY_REPLAYED_HEADER]: "true", "X-Request-Id": "req_1" } },
@@ -103,6 +104,7 @@ describe("@zay/js-sdk", () => {
         expect(apiErr.code).toBe("IDEMPOTENCY_KEY_MISMATCH");
         expect(apiErr.requestId).toBe("req_409");
         expect(apiErr.isIdempotencyConflict).toBe(true);
+
         return true;
       });
     });
@@ -131,9 +133,11 @@ describe("@zay/js-sdk", () => {
             { headers: { [SET_AUTH_TOKEN_HEADER]: "rn_session_tok_123" } },
           );
         }
+
         if (String(url).endsWith("/auth/store/sign-out")) {
           return jsonResponse({}, { status: 204 });
         }
+
         return jsonResponse({ customer: { id: "cust_1", email: "buyer@example.com" } });
       }) as unknown as typeof fetch;
 
@@ -169,6 +173,7 @@ describe("@zay/js-sdk", () => {
           auth: headers.get("Authorization"),
           pubKey: headers.get(PUBLISHABLE_KEY_HEADER),
         });
+
         return jsonResponse({ products: [], count: 0 });
       }) as unknown as typeof fetch;
 
@@ -234,6 +239,7 @@ describe("@zay/js-sdk", () => {
           method: init?.method ?? "GET",
           isFormData: typeof FormData !== "undefined" && init?.body instanceof FormData,
         });
+
         return jsonResponse({
           user: { id: "adm_1", email: "admin@zay.local" },
           roles: ["super_admin"],
@@ -285,6 +291,7 @@ describe("@zay/js-sdk", () => {
           method: init?.method ?? "GET",
           body: typeof init?.body === "string" ? init.body : null,
         });
+
         return jsonResponse({ data: { ok: true } });
       }) as unknown as typeof fetch;
 
@@ -353,6 +360,7 @@ describe("@zay/js-sdk", () => {
           ) {
             return raw as { id: string; title: string };
           }
+
           throw new Error("Invalid response contract");
         },
       };

@@ -18,8 +18,13 @@ function createTestKernel() {
       silentNotifications: true,
       authMiddleware: async (c, next) => {
         const role = c.req.header("x-zay-role");
-        if (role) c.set("principal", { id: "usr_admin", roles: [role] });
+
+        if (role) {
+          c.set("principal", { id: "usr_admin", roles: [role] });
+        }
+
         const customerEmail = c.req.header("x-zay-customer-email");
+
         if (customerEmail) {
           c.set("authUser", {
             id: `auth_${customerEmail}`,
@@ -28,6 +33,7 @@ function createTestKernel() {
             role: "customer",
           });
         }
+
         await next();
       },
     },
@@ -142,6 +148,7 @@ describe("Inventory & Customers (Stock Locations, Reservations, Customers)", () 
         { inventoryItemId: item.id, locationId: loc.id, quantity: 4 },
       ]);
       await helper.runStep(failPaymentStep, undefined);
+
       return "ok";
     });
 

@@ -18,10 +18,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const [{ id }, ctx] = await Promise.all([params, resolveStoreContext()]);
   const product = await getProductForRequest(id, ctx.activeCurrency).catch(() => null);
+
   if (!product) {
     return { title: "Product not found" };
   }
+
   const description = product.subtitle ?? product.description ?? undefined;
+
   return {
     title: product.title,
     description,
@@ -37,6 +40,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const [{ id }, ctx] = await Promise.all([params, resolveStoreContext()]);
 
   const product = await getProductForRequest(id, ctx.activeCurrency);
+
   if (!product) {
     notFound();
   }

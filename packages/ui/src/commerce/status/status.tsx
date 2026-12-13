@@ -12,11 +12,13 @@ const DOT_CLASSES: Record<BadgeVariant, string> = {
 
 export function resolveStatusVariant(status: string): BadgeVariant {
   const lower = status.toLowerCase();
+
   if (
     lower === "published" ||
     lower === "active" ||
     lower === "captured" ||
     lower === "fulfilled" ||
+    lower === "delivered" ||
     lower === "completed" ||
     lower === "created" ||
     lower === "in_stock" ||
@@ -24,16 +26,25 @@ export function resolveStatusVariant(status: string): BadgeVariant {
   ) {
     return "success";
   }
+
+  if (lower === "shipped") {
+    return "accent";
+  }
+
   if (
     lower === "authorized" ||
     lower === "partially_fulfilled" ||
+    lower === "partially_shipped" ||
+    lower === "partially_delivered" ||
     lower === "partially_captured" ||
     lower === "partially_refunded" ||
     lower === "pending" ||
+    lower === "requested" ||
     lower === "low_stock"
   ) {
     return "warning";
   }
+
   if (
     lower === "canceled" ||
     lower === "rejected" ||
@@ -43,6 +54,7 @@ export function resolveStatusVariant(status: string): BadgeVariant {
   ) {
     return "danger";
   }
+
   return "neutral";
 }
 
@@ -82,30 +94,48 @@ export interface StockIndicatorProps {
   className?: string;
 }
 
+type StockStatus = "in_stock" | "low_stock" | "backorder" | "out_of_stock";
+
+function resolveStockStatus(
+  quantity: number,
+  lowStockThreshold: number,
+  allowBackorder: boolean,
+): StockStatus {
+  if (quantity <= 0) {
+    return allowBackorder ? "backorder" : "out_of_stock";
+  }
+
+  if (quantity <= lowStockThreshold) {
+    return "low_stock";
+  }
+
+  return "in_stock";
+}
+
+function formatStockLabel(status: StockStatus, quantity: number): string {
+  if (status === "in_stock") {
+    return `${quantity} in stock`;
+  }
+
+  if (status === "low_stock") {
+    return `Low stock (${quantity})`;
+  }
+
+  if (status === "backorder") {
+    return "Available on backorder";
+  }
+
+  return "Out of stock";
+}
+
 export function StockIndicator({
   quantity,
   lowStockThreshold = 5,
   allowBackorder = false,
   className,
 }: StockIndicatorProps) {
-  const status =
-    quantity <= 0
-      ? allowBackorder
-        ? "backorder"
-        : "out_of_stock"
-      : quantity <= lowStockThreshold
-        ? "low_stock"
-        : "in_stock";
-
-  const label =
-    status === "in_stock"
-      ? `${quantity} in stock`
-      : status === "low_stock"
-        ? `Low stock (${quantity})`
-        : status === "backorder"
-          ? "Available on backorder"
-          : "Out of stock";
-
+  const status = resolveStockStatus(quantity, lowStockThreshold, allowBackorder);
+  const label = formatStockLabel(status, quantity);
   const variant = resolveStatusVariant(status);
 
   return (

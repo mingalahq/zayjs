@@ -10,7 +10,11 @@ function createTestKernel() {
       silentNotifications: true,
       authMiddleware: async (c, next) => {
         const role = c.req.header("x-zay-role");
-        if (role) c.set("principal", { id: "usr_admin", roles: [role] });
+
+        if (role) {
+          c.set("principal", { id: "usr_admin", roles: [role] });
+        }
+
         await next();
       },
     },
@@ -272,6 +276,7 @@ describe("Checkout & Orders (Carts, Promotions, Fulfillment, Refunds)", () => {
         authorizedReferenceId = input.referenceId;
         const pendingOrder = await kernel.modules.order.retrieve(input.referenceId);
         existingOrderStatusAtAuth = pendingOrder?.status ?? null;
+
         return {
           transactionId: `tx_gw_${input.referenceId}`,
           status: "authorized",

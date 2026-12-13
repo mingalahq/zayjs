@@ -26,6 +26,7 @@ export function useCustomerDetail(id: string | undefined) {
 export function useCreateCustomer() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
   return useMutation({
     mutationFn: customersApi.create,
     onSuccess: () => {

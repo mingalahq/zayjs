@@ -230,6 +230,7 @@ export function createAdminSettingsNamespace(client: ZayHttpClient) {
         const formData = new FormData();
         formData.append("file", file);
         formData.append("folder", folder);
+
         return client.post<{ file: UploadedFileDTO }>("/admin/uploads", formData, options);
       },
     },

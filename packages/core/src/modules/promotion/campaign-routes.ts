@@ -19,13 +19,18 @@ export function createCampaignsAdminRouter(
   router.post("/", requirePermission(rbac, "products:write"), async (c) => {
     const body = await parseJsonBody(c, createCampaignSchema);
     const campaign = await repo.createCampaign(body);
+
     return respond.created(c, { campaign });
   });
 
   router.delete("/:id", requirePermission(rbac, "products:write"), async (c) => {
     const id = c.req.param("id");
     const deleted = await repo.deleteCampaign(id);
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Campaign not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Campaign not found");
+    }
+
     return respond.ok(c, { id, deleted: true });
   });
 
@@ -46,13 +51,18 @@ export function createPromotionRulesAdminRouter(
   router.post("/:id/rules", requirePermission(rbac, "products:write"), async (c) => {
     const body = await parseJsonBody(c, createPromotionRuleSchema);
     const rule = await repo.addRule(c.req.param("id"), body);
+
     return respond.created(c, { rule });
   });
 
   router.delete("/:id/rules/:ruleId", requirePermission(rbac, "products:write"), async (c) => {
     const ruleId = c.req.param("ruleId");
     const deleted = await repo.deleteRule(ruleId);
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Rule not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Rule not found");
+    }
+
     return respond.ok(c, { id: ruleId, deleted: true });
   });
 

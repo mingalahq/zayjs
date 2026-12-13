@@ -17,6 +17,7 @@ describe("Idempotency PostgreSQL Concurrency & Abandoned Lock Recovery", () => {
       executions += 1;
       await new Promise((r) => setTimeout(r, 30));
       c.header("Location", `/orders/ord_${executions}`);
+
       return c.json({ data: { execution: executions } }, 201);
     });
 

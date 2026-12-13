@@ -49,10 +49,15 @@ export function padTwoDigits(value: number): string {
 
 /** Parses `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm` into parts, rejecting invalid dates. */
 export function parseDateValue(raw: string | undefined): ParsedDateTime | null {
-  if (!raw?.trim()) return null;
+  if (!raw?.trim()) {
+    return null;
+  }
 
   const match = ISO_VALUE_PATTERN.exec(raw.trim());
-  if (!match) return null;
+
+  if (!match) {
+    return null;
+  }
 
   const year = Number(match[1]);
   const month = Number(match[2]) - 1;
@@ -65,6 +70,7 @@ export function parseDateValue(raw: string | undefined): ParsedDateTime | null {
   }
 
   const check = new Date(year, month, day);
+
   if (check.getFullYear() !== year || check.getMonth() !== month || check.getDate() !== day) {
     return null;
   }
@@ -75,7 +81,11 @@ export function parseDateValue(raw: string | undefined): ParsedDateTime | null {
 /** Serializes parts back into the picker's controlled value format. */
 export function formatDateValue(parsed: ParsedDateTime, mode: DatePickerMode): string {
   const datePart = `${parsed.year}-${padTwoDigits(parsed.month + 1)}-${padTwoDigits(parsed.day)}`;
-  if (mode === "date") return datePart;
+
+  if (mode === "date") {
+    return datePart;
+  }
+
   return `${datePart}T${padTwoDigits(parsed.hours)}:${padTwoDigits(parsed.minutes)}`;
 }
 

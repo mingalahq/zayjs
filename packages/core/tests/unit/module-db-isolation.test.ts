@@ -112,6 +112,7 @@ describe("Module Database Isolation Guard", () => {
       async query<T>(sql: string, params?: unknown[]): Promise<{ rows: T[] }> {
         validateModuleSqlScope(sql, restaurantScope);
         executed.push({ sql, params });
+
         return { rows: [{ id: "tbl_1", name: "Patio 1" }] as T[] };
       },
     };

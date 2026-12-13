@@ -16,9 +16,11 @@ export class AmbiguousLinkError extends Error {
 
 function matchesEntityRef(desc: ModuleEntityDescriptor, ref: string): boolean {
   const normalized = ref.trim().toLowerCase();
+
   if (normalized.includes(".")) {
     return `${desc.module}.${desc.entity}` === normalized;
   }
+
   return desc.entity === normalized;
 }
 
@@ -44,11 +46,13 @@ export class LinkRegistry {
 
   register(link: ModuleLinkDefinition): void {
     const existingByTable = this.definitions.get(link.tableName);
+
     if (existingByTable) {
       throw new DuplicateLinkRegistrationError(
         `Link table "${link.tableName}" is already registered by "${existingByTable.name}" (attempted to register "${link.name}")`,
       );
     }
+
     for (const existing of this.definitions.values()) {
       if (existing.name === link.name) {
         throw new DuplicateLinkRegistrationError(
@@ -56,6 +60,7 @@ export class LinkRegistry {
         );
       }
     }
+
     this.definitions.set(link.tableName, link);
   }
 
@@ -73,9 +78,11 @@ export class LinkRegistry {
 
   getTables(): Record<string, unknown> {
     const tables: Record<string, unknown> = {};
+
     for (const def of this.definitions.values()) {
       tables[def.tableName] = def.table;
     }
+
     return tables;
   }
 
@@ -84,6 +91,7 @@ export class LinkRegistry {
     targetEntity: string,
   ): { link: ModuleLinkDefinition; direction: "forward" | "reverse" } | undefined {
     const matches: Array<{ link: ModuleLinkDefinition; direction: "forward" | "reverse" }> = [];
+
     for (const def of this.definitions.values()) {
       if (matchesEntityRef(def.left, sourceEntity) && matchesEntityRef(def.right, targetEntity)) {
         matches.push({ link: def, direction: "forward" });
@@ -94,12 +102,14 @@ export class LinkRegistry {
         matches.push({ link: def, direction: "reverse" });
       }
     }
+
     if (matches.length > 1) {
       const names = matches.map((m) => m.link.name).join(", ");
       throw new AmbiguousLinkError(
         `Multiple links connect "${sourceEntity}" and "${targetEntity}": ${names}. Qualify with "module.entity".`,
       );
     }
+
     return matches[0];
   }
 
@@ -111,9 +121,11 @@ export class LinkRegistry {
   ): Promise<LinkRecord> {
     const def =
       typeof linkOrTableName === "string" ? this.definitions.get(linkOrTableName) : linkOrTableName;
+
     if (!def) {
       throw new Error(`Link "${String(linkOrTableName)}" is not registered`);
     }
+
     return this.store.create(def, leftId, rightId, metadata);
   }
 
@@ -124,9 +136,11 @@ export class LinkRegistry {
   ): Promise<boolean> {
     const def =
       typeof linkOrTableName === "string" ? this.definitions.get(linkOrTableName) : linkOrTableName;
+
     if (!def) {
       throw new Error(`Link "${String(linkOrTableName)}" is not registered`);
     }
+
     return this.store.dismiss(def, leftId, rightId);
   }
 
@@ -144,12 +158,14 @@ export class LinkRegistry {
       sourceIds,
     );
     const map = new Map<string, string[]>();
+
     for (const [fromId, recs] of recordsBySource.entries()) {
       map.set(
         fromId,
         recs.map((r) => (r.leftId === fromId ? r.rightId : r.leftId)),
       );
     }
+
     return { link, map };
   }
 
@@ -163,6 +179,7 @@ export class LinkRegistry {
     recordsBySource: Map<string, LinkRecord[]>;
   }> {
     const found = this.findLinkBetween(sourceEntity, targetEntity);
+
     if (!found) {
       throw new Error(`No registered link connects "${sourceEntity}" and "${targetEntity}"`);
     }
@@ -174,6 +191,7 @@ export class LinkRegistry {
         : await this.store.findByRightIds(link, sourceIds);
 
     const recordsBySource = new Map<string, LinkRecord[]>();
+
     for (const row of rows) {
       const fromId = direction === "forward" ? row.leftId : row.rightId;
       const existing = recordsBySource.get(fromId) ?? [];

@@ -88,17 +88,16 @@ export function DraftOrdersPage() {
     {
       key: "status",
       header: "Status",
-      render: (d) => (
-        <StatusBadge
-          status={
-            d.status === "completed"
-              ? "completed"
-              : d.status === "canceled"
-                ? "canceled"
-                : "pending"
-          }
-        />
-      ),
+      render: (d) => {
+        let badgeStatus: "completed" | "canceled" | "pending" = "pending";
+        if (d.status === "completed") {
+          badgeStatus = "completed";
+        } else if (d.status === "canceled") {
+          badgeStatus = "canceled";
+        }
+
+        return <StatusBadge status={badgeStatus} />;
+      },
     },
     {
       key: "items",
@@ -127,33 +126,40 @@ export function DraftOrdersPage() {
       key: "actions",
       header: "",
       align: "right",
-      render: (d) =>
-        d.status === "open" ? (
-          <PermissionGate permission="orders:write">
-            <div className="flex items-center justify-end gap-1.5">
-              <Button
-                size="sm"
-                disabled={convertMutation.isPending}
-                onClick={() => void handleConvert(d)}
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Convert to Order
+      render: (d) => {
+        if (d.status === "open") {
+          return (
+            <PermissionGate permission="orders:write">
+              <div className="flex items-center justify-end gap-1.5">
+                <Button
+                  size="sm"
+                  disabled={convertMutation.isPending}
+                  onClick={() => void handleConvert(d)}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Convert to Order
+                </Button>
+                <Button size="sm" variant="danger" onClick={() => cancelMutation.mutate(d.id)}>
+                  <XCircle className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </PermissionGate>
+          );
+        }
+
+        if (d.orderId) {
+          return (
+            <Link to={`/orders/${d.orderId}`}>
+              <Button size="sm" variant="secondary">
+                View Order
+                <ArrowRight className="h-3.5 w-3.5" />
               </Button>
-              <Button size="sm" variant="danger" onClick={() => cancelMutation.mutate(d.id)}>
-                <XCircle className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </PermissionGate>
-        ) : d.orderId ? (
-          <Link to={`/orders/${d.orderId}`}>
-            <Button size="sm" variant="secondary">
-              View Order
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </Link>
-        ) : (
-          <Badge variant="neutral">Closed</Badge>
-        ),
+            </Link>
+          );
+        }
+
+        return <Badge variant="neutral">Closed</Badge>;
+      },
     },
   ];
 

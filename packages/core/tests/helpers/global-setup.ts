@@ -30,5 +30,6 @@ export async function teardown(): Promise<void> {
     rmSync(snapshotDir, { recursive: true, force: true });
     snapshotDir = null;
   }
+
   delete process.env.ZAY_PGLITE_SNAPSHOT_PATH;
 }

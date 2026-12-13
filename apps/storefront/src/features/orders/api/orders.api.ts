@@ -12,6 +12,7 @@ export const storeOrdersApi = {
         headers: options.cookie ? { cookie: options.cookie } : undefined,
         token: options.token,
       });
+
       return data.order ?? null;
     } catch (err) {
       if (
@@ -20,6 +21,7 @@ export const storeOrdersApi = {
       ) {
         return null;
       }
+
       throw err;
     }
   },

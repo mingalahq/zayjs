@@ -81,6 +81,7 @@ function createApp() {
 async function get(path: string) {
   const response = await createApp().request(path);
   const body = (await response.json()) as ErrorBody;
+
   return { status: response.status, body };
 }
 

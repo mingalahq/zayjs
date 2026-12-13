@@ -18,8 +18,17 @@ function buildRegionCountries(iso2Codes: string[]) {
     .map((iso2) => {
       const preset = getCountryPreset(iso2);
       const name = preset?.name ?? iso2.toUpperCase();
+
       return { iso2, iso3: preset?.iso3, name, displayName: name };
     });
+}
+
+function getRegionSubmitLabel(isPending: boolean, isEditing: boolean): string {
+  if (isPending) {
+    return "Saving...";
+  }
+
+  return isEditing ? "Save Region" : "Create Region";
 }
 
 export function RegionsSettingsPage() {
@@ -41,7 +50,10 @@ export function RegionsSettingsPage() {
   });
 
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!drawerOpen) {
+      return;
+    }
+
     form.reset({
       name: editing?.name ?? "",
       currencyCode: editing?.currencyCode ?? DEFAULT_CURRENCY_CODE,
@@ -179,7 +191,7 @@ export function RegionsSettingsPage() {
               Cancel
             </Button>
             <Button type="submit" form="region-form" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving..." : editing ? "Save Region" : "Create Region"}
+              {getRegionSubmitLabel(saveMutation.isPending, Boolean(editing))}
             </Button>
           </>
         }

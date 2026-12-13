@@ -78,14 +78,17 @@ export class InventoryService {
       inventoryItemId: reservation.inventoryItemId,
       quantity: reservation.quantity,
     });
+
     return reservation;
   }
 
   async deleteReservation(id: string): Promise<boolean> {
     const deleted = await this.repo.deleteReservation(id);
+
     if (deleted) {
       await this.events?.emit("inventory.released", { reservationId: id });
     }
+
     return deleted;
   }
 
@@ -101,6 +104,7 @@ export class InventoryService {
 
   async allocateAndReserve(inputs: AllocateReservationItemInput[]): Promise<ReservationItemDTO[]> {
     const created = await this.repo.allocateAndReserve(inputs);
+
     for (const res of created) {
       await this.events?.emit("inventory.reserved", {
         reservationId: res.id,
@@ -108,6 +112,7 @@ export class InventoryService {
         quantity: res.quantity,
       });
     }
+
     return created;
   }
 }
@@ -145,6 +150,7 @@ export function createReserveInventoryStep(inventoryService: InventoryService) {
     "reserve-inventory-step",
     async (inputs: CreateReservationInput[]) => {
       const created: ReservationItemDTO[] = [];
+
       try {
         for (const item of inputs) {
           const res = await inventoryService.createReservation(item);
@@ -155,8 +161,10 @@ export function createReserveInventoryStep(inventoryService: InventoryService) {
         for (let i = created.length - 1; i >= 0; i--) {
           await inventoryService.deleteReservation(created[i]!.id);
         }
+
         throw err;
       }
+
       return stepResponse(
         created,
         created.map((r) => r.id),

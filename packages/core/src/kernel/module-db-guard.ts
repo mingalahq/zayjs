@@ -26,6 +26,7 @@ function assertValidIdentifier(moduleName: string, ident: string, kind: string):
   if (!VALID_SQL_IDENT.test(ident)) {
     throw new ModuleDatabaseIsolationError(moduleName, `Invalid SQL ${kind} identifier "${ident}"`);
   }
+
   return ident;
 }
 
@@ -45,7 +46,11 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
     // Single-line comment --
     if (ch === "-" && next === "-") {
       i += 2;
-      while (i < len && rawSql[i] !== "\n") i++;
+
+      while (i < len && rawSql[i] !== "\n") {
+        i++;
+      }
+
       out += " ";
       continue;
     }
@@ -53,7 +58,11 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
     // Block comment /* ... */
     if (ch === "/" && next === "*") {
       i += 2;
-      while (i < len && !(rawSql[i] === "*" && rawSql[i + 1] === "/")) i++;
+
+      while (i < len && !(rawSql[i] === "*" && rawSql[i + 1] === "/")) {
+        i++;
+      }
+
       i += 2;
       out += " ";
       continue;
@@ -62,6 +71,7 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
     // PostgreSQL dollar-quoted string literal $$...$$ or $tag$...$tag$
     if (ch === "$") {
       const tagMatch = /^\$([a-zA-Z_][a-zA-Z0-9_]*)?\$/.exec(rawSql.slice(i));
+
       if (tagMatch) {
         const tag = tagMatch[0];
         const endIdx = rawSql.indexOf(tag, i + tag.length);
@@ -74,6 +84,7 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
     // PostgreSQL escape string literal E'...' (handles \' and '' escapes)
     if ((ch === "E" || ch === "e") && next === "'") {
       i += 2;
+
       while (i < len) {
         if (rawSql[i] === "\\" && i + 1 < len) {
           i += 2;
@@ -86,6 +97,7 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
           i++;
         }
       }
+
       out += " '' ";
       continue;
     }
@@ -93,6 +105,7 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
     // Single-quoted string literal '...' (handles '' escapes)
     if (ch === "'") {
       i++;
+
       while (i < len) {
         if (rawSql[i] === "'" && rawSql[i + 1] === "'") {
           i += 2;
@@ -103,6 +116,7 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
           i++;
         }
       }
+
       out += " '' ";
       continue;
     }
@@ -117,6 +131,7 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
 function normalizeTableToken(rawToken: string): string {
   const cleaned = rawToken.replace(/"/g, "").trim().toLowerCase();
   const parts = cleaned.split(".");
+
   return parts[parts.length - 1] ?? cleaned;
 }
 
@@ -124,20 +139,25 @@ function extractCteAliases(sanitizedSql: string): Set<string> {
   const aliases = new Set<string>();
   const cteRegex = /\b(?:WITH(?:\s+RECURSIVE)?|,)\s+("?[a-zA-Z_][a-zA-Z0-9_]*"?)\s+AS\s*\(/gi;
   let match: RegExpExecArray | null = cteRegex.exec(sanitizedSql);
+
   while (match !== null) {
     if (match[1]) {
       aliases.add(normalizeTableToken(match[1]));
     }
+
     match = cteRegex.exec(sanitizedSql);
   }
+
   return aliases;
 }
 
 function isOwnedTable(tableName: string, scope: ModuleDatabaseScope): boolean {
   const normalized = tableName.toLowerCase();
+
   if (scope.ownedTables.some((t) => t.toLowerCase() === normalized)) {
     return true;
   }
+
   return scope.tablePrefix.length > 0 && normalized.startsWith(scope.tablePrefix.toLowerCase());
 }
 
@@ -147,10 +167,14 @@ function isOwnedTable(tableName: string, scope: ModuleDatabaseScope): boolean {
  */
 export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScope): void {
   const sanitized = stripSqlCommentsAndLiterals(rawSql).trim();
-  if (!sanitized) return;
+
+  if (!sanitized) {
+    return;
+  }
 
   // 1. Reject multi-statement batches (allow a single optional trailing semicolon)
   const withoutTrailingSemi = sanitized.replace(/;\s*$/, "");
+
   if (withoutTrailingSemi.includes(";")) {
     throw new ModuleDatabaseIsolationError(
       scope.moduleName,
@@ -192,8 +216,10 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
 
   for (const pattern of writePatterns) {
     let match: RegExpExecArray | null = pattern.exec(withoutTrailingSemi);
+
     while (match !== null) {
       const tableName = normalizeTableToken(match[1] ?? "");
+
       if (tableName && !isOwnedTable(tableName, scope)) {
         throw new ModuleDatabaseIsolationError(
           scope.moduleName,
@@ -201,6 +227,7 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
           tableName,
         );
       }
+
       match = pattern.exec(withoutTrailingSemi);
     }
   }
@@ -214,12 +241,14 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
 
     for (const pattern of readPatterns) {
       let match: RegExpExecArray | null = pattern.exec(withoutTrailingSemi);
+
       while (match !== null) {
         const rawTarget = match[1] ?? "";
         const tableName = normalizeTableToken(rawTarget);
         // Ignore subqueries like FROM (SELECT ...), CTE aliases, and SQL functions like FROM unnest(...)
         const afterMatch = withoutTrailingSemi.slice(match.index + match[0].length);
         const isFunctionCall = /^\s*\(/.test(afterMatch);
+
         if (
           tableName &&
           !isFunctionCall &&
@@ -233,6 +262,7 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
             tableName,
           );
         }
+
         match = pattern.exec(withoutTrailingSemi);
       }
     }
@@ -247,6 +277,7 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
   scope: ModuleDatabaseScope,
 ): ModuleScopedTableAccess<TRow> {
   const safeTable = assertValidIdentifier(scope.moduleName, tableName, "table");
+
   if (!isOwnedTable(safeTable, scope)) {
     throw new ModuleDatabaseIsolationError(
       scope.moduleName,
@@ -264,6 +295,7 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
         `SELECT * FROM "${safeTable}" WHERE "${col}" = $1 LIMIT 1`,
         [id],
       );
+
       return res.rows[0] ?? null;
     },
 
@@ -273,8 +305,12 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
 
       if (options.where) {
         for (const [key, value] of Object.entries(options.where)) {
-          if (value === undefined) continue;
+          if (value === undefined) {
+            continue;
+          }
+
           const col = assertValidIdentifier(scope.moduleName, key, "column");
+
           if (value === null) {
             clauses.push(`"${col}" IS NULL`);
           } else {
@@ -285,29 +321,35 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
       }
 
       let sql = `SELECT * FROM "${safeTable}"`;
+
       if (clauses.length > 0) {
         sql += ` WHERE ${clauses.join(" AND ")}`;
       }
+
       if (options.orderBy) {
         const orderCol = assertValidIdentifier(scope.moduleName, options.orderBy.column, "column");
         const dir = options.orderBy.direction === "desc" ? "DESC" : "ASC";
         sql += ` ORDER BY "${orderCol}" ${dir}`;
       }
+
       if (options.limit !== undefined) {
         params.push(Math.max(0, Math.floor(options.limit)));
         sql += ` LIMIT $${params.length}`;
       }
+
       if (options.offset !== undefined) {
         params.push(Math.max(0, Math.floor(options.offset)));
         sql += ` OFFSET $${params.length}`;
       }
 
       const res = await executor.query<TRow>(sql, params);
+
       return res.rows;
     },
 
     async insert(values: Record<string, unknown>): Promise<TRow> {
       const entries = Object.entries(values).filter(([, v]) => v !== undefined);
+
       if (entries.length === 0) {
         throw new ModuleDatabaseIsolationError(
           scope.moduleName,
@@ -315,6 +357,7 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
           safeTable,
         );
       }
+
       const cols = entries.map(
         ([k]) => `"${assertValidIdentifier(scope.moduleName, k, "column")}"`,
       );
@@ -324,6 +367,7 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
         `INSERT INTO "${safeTable}" (${cols.join(", ")}) VALUES (${placeholders.join(", ")}) RETURNING *`,
         params,
       );
+
       return res.rows[0]!;
     },
 
@@ -334,13 +378,16 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
     ): Promise<TRow | null> {
       const col = assertValidIdentifier(scope.moduleName, idColumn, "column");
       const entries = Object.entries(patch).filter(([, v]) => v !== undefined);
+
       if (entries.length === 0) {
         return this.findById(id, idColumn);
       }
+
       const params: unknown[] = [];
       const sets = entries.map(([k, v]) => {
         const safeCol = assertValidIdentifier(scope.moduleName, k, "column");
         params.push(v);
+
         return `"${safeCol}" = $${params.length}`;
       });
       params.push(id);
@@ -348,6 +395,7 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
         `UPDATE "${safeTable}" SET ${sets.join(", ")} WHERE "${col}" = $${params.length} RETURNING *`,
         params,
       );
+
       return res.rows[0] ?? null;
     },
 
@@ -357,6 +405,7 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
         `DELETE FROM "${safeTable}" WHERE "${col}" = $1 RETURNING "${col}"`,
         [id],
       );
+
       return res.rows.length > 0;
     },
   };

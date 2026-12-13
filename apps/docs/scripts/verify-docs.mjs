@@ -14,19 +14,25 @@ const errors = [];
 
 function walk(dir, extFilter) {
   const results = [];
+
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
+
     if (entry.isDirectory()) {
       results.push(...walk(full, extFilter));
     } else if (!extFilter || extFilter(entry.name)) {
       results.push(full);
     }
   }
+
   return results;
 }
 
 function getModuleExportNames(entryFile) {
-  if (!fs.existsSync(entryFile)) return [];
+  if (!fs.existsSync(entryFile)) {
+    return [];
+  }
+
   const program = ts.createProgram([entryFile], {
     allowJs: false,
     skipLibCheck: true,
@@ -37,9 +43,17 @@ function getModuleExportNames(entryFile) {
   });
   const checker = program.getTypeChecker();
   const sourceFile = program.getSourceFile(entryFile);
-  if (!sourceFile) return [];
+
+  if (!sourceFile) {
+    return [];
+  }
+
   const symbol = checker.getSymbolAtLocation(sourceFile);
-  if (!symbol) return [];
+
+  if (!symbol) {
+    return [];
+  }
+
   return checker
     .getExportsOfModule(symbol)
     .map((exp) => exp.getName())
@@ -51,13 +65,28 @@ const workspacePackages = new Set();
 const workspaceBins = new Set();
 for (const group of ["packages", "plugins", "apps"]) {
   const groupDir = path.join(repoRoot, group);
-  if (!fs.existsSync(groupDir)) continue;
+
+  if (!fs.existsSync(groupDir)) {
+    continue;
+  }
+
   for (const entry of fs.readdirSync(groupDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory()) {
+      continue;
+    }
+
     const pkgPath = path.join(groupDir, entry.name, "package.json");
-    if (!fs.existsSync(pkgPath)) continue;
+
+    if (!fs.existsSync(pkgPath)) {
+      continue;
+    }
+
     const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
-    if (pkg.name) workspacePackages.add(pkg.name);
+
+    if (pkg.name) {
+      workspacePackages.add(pkg.name);
+    }
+
     if (pkg.bin && typeof pkg.bin === "object") {
       for (const binName of Object.keys(pkg.bin)) {
         workspaceBins.add(binName);
@@ -70,10 +99,15 @@ for (const group of ["packages", "plugins", "apps"]) {
 for (const metaPath of walk(contentRoot, (n) => n === "meta.json")) {
   const dir = path.dirname(metaPath);
   const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+
   for (const page of meta.pages ?? []) {
-    if (typeof page !== "string" || page.startsWith("---")) continue;
+    if (typeof page !== "string" || page.startsWith("---")) {
+      continue;
+    }
+
     const asFile = path.join(dir, `${page}.mdx`);
     const asDir = path.join(dir, page);
+
     if (!fs.existsSync(asFile) && !fs.existsSync(asDir)) {
       errors.push(
         `meta.json entry "${page}" in ${path.relative(docsRoot, metaPath)} has no matching .mdx or directory`,
@@ -87,6 +121,7 @@ const validRoutes = new Set(["/docs"]);
 const mdxFiles = walk(contentRoot, (n) => n.endsWith(".mdx"));
 for (const mdx of mdxFiles) {
   const rel = path.relative(contentRoot, mdx).replace(/\.mdx$/, "");
+
   if (rel === "index") {
     validRoutes.add("/docs");
   } else if (rel.endsWith("/index")) {
@@ -106,6 +141,7 @@ for (const file of checkFiles) {
   // Check /docs/... links (in markdown/HTML/TSX)
   for (const match of content.matchAll(/(?:href=["']|\]\()(\/docs(?:\/[a-z0-9-]+)*)/g)) {
     const route = match[1];
+
     if (!validRoutes.has(route)) {
       errors.push(`Broken internal docs link "${route}" in ${rel}`);
     }
@@ -115,6 +151,7 @@ for (const file of checkFiles) {
   if (file.endsWith(".mdx")) {
     for (const match of content.matchAll(/@zay\/[a-z0-9-]+/g)) {
       const pkgName = match[0];
+
       if (!workspacePackages.has(pkgName) && !PLANNED_PACKAGES.has(pkgName)) {
         errors.push(`Unknown package reference "${pkgName}" in ${rel}`);
       }
@@ -123,6 +160,7 @@ for (const file of checkFiles) {
     // Check npx create-zay-* CLI invocations
     for (const match of content.matchAll(/npx\s+(create-zay-[a-z0-9-]+)/g)) {
       const binName = match[1];
+
       if (!workspaceBins.has(binName)) {
         errors.push(`Unknown CLI binary "${binName}" in ${rel}`);
       }
@@ -167,11 +205,19 @@ if (fs.existsSync(stabilityPath)) {
   for (const spec of checkedEntryPoints) {
     const excluded = spec.excludeFile ? new Set(getModuleExportNames(spec.excludeFile)) : null;
     const exportsList = getModuleExportNames(spec.file);
+
     for (const expName of exportsList) {
-      if (excluded?.has(expName)) continue;
-      if (spec.onlyRegex && !spec.onlyRegex.test(expName)) continue;
+      if (excluded?.has(expName)) {
+        continue;
+      }
+
+      if (spec.onlyRegex && !spec.onlyRegex.test(expName)) {
+        continue;
+      }
+
       // Ignore pure internal DTO/type helper names if not matched; check backticked or plain symbol mention
       const symbolRegex = new RegExp(`\\b${expName}\\b`);
+
       if (!symbolRegex.test(stabilityContent)) {
         errors.push(
           `Stability Policy is missing documented export "${expName}" from ${spec.label}`,

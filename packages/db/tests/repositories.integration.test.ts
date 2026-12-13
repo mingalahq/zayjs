@@ -33,6 +33,7 @@ async function createIsolatedDb() {
     Record<string, unknown>
   >["db"];
   await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
+
   return { pg, db };
 }
 
@@ -82,9 +83,11 @@ describe("Postgres repositories integration (PGlite)", () => {
       .catch((error: unknown) => error);
 
     expect(duplicateError).toBeInstanceOf(UniqueConstraintViolationError);
+
     if (!(duplicateError instanceof UniqueConstraintViolationError)) {
       throw new Error("expected a UniqueConstraintViolationError for a duplicate promotion code");
     }
+
     expect(duplicateError.code).toBe("23505");
     expect(duplicateError.table).toBe("promotion");
 
@@ -164,6 +167,7 @@ describe("Postgres repositories integration (PGlite)", () => {
           id: "sloc_rollback",
           name: "Rollback Warehouse",
         });
+
         throw new Error("Simulated failure");
       }),
     ).rejects.toThrow("Simulated failure");

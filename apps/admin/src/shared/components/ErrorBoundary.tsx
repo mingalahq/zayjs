@@ -55,6 +55,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         </Card>
       );
     }
+
     return this.props.children;
   }
 }

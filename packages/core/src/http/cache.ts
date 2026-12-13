@@ -23,29 +23,38 @@ export class InMemoryCacheStore implements CacheStore {
 
   async get<T>(key: string): Promise<T | null> {
     const entry = this.store.get(key);
-    if (!entry) return null;
+
+    if (!entry) {
+      return null;
+    }
+
     if (entry.expiresAt <= Date.now()) {
       this.store.delete(key);
       return null;
     }
+
     return entry.value as T;
   }
 
   async set<T>(key: string, value: T, ttlMs = 30_000): Promise<void> {
     const now = Date.now();
+
     if (!this.store.has(key) && this.store.size >= this.maxEntries) {
       for (const [entryKey, entry] of this.store.entries()) {
         if (entry.expiresAt <= now) {
           this.store.delete(entryKey);
         }
       }
+
       if (this.store.size >= this.maxEntries) {
         const oldestKey = this.store.keys().next().value;
+
         if (oldestKey !== undefined) {
           this.store.delete(oldestKey);
         }
       }
     }
+
     this.store.set(key, { value, expiresAt: now + ttlMs });
   }
 
@@ -73,21 +82,29 @@ export function projectFields<T extends object>(
   items: T[],
   fieldsParam?: string | null,
 ): Array<Partial<T>> {
-  if (!fieldsParam?.trim()) return items;
+  if (!fieldsParam?.trim()) {
+    return items;
+  }
+
   const requested = fieldsParam
     .split(",")
     .map((f) => f.trim())
     .filter(Boolean);
-  if (requested.length === 0) return items;
+
+  if (requested.length === 0) {
+    return items;
+  }
 
   return items.map((item) => {
     const record = item as Record<string, unknown>;
     const projected: Record<string, unknown> = {};
+
     for (const key of requested) {
       if (key in record) {
         projected[key] = record[key];
       }
     }
+
     return projected as Partial<T>;
   });
 }

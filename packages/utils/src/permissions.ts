@@ -8,12 +8,19 @@
  * - Exact match (e.g. `"orders:write"`)
  */
 export function matchPermission(granted: string, required: string): boolean {
-  if (!granted || !required) return false;
-  if (granted === "*" || granted === required) return true;
+  if (!granted || !required) {
+    return false;
+  }
+
+  if (granted === "*" || granted === required) {
+    return true;
+  }
+
   if (granted.endsWith(":*") && granted.length > 2) {
     const prefix = granted.slice(0, -1); // keeps trailing ":"
     return required.startsWith(prefix) && required.length > prefix.length;
   }
+
   return false;
 }
 

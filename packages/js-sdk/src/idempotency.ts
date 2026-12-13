@@ -4,11 +4,13 @@ export const MAX_IDEMPOTENCY_KEY_LENGTH = 255;
 
 function generateUuidV4(): string {
   const cryptoApi = globalThis.crypto;
+
   if (typeof cryptoApi?.randomUUID === "function") {
     return cryptoApi.randomUUID();
   }
 
   const bytes = new Uint8Array(16);
+
   if (typeof cryptoApi?.getRandomValues === "function") {
     cryptoApi.getRandomValues(bytes);
   } else {
@@ -22,6 +24,7 @@ function generateUuidV4(): string {
   bytes[8] = (bytes[8]! & 0x3f) | 0x80;
 
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
@@ -32,9 +35,14 @@ function generateUuidV4(): string {
 export function createIdempotencyKey(prefix?: string): string {
   const uuid = generateUuidV4();
   const normalizedPrefix = prefix?.trim();
-  if (!normalizedPrefix) return uuid;
+
+  if (!normalizedPrefix) {
+    return uuid;
+  }
+
   const maxPrefixLength = MAX_IDEMPOTENCY_KEY_LENGTH - uuid.length;
   const safePrefix = normalizedPrefix.slice(0, Math.max(0, maxPrefixLength));
+
   return `${safePrefix}${uuid}`;
 }
 

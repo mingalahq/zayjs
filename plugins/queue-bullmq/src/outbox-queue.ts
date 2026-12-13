@@ -69,7 +69,10 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
   }
 
   startWorker(processor: (job: OutboxWebhookJobData, attempt: number) => Promise<void>): void {
-    if (this.worker) return;
+    if (this.worker) {
+      return;
+    }
+
     this.worker = new Worker<OutboxWebhookJobData>(
       this.queueName,
       async (job: Job<OutboxWebhookJobData>) => {
@@ -102,6 +105,7 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
       "failed",
       "delayed",
     );
+
     return {
       mode: "bullmq",
       queueName: this.queueName,
@@ -117,6 +121,7 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
     const normalizedLimit = Number.isFinite(limit) ? Math.floor(limit) : 50;
     const safeLimit = Math.min(200, Math.max(1, normalizedLimit));
     const jobs = await this.queue.getFailed(0, safeLimit - 1);
+
     return jobs.map((job) => ({
       jobId: String(job.id ?? ""),
       name: job.name,
@@ -131,21 +136,32 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
 
   async retryFailed(jobId: string): Promise<boolean> {
     const job = await this.queue.getJob(jobId);
-    if (!job) return false;
+
+    if (!job) {
+      return false;
+    }
+
     await job.retry();
+
     return true;
   }
 
   async removeFailed(jobId: string): Promise<boolean> {
     const job = await this.queue.getJob(jobId);
-    if (!job) return false;
+
+    if (!job) {
+      return false;
+    }
+
     await job.remove();
+
     return true;
   }
 
   async close(): Promise<void> {
     const activeWorker = this.worker;
     this.worker = null;
+
     try {
       if (activeWorker) {
         await activeWorker.close();

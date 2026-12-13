@@ -74,8 +74,10 @@ export function buildCreateProductsWorkflow(deps: CreateProductsWorkflowDeps) {
       const createdChannelLinks: Array<{ productId: string; channelId: string }> = [];
 
       let channelIds = [...input.requestedChannelIds];
+
       if (channelIds.length === 0) {
         const defaultChannel = await deps.salesChannelService.findDefault();
+
         if (defaultChannel) {
           channelIds = [defaultChannel.id];
         }
@@ -106,6 +108,7 @@ export function buildCreateProductsWorkflow(deps: CreateProductsWorkflowDeps) {
       for (const vl of comp.createdVariantLinks) {
         await deps.linkRegistry.dismissLink(variantPriceSetLink, vl.variantId, vl.priceSetId);
       }
+
       for (const cl of comp.createdChannelLinks) {
         await deps.linkRegistry.dismissLink(productSalesChannelLink, cl.productId, cl.channelId);
       }

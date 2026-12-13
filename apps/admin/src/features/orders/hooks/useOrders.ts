@@ -36,6 +36,22 @@ export function useOrderStockLocations(enabled: boolean) {
   });
 }
 
+export function useReturnReasons(enabled: boolean) {
+  return useQuery({
+    queryKey: ["admin", "return-reasons"],
+    queryFn: ordersApi.listReturnReasons,
+    enabled,
+  });
+}
+
+export function useRefundReasons(enabled: boolean) {
+  return useQuery({
+    queryKey: ["admin", "refund-reasons"],
+    queryFn: ordersApi.listRefundReasons,
+    enabled,
+  });
+}
+
 export function useOrderActions(id: string) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -142,6 +158,49 @@ export function useOrderActions(id: string) {
     onError: (err) => toast.error("Unable to cancel order.", { description: getErrorMessage(err) }),
   });
 
+  const createReturnMutation = useMutation({
+    mutationFn: (payload: {
+      items: Array<{ orderItemId: string; quantity: number }>;
+      reason?: string;
+    }) => ordersApi.createReturn(id, payload),
+    onSuccess: () => {
+      invalidate();
+      toast.success("Return requested.");
+    },
+    onError: (err) =>
+      toast.error("Unable to create return.", { description: getErrorMessage(err) }),
+  });
+
+  const receiveReturnMutation = useMutation({
+    mutationFn: (vars: { returnId: string; restock: boolean; locationId?: string }) =>
+      ordersApi.receiveReturn(id, vars.returnId, {
+        restock: vars.restock,
+        locationId: vars.restock ? vars.locationId : undefined,
+      }),
+    onSuccess: (_res, vars) => {
+      invalidate();
+
+      if (vars.restock) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
+        toast.success("Return received and restocked into inventory.");
+      } else {
+        toast.success("Return marked as received.");
+      }
+    },
+    onError: (err) =>
+      toast.error("Unable to receive return.", { description: getErrorMessage(err) }),
+  });
+
+  const cancelReturnMutation = useMutation({
+    mutationFn: (returnId: string) => ordersApi.cancelReturn(id, returnId),
+    onSuccess: () => {
+      invalidate();
+      toast.info("Return canceled.");
+    },
+    onError: (err) =>
+      toast.error("Unable to cancel return.", { description: getErrorMessage(err) }),
+  });
+
   return {
     captureMutation,
     refundMutation,
@@ -151,5 +210,8 @@ export function useOrderActions(id: string) {
     cancelFulfillmentMutation,
     addNoteMutation,
     cancelMutation,
+    createReturnMutation,
+    receiveReturnMutation,
+    cancelReturnMutation,
   };
 }

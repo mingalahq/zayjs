@@ -110,13 +110,18 @@ export function createZayAuth(options: ZayAuthOptions): ZayAuthInstance {
     async resolveUser(headers: Headers): Promise<ZaySessionUser | null> {
       try {
         const session = await auth.api.getSession({ headers });
-        if (!session?.user) return null;
+
+        if (!session?.user) {
+          return null;
+        }
+
         const rawUser = session.user as {
           id: string;
           email: string;
           name?: string;
           role?: string;
         };
+
         return {
           id: rawUser.id,
           email: rawUser.email,

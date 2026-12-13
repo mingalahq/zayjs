@@ -92,10 +92,14 @@ describe("PromotionService", () => {
     it("clamps percentage > 100% and caps fixed discount at remaining subtotal", async () => {
       const repo = makeRepo({
         findByCode: vi.fn().mockImplementation(async (code: string) => {
-          if (code === "OVER100")
+          if (code === "OVER100") {
             return makePromo({ id: "p1", code: "OVER100", valueType: "percentage", value: 150 });
-          if (code === "BIGFIXED")
+          }
+
+          if (code === "BIGFIXED") {
             return makePromo({ id: "p2", code: "BIGFIXED", valueType: "fixed", value: 99999 });
+          }
+
           return null;
         }),
       });
@@ -114,12 +118,15 @@ describe("PromotionService", () => {
           if (code === "PCT20") {
             return makePromo({ id: "p1", code: "PCT20", valueType: "percentage", value: 20 });
           }
+
           if (code === "FLAT100") {
             return makePromo({ id: "p2", code: "FLAT100", valueType: "fixed", value: 100 });
           }
+
           if (code === "EXPIRED") {
             return makePromo({ id: "p3", code: "EXPIRED", status: "inactive" });
           }
+
           return null;
         }),
       });

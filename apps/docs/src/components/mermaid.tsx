@@ -7,8 +7,12 @@ interface MermaidProps {
 }
 
 function getIsDarkTheme(): boolean {
-  if (typeof document === "undefined") return false;
+  if (typeof document === "undefined") {
+    return false;
+  }
+
   const root = document.documentElement;
+
   return root.classList.contains("dark") || root.getAttribute("data-theme") === "dark";
 }
 
@@ -64,6 +68,7 @@ export function Mermaid({ chart }: MermaidProps) {
 
         renderCountRef.current += 1;
         const result = await mermaid.render(`${baseRenderId}-${renderCountRef.current}`, chart);
+
         if (active) {
           setSvg(result.svg);
           setError(null);

@@ -13,7 +13,11 @@ export function registerProductSearchSubscribers(
   const syncProductToSearch = async (productId: string) => {
     try {
       const product = await productService.retrieve(productId);
-      if (!product) return;
+
+      if (!product) {
+        return;
+      }
+
       const searchProvider = providers.get("search");
       await searchProvider.indexDocuments("products", [
         {

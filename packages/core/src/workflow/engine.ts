@@ -87,7 +87,10 @@ function formatError(err: unknown): string {
 }
 
 function sleep(ms: number): Promise<void> {
-  if (ms <= 0) return Promise.resolve();
+  if (ms <= 0) {
+    return Promise.resolve();
+  }
+
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -98,6 +101,7 @@ async function invokeWithTimeout<T>(
   onLateResolution?: (value: T) => void | Promise<void>,
 ): Promise<T> {
   const controller = new AbortController();
+
   if (!timeoutMs || timeoutMs <= 0) {
     return await fn(controller.signal);
   }
@@ -139,7 +143,9 @@ async function invokeWithTimeout<T>(
       }),
     ]);
   } finally {
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
   }
 }
 
@@ -163,6 +169,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
 
   registerWorkflow<TInput, TOutput>(workflow: WorkflowDefinition<TInput, TOutput>): void {
     this.definitions.set(workflow.name, workflow as WorkflowDefinition<unknown, unknown>);
+
     if (workflow.steps) {
       for (const step of workflow.steps) {
         this.registerStep(workflow.name, step);
@@ -172,10 +179,12 @@ export class WorkflowEngine implements WorkflowEngineLike {
 
   private registerStep(workflowName: string, step: AnyWorkflowStep): void {
     let map = this.stepsByWorkflow.get(workflowName);
+
     if (!map) {
       map = new Map();
       this.stepsByWorkflow.set(workflowName, map);
     }
+
     map.set(step.name, step as WorkflowStep<unknown, unknown, unknown>);
   }
 
@@ -196,7 +205,10 @@ export class WorkflowEngine implements WorkflowEngineLike {
     ctx: WorkflowHookContext,
   ): Promise<void> {
     const handlers = this.hooks.get(hookName);
-    if (!handlers || handlers.size === 0) return;
+
+    if (!handlers || handlers.size === 0) {
+      return;
+    }
 
     for (const handler of handlers) {
       await handler(payload, ctx);
@@ -267,9 +279,11 @@ export class WorkflowEngine implements WorkflowEngineLike {
         );
       } catch (err) {
         lastError = err;
+
         if (err instanceof WorkflowStepTimeoutError && !retryOnTimeout) {
           break;
         }
+
         if (attempt <= maxRetries) {
           const delayMs = Math.min(
             maxRetryDelayMs,
@@ -286,6 +300,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
         err,
       );
     });
+
     throw lastError;
   }
 
@@ -314,8 +329,10 @@ export class WorkflowEngine implements WorkflowEngineLike {
       number,
       { stepName: string; outputSnapshot: unknown; compensateInput: unknown }
     >();
+
     if (isResume && this.executionRepo) {
       const priorRun = await this.executionRepo.findById(runId);
+
       if (
         workflow.version &&
         priorRun?.metadata &&
@@ -328,6 +345,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
       }
 
       const existing = await this.executionRepo.listSteps(runId);
+
       for (const s of existing) {
         if (s.status === "completed") {
           priorSteps.set(s.stepIndex, {
@@ -337,6 +355,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
           });
         }
       }
+
       try {
         await this.executionRepo.markExecutionStatus(runId, "running");
       } catch (err) {
@@ -370,6 +389,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
         const stepId = `${runId}:${currentIndex}:${step.name}`;
 
         const completedPrior = priorSteps.get(currentIndex);
+
         if (completedPrior && completedPrior.stepName === step.name) {
           executedSteps.push(step.name);
           completedStack.push({
@@ -377,6 +397,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
             step: step as WorkflowStep<unknown, unknown, unknown>,
             compensateInput: completedPrior.compensateInput,
           });
+
           return completedPrior.outputSnapshot as TStepOut;
         }
 
@@ -449,6 +470,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
       const compensations = await this.runCompensations(completedStack, stepCtx);
 
       let ledgerStatus: "compensated" | "failed" = "failed";
+
       if (compensations.length > 0 && compensations.every((c) => c.status === "compensated")) {
         ledgerStatus = "compensated";
       }
@@ -487,7 +509,10 @@ export class WorkflowEngine implements WorkflowEngineLike {
 
     for (let i = completedStack.length - 1; i >= 0; i--) {
       const entry = completedStack[i]!;
-      if (!entry.step.compensate) continue;
+
+      if (!entry.step.compensate) {
+        continue;
+      }
 
       await this.executionRepo
         ?.updateStepStatus(entry.stepId, "compensating")
@@ -525,21 +550,30 @@ export class WorkflowEngine implements WorkflowEngineLike {
     executionId: string,
     options?: { allowStaleCompensatingBefore?: Date },
   ): Promise<WorkflowExecutionDTO | null> {
-    if (!this.executionRepo) return null;
+    if (!this.executionRepo) {
+      return null;
+    }
+
     if (this.activeCompensations.has(executionId)) {
       return await this.executionRepo.findById(executionId);
     }
 
     const run = await this.executionRepo.findById(executionId);
-    if (!run) return null;
+
+    if (!run) {
+      return null;
+    }
+
     if (run.status === "completed" || run.status === "compensated") {
       return run;
     }
 
     this.activeCompensations.add(executionId);
+
     try {
       if (this.executionRepo.claimForCompensation) {
         const claimed = await this.executionRepo.claimForCompensation(executionId, options);
+
         if (!claimed) {
           return await this.executionRepo.findById(executionId);
         }
@@ -569,7 +603,9 @@ export class WorkflowEngine implements WorkflowEngineLike {
         ) {
           continue;
         }
+
         const stepDef = stepMap?.get(row.stepName);
+
         if (stepDef) {
           stack.push({
             stepId: row.id,
@@ -625,11 +661,13 @@ export class WorkflowEngine implements WorkflowEngineLike {
         skipped += 1;
         continue;
       }
+
       const registeredDef = this.definitions.get(run.workflowName);
       const persistedVersion =
         run.metadata && typeof run.metadata.__workflowVersion === "string"
           ? run.metadata.__workflowVersion
           : undefined;
+
       if (
         registeredDef?.version &&
         persistedVersion &&
@@ -638,13 +676,19 @@ export class WorkflowEngine implements WorkflowEngineLike {
         skipped += 1;
         continue;
       }
+
       const updated = await this.compensateExecution(run.id, {
         allowStaleCompensatingBefore: cutoff,
       });
+
       if (updated) {
         executionIds.push(updated.id);
-        if (updated.status === "compensated") recovered += 1;
-        else failed += 1;
+
+        if (updated.status === "compensated") {
+          recovered += 1;
+        } else {
+          failed += 1;
+        }
       }
     }
 

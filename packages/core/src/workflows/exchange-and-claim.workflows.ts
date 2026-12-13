@@ -56,7 +56,9 @@ async function resolveAdditionalItems(
     "productService" | "pricingService" | "regionService" | "linkRegistry"
   >,
 ): Promise<OrderExchangeAdditionalItemDTO[]> {
-  if (items.length === 0) return [];
+  if (items.length === 0) {
+    return [];
+  }
 
   const variantIds = Array.from(new Set(items.map((i) => i.variantId)));
   const variants = await deps.productService.findVariantsByIds(variantIds);
@@ -107,12 +109,20 @@ async function resolveRefundTargetPaymentId(
   paymentService: PaymentService,
   explicitPaymentId?: string,
 ): Promise<string | null> {
-  if (explicitPaymentId) return explicitPaymentId;
+  if (explicitPaymentId) {
+    return explicitPaymentId;
+  }
+
   const { map } = await linkRegistry.findLinkedIds("order", "payment_collection", [orderId]);
   const colIds = map.get(orderId) ?? [];
-  if (colIds.length === 0) return null;
+
+  if (colIds.length === 0) {
+    return null;
+  }
+
   const cols = await paymentService.findCollectionsByIds(colIds);
   const captured = cols.flatMap((c) => c.payments).find((p) => p.capturedAmount > p.refundedAmount);
+
   return captured?.id ?? null;
 }
 
@@ -144,6 +154,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         },
         input.actor,
       );
+
       return stepResponse(orderReturn, {
         orderId: input.orderId,
         returnId: orderReturn.id,
@@ -178,6 +189,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         shippingAddress: input.order.shippingAddress,
       });
       await deps.linkRegistry.createLink(orderFulfillmentLink, input.order.id, fulfillment.id);
+
       return stepResponse(fulfillment, {
         orderId: input.order.id,
         fulfillmentId: fulfillment.id,
@@ -228,6 +240,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
           deps.linkRegistry,
           deps.paymentService,
         );
+
         if (targetPaymentId) {
           const refundRes = await deps.paymentService.refundPayment(
             targetPaymentId,
@@ -293,6 +306,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
           reservationIds: input.reservationIds,
         },
       });
+
       return stepResponse(exchange, { exchangeId: exchange.id });
     },
     async (comp) => {
@@ -309,18 +323,28 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
       helper,
     ): Promise<OrderExchangeDTO> => {
       const order = await deps.orderService.retrieve(input.orderId);
-      if (!order) throw new Error(`Order "${input.orderId}" not found`);
+
+      if (!order) {
+        throw new Error(`Order "${input.orderId}" not found`);
+      }
 
       let returnTotal = 0;
+
       for (const reqRet of input.returnItems) {
         const line = order.items.find((i) => i.id === reqRet.orderItemId);
-        if (!line) throw new Error(`Order item "${reqRet.orderItemId}" not found`);
+
+        if (!line) {
+          throw new Error(`Order item "${reqRet.orderItemId}" not found`);
+        }
+
         const remainingReturnable = line.quantity - line.returnedQuantity;
+
         if (reqRet.quantity > remainingReturnable) {
           throw new Error(
             `Cannot return ${reqRet.quantity} of "${line.title}" (${remainingReturnable} returnable remaining)`,
           );
         }
+
         returnTotal += line.unitPrice * reqRet.quantity;
       }
 
@@ -365,6 +389,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
       })) as OrderReturnDTO;
 
       let fulfillment: FulfillmentDTO | null = null;
+
       if (input.autoCreateFulfillment ?? true) {
         const primaryLocationId =
           input.locationId ?? reservations[0]?.locationId ?? orderedLocations[0] ?? null;
@@ -453,6 +478,7 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
         shippingAddress: input.order.shippingAddress,
       });
       await deps.linkRegistry.createLink(orderFulfillmentLink, input.order.id, fulfillment.id);
+
       return stepResponse(fulfillment, {
         orderId: input.order.id,
         fulfillmentId: fulfillment.id,
@@ -475,7 +501,10 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
       helper,
     ): Promise<OrderClaimDTO> => {
       const order = await deps.orderService.retrieve(input.orderId);
-      if (!order) throw new Error(`Order "${input.orderId}" not found`);
+
+      if (!order) {
+        throw new Error(`Order "${input.orderId}" not found`);
+      }
 
       let computedValue = 0;
       const fallbackReplacementInputs: Array<{
@@ -490,12 +519,17 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
 
       for (const ci of input.claimItems) {
         const line = order.items.find((i) => i.id === ci.orderItemId);
-        if (!line) throw new Error(`Order item "${ci.orderItemId}" not found`);
+
+        if (!line) {
+          throw new Error(`Order item "${ci.orderItemId}" not found`);
+        }
+
         if (ci.quantity > line.quantity) {
           throw new Error(
             `Claim quantity ${ci.quantity} exceeds ordered quantity ${line.quantity} for "${line.title}"`,
           );
         }
+
         computedValue += line.unitPrice * ci.quantity;
         fallbackReplacementInputs.push({
           variantId: line.variantId,
@@ -527,6 +561,7 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
             deps.paymentService,
             input.paymentId,
           );
+
           if (targetPaymentId) {
             const refunded = await deps.paymentService.refundPayment(
               targetPaymentId,

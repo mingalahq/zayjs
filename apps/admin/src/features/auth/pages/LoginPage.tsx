@@ -7,6 +7,14 @@ import { useAuth } from "../context/AuthProvider";
 import { useLoginSubmit } from "../hooks/useAuthMutations";
 import { type SignUpFormValues, signInSchema, signUpSchema } from "../schemas/auth.schema";
 
+function getSubmitButtonLabel(isSubmitting: boolean, isInitialSetup: boolean): string {
+  if (isSubmitting) {
+    return isInitialSetup ? "Creating account..." : "Signing in...";
+  }
+
+  return isInitialSetup ? "Create Super Admin & Continue" : "Sign In";
+}
+
 export function LoginPage() {
   const { hasAdmin } = useAuth();
 
@@ -71,13 +79,7 @@ export function LoginPage() {
             />
           </Field>
           <Button type="submit" disabled={isSubmitting} className="w-full">
-            {isSubmitting
-              ? isInitialSetup
-                ? "Creating account..."
-                : "Signing in..."
-              : isInitialSetup
-                ? "Create Super Admin & Continue"
-                : "Sign In"}
+            {getSubmitButtonLabel(isSubmitting, isInitialSetup)}
           </Button>
         </form>
 

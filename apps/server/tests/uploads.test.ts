@@ -59,6 +59,7 @@ describe("createLocalUploadsRouter", () => {
       "/uploads/products/%00logo.png",
       "/uploads/products/.secret",
     ];
+
     for (const path of forbidden) {
       const res = await app.request(path);
       expect([403, 404], `${path} must not be served`).toContain(res.status);

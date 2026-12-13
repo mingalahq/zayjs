@@ -106,17 +106,22 @@ delete(id: string): Promise<boolean>;    // documents missing-resource behavior
 
 ### 4.2 Conditional Logic and Control Flow
 
-1. **Use guard clauses and early returns** to keep the happy path flat and reduce indentation.
-2. **Prefer explicit `if` statements over nested ternaries**, especially in framework infrastructure and lifecycle logic. Simple, single-level ternaries (`const dir = isDesc ? "DESC" : "ASC"`) are acceptable when immediately clear.
-3. **Avoid inline conditional expressions inside error constructors, logging calls, and complex function arguments**—compute the value first or delegate to a named helper.
-4. **Extract repeated conditional logic** into named, reusable helpers (e.g., `getErrorMessage(err)` from `@zay/utils`).
-5. **Do not abstract simple, one-off conditions unnecessarily.**
+1. **Always use braces (`{}`) for control-flow blocks** (`if` / `else if` / `else`, `for`, `for...of`, `for...in`, `while`, `do...while`) — never omit braces even for single-statement early returns, throws, `continue`, or `break`. Enforced by Biome (`style/useBlockStatements: "error"`). Do not add redundant `else` blocks after `return` or `throw`.
+2. **Use guard clauses and early returns** to keep the happy path flat and reduce indentation.
+3. **Prefer explicit `if` statements over nested ternaries**, especially in framework infrastructure and lifecycle logic. Simple, single-level ternaries (`const dir = isDesc ? "DESC" : "ASC"`) are acceptable when immediately clear.
+4. **Avoid inline conditional expressions inside error constructors, logging calls, and complex function arguments**—compute the value first or delegate to a named helper.
+5. **Extract repeated conditional logic** into named, reusable helpers (e.g., `getErrorMessage(err)` from `@zay/utils`).
+6. **Do not abstract simple, one-off conditions unnecessarily.**
 
 ```ts
-// Prefer: explicit control flow before throwing
+// Prefer: explicit braced control flow before throwing
 function getKernelStartRejectionMessage(state: Exclude<KernelState, "created">): string {
-  if (state === "starting") return "Kernel startup is already in progress";
-  if (state === "running") return "Kernel is already running";
+  if (state === "starting") {
+    return "Kernel startup is already in progress";
+  }
+  if (state === "running") {
+    return "Kernel is already running";
+  }
   return "Cannot restart a stopped or failed kernel; create a new kernel instance";
 }
 
@@ -134,6 +139,26 @@ if (state !== "created") {
     state === "starting" ? "Already starting" : state === "running" ? "Already running" : "Stopped",
   );
 }
+```
+
+### 4.3 Statement Spacing and Vertical Readability
+
+Group closely related statements together and separate distinct logical operations with a single blank line across all apps, packages, plugins, CLI, and tests:
+
+1. **Separate independent operations**: Insert a single blank line between variable/data retrieval and subsequent processing, guard clauses and main logic, distinct conditional blocks or loops, validation and execution, and state changes and response construction.
+2. **Avoid excessive spacing**: Do not insert blank lines inside continuous expressions, short object literals, simple parameter lists, or tightly coupled statements, and never use multiple consecutive blank lines.
+
+```ts
+// Prefer: single blank line separating distinct logical steps
+const order = await orderService.retrieve(orderId);
+
+if (!order) {
+  throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+}
+
+const items = await itemService.list(orderId);
+
+return { order, items };
 ```
 
 ---

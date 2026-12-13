@@ -34,7 +34,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }));
     const allowedItems = [...coreItems, ...extensionItems];
     const q = query.trim().toLowerCase();
-    if (!q) return allowedItems;
+
+    if (!q) {
+      return allowedItems;
+    }
+
     return allowedItems.filter((item) => `${item.label} ${item.group}`.toLowerCase().includes(q));
   }, [permissions, pluginRoutes, query]);
 
@@ -59,7 +63,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             setActiveIndex(0);
           }}
           onKeyDown={(e) => {
-            if (filtered.length === 0) return;
+            if (filtered.length === 0) {
+              return;
+            }
+
             if (e.key === "ArrowDown") {
               e.preventDefault();
               setActiveIndex((prev) => (prev + 1) % filtered.length);
@@ -69,7 +76,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             } else if (e.key === "Enter") {
               e.preventDefault();
               const chosen = filtered[safeIndex];
-              if (chosen) handleSelect(chosen.path);
+
+              if (chosen) {
+                handleSelect(chosen.path);
+              }
             }
           }}
           placeholder="Jump to page or setting..."

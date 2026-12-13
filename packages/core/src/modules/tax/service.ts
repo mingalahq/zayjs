@@ -49,8 +49,13 @@ export class TaxService {
 
   async createRate(regionId: string, rawInput: CreateTaxRateInput): Promise<TaxRateDTO> {
     const region = await this.repo.findRegionById(regionId);
-    if (!region) throw new Error(`Tax region "${regionId}" not found`);
+
+    if (!region) {
+      throw new Error(`Tax region "${regionId}" not found`);
+    }
+
     const parsed = createTaxRateSchema.parse(rawInput);
+
     return this.repo.createRate(regionId, parsed);
   }
 
@@ -78,11 +83,13 @@ export class DatabaseTaxProvider implements TaxProvider {
 
   async calculateTaxLines(input: TaxCalculationInput): Promise<TaxCalculationResult> {
     const countryCode = input.countryCode?.toLowerCase();
+
     if (!countryCode) {
       return this.fallback.calculateTaxLines(input);
     }
 
     const region = await this.taxService.findRegionByCountry(countryCode);
+
     if (!region) {
       return this.fallback.calculateTaxLines(input);
     }
@@ -118,12 +125,13 @@ export class DatabaseTaxProvider implements TaxProvider {
 
     const shippingBase = input.shippingAmount ?? 0;
     const shippingRateDecimal = defaultRatePct / 100;
-    const shippingTaxAmount =
-      shippingBase > 0
-        ? isInclusive
-          ? Math.round(shippingBase - shippingBase / (1 + shippingRateDecimal))
-          : Math.round(shippingBase * shippingRateDecimal)
-        : 0;
+    let shippingTaxAmount = 0;
+
+    if (shippingBase > 0) {
+      shippingTaxAmount = isInclusive
+        ? Math.round(shippingBase - shippingBase / (1 + shippingRateDecimal))
+        : Math.round(shippingBase * shippingRateDecimal);
+    }
 
     const totalTaxAmount = lines.reduce((sum, l) => sum + l.amount, 0) + shippingTaxAmount;
 

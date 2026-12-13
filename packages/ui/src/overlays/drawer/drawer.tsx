@@ -47,7 +47,10 @@ export function Drawer({
       defaultOpen={defaultOpen}
       onOpenChange={(next) => {
         onOpenChange?.(next);
-        if (!next) onClose?.();
+
+        if (!next) {
+          onClose?.();
+        }
       }}
     >
       <BaseDialog.Portal>

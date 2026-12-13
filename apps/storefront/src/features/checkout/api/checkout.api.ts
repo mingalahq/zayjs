@@ -58,6 +58,7 @@ export const checkoutApi = {
       cache: "no-store" as const,
       idempotencyKey: options.idempotencyKey,
     };
+
     if (options.paymentProviderId) {
       return getStoreSdk().store.carts.complete(
         cartId,
@@ -65,6 +66,7 @@ export const checkoutApi = {
         requestOptions,
       );
     }
+
     return getStoreSdk().store.carts.complete(cartId, requestOptions);
   },
 };

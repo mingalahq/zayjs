@@ -95,6 +95,7 @@ export class RbacService implements RbacServiceLike {
 
   constructor(private readonly repo?: RbacRepository) {
     this.registerPermissions(CORE_PERMISSIONS);
+
     for (const role of DEFAULT_ROLES) {
       this.registerRole(role);
     }
@@ -105,7 +106,9 @@ export class RbacService implements RbacServiceLike {
    * and hydrates any custom roles created in previous runs.
    */
   async hydrateFromStore(): Promise<void> {
-    if (!this.repo) return;
+    if (!this.repo) {
+      return;
+    }
 
     await this.repo.upsertPermissions(this.listPermissions());
     const stored = await this.repo.listRoles();
@@ -118,6 +121,7 @@ export class RbacService implements RbacServiceLike {
     }
 
     const hydrated = await this.repo.listRoles();
+
     for (const role of hydrated) {
       this.roles.set(role.id, role);
     }
@@ -126,6 +130,7 @@ export class RbacService implements RbacServiceLike {
   async saveRole(role: RoleDefinition): Promise<RoleDefinition> {
     const saved = this.repo ? await this.repo.upsertRole(role) : role;
     this.roles.set(saved.id, saved);
+
     return saved;
   }
 
@@ -133,6 +138,7 @@ export class RbacService implements RbacServiceLike {
     if (this.repo) {
       await this.repo.deleteRole(id);
     }
+
     return this.roles.delete(id);
   }
 
@@ -164,19 +170,29 @@ export class RbacService implements RbacServiceLike {
 
   resolvePermissions(principal: RbacPrincipal): PermissionString[] {
     const resolved = new Set<PermissionString>(principal.directPermissions ?? []);
+
     for (const roleId of principal.roles) {
       const role = this.roles.get(roleId);
-      if (!role) continue;
+
+      if (!role) {
+        continue;
+      }
+
       for (const perm of role.permissions) {
         resolved.add(perm);
       }
     }
+
     return Array.from(resolved);
   }
 
   hasPermission(principal: RbacPrincipal | null | undefined, required: PermissionString): boolean {
-    if (!principal) return false;
+    if (!principal) {
+      return false;
+    }
+
     const effective = this.resolvePermissions(principal);
+
     return hasPermissionMatch(effective, required);
   }
 }

@@ -41,15 +41,20 @@ export class PostgresSalesChannelRepository implements SalesChannelRepository {
       .from(salesChannels)
       .where(and(eq(salesChannels.id, id), isNull(salesChannels.deletedAt)))
       .limit(1);
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
   async findByIds(ids: string[]): Promise<SalesChannelDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const rows = await this.db
       .select()
       .from(salesChannels)
       .where(and(inArray(salesChannels.id, ids), isNull(salesChannels.deletedAt)));
+
     return rows.map(toDTO);
   }
 
@@ -59,6 +64,7 @@ export class PostgresSalesChannelRepository implements SalesChannelRepository {
       .from(salesChannels)
       .where(and(eq(salesChannels.isDefault, true), isNull(salesChannels.deletedAt)))
       .limit(1);
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
@@ -75,6 +81,7 @@ export class PostgresSalesChannelRepository implements SalesChannelRepository {
         metadata: input.metadata ?? null,
       })
       .returning();
+
     return toDTO(inserted!);
   }
 
@@ -82,17 +89,33 @@ export class PostgresSalesChannelRepository implements SalesChannelRepository {
     const values: Partial<typeof salesChannels.$inferInsert> = {
       updatedAt: new Date(),
     };
-    if (input.name !== undefined) values.name = input.name;
-    if (input.description !== undefined) values.description = input.description;
-    if (input.isDisabled !== undefined) values.isDisabled = input.isDisabled;
-    if (input.isDefault !== undefined) values.isDefault = input.isDefault;
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.name !== undefined) {
+      values.name = input.name;
+    }
+
+    if (input.description !== undefined) {
+      values.description = input.description;
+    }
+
+    if (input.isDisabled !== undefined) {
+      values.isDisabled = input.isDisabled;
+    }
+
+    if (input.isDefault !== undefined) {
+      values.isDefault = input.isDefault;
+    }
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     const rows = await this.db
       .update(salesChannels)
       .set(values)
       .where(and(eq(salesChannels.id, id), isNull(salesChannels.deletedAt)))
       .returning();
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
@@ -102,6 +125,7 @@ export class PostgresSalesChannelRepository implements SalesChannelRepository {
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(salesChannels.id, id), isNull(salesChannels.deletedAt)))
       .returning({ id: salesChannels.id });
+
     return rows.length > 0;
   }
 }

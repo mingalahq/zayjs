@@ -24,8 +24,23 @@ const PROGRESS_STEPS = [
 
 function getProgressStepIndex(order: OrderDTO): number {
   const activeFulfillments = (order.fulfillments ?? []).filter((f) => f.status !== "canceled");
-  if (activeFulfillments.some((f) => f.status === "delivered")) return 3;
-  if (activeFulfillments.some((f) => f.status === "shipped")) return 2;
+
+  if (
+    activeFulfillments.some((f) => f.status === "delivered") ||
+    order.fulfillmentStatus === "delivered" ||
+    order.fulfillmentStatus === "partially_delivered"
+  ) {
+    return 3;
+  }
+
+  if (
+    activeFulfillments.some((f) => f.status === "shipped") ||
+    order.fulfillmentStatus === "shipped" ||
+    order.fulfillmentStatus === "partially_shipped"
+  ) {
+    return 2;
+  }
+
   if (
     activeFulfillments.length > 0 ||
     order.fulfillmentStatus === "fulfilled" ||
@@ -33,6 +48,7 @@ function getProgressStepIndex(order: OrderDTO): number {
   ) {
     return 1;
   }
+
   return 0;
 }
 
@@ -52,25 +68,75 @@ function formatOrderDate(iso: string): string {
 
 function getInitials(title: string): string {
   const words = title.trim().split(/\s+/);
+
   if (words.length >= 2) {
     return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
   }
+
   return title.slice(0, 2).toUpperCase();
 }
 
 function formatAddressLines(order: OrderDTO): string[] {
   const addr = order.shippingAddress;
-  if (!addr) return [];
+
+  if (!addr) {
+    return [];
+  }
+
   const lines: string[] = [];
   const fullName = [addr.firstName, addr.lastName].filter(Boolean).join(" ").trim();
-  if (fullName) lines.push(fullName);
-  if (addr.address1) lines.push(addr.address1);
-  if (addr.address2) lines.push(addr.address2);
+
+  if (fullName) {
+    lines.push(fullName);
+  }
+
+  if (addr.address1) {
+    lines.push(addr.address1);
+  }
+
+  if (addr.address2) {
+    lines.push(addr.address2);
+  }
+
   const locality = [addr.city, addr.province, addr.postalCode].filter(Boolean).join(", ");
-  if (locality) lines.push(locality);
-  if (addr.countryCode) lines.push(addr.countryCode.toUpperCase());
-  if (addr.phone) lines.push(addr.phone);
+
+  if (locality) {
+    lines.push(locality);
+  }
+
+  if (addr.countryCode) {
+    lines.push(addr.countryCode.toUpperCase());
+  }
+
+  if (addr.phone) {
+    lines.push(addr.phone);
+  }
+
   return lines;
+}
+
+function getProgressStepLabelClass(isCurrent: boolean, completed: boolean): string {
+  if (isCurrent) {
+    return "truncate text-[11px] font-semibold text-neutral-950 sm:text-xs";
+  }
+
+  if (completed) {
+    return "truncate text-[11px] font-medium text-neutral-700 sm:text-xs";
+  }
+
+  return "truncate text-[11px] font-medium text-neutral-400 sm:text-xs";
+}
+
+function formatFulfillmentTimestamp(ful: FulfillmentDTO): string {
+  if (ful.deliveredAt) {
+    return `Delivered ${formatOrderDate(ful.deliveredAt)}`;
+  }
+
+  if (ful.shippedAt) {
+    return `Shipped ${formatOrderDate(ful.shippedAt)}`;
+  }
+
+  return `Created ${formatOrderDate(ful.createdAt)}`;
 }
 
 export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
@@ -81,6 +147,11 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
     (f) => f.status !== "canceled",
   );
   const totalItemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const refundedTotal = (order.paymentCollections ?? []).reduce(
+    (sum, col) => sum + col.refundedAmount,
+    0,
+  );
+  const netTotal = Math.max(0, order.total - refundedTotal);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-12">
@@ -103,9 +174,6 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-500">
-                  {isCanceled ? "Order canceled" : "Thank you for your order"}
-                </p>
                 <h1 className="mt-1 text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">
                   Order {formatOrderNumber(order.displayId)}
                 </h1>
@@ -128,6 +196,7 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
                 {PROGRESS_STEPS.map((step, idx) => {
                   const completed = idx <= activeStep;
                   const isCurrent = idx === activeStep;
+
                   return (
                     <li key={step.key} className="space-y-2">
                       <div
@@ -147,15 +216,7 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
                         >
                           {completed ? <Check className="h-2.5 w-2.5" /> : idx + 1}
                         </span>
-                        <span
-                          className={
-                            isCurrent
-                              ? "truncate text-[11px] font-semibold text-neutral-950 sm:text-xs"
-                              : completed
-                                ? "truncate text-[11px] font-medium text-neutral-700 sm:text-xs"
-                                : "truncate text-[11px] font-medium text-neutral-400 sm:text-xs"
-                          }
-                        >
+                        <span className={getProgressStepLabelClass(isCurrent, completed)}>
                           {step.label}
                         </span>
                       </div>
@@ -275,11 +336,7 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
                               : `Shipment via ${ful.providerId}`}
                           </p>
                           <p className="text-[11px] text-neutral-500">
-                            {ful.deliveredAt
-                              ? `Delivered ${formatOrderDate(ful.deliveredAt)}`
-                              : ful.shippedAt
-                                ? `Shipped ${formatOrderDate(ful.shippedAt)}`
-                                : `Created ${formatOrderDate(ful.createdAt)}`}
+                            {formatFulfillmentTimestamp(ful)}
                           </p>
                         </div>
                         <StatusBadge status={ful.status} />
@@ -339,6 +396,23 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
                     {formatStorePrice(order.total, order.currencyCode)}
                   </span>
                 </div>
+
+                {refundedTotal > 0 && (
+                  <>
+                    <div className="flex items-center justify-between gap-3 text-rose-700">
+                      <span>Refunded</span>
+                      <span className="font-medium tabular-nums">
+                        -{formatStorePrice(refundedTotal, order.currencyCode)}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3 border-t border-neutral-100 pt-3 text-base font-semibold text-neutral-950">
+                      <span>Net total</span>
+                      <span className="tabular-nums">
+                        {formatStorePrice(netTotal, order.currencyCode)}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="space-y-2.5 border-t border-neutral-100 pt-4">

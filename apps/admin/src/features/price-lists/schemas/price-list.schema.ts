@@ -13,6 +13,7 @@ export const createPriceListFormSchema = z
     if (data.startsAt && data.endsAt) {
       const start = new Date(data.startsAt).getTime();
       const end = new Date(data.endsAt).getTime();
+
       if (!Number.isNaN(start) && !Number.isNaN(end) && end < start) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

@@ -267,6 +267,10 @@ export type OrderFulfillmentStatus =
   | "not_fulfilled"
   | "partially_fulfilled"
   | "fulfilled"
+  | "partially_shipped"
+  | "shipped"
+  | "partially_delivered"
+  | "delivered"
   | "canceled";
 
 export interface OrderItemDTO {

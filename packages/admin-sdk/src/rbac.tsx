@@ -29,6 +29,7 @@ export function RbacProvider({ permissions, roleLabel, children }: RbacProviderP
     () => ({ permissions, roleLabel }),
     [permissions, roleLabel],
   );
+
   return <RbacContext.Provider value={value}>{children}</RbacContext.Provider>;
 }
 
@@ -38,7 +39,11 @@ export function useRbac(): RbacContextValue {
 
 export function useCanPermission(permission?: PermissionString): boolean {
   const { permissions } = useRbac();
-  if (permission === undefined) return true;
+
+  if (permission === undefined) {
+    return true;
+  }
+
   return hasPermissionMatch(permissions, permission);
 }
 
@@ -51,5 +56,6 @@ export interface PermissionGateProps {
 export function PermissionGate({ permission, fallback = null, children }: PermissionGateProps) {
   const { permissions } = useRbac();
   const allowed = hasPermissionMatch(permissions, permission);
+
   return <>{allowed ? children : fallback}</>;
 }

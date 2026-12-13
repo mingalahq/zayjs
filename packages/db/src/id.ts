@@ -10,6 +10,7 @@ export function generateEntityId(prefix: string): string {
   const timestamp = Date.now();
   let timePart = "";
   let remaining = timestamp;
+
   for (let i = 0; i < 10; i++) {
     timePart = ALPHABET[remaining % 32]! + timePart;
     remaining = Math.floor(remaining / 32);
@@ -17,6 +18,7 @@ export function generateEntityId(prefix: string): string {
 
   const randBytes = randomBytes(10);
   let randPart = "";
+
   for (let i = 0; i < randBytes.length; i++) {
     randPart += ALPHABET[randBytes[i]! % 32]!;
   }

@@ -167,11 +167,13 @@ export function ProductVariantSelector({
 }: ProductVariantSelectorProps) {
   const generatedName = useId();
   const radioName = name ?? generatedName;
+
   return (
     <fieldset aria-label={label} className={cn("m-0 flex flex-wrap gap-2 border-0 p-0", className)}>
       {options.map((opt) => {
         const selected = opt.id === value;
         const isDisabled = disabled || opt.disabled;
+
         return (
           <label
             key={opt.id}

@@ -34,6 +34,7 @@ export const queryClient = new QueryClient({
         if (error instanceof ZayApiError && error.status >= 400 && error.status < 500) {
           return false;
         }
+
         return failureCount < 1;
       },
     },

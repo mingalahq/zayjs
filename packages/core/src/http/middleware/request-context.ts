@@ -10,9 +10,11 @@ function resolveHttpLogLevel(status: number): "error" | "warn" | "info" {
   if (status >= 500) {
     return "error";
   }
+
   if (status >= 400) {
     return "warn";
   }
+
   return "info";
 }
 

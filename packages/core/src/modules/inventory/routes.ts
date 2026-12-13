@@ -21,6 +21,7 @@ export function createInventoryAdminRouter(
     const parsedLimit = limitParam ? Number(limitParam) : undefined;
 
     let filtered = allItems;
+
     if (query) {
       filtered = allItems.filter(
         (item) =>
@@ -41,6 +42,7 @@ export function createInventoryAdminRouter(
 
   router.get("/:id", requirePermission(rbac, "inventory:read"), async (c) => {
     const inventory_item = await inventoryService.retrieveItem(c.req.param("id"));
+
     if (!inventory_item) {
       return respond.error(c, {
         status: 404,
@@ -48,6 +50,7 @@ export function createInventoryAdminRouter(
         message: "Inventory item not found",
       });
     }
+
     return respond.ok(c, { inventory_item });
   });
 
@@ -59,9 +62,11 @@ export function createInventoryAdminRouter(
           ? body.variantId.trim()
           : undefined;
       const inventory_item = await inventoryService.createItem(body);
+
       if (variantId && linkRegistry) {
         await linkRegistry.createLink(variantInventoryItemLink, variantId, inventory_item.id);
       }
+
       return respond.created(c, {
         inventory_item,
         ...(variantId ? { linked_variant_id: variantId } : {}),
@@ -70,6 +75,7 @@ export function createInventoryAdminRouter(
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -78,11 +84,13 @@ export function createInventoryAdminRouter(
     try {
       const body = await c.req.json();
       const inventory_level = await inventoryService.upsertLevel(c.req.param("id"), body);
+
       return respond.created(c, { inventory_level });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -98,6 +106,7 @@ export function createInventoryAdminRouter(
           c.req.param("locationId"),
           body,
         );
+
         if (!inventory_level) {
           return respond.error(c, {
             status: 404,
@@ -105,11 +114,13 @@ export function createInventoryAdminRouter(
             message: "Inventory level not found",
           });
         }
+
         return respond.ok(c, { inventory_level });
       } catch (err) {
         if (err instanceof ZodError) {
           return respond.error(c, err);
         }
+
         throw err;
       }
     },
@@ -117,6 +128,7 @@ export function createInventoryAdminRouter(
 
   router.delete("/:id", requirePermission(rbac, "inventory:write"), async (c) => {
     const deleted = await inventoryService.deleteItem(c.req.param("id"));
+
     if (!deleted) {
       return respond.error(c, {
         status: 404,
@@ -124,6 +136,7 @@ export function createInventoryAdminRouter(
         message: "Inventory item not found",
       });
     }
+
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
   });
 
@@ -143,6 +156,7 @@ export function createReservationAdminRouter(
       inventoryItemId,
       lineItemId,
     });
+
     return respond.ok(c, { reservations, count: reservations.length });
   });
 
@@ -150,11 +164,13 @@ export function createReservationAdminRouter(
     try {
       const body = await c.req.json();
       const reservation = await inventoryService.createReservation(body);
+
       return respond.created(c, { reservation });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       if (err instanceof InsufficientInventoryError) {
         return respond.error(c, {
           status: 409,
@@ -166,12 +182,14 @@ export function createReservationAdminRouter(
           },
         });
       }
+
       throw err;
     }
   });
 
   router.delete("/:id", requirePermission(rbac, "inventory:write"), async (c) => {
     const deleted = await inventoryService.deleteReservation(c.req.param("id"));
+
     if (!deleted) {
       return respond.error(c, {
         status: 404,
@@ -179,6 +197,7 @@ export function createReservationAdminRouter(
         message: "Reservation not found",
       });
     }
+
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
   });
 

@@ -59,7 +59,10 @@ export class BullMQCronAdapter implements CronQueueAdapter {
   }
 
   startWorker(processor: (jobName: string) => Promise<void>): void {
-    if (this.worker) return;
+    if (this.worker) {
+      return;
+    }
+
     this.worker = new Worker<{ jobName: string }>(
       this.queueName,
       async (job: Job<{ jobName: string }>) => {
@@ -92,6 +95,7 @@ export class BullMQCronAdapter implements CronQueueAdapter {
       "failed",
       "delayed",
     );
+
     return {
       mode: "bullmq",
       queueName: this.queueName,
@@ -106,6 +110,7 @@ export class BullMQCronAdapter implements CronQueueAdapter {
   async close(): Promise<void> {
     const activeWorker = this.worker;
     this.worker = null;
+
     try {
       if (activeWorker) {
         await activeWorker.close();

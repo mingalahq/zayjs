@@ -9,9 +9,11 @@ import { formatStorePrice } from "@/shared/lib/format";
 
 function getInitials(title: string): string {
   const words = title.trim().split(/\s+/);
+
   if (words.length >= 2) {
     return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
   }
+
   return title.slice(0, 2).toUpperCase();
 }
 
@@ -32,8 +34,12 @@ export function ProductCard({
   const variantCount = product.variants.length;
 
   async function handleQuickAdd() {
-    if (!firstVariant || !activeRegionId || adding) return;
+    if (!firstVariant || !activeRegionId || adding) {
+      return;
+    }
+
     setAdding(true);
+
     try {
       await addToCart({
         variantId: firstVariant.id,

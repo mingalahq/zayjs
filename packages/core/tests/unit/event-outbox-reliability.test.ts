@@ -42,10 +42,12 @@ describe("Event Outbox Claiming, Deduplication & Critical-Event Policy", () => {
     const deliveries: string[] = [];
     const fetcher = vi.fn(async (url: string) => {
       deliveries.push(url);
+
       if (url.includes("flaky") && flakyAttempts === 0) {
         flakyAttempts += 1;
         return { ok: false, status: 503 };
       }
+
       return { ok: true, status: 200 };
     });
 

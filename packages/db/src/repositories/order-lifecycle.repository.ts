@@ -169,6 +169,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
         })
         .returning(),
     );
+
     return {
       id: row!.id,
       value: row!.value,
@@ -183,6 +184,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .delete(returnReasons)
       .where(eq(returnReasons.id, id))
       .returning({ id: returnReasons.id });
+
     return rows.length > 0;
   }
 
@@ -205,6 +207,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
         description: input.description ?? null,
       })
       .returning();
+
     return {
       id: row!.id,
       label: row!.label,
@@ -218,6 +221,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .delete(refundReasons)
       .where(eq(refundReasons.id, id))
       .returning({ id: refundReasons.id });
+
     return rows.length > 0;
   }
 
@@ -238,7 +242,11 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       })
       .where(eq(orderReturns.id, returnId))
       .returning();
-    if (!row) return null;
+
+    if (!row) {
+      return null;
+    }
+
     return {
       id: row.id,
       orderId: row.orderId,
@@ -293,6 +301,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
         note: input.note ?? null,
       })
       .returning();
+
     return this.toDraftDTO(row!);
   }
 
@@ -302,6 +311,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .set({ status: "completed", orderId, updatedAt: new Date() })
       .where(eq(draftOrders.id, id))
       .returning();
+
     return row ? this.toDraftDTO(row) : null;
   }
 
@@ -311,6 +321,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .set({ status: "canceled", updatedAt: new Date() })
       .where(eq(draftOrders.id, id))
       .returning();
+
     return row ? this.toDraftDTO(row) : null;
   }
 
@@ -319,6 +330,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .delete(draftOrders)
       .where(eq(draftOrders.id, id))
       .returning({ id: draftOrders.id });
+
     return rows.length > 0;
   }
 
@@ -328,6 +340,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .from(orderChanges)
       .where(eq(orderChanges.orderId, orderId))
       .orderBy(desc(orderChanges.createdAt));
+
     return rows.map((r) => ({
       id: r.id,
       orderId: r.orderId,
@@ -346,7 +359,10 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
     createdBy?: string | null,
   ): Promise<OrderChangeDTO> {
     const [orderRow] = await this.db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
-    if (!orderRow) throw new Error(`Order "${orderId}" not found`);
+
+    if (!orderRow) {
+      throw new Error(`Order "${orderId}" not found`);
+    }
 
     const prevSubtotal = orderRow.subtotal;
 
@@ -372,6 +388,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
           .from(orderItems)
           .where(eq(orderItems.id, action.orderItemId))
           .limit(1);
+
         if (item && action.quantity !== undefined) {
           if (action.quantity <= 0) {
             await this.db.delete(orderItems).where(eq(orderItems.id, action.orderItemId));
@@ -476,6 +493,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .from(orderExchanges)
       .where(eq(orderExchanges.orderId, orderId))
       .orderBy(desc(orderExchanges.createdAt));
+
     return rows.map((r) => this.toExchangeDTO(r));
   }
 
@@ -485,6 +503,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .from(orderExchanges)
       .where(eq(orderExchanges.id, id))
       .limit(1);
+
     return rows[0] ? this.toExchangeDTO(rows[0]) : null;
   }
 
@@ -521,6 +540,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
         updatedAt: now,
       })
       .returning();
+
     return this.toExchangeDTO(row!);
   }
 
@@ -541,6 +561,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .set({ ...patch, updatedAt: new Date() })
       .where(eq(orderExchanges.id, id))
       .returning();
+
     return rows[0] ? this.toExchangeDTO(rows[0]) : null;
   }
 
@@ -550,6 +571,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .from(orderClaims)
       .where(eq(orderClaims.orderId, orderId))
       .orderBy(desc(orderClaims.createdAt));
+
     return rows.map((r) => this.toClaimDTO(r));
   }
 
@@ -589,6 +611,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
         updatedAt: now,
       })
       .returning();
+
     return this.toClaimDTO(row!);
   }
 
@@ -607,6 +630,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       .set({ ...patch, updatedAt: new Date() })
       .where(eq(orderClaims.id, id))
       .returning();
+
     return rows[0] ? this.toClaimDTO(rows[0]) : null;
   }
 }

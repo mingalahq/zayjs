@@ -73,6 +73,7 @@ describe("createProductsWorkflow Saga (Hooks + LIFO Compensation Rollback)", () 
     );
 
     let caught: unknown;
+
     try {
       await kernel.workflows.execute(kernel.createProductsWorkflow, {
         title: "Orphan-Free Test Product",

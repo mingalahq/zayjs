@@ -23,6 +23,7 @@ export function requirePermission(
 ): MiddlewareHandler<ZayHonoEnv> {
   return async (c, next) => {
     const principal = c.get("principal");
+
     if (!principal) {
       return respond.error(c, {
         status: 401,

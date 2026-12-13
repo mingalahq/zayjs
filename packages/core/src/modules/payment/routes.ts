@@ -48,20 +48,24 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
         isDefault,
       };
     });
+
     return respond.ok(c, { payment_providers: items, count: items.length });
   });
 
   router.post("/carts/:id/payment-sessions", async (c) => {
     const cartId = c.req.param("id");
     const cart = await cartService.retrieve(cartId);
+
     if (!cart) {
       throw new ZayHttpError(404, "CART_NOT_FOUND", `Cart "${cartId}" not found`);
     }
+
     const body = (await c.req.json().catch(() => ({}))) as {
       providerId?: string;
       metadata?: Record<string, unknown>;
     };
     const provider = providers.get("payment", body.providerId);
+
     if (provider.initiateSession) {
       const session = await provider.initiateSession({
         cartId: cart.id,
@@ -70,8 +74,10 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
         email: cart.email,
         metadata: body.metadata,
       });
+
       return respond.created(c, { payment_session: session });
     }
+
     return respond.created(c, {
       payment_session: {
         sessionId: `ps_${cart.id}`,
@@ -100,7 +106,10 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
 
       for (const orderId of orderIds) {
         const order = await orderService.retrieve(orderId);
-        if (!order) continue;
+
+        if (!order) {
+          continue;
+        }
 
         if (result.event === "failed" || result.event === "canceled") {
           if (order.status !== "canceled") {
@@ -119,6 +128,7 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
             const resIds = Array.isArray(order.metadata?.reservationIds)
               ? (order.metadata.reservationIds as string[])
               : [];
+
             for (const resId of resIds) {
               await inventoryService.deleteReservation(resId).catch((err) => {
                 console.error(
@@ -138,6 +148,7 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
           await orderService.updateStatuses(orderId, {
             paymentStatus: result.collection.status,
           });
+
           if (result.event === "captured") {
             await orderService
               .addEvent(orderId, {

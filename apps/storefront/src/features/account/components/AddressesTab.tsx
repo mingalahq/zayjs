@@ -35,6 +35,75 @@ export function AddressesTab({
 
   const addresses = customer?.addresses ?? [];
 
+  function renderAddressList() {
+    if (isLoading) {
+      return (
+        <Card className="space-y-3">
+          <Skeleton className="h-20 w-full" />
+        </Card>
+      );
+    }
+
+    if (addresses.length === 0) {
+      return (
+        <Card>
+          <EmptyState
+            title="No saved addresses"
+            description="Add a shipping address for faster checkout."
+            action={
+              <Button size="sm" onClick={openNewAddressModal}>
+                <Plus className="h-3.5 w-3.5" />
+                Add address
+              </Button>
+            }
+          />
+        </Card>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {addresses.map((addr) => (
+          <Card key={addr.id} className="flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-neutral-950">
+                  {addr.addressName ||
+                    [addr.firstName, addr.lastName].filter(Boolean).join(" ") ||
+                    "Shipping address"}
+                </p>
+                {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
+              </div>
+              <div className="space-y-0.5 text-xs text-neutral-600">
+                <p>{addr.address1}</p>
+                {addr.address2 && <p>{addr.address2}</p>}
+                <p>{[addr.city, addr.province, addr.postalCode].filter(Boolean).join(", ")}</p>
+                <p className="uppercase">{addr.countryCode}</p>
+                {addr.phone && <p className="text-neutral-500">{addr.phone}</p>}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
+              <Button size="sm" variant="secondary" onClick={() => openEditAddressModal(addr)}>
+                <Edit2 className="h-3.5 w-3.5" />
+                Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={deleteAddressMutation.isPending}
+                onClick={() => deleteAddressMutation.mutate(addr.id)}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                Remove
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <>
       <section className="space-y-4">
@@ -51,64 +120,7 @@ export function AddressesTab({
           </Button>
         </div>
 
-        {isLoading ? (
-          <Card className="space-y-3">
-            <Skeleton className="h-20 w-full" />
-          </Card>
-        ) : addresses.length === 0 ? (
-          <Card>
-            <EmptyState
-              title="No saved addresses"
-              description="Add a shipping address for faster checkout."
-              action={
-                <Button size="sm" onClick={openNewAddressModal}>
-                  <Plus className="h-3.5 w-3.5" />
-                  Add address
-                </Button>
-              }
-            />
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {addresses.map((addr) => (
-              <Card key={addr.id} className="flex flex-col justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-neutral-950">
-                      {addr.addressName ||
-                        [addr.firstName, addr.lastName].filter(Boolean).join(" ") ||
-                        "Shipping address"}
-                    </p>
-                    {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
-                  </div>
-                  <div className="space-y-0.5 text-xs text-neutral-600">
-                    <p>{addr.address1}</p>
-                    {addr.address2 && <p>{addr.address2}</p>}
-                    <p>{[addr.city, addr.province, addr.postalCode].filter(Boolean).join(", ")}</p>
-                    <p className="uppercase">{addr.countryCode}</p>
-                    {addr.phone && <p className="text-neutral-500">{addr.phone}</p>}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
-                  <Button size="sm" variant="secondary" onClick={() => openEditAddressModal(addr)}>
-                    <Edit2 className="h-3.5 w-3.5" />
-                    Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={deleteAddressMutation.isPending}
-                    onClick={() => deleteAddressMutation.mutate(addr.id)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-                    Remove
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
+        {renderAddressList()}
       </section>
 
       <DialogModal

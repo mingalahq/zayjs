@@ -51,7 +51,10 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       .where(ne(authUsers.role, "customer"))
       .orderBy(desc(authUsers.createdAt));
 
-    if (rows.length === 0) return [];
+    if (rows.length === 0) {
+      return [];
+    }
+
     const ids = rows.map((r) => r.id);
     const roleRows = await this.db
       .select()
@@ -59,6 +62,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       .where(inArray(zayUserRoles.userId, ids));
 
     const rolesByUser = new Map<string, string[]>();
+
     for (const rr of roleRows) {
       const list = rolesByUser.get(rr.userId) ?? [];
       list.push(rr.roleId);
@@ -68,6 +72,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
     return rows.map((r) => {
       const assigned = rolesByUser.get(r.id);
       const roles = assigned && assigned.length > 0 ? assigned : [r.role];
+
       return {
         id: r.id,
         name: r.name,
@@ -81,7 +86,10 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
 
   async findStaffUserById(id: string): Promise<StaffUserDTO | null> {
     const [row] = await this.db.select().from(authUsers).where(eq(authUsers.id, id)).limit(1);
-    if (!row) return null;
+
+    if (!row) {
+      return null;
+    }
 
     const roleRows = await this.db.select().from(zayUserRoles).where(eq(zayUserRoles.userId, id));
     const roles = roleRows.length > 0 ? roleRows.map((r) => r.roleId) : [row.role];
@@ -131,6 +139,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
     const resolvedId = saved?.id ?? id;
 
     await this.db.delete(zayUserRoles).where(eq(zayUserRoles.userId, resolvedId));
+
     if (uniqueRoles.length > 0) {
       await withPersistenceErrors(() =>
         this.db
@@ -152,7 +161,10 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
 
   async updateUserRoles(userId: string, roleIds: string[]): Promise<StaffUserDTO | null> {
     const existing = await this.findStaffUserById(userId);
-    if (!existing) return null;
+
+    if (!existing) {
+      return null;
+    }
 
     const uniqueRoles = Array.from(new Set(roleIds));
     const primaryRole = uniqueRoles[0] ?? existing.role;
@@ -163,6 +175,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       .where(eq(authUsers.id, userId));
 
     await this.db.delete(zayUserRoles).where(eq(zayUserRoles.userId, userId));
+
     if (uniqueRoles.length > 0) {
       await this.db
         .insert(zayUserRoles)
@@ -183,6 +196,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       .delete(authUsers)
       .where(eq(authUsers.id, userId))
       .returning({ id: authUsers.id });
+
     return deleted.length > 0;
   }
 
@@ -197,6 +211,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       .from(staffInvites)
       .where(eq(staffInvites.token, token))
       .limit(1);
+
     return row ? this.toInviteDTO(row) : null;
   }
 
@@ -216,6 +231,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
         })
         .returning(),
     );
+
     return this.toInviteDTO(row!);
   }
 
@@ -225,6 +241,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       .set({ acceptedAt: new Date() })
       .where(eq(staffInvites.id, id))
       .returning();
+
     return row ? this.toInviteDTO(row) : null;
   }
 
@@ -233,6 +250,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       .delete(staffInvites)
       .where(eq(staffInvites.id, id))
       .returning({ id: staffInvites.id });
+
     return rows.length > 0;
   }
 }

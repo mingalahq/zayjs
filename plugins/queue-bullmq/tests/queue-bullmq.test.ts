@@ -27,7 +27,9 @@ describe("@zay/queue-bullmq hardening", () => {
       },
       async set() {},
       async del(...toDelete: string[]) {
-        for (const k of toDelete) keys.delete(k);
+        for (const k of toDelete) {
+          keys.delete(k);
+        }
       },
       async scan(_cursor: string, _m: "MATCH", pattern: string) {
         const prefix = pattern.replace(/\*$/, "");
@@ -71,10 +73,12 @@ describe("@zay/queue-bullmq hardening", () => {
 
   it("validates numeric plugin options before opening any connection", () => {
     const redisUrl = "redis://localhost:6379";
+
     for (const bad of [0, -1, 1.5, Number.NaN]) {
       expect(() => queueBullMQPlugin({ redisUrl, attempts: bad })).toThrow(/"attempts"/);
       expect(() => queueBullMQPlugin({ redisUrl, concurrency: bad })).toThrow(/"concurrency"/);
     }
+
     expect(() => queueBullMQPlugin({ redisUrl, cronConcurrency: 0 })).toThrow(/cronConcurrency/);
     expect(() => queueBullMQPlugin({ redisUrl, backoffDelayMs: -5 })).toThrow(/backoffDelayMs/);
   });
@@ -123,6 +127,7 @@ describe("@zay/queue-bullmq", () => {
       async eval(_script: string, _numKeys: number, key: string) {
         seenKeys.push(key);
         calls += 1;
+
         return [calls, Date.now() + 60_000];
       },
     };
@@ -155,13 +160,17 @@ describe("@zay/queue-bullmq", () => {
         map.set(key, value);
       },
       async del(...keys: string[]) {
-        for (const k of keys) map.delete(k);
+        for (const k of keys) {
+          map.delete(k);
+        }
       },
       async scan(cursor: string, _m: "MATCH", pattern: string) {
         scanCalls.push(`${cursor}:${pattern}`);
+
         if (cursor === "0") {
           return ["42", ["test:products:1"]] as [string, string[]];
         }
+
         return ["0", ["test:products:2"]] as [string, string[]];
       },
     };
@@ -187,7 +196,9 @@ describe("@zay/queue-bullmq", () => {
           legacyMap.set(key, value);
         },
         async del(...keys) {
-          for (const k of keys) legacyMap.delete(k);
+          for (const k of keys) {
+            legacyMap.delete(k);
+          }
         },
         async keys(pattern) {
           const prefix = pattern.replace(/\*$/, "");

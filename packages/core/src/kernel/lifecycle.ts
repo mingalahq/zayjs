@@ -66,14 +66,17 @@ export class ExtensionResourceLedger {
 
   async rollbackAll(): Promise<RollbackFailure[]> {
     const failures: RollbackFailure[] = [];
+
     while (this.cleanups.length > 0) {
       const entry = this.cleanups.pop()!;
+
       try {
         await entry.rollback();
       } catch (error) {
         failures.push({ label: entry.label, error });
       }
     }
+
     return failures;
   }
 }
@@ -113,6 +116,7 @@ export class ExtensionLifecycleTracker {
   claimRoute(scope: "store" | "admin", normalizedPrefix: string, owner: string): void {
     const key = `${scope}:${normalizedPrefix}`;
     const existing = this.claimedRoutes.get(key);
+
     if (existing && existing !== owner) {
       throw new ExtensionCollisionError({
         resourceKind: "route",
@@ -121,11 +125,13 @@ export class ExtensionLifecycleTracker {
         attemptedOwner: owner,
       });
     }
+
     this.claimedRoutes.set(key, owner);
   }
 
   releaseRoute(scope: "store" | "admin", normalizedPrefix: string, owner: string): void {
     const key = `${scope}:${normalizedPrefix}`;
+
     if (this.claimedRoutes.get(key) === owner) {
       this.claimedRoutes.delete(key);
     }

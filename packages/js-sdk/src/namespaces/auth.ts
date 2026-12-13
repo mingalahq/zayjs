@@ -117,6 +117,7 @@ export function createAuthNamespace(client: ZayHttpClient) {
               cache: options.cache,
             }
           : undefined;
+
         return client.get<AdminSessionDTO>("/auth/admin/me", meOptions);
       },
 

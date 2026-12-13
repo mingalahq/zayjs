@@ -74,6 +74,7 @@ export function createStoreSettingsAdminRouter(
   router.patch("/", requirePermission(rbac, "settings:manage"), async (c) => {
     const body = await parseJsonBody(c);
     const store = await platformService.updateStore(body);
+
     return respond.ok(c, { store });
   });
 
@@ -89,9 +90,11 @@ export function createApiKeysAdminRouter(
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
     const rawKeys = await platformService.listApiKeys();
+
     if (!linkRegistry || rawKeys.length === 0) {
       return respond.ok(c, { api_keys: rawKeys, count: rawKeys.length });
     }
+
     const { map } = await linkRegistry.findLinkedIds(
       "api_key",
       "sales_channel",
@@ -101,6 +104,7 @@ export function createApiKeysAdminRouter(
       ...k,
       salesChannelIds: map.get(k.id) ?? [],
     }));
+
     return respond.ok(c, { api_keys, count: api_keys.length });
   });
 
@@ -108,12 +112,17 @@ export function createApiKeysAdminRouter(
     const body = await parseJsonBody<{ title: string; type: "publishable" | "secret" }>(c);
     const principal = c.get("principal");
     const api_key = await platformService.createApiKey(body, principal?.email ?? principal?.id);
+
     return respond.created(c, { api_key });
   });
 
   router.post("/:id/revoke", requirePermission(rbac, "settings:manage"), async (c) => {
     const api_key = await platformService.revokeApiKey(c.req.param("id"));
-    if (!api_key) throw new ZayHttpError(404, "NOT_FOUND", "API key not found");
+
+    if (!api_key) {
+      throw new ZayHttpError(404, "NOT_FOUND", "API key not found");
+    }
+
     return respond.ok(c, { api_key });
   });
 
@@ -121,20 +130,27 @@ export function createApiKeysAdminRouter(
     if (!linkRegistry) {
       throw new ZayHttpError(500, "LINK_REGISTRY_UNAVAILABLE", "Link registry not configured");
     }
+
     const keyId = c.req.param("id");
     const allKeys = await platformService.listApiKeys();
     const apiKey = allKeys.find((k) => k.id === keyId);
-    if (!apiKey) throw new ZayHttpError(404, "NOT_FOUND", "API key not found");
+
+    if (!apiKey) {
+      throw new ZayHttpError(404, "NOT_FOUND", "API key not found");
+    }
 
     const body = await parseJsonBody(c, syncApiKeyChannelsSchema);
+
     for (const scId of body.add) {
       await linkRegistry.createLink(apiKeySalesChannelLink, keyId, scId);
     }
+
     for (const scId of body.remove) {
       await linkRegistry.dismissLink(apiKeySalesChannelLink, keyId, scId);
     }
 
     const { map } = await linkRegistry.findLinkedIds("api_key", "sales_channel", [keyId]);
+
     return respond.ok(c, {
       api_key: {
         ...apiKey,
@@ -159,9 +175,11 @@ export function createUploadsAdminRouter(
     if (contentType.includes("multipart/form-data")) {
       const formData = await c.req.formData();
       const file = formData.get("file");
+
       if (!(file instanceof File)) {
         throw new ZayHttpError(400, "VALIDATION_ERROR", 'Expected multipart field "file"');
       }
+
       const bytes = new Uint8Array(await file.arrayBuffer());
       const uploaded = await storage.upload({
         filename: file.name || "upload.bin",
@@ -169,6 +187,7 @@ export function createUploadsAdminRouter(
         content: bytes,
         folder: String(formData.get("folder") ?? "products"),
       });
+
       return respond.created(c, { file: uploaded });
     }
 
@@ -181,6 +200,7 @@ export function createUploadsAdminRouter(
       content: bytes,
       folder: parsed.folder ?? "products",
     });
+
     return respond.created(c, { file: uploaded });
   });
 
@@ -216,13 +236,18 @@ export function createRbacAdminRouter(rbac: RbacService): Hono<ZayHonoEnv> {
       permissions: parsed.permissions as PermissionString[],
       isSystem: false,
     });
+
     return respond.created(c, { role });
   });
 
   router.patch("/roles/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const id = c.req.param("id");
     const existing = rbac.listRoles().find((r) => r.id === id);
-    if (!existing) throw new ZayHttpError(404, "NOT_FOUND", "Role not found");
+
+    if (!existing) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Role not found");
+    }
+
     const parsed = await parseJsonBody(c, updateRoleSchema);
     const updated = await rbac.saveRole({
       ...existing,
@@ -230,22 +255,30 @@ export function createRbacAdminRouter(rbac: RbacService): Hono<ZayHonoEnv> {
       description: parsed.description ?? existing.description,
       permissions: (parsed.permissions as PermissionString[] | undefined) ?? existing.permissions,
     });
+
     return respond.ok(c, { role: updated });
   });
 
   router.delete("/roles/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const id = c.req.param("id");
     const existing = rbac.listRoles().find((r) => r.id === id);
-    if (!existing) throw new ZayHttpError(404, "NOT_FOUND", "Role not found");
+
+    if (!existing) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Role not found");
+    }
+
     if (existing.isSystem) {
       throw new ZayHttpError(400, "SYSTEM_ROLE", "Cannot delete built-in system role");
     }
+
     await rbac.removeRole(id);
+
     return respond.ok(c, { id, deleted: true });
   });
 
   router.get("/me", (c) => {
     const principal: RbacPrincipal | null = c.get("principal");
+
     if (!principal) {
       return respond.error(c, {
         status: 401,
@@ -253,6 +286,7 @@ export function createRbacAdminRouter(rbac: RbacService): Hono<ZayHonoEnv> {
         message: "Authentication required",
       });
     }
+
     return respond.ok(c, {
       principal,
       permissions: rbac.resolvePermissions(principal),
@@ -321,23 +355,28 @@ export function createWorkflowExecutionsAdminRouter(
     const rawLimit = Number(c.req.query("limit") ?? "50");
     const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, rawLimit)) : 50;
     const executions = await workflowRepo.list(limit);
+
     return respond.ok(c, { executions, count: executions.length });
   });
 
   router.get("/:id", requirePermission(rbac, "settings:read"), async (c) => {
     const execution = await workflowRepo.findById(c.req.param("id"));
+
     if (!execution) {
       throw new ZayHttpError(404, "NOT_FOUND", "Workflow execution not found");
     }
+
     return respond.ok(c, { execution });
   });
 
   if (workflows) {
     router.post("/:id/compensate", requirePermission(rbac, "settings:manage"), async (c) => {
       const execution = await workflows.compensateExecution(c.req.param("id"));
+
       if (!execution) {
         throw new ZayHttpError(404, "NOT_FOUND", "Workflow execution not found");
       }
+
       return respond.ok(c, { execution });
     });
   }

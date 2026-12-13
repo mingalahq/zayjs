@@ -49,7 +49,10 @@ export function createShutdownHandler(options: ShutdownHandlerOptions): Shutdown
     return new Promise<void>((resolve) => {
       let isSettled = false;
       const finish = (): void => {
-        if (isSettled) return;
+        if (isSettled) {
+          return;
+        }
+
         isSettled = true;
         clearTimeout(drainTimer);
         resolve();
@@ -68,6 +71,7 @@ export function createShutdownHandler(options: ShutdownHandlerOptions): Shutdown
           // Server was not listening (for example a failed listen); nothing to drain.
           logger.info(`[zay:server] HTTP server already stopped: ${error.message}`);
         }
+
         finish();
       });
       options.server.closeIdleConnections?.();
@@ -78,8 +82,10 @@ export function createShutdownHandler(options: ShutdownHandlerOptions): Shutdown
     if (isShuttingDown) {
       logger.error(`[zay:server] Received "${reason}" during shutdown; forcing exit.`);
       options.exit(1);
+
       return;
     }
+
     isShuttingDown = true;
 
     logger.info(`[zay:server] Shutting down (${reason})...`);

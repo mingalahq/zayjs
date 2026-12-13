@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { CustomerAddressDTO } from "@zay/types";
-import { Badge, Button, Card, EmptyState, Field, Input, Skeleton } from "@zay/ui";
+import { Badge, Button, Card, EmptyState, Field, Input, Skeleton, Spinner } from "@zay/ui";
 import { ArrowLeft, Check, CreditCard, MapPin, Minus, Plus, Tag, Truck, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -82,27 +82,37 @@ export function CheckoutView() {
   const shippingOptions = shippingOptionsQuery.data?.shipping_options ?? [];
 
   useEffect(() => {
-    if (!customer || customerHydrated) return;
+    if (!customer || customerHydrated) {
+      return;
+    }
+
     const defaultAddr = savedAddresses.find((a) => a.isDefaultShipping) ?? savedAddresses[0];
     checkoutForm.setValue("email", customer.email);
+
     if (defaultAddr) {
       setSelectedAddressId(defaultAddr.id);
       checkoutForm.setValue("address1", defaultAddr.address1);
       checkoutForm.setValue("city", defaultAddr.city);
       checkoutForm.setValue("countryCode", defaultAddr.countryCode);
     }
+
     setCustomerHydrated(true);
   }, [checkoutForm, customer, customerHydrated, savedAddresses]);
 
   useEffect(() => {
-    if (shippingOptions.length === 0) return;
+    if (shippingOptions.length === 0) {
+      return;
+    }
+
     const existingName = cart?.shippingMethods[0]?.name;
     const matched =
       shippingOptions.find((o) => o.id === selectedOptionId) ??
       (existingName ? shippingOptions.find((o) => o.name === existingName) : undefined) ??
       shippingOptions[0];
+
     if (matched && matched.id !== selectedOptionId) {
       setSelectedOptionId(matched.id);
+
       if (!existingName || existingName !== matched.name) {
         selectShipping(matched);
       }
@@ -114,7 +124,11 @@ export function CheckoutView() {
 
   function applySavedAddress(addr: CustomerAddressDTO) {
     setSelectedAddressId(addr.id);
-    if (customer?.email) checkoutForm.setValue("email", customer.email);
+
+    if (customer?.email) {
+      checkoutForm.setValue("email", customer.email);
+    }
+
     checkoutForm.setValue("address1", addr.address1, { shouldValidate: true });
     checkoutForm.setValue("city", addr.city, { shouldValidate: true });
     checkoutForm.setValue("countryCode", addr.countryCode, { shouldValidate: true });
@@ -134,6 +148,73 @@ export function CheckoutView() {
     }
   }
 
+  function renderShippingOptions() {
+    if (shippingOptionsQuery.isLoading) {
+      return (
+        <div className="space-y-2">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+      );
+    }
+
+    if (shippingOptions.length === 0) {
+      return (
+        <div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3.5 text-xs">
+          <Truck className="mt-0.5 h-4 w-4 shrink-0 text-neutral-600" />
+          <div>
+            <p className="font-medium text-neutral-950">Standard delivery</p>
+            <p className="mt-0.5 text-neutral-500">Flat-rate shipping applied automatically</p>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2.5">
+        {shippingOptions.map((opt) => {
+          const selected = activeShippingOption?.id === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              disabled={selectShippingMutation.isPending}
+              onClick={() => handleSelectShipping(opt)}
+              className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition ${
+                selected
+                  ? "border-neutral-950 bg-neutral-50"
+                  : "border-neutral-200 hover:border-neutral-400"
+              }`}
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <span
+                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                    selected
+                      ? "border-neutral-950 bg-neutral-950 text-white"
+                      : "border-neutral-300 bg-white"
+                  }`}
+                >
+                  {selected && <Check className="h-2.5 w-2.5" />}
+                </span>
+                <div className="min-w-0 text-xs">
+                  <p className="truncate font-semibold text-neutral-950">{opt.name}</p>
+                  <p className="mt-0.5 text-neutral-500">
+                    {opt.estimatedDays
+                      ? `Estimated ${opt.estimatedDays} business day(s)`
+                      : `Via ${opt.providerId}`}
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 text-xs font-semibold tabular-nums text-neutral-950">
+                {opt.amount === 0 ? "Free" : formatStorePrice(opt.amount, opt.currencyCode)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   if (isLoading) {
     return (
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
@@ -148,6 +229,18 @@ export function CheckoutView() {
             <Skeleton className="h-24 w-full" />
           </Card>
         </div>
+      </main>
+    );
+  }
+
+  if (placeOrderMutation.isSuccess) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-20">
+        <Card className="flex flex-col items-center gap-3 py-12 text-center">
+          <Spinner size="md" />
+          <p className="text-base font-semibold text-neutral-950">Order placed</p>
+          <p className="text-sm text-neutral-500">Redirecting to your order confirmation…</p>
+        </Card>
       </main>
     );
   }
@@ -299,64 +392,7 @@ export function CheckoutView() {
               <h2 className="text-base font-semibold text-neutral-950">Shipping method</h2>
             </div>
 
-            {shippingOptionsQuery.isLoading ? (
-              <div className="space-y-2">
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-14 w-full" />
-              </div>
-            ) : shippingOptions.length === 0 ? (
-              <div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3.5 text-xs">
-                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-neutral-600" />
-                <div>
-                  <p className="font-medium text-neutral-950">Standard delivery</p>
-                  <p className="mt-0.5 text-neutral-500">
-                    Flat-rate shipping applied automatically
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {shippingOptions.map((opt) => {
-                  const selected = activeShippingOption?.id === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      disabled={selectShippingMutation.isPending}
-                      onClick={() => handleSelectShipping(opt)}
-                      className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition ${
-                        selected
-                          ? "border-neutral-950 bg-neutral-50"
-                          : "border-neutral-200 hover:border-neutral-400"
-                      }`}
-                    >
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span
-                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                            selected
-                              ? "border-neutral-950 bg-neutral-950 text-white"
-                              : "border-neutral-300 bg-white"
-                          }`}
-                        >
-                          {selected && <Check className="h-2.5 w-2.5" />}
-                        </span>
-                        <div className="min-w-0 text-xs">
-                          <p className="truncate font-semibold text-neutral-950">{opt.name}</p>
-                          <p className="mt-0.5 text-neutral-500">
-                            {opt.estimatedDays
-                              ? `Estimated ${opt.estimatedDays} business day(s)`
-                              : `Via ${opt.providerId}`}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="shrink-0 text-xs font-semibold tabular-nums text-neutral-950">
-                        {opt.amount === 0 ? "Free" : formatStorePrice(opt.amount, opt.currencyCode)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            {renderShippingOptions()}
 
             <div className="space-y-2">
               {paymentProviders.length > 1 ? (

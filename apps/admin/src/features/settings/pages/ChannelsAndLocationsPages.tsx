@@ -62,7 +62,9 @@ export function SalesChannelsSettingsPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) form.reset({ name: "", description: "", isDefault: false });
+    if (drawerOpen) {
+      form.reset({ name: "", description: "", isDefault: false });
+    }
   }, [drawerOpen, form]);
 
   async function onCreate(vals: SalesChannelFormValues) {
@@ -75,7 +77,10 @@ export function SalesChannelsSettingsPage() {
   }
 
   async function onLink() {
-    if (!linkChannel || !selectedProductId) return;
+    if (!linkChannel || !selectedProductId) {
+      return;
+    }
+
     await linkProductMutation.mutateAsync({
       channelId: linkChannel.id,
       productId: selectedProductId,
@@ -86,7 +91,10 @@ export function SalesChannelsSettingsPage() {
   }
 
   async function onUnlink(productId: string) {
-    if (!linkChannel) return;
+    if (!linkChannel) {
+      return;
+    }
+
     await unlinkProductMutation.mutateAsync({
       channelId: linkChannel.id,
       productId,
@@ -149,6 +157,48 @@ export function SalesChannelsSettingsPage() {
       ),
     },
   ];
+
+  const renderLinkedProducts = () => {
+    if (linkedProductsQuery.isLoading) {
+      return <p className="text-xs text-slate-400">Loading linked products...</p>;
+    }
+
+    if (linkedProducts.length === 0) {
+      return (
+        <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-400">
+          No products linked to this sales channel yet.
+        </p>
+      );
+    }
+
+    return (
+      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+        {linkedProducts.map((product) => (
+          <li
+            key={product.id}
+            className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs"
+          >
+            <div className="min-w-0">
+              <p className="truncate font-medium text-slate-900">{product.title}</p>
+              <p className="font-mono text-[11px] text-slate-400">{product.handle}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <StatusBadge status={product.status} />
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={unlinkProductMutation.isPending}
+                onClick={() => void onUnlink(product.id)}
+              >
+                <Unlink className="h-3.5 w-3.5 text-rose-500" />
+                Unlink
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -273,39 +323,7 @@ export function SalesChannelsSettingsPage() {
                 Linked Products ({linkedProductsQuery.data?.count ?? linkedProducts.length})
               </h3>
             </div>
-            {linkedProductsQuery.isLoading ? (
-              <p className="text-xs text-slate-400">Loading linked products...</p>
-            ) : linkedProducts.length === 0 ? (
-              <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-400">
-                No products linked to this sales channel yet.
-              </p>
-            ) : (
-              <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
-                {linkedProducts.map((product) => (
-                  <li
-                    key={product.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-slate-900">{product.title}</p>
-                      <p className="font-mono text-[11px] text-slate-400">{product.handle}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <StatusBadge status={product.status} />
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={unlinkProductMutation.isPending}
-                        onClick={() => void onUnlink(product.id)}
-                      >
-                        <Unlink className="h-3.5 w-3.5 text-rose-500" />
-                        Unlink
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {renderLinkedProducts()}
           </div>
         </div>
       </Drawer>
@@ -340,7 +358,9 @@ export function LocationsSettingsPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) form.reset({ name: "", address1: "", city: "", countryCode: "us" });
+    if (drawerOpen) {
+      form.reset({ name: "", address1: "", city: "", countryCode: "us" });
+    }
   }, [drawerOpen, form]);
 
   async function onCreate(vals: StockLocationFormValues) {
@@ -359,7 +379,10 @@ export function LocationsSettingsPage() {
   }
 
   async function onLink() {
-    if (!linkLocation || !selectedChannelId) return;
+    if (!linkLocation || !selectedChannelId) {
+      return;
+    }
+
     await linkChannelMutation.mutateAsync({
       locationId: linkLocation.id,
       channelId: selectedChannelId,
@@ -368,7 +391,10 @@ export function LocationsSettingsPage() {
   }
 
   async function onUnlink(channelId: string) {
-    if (!linkLocation) return;
+    if (!linkLocation) {
+      return;
+    }
+
     await unlinkChannelMutation.mutateAsync({
       locationId: linkLocation.id,
       channelId,
@@ -400,9 +426,11 @@ export function LocationsSettingsPage() {
       header: "Sales Channels",
       render: (loc) => {
         const ids = loc.salesChannelIds ?? [];
+
         if (ids.length === 0) {
           return <span className="text-xs text-slate-400">Unassigned</span>;
         }
+
         return (
           <div className="flex flex-wrap gap-1.5">
             {ids.map((scId) => (

@@ -21,9 +21,11 @@ describe("respond Hono HTTP integration", () => {
   app.post("/items", async (c) => {
     const schema = z.object({ title: z.string().min(1) });
     const parsed = schema.safeParse(await c.req.json());
+
     if (!parsed.success) {
       return respond.error(c, parsed.error);
     }
+
     return respond.created(c, { id: "inv_2", title: parsed.data.title });
   });
 

@@ -58,6 +58,8 @@
       },
       "style": {
         "useImportType": "error",
+        "useBlockStatements": "error",
+        "noNestedTernary": "error",
         "noNonNullAssertion": "off"
       }
     }

@@ -155,7 +155,9 @@ export function AddVariantDrawer({
   });
 
   useEffect(() => {
-    if (open) reset({ title: "", sku: "", prices: {} });
+    if (open) {
+      reset({ title: "", sku: "", prices: {} });
+    }
   }, [open, reset]);
 
   async function onSubmit(values: AddVariantFormValues) {
@@ -246,16 +248,24 @@ export function VariantPricesDrawer({
   });
 
   useEffect(() => {
-    if (!variant) return;
+    if (!variant) {
+      return;
+    }
+
     const initial: Record<string, string> = {};
+
     for (const p of existingVariantPrices) {
       initial[p.currencyCode.toLowerCase()] = String(p.amount);
     }
+
     reset({ prices: initial });
   }, [existingVariantPrices, reset, variant]);
 
   async function onSubmit(values: VariantPricesFormValues) {
-    if (!variant) return;
+    if (!variant) {
+      return;
+    }
+
     await onSavePrices(variant.id, buildPricesPayload(values.prices));
     onClose();
   }

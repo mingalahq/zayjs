@@ -19,6 +19,7 @@ export function StorefrontProviders({ children }: { children: ReactNode }) {
               if (error instanceof ZayApiError && error.status >= 400 && error.status < 500) {
                 return false;
               }
+
               return failureCount < 1;
             },
           },

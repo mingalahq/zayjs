@@ -22,6 +22,7 @@ export function createGuestOrderToken(
 ): string {
   const expiresAtHex = Math.floor(nowMs + ttlMs).toString(16);
   const sigHex = computeSignature(orderId, expiresAtHex, secret).toString("hex");
+
   return `${expiresAtHex}.${sigHex}`;
 }
 
@@ -34,23 +35,35 @@ export function verifyGuestOrderToken(
   secret: string,
   nowMs = Date.now(),
 ): boolean {
-  if (!orderId || !token || !secret) return false;
+  if (!orderId || !token || !secret) {
+    return false;
+  }
+
   const dotIndex = token.indexOf(".");
-  if (dotIndex <= 0 || dotIndex !== token.lastIndexOf(".")) return false;
+
+  if (dotIndex <= 0 || dotIndex !== token.lastIndexOf(".")) {
+    return false;
+  }
 
   const expiresAtHex = token.slice(0, dotIndex);
   const providedSigHex = token.slice(dotIndex + 1);
+
   if (!/^[0-9a-f]+$/i.test(expiresAtHex) || !/^[0-9a-f]{64}$/i.test(providedSigHex)) {
     return false;
   }
 
   const expiresAt = Number.parseInt(expiresAtHex, 16);
+
   if (!Number.isFinite(expiresAt) || expiresAt < nowMs) {
     return false;
   }
 
   const expected = computeSignature(orderId, expiresAtHex, secret);
   const provided = Buffer.from(providedSigHex, "hex");
-  if (expected.length !== provided.length) return false;
+
+  if (expected.length !== provided.length) {
+    return false;
+  }
+
   return timingSafeEqual(expected, provided);
 }

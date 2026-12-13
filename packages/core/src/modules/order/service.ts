@@ -16,6 +16,31 @@ import type {
 import { formatOrderNumber } from "@zay/utils";
 import { logNonCriticalError } from "#kernel/logger";
 
+const NON_CANCELABLE_ORDER_STATUSES = new Set(["canceled", "completed", "archived"]);
+const NON_CANCELABLE_PAYMENT_STATUSES = new Set(["captured", "partially_refunded", "refunded"]);
+const CANCELABLE_FULFILLMENT_STATUSES = new Set(["not_fulfilled", "canceled"]);
+
+/**
+ * Returns a human-readable reason why an order cannot be canceled, or `null` if cancelable.
+ */
+export function getOrderCancelRestriction(order: OrderDTO): string | null {
+  if (NON_CANCELABLE_ORDER_STATUSES.has(order.status)) {
+    return `Order cannot be canceled because it is already ${order.status}.`;
+  }
+
+  if (NON_CANCELABLE_PAYMENT_STATUSES.has(order.paymentStatus)) {
+    return "Captured orders cannot be canceled directly. Issue a refund instead.";
+  }
+
+  const hasActiveFulfillment = (order.fulfillments ?? []).some((f) => f.status !== "canceled");
+
+  if (hasActiveFulfillment || !CANCELABLE_FULFILLMENT_STATUSES.has(order.fulfillmentStatus)) {
+    return "Cancel all active shipments before canceling this order, or create a return for shipped items.";
+  }
+
+  return null;
+}
+
 export class OrderService {
   constructor(
     private readonly repo: OrderRepository,
@@ -50,6 +75,7 @@ export class OrderService {
         metadata: { total: order.total, currencyCode: order.currencyCode },
       })
       .catch((err) => logNonCriticalError("order:service", err));
+
     return order;
   }
 
@@ -84,12 +110,49 @@ export class OrderService {
     actor?: string | null,
   ): Promise<OrderReturnDTO> {
     const order = await this.repo.findById(orderId);
-    if (!order) throw new Error(`Order "${orderId}" not found`);
+
+    if (!order) {
+      throw new Error(`Order "${orderId}" not found`);
+    }
+
+    if (order.status === "canceled") {
+      throw new Error(`Order "${orderId}" is canceled and cannot be returned`);
+    }
+
+    const alreadyReturned = new Map<string, number>();
+
+    for (const existingReturn of order.returns) {
+      if (existingReturn.status === "canceled") {
+        continue;
+      }
+
+      for (const retItem of existingReturn.items) {
+        alreadyReturned.set(
+          retItem.orderItemId,
+          (alreadyReturned.get(retItem.orderItemId) ?? 0) + retItem.quantity,
+        );
+      }
+    }
 
     let refundAmount = 0;
+
     for (const reqItem of input.items) {
       const line = order.items.find((i) => i.id === reqItem.orderItemId);
-      if (!line) throw new Error(`Order item "${reqItem.orderItemId}" not found`);
+
+      if (!line) {
+        throw new Error(`Order item "${reqItem.orderItemId}" not found`);
+      }
+
+      const returnedSoFar = alreadyReturned.get(line.id) ?? 0;
+      const returnable = line.fulfilledQuantity - returnedSoFar;
+
+      if (reqItem.quantity > returnable) {
+        throw new Error(
+          `Cannot return ${reqItem.quantity} of "${line.title}" — only ${Math.max(0, returnable)} fulfilled unit(s) remain returnable`,
+        );
+      }
+
+      alreadyReturned.set(line.id, returnedSoFar + reqItem.quantity);
       refundAmount += line.unitPrice * reqItem.quantity;
     }
 
@@ -111,15 +174,57 @@ export class OrderService {
     return orderReturn;
   }
 
-  cancelReturn(orderId: string, returnId: string): Promise<boolean> {
-    return this.repo.cancelReturn(orderId, returnId);
+  async cancelReturn(orderId: string, returnId: string, actor?: string | null): Promise<boolean> {
+    const order = await this.repo.findById(orderId);
+
+    if (!order) {
+      return false;
+    }
+
+    const target = order.returns.find((r) => r.id === returnId);
+
+    if (!target) {
+      return false;
+    }
+
+    if (target.status !== "requested") {
+      throw new Error(`Return "${returnId}" cannot be canceled because it is ${target.status}`);
+    }
+
+    const canceled = await this.repo.cancelReturn(orderId, returnId);
+
+    if (canceled) {
+      await this.repo
+        .addEvent(orderId, {
+          type: "order.note",
+          actor: actor ?? null,
+          message: `Return ${returnId} canceled`,
+          metadata: { returnId },
+        })
+        .catch((err) => logNonCriticalError("order:service", err));
+    }
+
+    return canceled;
   }
 
   async cancel(orderId: string, reason?: string, actor?: string | null): Promise<OrderDTO | null> {
+    const existing = await this.repo.findById(orderId);
+
+    if (!existing) {
+      return null;
+    }
+
+    const restriction = getOrderCancelRestriction(existing);
+
+    if (restriction) {
+      throw new Error(restriction);
+    }
+
     const updated = await this.repo.updateStatuses(orderId, {
       status: "canceled",
       fulfillmentStatus: "canceled",
     });
+
     if (updated) {
       await this.repo
         .addEvent(orderId, {
@@ -131,6 +236,7 @@ export class OrderService {
         .catch((err) => logNonCriticalError("order:service", err));
       await this.events?.emit("order.canceled", { orderId, reason });
     }
+
     return updated;
   }
 
@@ -144,7 +250,11 @@ export class OrderService {
 
   async addNote(orderId: string, message: string, actor?: string | null): Promise<OrderEventDTO> {
     const order = await this.repo.findById(orderId);
-    if (!order) throw new Error(`Order "${orderId}" not found`);
+
+    if (!order) {
+      throw new Error(`Order "${orderId}" not found`);
+    }
+
     const event = await this.repo.addEvent(orderId, {
       type: "order.note",
       actor: actor ?? null,
@@ -155,6 +265,7 @@ export class OrderService {
       eventId: event.id,
       actor: actor ?? null,
     });
+
     return event;
   }
 

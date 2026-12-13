@@ -27,6 +27,7 @@ import { getErrorMessage } from "@/shared/lib/format";
 export function useCreateOnboardingProduct() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
   return useMutation({
     mutationFn: productsApi.create,
     onSuccess: () => {
@@ -80,6 +81,7 @@ export function useOnboarding() {
   function handleRegionCountryChange(countryCode: string) {
     setRegionCountry(countryCode);
     const suggestedCurrency = getSuggestedCurrencyForCountry(countryCode);
+
     if (suggestedCurrency) {
       setRegionCurrency(suggestedCurrency);
     }
@@ -110,6 +112,7 @@ export function useOnboarding() {
   async function handleSaveStore(e: React.FormEvent) {
     e.preventDefault();
     const trimmedName = storeName.trim();
+
     if (!trimmedName) {
       toast.warning("Enter a store name to continue.");
       return;
@@ -144,10 +147,12 @@ export function useOnboarding() {
   async function handleCreateRegion(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = regionName.trim();
+
     if (!trimmed) {
       toast.warning("Enter a region name to continue.");
       return;
     }
+
     try {
       await createRegionMutation.mutateAsync({
         payload: {
@@ -168,6 +173,7 @@ export function useOnboarding() {
   async function handleCreateProduct(e: React.FormEvent) {
     e.preventDefault();
     const title = productTitle.trim();
+
     if (!title) {
       await finishOnboarding();
       return;
@@ -175,6 +181,7 @@ export function useOnboarding() {
 
     const rawPrice = productPrice.trim();
     const parsedPrice = rawPrice === "" ? Number.NaN : Number(rawPrice);
+
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
       toast.warning("Enter a valid product price.");
       return;

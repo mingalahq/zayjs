@@ -56,11 +56,13 @@ export function resolveAuthRuntime(
 ): ResolvedAuthRuntime {
   const mode: AuthMode = auth?.mode ?? "cookie";
   let tokenStorage = createMemoryTokenStorage();
+
   if (auth?.mode === "bearer" && auth.tokenStorage) {
     tokenStorage = auth.tokenStorage;
   }
 
   let secretKey: string | undefined;
+
   if (auth?.mode === "api-key") {
     secretKey = auth.secretKey.trim() || undefined;
   }
@@ -97,10 +99,12 @@ export async function applyAuthToRequest(
   if (runtime.mode === "bearer") {
     if (!headers.has("Authorization")) {
       const token = await runtime.tokenStorage.getToken();
+
       if (token) {
         headers.set("Authorization", `Bearer ${token}`);
       }
     }
+
     return {};
   }
 
@@ -108,6 +112,7 @@ export async function applyAuthToRequest(
   if (runtime.secretKey && !headers.has("Authorization")) {
     headers.set("Authorization", `Bearer ${runtime.secretKey}`);
   }
+
   return {};
 }
 
@@ -119,9 +124,17 @@ export async function captureAuthTokenFromResponse(
   response: Response,
   runtime: ResolvedAuthRuntime,
 ): Promise<string | null> {
-  if (runtime.mode !== "bearer") return null;
+  if (runtime.mode !== "bearer") {
+    return null;
+  }
+
   const token = response.headers.get(SET_AUTH_TOKEN_HEADER)?.trim();
-  if (!token) return null;
+
+  if (!token) {
+    return null;
+  }
+
   await runtime.tokenStorage.setToken(token);
+
   return token;
 }

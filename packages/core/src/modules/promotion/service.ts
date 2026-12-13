@@ -45,16 +45,28 @@ export class PromotionService {
   }
 
   isEligible(promo: PromotionDTO, currencyCode: string, now = new Date()): boolean {
-    if (promo.status !== "active") return false;
+    if (promo.status !== "active") {
+      return false;
+    }
+
     if (promo.currencyCode && promo.currencyCode.toLowerCase() !== currencyCode.toLowerCase()) {
       return false;
     }
+
     if (promo.usageLimit !== null && promo.usageCount >= promo.usageLimit) {
       return false;
     }
+
     const ts = now.getTime();
-    if (promo.startsAt && new Date(promo.startsAt).getTime() > ts) return false;
-    if (promo.endsAt && new Date(promo.endsAt).getTime() < ts) return false;
+
+    if (promo.startsAt && new Date(promo.startsAt).getTime() > ts) {
+      return false;
+    }
+
+    if (promo.endsAt && new Date(promo.endsAt).getTime() < ts) {
+      return false;
+    }
+
     return true;
   }
 
@@ -70,7 +82,10 @@ export class PromotionService {
 
     for (const code of promoCodes) {
       const promo = await this.repo.findByCode(code);
-      if (!promo || !this.isEligible(promo, currencyCode, now)) continue;
+
+      if (!promo || !this.isEligible(promo, currencyCode, now)) {
+        continue;
+      }
 
       const discount =
         promo.valueType === "percentage"

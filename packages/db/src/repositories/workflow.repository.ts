@@ -272,6 +272,7 @@ export class PostgresWorkflowExecutionRepository implements WorkflowExecutionRep
       .from(workflowStepExecutions)
       .where(eq(workflowStepExecutions.executionId, executionId))
       .orderBy(asc(workflowStepExecutions.stepIndex));
+
     return rows.map((r) => this.toStepDTO(r));
   }
 
@@ -293,6 +294,7 @@ export class PostgresWorkflowExecutionRepository implements WorkflowExecutionRep
       )
       .orderBy(asc(workflowExecutions.createdAt))
       .limit(limit);
+
     return rows.map((r) => this.toDTO(r));
   }
 
@@ -302,6 +304,7 @@ export class PostgresWorkflowExecutionRepository implements WorkflowExecutionRep
       .from(workflowExecutions)
       .orderBy(desc(workflowExecutions.createdAt))
       .limit(limit);
+
     return rows.map((r) => this.toDTO(r));
   }
 
@@ -311,8 +314,13 @@ export class PostgresWorkflowExecutionRepository implements WorkflowExecutionRep
       .from(workflowExecutions)
       .where(eq(workflowExecutions.id, id))
       .limit(1);
-    if (!rows[0]) return null;
+
+    if (!rows[0]) {
+      return null;
+    }
+
     const steps = await this.listSteps(id);
+
     return this.toDTO(rows[0], steps);
   }
 }

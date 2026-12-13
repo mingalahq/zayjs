@@ -32,7 +32,9 @@ export class ProviderRegistry implements ProviderRegistryLike {
     if (this.registries[kind].has(provider.id)) {
       throw new DuplicateProviderRegistrationError(kind, provider.id);
     }
+
     this.registries[kind].set(provider.id, provider);
+
     if (!this.defaults[kind]) {
       this.defaults[kind] = provider.id;
     }
@@ -41,23 +43,28 @@ export class ProviderRegistry implements ProviderRegistryLike {
   replace<K extends ProviderKind>(kind: K, provider: ProviderMap[K]): ProviderMap[K] | undefined {
     const previous = this.registries[kind].get(provider.id);
     this.registries[kind].set(provider.id, provider);
+
     if (!this.defaults[kind]) {
       this.defaults[kind] = provider.id;
     }
+
     return previous;
   }
 
   unregister<K extends ProviderKind>(kind: K, id: string): boolean {
     const map = this.registries[kind];
     const removed = map.delete(id);
+
     if (removed && this.defaults[kind] === id) {
       const next = map.keys().next();
+
       if (!next.done) {
         this.defaults[kind] = next.value;
       } else {
         delete this.defaults[kind];
       }
     }
+
     return removed;
   }
 
@@ -75,18 +82,23 @@ export class ProviderRegistry implements ProviderRegistryLike {
         `Cannot set default "${kind}" provider to "${id}": provider is not registered`,
       );
     }
+
     this.defaults[kind] = id;
   }
 
   get<K extends ProviderKind>(kind: K, id?: string): ProviderMap[K] {
     const resolvedId = id ?? this.defaults[kind];
+
     if (!resolvedId) {
       throw new Error(`No "${kind}" provider is registered`);
     }
+
     const provider = this.registries[kind].get(resolvedId);
+
     if (!provider) {
       throw new Error(`Provider "${resolvedId}" not found for kind "${kind}"`);
     }
+
     return provider;
   }
 
@@ -96,11 +108,13 @@ export class ProviderRegistry implements ProviderRegistryLike {
    */
   getNotificationByChannel(channel: string): ProviderMap["notification"] {
     const normalized = channel.trim().toLowerCase();
+
     for (const provider of this.registries.notification.values()) {
       if (provider.channels?.some((ch) => ch.trim().toLowerCase() === normalized)) {
         return provider;
       }
     }
+
     return this.get("notification");
   }
 
@@ -125,8 +139,10 @@ export class ProviderRegistry implements ProviderRegistryLike {
 
   async healthCheckAll(): Promise<void> {
     const failures: string[] = [];
+
     for (const kind of Object.keys(this.registries) as ProviderKind[]) {
       const map = this.registries[kind] as Map<string, ZayProviderBase>;
+
       for (const [id, provider] of map.entries()) {
         if (typeof provider.healthCheck === "function") {
           try {
@@ -137,6 +153,7 @@ export class ProviderRegistry implements ProviderRegistryLike {
         }
       }
     }
+
     if (failures.length > 0) {
       throw new Error(`Provider health check failed: ${failures.join("; ")}`);
     }
@@ -145,9 +162,11 @@ export class ProviderRegistry implements ProviderRegistryLike {
   async shutdownAll(): Promise<void> {
     const failures: string[] = [];
     const kinds = (Object.keys(this.registries) as ProviderKind[]).reverse();
+
     for (const kind of kinds) {
       const map = this.registries[kind] as Map<string, ZayProviderBase>;
       const entries = Array.from(map.entries()).reverse();
+
       for (const [id, provider] of entries) {
         if (typeof provider.shutdown === "function") {
           try {
@@ -158,6 +177,7 @@ export class ProviderRegistry implements ProviderRegistryLike {
         }
       }
     }
+
     if (failures.length > 0) {
       throw new Error(`Provider shutdown errors: ${failures.join("; ")}`);
     }

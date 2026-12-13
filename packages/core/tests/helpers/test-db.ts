@@ -24,9 +24,11 @@ let migratedDumpPromise: Promise<Blob | File> | null = null;
 
 async function getMigratedDataDir(): Promise<Blob | File> {
   const prebuiltPath = process.env.ZAY_PGLITE_SNAPSHOT_PATH;
+
   if (prebuiltPath) {
     return new Blob([readFileSync(prebuiltPath)]);
   }
+
   if (!migratedDumpPromise) {
     migratedDumpPromise = (async () => {
       const base = new PGlite();
@@ -34,9 +36,11 @@ async function getMigratedDataDir(): Promise<Blob | File> {
       await migrate(baseDb, { migrationsFolder: MIGRATIONS_DIR });
       const dump = await base.dumpDataDir("none");
       await base.close();
+
       return dump;
     })();
   }
+
   return migratedDumpPromise;
 }
 
@@ -76,6 +80,7 @@ export async function createRealPostgresDbClient(
   await pgMigrate(client.db as unknown as Parameters<typeof pgMigrate>[0], {
     migrationsFolder: MIGRATIONS_DIR,
   });
+
   return client as unknown as ZayDbClient<Record<string, unknown>>;
 }
 

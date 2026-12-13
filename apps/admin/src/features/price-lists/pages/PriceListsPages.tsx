@@ -118,7 +118,9 @@ export function PriceListsPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) form.reset();
+    if (drawerOpen) {
+      form.reset();
+    }
   }, [drawerOpen, form]);
 
   async function onCreate(vals: CreatePriceListFormValues) {
@@ -303,10 +305,14 @@ export function PriceListDetailPage() {
     navigate("/price-lists");
   }
 
-  if (detailQuery.isLoading) return <DetailLoadingSkeleton />;
+  if (detailQuery.isLoading) {
+    return <DetailLoadingSkeleton />;
+  }
+
   if (detailQuery.error) {
     return <QueryErrorCard error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />;
   }
+
   if (!priceList) {
     return (
       <NotFoundCard

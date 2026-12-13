@@ -34,9 +34,11 @@ const importCsvSchema = z.object({
 
 function escapeCsvCell(val: string | number | null | undefined): string {
   const str = val === null || val === undefined ? "" : String(val);
+
   if (str.includes(",") || str.includes('"') || str.includes("\n")) {
     return `"${str.replace(/"/g, '""')}"`;
   }
+
   return str;
 }
 
@@ -54,13 +56,18 @@ export function createProductTypesAdminRouter(
   router.post("/", requirePermission(rbac, "products:write"), async (c) => {
     const body = await parseJsonBody(c, createProductTypeSchema);
     const product_type = await repo.createType(body);
+
     return respond.created(c, { product_type });
   });
 
   router.delete("/:id", requirePermission(rbac, "products:write"), async (c) => {
     const id = c.req.param("id");
     const deleted = await repo.deleteType(id);
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Product type not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Product type not found");
+    }
+
     return respond.ok(c, { id, deleted: true });
   });
 
@@ -81,13 +88,18 @@ export function createProductTagsAdminRouter(
   router.post("/", requirePermission(rbac, "products:write"), async (c) => {
     const body = await parseJsonBody(c, createProductTagSchema);
     const product_tag = await repo.createTag(body);
+
     return respond.created(c, { product_tag });
   });
 
   router.delete("/:id", requirePermission(rbac, "products:write"), async (c) => {
     const id = c.req.param("id");
     const deleted = await repo.deleteTag(id);
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Product tag not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Product tag not found");
+    }
+
     return respond.ok(c, { id, deleted: true });
   });
 
@@ -112,6 +124,7 @@ export function createProductExtensionsRouter(deps: {
     const products = await deps.productService.list();
     const header = ["id", "title", "handle", "status", "variant_title", "sku"].join(",");
     const rows: string[] = [header];
+
     for (const p of products) {
       if (p.variants.length === 0) {
         rows.push([p.id, p.title, p.handle, p.status, "", ""].map(escapeCsvCell).join(","));
@@ -123,6 +136,7 @@ export function createProductExtensionsRouter(deps: {
         }
       }
     }
+
     return c.text(rows.join("\n"), 200, {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": 'attachment; filename="zay-products.csv"',
@@ -136,6 +150,7 @@ export function createProductExtensionsRouter(deps: {
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean);
+
     if (lines.length < 2) {
       throw new ZayHttpError(
         400,
@@ -162,7 +177,11 @@ export function createProductExtensionsRouter(deps: {
     for (let i = 1; i < lines.length; i++) {
       const cols = lines[i]!.split(",").map((col) => col.trim().replace(/^"|"$/g, ""));
       const title = cols[idxTitle];
-      if (!title) continue;
+
+      if (!title) {
+        continue;
+      }
+
       const handle =
         (idxHandle >= 0 ? cols[idxHandle] : "") ||
         `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${i}`;
@@ -216,6 +235,7 @@ export function createProductExtensionsRouter(deps: {
   router.post("/:id/images", requirePermission(deps.rbac, "products:write"), async (c) => {
     const body = await parseJsonBody(c, addProductImageSchema);
     const image = await deps.catalogTaxonomyRepo.addImage(c.req.param("id"), body);
+
     return respond.created(c, { image });
   });
 
@@ -225,7 +245,11 @@ export function createProductExtensionsRouter(deps: {
     async (c) => {
       const imageId = c.req.param("imageId");
       const deleted = await deps.catalogTaxonomyRepo.deleteImage(imageId);
-      if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Image not found");
+
+      if (!deleted) {
+        throw new ZayHttpError(404, "NOT_FOUND", "Image not found");
+      }
+
       return respond.ok(c, { id: imageId, deleted: true });
     },
   );
@@ -239,6 +263,7 @@ export function createProductExtensionsRouter(deps: {
   router.put("/:id/tags", requirePermission(deps.rbac, "products:write"), async (c) => {
     const body = await parseJsonBody(c, setTagsSchema);
     const tags = await deps.catalogTaxonomyRepo.setProductTags(c.req.param("id"), body.tagIds);
+
     return respond.ok(c, { tags });
   });
 
@@ -251,6 +276,7 @@ export function createProductExtensionsRouter(deps: {
       const { map } = await deps.linkRegistry.findLinkedIds("product_variant", "inventory_item", [
         variantId,
       ]);
+
       return respond.ok(c, { inventoryItemIds: map.get(variantId) ?? [] });
     },
   );
@@ -262,6 +288,7 @@ export function createProductExtensionsRouter(deps: {
       const variantId = c.req.param("variantId");
       const body = await parseJsonBody(c, linkInventorySchema);
       await deps.linkRegistry.createLink(variantInventoryItemLink, variantId, body.inventoryItemId);
+
       return respond.created(c, {
         variantId,
         inventoryItemId: body.inventoryItemId,

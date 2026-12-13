@@ -8,10 +8,13 @@ async function buildTestKernel() {
       silentNotifications: true,
       authMiddleware: async (c, next) => {
         const role = c.req.header("x-test-role");
+
         if (role) {
           c.set("principal", { id: "usr_admin", email: "admin@zay.local", roles: [role] });
         }
+
         const customerEmail = c.req.header("x-test-customer-email");
+
         if (customerEmail) {
           c.set("authUser", {
             id: "cauth_1",
@@ -20,17 +23,20 @@ async function buildTestKernel() {
             role: "customer",
           });
         }
+
         await next();
       },
     },
   );
   await kernel.start();
+
   return kernel;
 }
 
 describe("Staff invite lifecycle, customer address updates, and dynamic shipping options", () => {
   it("supports invite preview, acceptance, and rejects reused or invalid tokens", async () => {
     const kernel = await buildTestKernel();
+
     try {
       const adminHeaders = {
         "Content-Type": "application/json",
@@ -82,6 +88,7 @@ describe("Staff invite lifecycle, customer address updates, and dynamic shipping
 
   it("allows authenticated customers to create, update, and delete saved addresses", async () => {
     const kernel = await buildTestKernel();
+
     try {
       const customerHeaders = {
         "Content-Type": "application/json",
@@ -138,6 +145,7 @@ describe("Staff invite lifecycle, customer address updates, and dynamic shipping
 
   it("applies authoritative DB shipping option pricing when shippingOptionId is selected", async () => {
     const kernel = await buildTestKernel();
+
     try {
       const region = await kernel.modules.region.create({
         name: "Global",

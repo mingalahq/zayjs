@@ -23,6 +23,14 @@ const STATUS_OPTIONS = [
   { value: "inactive", label: "Inactive" },
 ];
 
+function getSaveButtonLabel(isPending: boolean, isEditing: boolean): string {
+  if (isPending) {
+    return "Saving...";
+  }
+
+  return isEditing ? "Save Changes" : "Create";
+}
+
 export function PromotionsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -45,7 +53,10 @@ export function PromotionsPage() {
   });
 
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!drawerOpen) {
+      return;
+    }
+
     form.reset({
       code: editing?.code ?? "",
       valueType: editing?.valueType ?? "percentage",
@@ -59,9 +70,16 @@ export function PromotionsPage() {
   const rows = useMemo(() => {
     const all = data?.promotions ?? [];
     const q = search.trim().toLowerCase();
+
     return all.filter((p) => {
-      if (statusFilter !== "all" && p.status !== statusFilter) return false;
-      if (q && !p.code.toLowerCase().includes(q)) return false;
+      if (statusFilter !== "all" && p.status !== statusFilter) {
+        return false;
+      }
+
+      if (q && !p.code.toLowerCase().includes(q)) {
+        return false;
+      }
+
       return true;
     });
   }, [data, search, statusFilter]);
@@ -209,7 +227,7 @@ export function PromotionsPage() {
               Cancel
             </Button>
             <Button type="submit" form="promotion-form" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving..." : editing ? "Save Changes" : "Create"}
+              {getSaveButtonLabel(saveMutation.isPending, Boolean(editing))}
             </Button>
           </>
         }

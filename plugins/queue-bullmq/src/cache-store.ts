@@ -34,7 +34,11 @@ export class RedisCacheStore implements CacheStore {
 
   async get<T>(key: string): Promise<T | null> {
     const raw = await withTimeout(this.redis.get(`${this.namespace}${key}`), "cache get");
-    if (!raw) return null;
+
+    if (!raw) {
+      return null;
+    }
+
     try {
       return JSON.parse(raw) as T;
     } catch {
@@ -59,6 +63,7 @@ export class RedisCacheStore implements CacheStore {
 
     if (typeof this.redis.scan === "function") {
       let cursor = "0";
+
       do {
         const [nextCursor, batch] = await withTimeout(
           this.redis.scan(cursor, "MATCH", pattern, "COUNT", SCAN_BATCH_SIZE),
@@ -67,6 +72,7 @@ export class RedisCacheStore implements CacheStore {
         await this.deleteInChunks(batch);
         cursor = nextCursor;
       } while (cursor !== "0");
+
       return;
     }
 
@@ -83,6 +89,7 @@ export class RedisCacheStore implements CacheStore {
   private async deleteInChunks(keys: readonly string[]): Promise<void> {
     for (let offset = 0; offset < keys.length; offset += DELETE_CHUNK_SIZE) {
       const chunk = keys.slice(offset, offset + DELETE_CHUNK_SIZE);
+
       if (chunk.length > 0) {
         await withTimeout(this.redis.del(...chunk), "cache del");
       }

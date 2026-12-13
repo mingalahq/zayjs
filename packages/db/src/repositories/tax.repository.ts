@@ -35,7 +35,10 @@ export class PostgresTaxRepository implements TaxRepository {
   private async hydrateRegions(
     regionRows: Array<typeof taxRegions.$inferSelect>,
   ): Promise<TaxRegionDTO[]> {
-    if (regionRows.length === 0) return [];
+    if (regionRows.length === 0) {
+      return [];
+    }
+
     const regionIds = regionRows.map((r) => r.id);
     const rateRows = await this.db
       .select()
@@ -49,6 +52,7 @@ export class PostgresTaxRepository implements TaxRepository {
         : [];
 
     const rulesByRate = new Map<string, TaxRateRuleDTO[]>();
+
     for (const rule of ruleRows) {
       const list = rulesByRate.get(rule.taxRateId) ?? [];
       list.push({
@@ -60,6 +64,7 @@ export class PostgresTaxRepository implements TaxRepository {
     }
 
     const ratesByRegion = new Map<string, TaxRateDTO[]>();
+
     for (const rate of rateRows) {
       const list = ratesByRegion.get(rate.taxRegionId) ?? [];
       list.push({
@@ -97,6 +102,7 @@ export class PostgresTaxRepository implements TaxRepository {
   async findRegionById(id: string): Promise<TaxRegionDTO | null> {
     const rows = await this.db.select().from(taxRegions).where(eq(taxRegions.id, id)).limit(1);
     const [hydrated] = await this.hydrateRegions(rows);
+
     return hydrated ?? null;
   }
 
@@ -107,10 +113,15 @@ export class PostgresTaxRepository implements TaxRepository {
     const cc = countryCode.toLowerCase();
     const pc = provinceCode?.toLowerCase() ?? null;
     const rows = await this.db.select().from(taxRegions).where(eq(taxRegions.countryCode, cc));
-    if (rows.length === 0) return null;
+
+    if (rows.length === 0) {
+      return null;
+    }
+
     const exact = pc ? rows.find((r) => r.provinceCode === pc) : undefined;
     const fallback = rows.find((r) => r.provinceCode === null) ?? rows[0]!;
     const [hydrated] = await this.hydrateRegions([exact ?? fallback]);
+
     return hydrated ?? null;
   }
 
@@ -131,6 +142,7 @@ export class PostgresTaxRepository implements TaxRepository {
         })
         .returning();
       const [hydrated] = await this.hydrateRegions([row!]);
+
       return hydrated!;
     });
   }
@@ -146,8 +158,13 @@ export class PostgresTaxRepository implements TaxRepository {
       })
       .where(eq(taxRegions.id, id))
       .returning();
-    if (!row) return null;
+
+    if (!row) {
+      return null;
+    }
+
     const [hydrated] = await this.hydrateRegions([row]);
+
     return hydrated ?? null;
   }
 
@@ -156,6 +173,7 @@ export class PostgresTaxRepository implements TaxRepository {
       .delete(taxRegions)
       .where(eq(taxRegions.id, id))
       .returning({ id: taxRegions.id });
+
     return rows.length > 0;
   }
 
@@ -176,6 +194,7 @@ export class PostgresTaxRepository implements TaxRepository {
         .returning();
 
       const rules: TaxRateRuleDTO[] = [];
+
       for (const rule of input.rules ?? []) {
         const ruleId = generateEntityId("txrr");
         await this.db.insert(taxRateRules).values({
@@ -217,10 +236,14 @@ export class PostgresTaxRepository implements TaxRepository {
       })
       .where(eq(taxRates.id, rateId))
       .returning();
-    if (!row) return null;
+
+    if (!row) {
+      return null;
+    }
 
     if (input.rules) {
       await this.db.delete(taxRateRules).where(eq(taxRateRules.taxRateId, rateId));
+
       for (const rule of input.rules) {
         await this.db.insert(taxRateRules).values({
           id: generateEntityId("txrr"),
@@ -258,6 +281,7 @@ export class PostgresTaxRepository implements TaxRepository {
       .delete(taxRates)
       .where(eq(taxRates.id, rateId))
       .returning({ id: taxRates.id });
+
     return rows.length > 0;
   }
 }

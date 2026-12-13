@@ -80,7 +80,10 @@ export class PostgresCustomerRepository implements CustomerRepository {
   }
 
   private async hydrate(rows: Array<typeof customers.$inferSelect>): Promise<CustomerDTO[]> {
-    if (rows.length === 0) return [];
+    if (rows.length === 0) {
+      return [];
+    }
+
     const ids = rows.map((r) => r.id);
 
     const [addrRows, linkRows] = await Promise.all([
@@ -107,6 +110,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
     const groupById = new Map(groupRows.map((g) => [g.id, this.toGroupDTO(g)]));
 
     const addrByCus = new Map<string, CustomerAddressDTO[]>();
+
     for (const a of addrRows) {
       const list = addrByCus.get(a.customerId) ?? [];
       list.push(this.toAddressDTO(a));
@@ -114,9 +118,14 @@ export class PostgresCustomerRepository implements CustomerRepository {
     }
 
     const groupsByCus = new Map<string, CustomerGroupDTO[]>();
+
     for (const l of linkRows) {
       const grp = groupById.get(l.customerGroupId);
-      if (!grp) continue;
+
+      if (!grp) {
+        continue;
+      }
+
       const list = groupsByCus.get(l.customerId) ?? [];
       list.push(grp);
       groupsByCus.set(l.customerId, list);
@@ -151,15 +160,20 @@ export class PostgresCustomerRepository implements CustomerRepository {
       .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
       .limit(1);
     const hydrated = await this.hydrate(rows);
+
     return hydrated[0] ?? null;
   }
 
   async findByIds(ids: string[]): Promise<CustomerDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const rows = await this.db
       .select()
       .from(customers)
       .where(and(inArray(customers.id, ids), isNull(customers.deletedAt)));
+
     return this.hydrate(rows);
   }
 
@@ -170,6 +184,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
       .where(and(eq(customers.authUserId, authUserId), isNull(customers.deletedAt)))
       .limit(1);
     const hydrated = await this.hydrate(rows);
+
     return hydrated[0] ?? null;
   }
 
@@ -180,6 +195,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
       .where(and(eq(customers.email, email.toLowerCase()), isNull(customers.deletedAt)))
       .limit(1);
     const hydrated = await this.hydrate(rows);
+
     return hydrated[0] ?? null;
   }
 
@@ -200,6 +216,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
       })
       .returning();
     const hydrated = await this.hydrate(inserted ? [inserted] : []);
+
     return hydrated[0]!;
   }
 
@@ -207,14 +224,38 @@ export class PostgresCustomerRepository implements CustomerRepository {
     const values: Partial<typeof customers.$inferInsert> = {
       updatedAt: new Date(),
     };
-    if (input.email !== undefined) values.email = input.email.toLowerCase();
-    if (input.firstName !== undefined) values.firstName = input.firstName;
-    if (input.lastName !== undefined) values.lastName = input.lastName;
-    if (input.phone !== undefined) values.phone = input.phone;
-    if (input.companyName !== undefined) values.companyName = input.companyName;
-    if (input.hasAccount !== undefined) values.hasAccount = input.hasAccount;
-    if (input.authUserId !== undefined) values.authUserId = input.authUserId;
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.email !== undefined) {
+      values.email = input.email.toLowerCase();
+    }
+
+    if (input.firstName !== undefined) {
+      values.firstName = input.firstName;
+    }
+
+    if (input.lastName !== undefined) {
+      values.lastName = input.lastName;
+    }
+
+    if (input.phone !== undefined) {
+      values.phone = input.phone;
+    }
+
+    if (input.companyName !== undefined) {
+      values.companyName = input.companyName;
+    }
+
+    if (input.hasAccount !== undefined) {
+      values.hasAccount = input.hasAccount;
+    }
+
+    if (input.authUserId !== undefined) {
+      values.authUserId = input.authUserId;
+    }
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     const rows = await this.db
       .update(customers)
@@ -222,6 +263,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
       .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
       .returning();
     const hydrated = await this.hydrate(rows);
+
     return hydrated[0] ?? null;
   }
 
@@ -231,6 +273,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
       .returning({ id: customers.id });
+
     return rows.length > 0;
   }
 
@@ -244,6 +287,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
         .set({ isDefaultShipping: false })
         .where(eq(customerAddresses.customerId, customerId));
     }
+
     if (input.isDefaultBilling) {
       await this.db
         .update(customerAddresses)
@@ -272,6 +316,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
         metadata: input.metadata ?? null,
       })
       .returning();
+
     return this.toAddressDTO(inserted!);
   }
 
@@ -286,6 +331,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
         .set({ isDefaultShipping: false })
         .where(eq(customerAddresses.customerId, customerId));
     }
+
     if (input.isDefaultBilling) {
       await this.db
         .update(customerAddresses)
@@ -294,20 +340,62 @@ export class PostgresCustomerRepository implements CustomerRepository {
     }
 
     const values: Record<string, unknown> = { updatedAt: new Date() };
-    if (input.addressName !== undefined) values.addressName = input.addressName;
-    if (input.isDefaultShipping !== undefined) values.isDefaultShipping = input.isDefaultShipping;
-    if (input.isDefaultBilling !== undefined) values.isDefaultBilling = input.isDefaultBilling;
-    if (input.firstName !== undefined) values.firstName = input.firstName;
-    if (input.lastName !== undefined) values.lastName = input.lastName;
-    if (input.company !== undefined) values.company = input.company;
-    if (input.address1 !== undefined) values.address1 = input.address1;
-    if (input.address2 !== undefined) values.address2 = input.address2;
-    if (input.city !== undefined) values.city = input.city;
-    if (input.countryCode !== undefined) values.countryCode = input.countryCode.toLowerCase();
-    if (input.province !== undefined) values.province = input.province;
-    if (input.postalCode !== undefined) values.postalCode = input.postalCode;
-    if (input.phone !== undefined) values.phone = input.phone;
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.addressName !== undefined) {
+      values.addressName = input.addressName;
+    }
+
+    if (input.isDefaultShipping !== undefined) {
+      values.isDefaultShipping = input.isDefaultShipping;
+    }
+
+    if (input.isDefaultBilling !== undefined) {
+      values.isDefaultBilling = input.isDefaultBilling;
+    }
+
+    if (input.firstName !== undefined) {
+      values.firstName = input.firstName;
+    }
+
+    if (input.lastName !== undefined) {
+      values.lastName = input.lastName;
+    }
+
+    if (input.company !== undefined) {
+      values.company = input.company;
+    }
+
+    if (input.address1 !== undefined) {
+      values.address1 = input.address1;
+    }
+
+    if (input.address2 !== undefined) {
+      values.address2 = input.address2;
+    }
+
+    if (input.city !== undefined) {
+      values.city = input.city;
+    }
+
+    if (input.countryCode !== undefined) {
+      values.countryCode = input.countryCode.toLowerCase();
+    }
+
+    if (input.province !== undefined) {
+      values.province = input.province;
+    }
+
+    if (input.postalCode !== undefined) {
+      values.postalCode = input.postalCode;
+    }
+
+    if (input.phone !== undefined) {
+      values.phone = input.phone;
+    }
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     const [updated] = await this.db
       .update(customerAddresses)
@@ -320,6 +408,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
         ),
       )
       .returning();
+
     return updated ? this.toAddressDTO(updated) : null;
   }
 
@@ -335,6 +424,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
         ),
       )
       .returning({ id: customerAddresses.id });
+
     return rows.length > 0;
   }
 
@@ -343,6 +433,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
       .select()
       .from(customerGroups)
       .where(isNull(customerGroups.deletedAt));
+
     return rows.map((g) => this.toGroupDTO(g));
   }
 
@@ -357,6 +448,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
         })
         .returning(),
     );
+
     return this.toGroupDTO(inserted!);
   }
 

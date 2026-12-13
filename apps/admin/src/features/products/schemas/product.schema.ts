@@ -13,8 +13,12 @@ const optionalMinorUnitAmount = z
   .trim()
   .refine(
     (v) => {
-      if (v === "") return true;
+      if (v === "") {
+        return true;
+      }
+
       const num = Number(v);
+
       return Number.isInteger(num) && num >= 0;
     },
     { message: "Must be a whole number 0 or more" },

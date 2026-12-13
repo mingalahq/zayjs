@@ -48,6 +48,7 @@ export function AppShell() {
       }
     };
     window.addEventListener("keydown", onKeyDown);
+
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 

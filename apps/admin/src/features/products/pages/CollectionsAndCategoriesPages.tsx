@@ -30,6 +30,14 @@ import {
   collectionFormSchema,
 } from "../schemas/product.schema";
 
+function getSaveButtonLabel(isPending: boolean, isEditing: boolean): string {
+  if (isPending) {
+    return "Saving...";
+  }
+
+  return isEditing ? "Save Changes" : "Create";
+}
+
 export function CollectionsPage() {
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
@@ -55,7 +63,10 @@ export function CollectionsPage() {
   });
 
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!drawerOpen) {
+      return;
+    }
+
     reset({ title: editing?.title ?? "", handle: editing?.handle ?? "" });
   }, [drawerOpen, editing, reset]);
 
@@ -169,7 +180,7 @@ export function CollectionsPage() {
               Cancel
             </Button>
             <Button type="submit" form="collection-form" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving..." : editing ? "Save Changes" : "Create"}
+              {getSaveButtonLabel(saveMutation.isPending, Boolean(editing))}
             </Button>
           </>
         }
@@ -229,7 +240,10 @@ export function CategoriesPage() {
   });
 
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!drawerOpen) {
+      return;
+    }
+
     reset({
       name: editing?.name ?? "",
       handle: editing?.handle ?? "",
@@ -377,7 +391,7 @@ export function CategoriesPage() {
               Cancel
             </Button>
             <Button type="submit" form="category-form" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving..." : editing ? "Save Changes" : "Create"}
+              {getSaveButtonLabel(saveMutation.isPending, Boolean(editing))}
             </Button>
           </>
         }

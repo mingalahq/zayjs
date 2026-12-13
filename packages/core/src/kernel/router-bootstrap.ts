@@ -143,9 +143,11 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
 
   adminApp.use("*", async (c, next) => {
     const sessionUser = await adminAuth.resolveUser(c.req.raw.headers);
+
     if (sessionUser) {
       c.set("authUser", sessionUser);
       const roles = await resolveAdminRoles(container.rbacRepo, sessionUser.id, sessionUser.role);
+
       if (roles.length > 0) {
         c.set("principal", {
           id: sessionUser.id,
@@ -154,14 +156,17 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
         });
       }
     }
+
     await next();
   });
 
   storeApp.use("*", async (c, next) => {
     const customerUser = await customerAuth.resolveUser(c.req.raw.headers);
+
     if (customerUser) {
       c.set("authUser", customerUser);
     }
+
     await next();
   });
 
@@ -210,11 +215,14 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
 
   app.get("/health/ready", async (c) => {
     const started = Date.now();
+
     try {
       await dbClient.pool.query("SELECT 1");
+
       for (const check of container.runtimeHealthChecks) {
         await check();
       }
+
       return respond.ok(c, {
         status: "ready",
         framework: "zay",
@@ -243,6 +251,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
         version: ZAY_KERNEL_VERSION,
       });
     }
+
     return c.json(cachedOpenApiSpec);
   });
 
@@ -273,6 +282,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     orderService: modules.order,
     paymentService: modules.payment,
     fulfillmentService: modules.fulfillment,
+    inventoryService: modules.inventory,
     linkRegistry,
     workflows,
     createFulfillmentWorkflow: coreWorkflows.createFulfillment,

@@ -2,6 +2,30 @@ import { Field, Input } from "@zay/ui";
 import { formatCurrencyAmount, getCurrencyDecimals } from "@zay/utils";
 import type { ActiveCurrency } from "../hooks/useActiveCurrencies";
 
+function getCurrencyLabelSuffix(currency: ActiveCurrency): string {
+  if (currency.regionNames.length > 0) {
+    return ` · ${currency.regionNames.slice(0, 2).join(", ")}`;
+  }
+
+  if (currency.isDefault) {
+    return " · Default";
+  }
+
+  return "";
+}
+
+function getCurrencyUnitHint(decimals: number, code: string): string {
+  if (decimals === 0) {
+    return "Whole units (0 decimals)";
+  }
+
+  if (decimals === 3) {
+    return "Minor units (1/1000)";
+  }
+
+  return `Minor units (e.g. 1000 = ${formatCurrencyAmount(1000, code)})`;
+}
+
 export function CurrencyPriceFields({
   currencies,
   values,
@@ -25,19 +49,8 @@ export function CurrencyPriceFields({
           const parsed = trimmed === "" ? null : Number(trimmed);
           const isValidInt = parsed !== null && Number.isInteger(parsed) && parsed >= 0;
 
-          const labelSuffix =
-            currency.regionNames.length > 0
-              ? ` · ${currency.regionNames.slice(0, 2).join(", ")}`
-              : currency.isDefault
-                ? " · Default"
-                : "";
-
-          const unitHint =
-            decimals === 0
-              ? "Whole units (0 decimals)"
-              : decimals === 3
-                ? "Minor units (1/1000)"
-                : `Minor units (e.g. 1000 = ${formatCurrencyAmount(1000, code)})`;
+          const labelSuffix = getCurrencyLabelSuffix(currency);
+          const unitHint = getCurrencyUnitHint(decimals, code);
 
           const hint =
             isValidInt && parsed !== null

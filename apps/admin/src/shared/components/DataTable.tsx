@@ -64,6 +64,69 @@ export function DataTable<T>({
   const start = rows.length === 0 ? 0 : Math.min(offset + 1, totalCount);
   const end = Math.min(totalCount, offset + rows.length);
 
+  const renderTableRows = () => {
+    if (loading) {
+      return ["skeleton-1", "skeleton-2", "skeleton-3", "skeleton-4"].map((skeletonKey) => (
+        <tr key={skeletonKey}>
+          {columns.map((col) => (
+            <td key={col.key} className="px-3.5 py-4 sm:px-5">
+              <Skeleton className="h-4 w-24" />
+            </td>
+          ))}
+        </tr>
+      ));
+    }
+
+    if (rows.length === 0) {
+      return (
+        <tr>
+          <td colSpan={columns.length}>
+            <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
+          </td>
+        </tr>
+      );
+    }
+
+    return rows.map((row) => (
+      <tr
+        key={rowKey(row)}
+        tabIndex={onRowClick ? 0 : undefined}
+        onClick={onRowClick ? () => onRowClick(row) : undefined}
+        onKeyDown={
+          onRowClick
+            ? (e) => {
+                if (e.target !== e.currentTarget) {
+                  return;
+                }
+
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onRowClick(row);
+                }
+              }
+            : undefined
+        }
+        className={cn(
+          "transition hover:bg-slate-50/80",
+          onRowClick &&
+            "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900",
+        )}
+      >
+        {columns.map((col) => (
+          <td
+            key={col.key}
+            className={cn(
+              "px-3.5 py-3.5 sm:px-5",
+              col.align === "right" && "whitespace-nowrap text-right",
+            )}
+          >
+            {col.render(row)}
+          </td>
+        ))}
+      </tr>
+    ));
+  };
+
   return (
     <Card className="overflow-hidden p-0">
       {(onSearchChange || (filters && filters.length > 0)) && (
@@ -132,65 +195,7 @@ export function DataTable<T>({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                ["skeleton-1", "skeleton-2", "skeleton-3", "skeleton-4"].map((rowKey) => (
-                  <tr key={rowKey}>
-                    {columns.map((col) => (
-                      <td key={col.key} className="px-3.5 py-4 sm:px-5">
-                        <Skeleton className="h-4 w-24" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={columns.length}>
-                    <EmptyState
-                      title={emptyTitle}
-                      description={emptyDescription}
-                      action={emptyAction}
-                    />
-                  </td>
-                </tr>
-              ) : (
-                rows.map((row) => (
-                  <tr
-                    key={rowKey(row)}
-                    tabIndex={onRowClick ? 0 : undefined}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    onKeyDown={
-                      onRowClick
-                        ? (e) => {
-                            if (e.target !== e.currentTarget) return;
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              onRowClick(row);
-                            }
-                          }
-                        : undefined
-                    }
-                    className={cn(
-                      "transition hover:bg-slate-50/80",
-                      onRowClick &&
-                        "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900",
-                    )}
-                  >
-                    {columns.map((col) => (
-                      <td
-                        key={col.key}
-                        className={cn(
-                          "px-3.5 py-3.5 sm:px-5",
-                          col.align === "right" && "whitespace-nowrap text-right",
-                        )}
-                      >
-                        {col.render(row)}
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              )}
-            </tbody>
+            <tbody className="divide-y divide-slate-100">{renderTableRows()}</tbody>
           </table>
         </div>
       )}

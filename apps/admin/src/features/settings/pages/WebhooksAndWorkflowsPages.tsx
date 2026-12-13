@@ -189,13 +189,16 @@ export function WebhooksSettingsPage() {
     {
       key: "status",
       header: "Delivery",
-      render: (e) => (
-        <StatusBadge
-          status={
-            e.status === "delivered" ? "completed" : e.status === "failed" ? "canceled" : "pending"
-          }
-        />
-      ),
+      render: (e) => {
+        let badgeStatus: "completed" | "canceled" | "pending" = "pending";
+        if (e.status === "delivered") {
+          badgeStatus = "completed";
+        } else if (e.status === "failed") {
+          badgeStatus = "canceled";
+        }
+
+        return <StatusBadge status={badgeStatus} />;
+      },
     },
     {
       key: "attempts",
@@ -396,6 +399,18 @@ export function WebhooksSettingsPage() {
   );
 }
 
+function getWorkflowStatusVariant(status: string): "success" | "warning" | "danger" {
+  if (status === "completed") {
+    return "success";
+  }
+
+  if (status === "compensated") {
+    return "warning";
+  }
+
+  return "danger";
+}
+
 export function WorkflowExecutionsPage() {
   const [selected, setSelected] = useState<WorkflowExecutionDTO | null>(null);
   const query = useWorkflowExecutions(50);
@@ -419,19 +434,18 @@ export function WorkflowExecutionsPage() {
     {
       key: "status",
       header: "Status",
-      render: (w) => (
-        <StatusBadge
-          status={
-            w.status === "completed"
-              ? "completed"
-              : w.status === "compensated"
-                ? "pending"
-                : w.status === "failed"
-                  ? "canceled"
-                  : "active"
-          }
-        />
-      ),
+      render: (w) => {
+        let badgeStatus: "completed" | "pending" | "canceled" | "active" = "active";
+        if (w.status === "completed") {
+          badgeStatus = "completed";
+        } else if (w.status === "compensated") {
+          badgeStatus = "pending";
+        } else if (w.status === "failed") {
+          badgeStatus = "canceled";
+        }
+
+        return <StatusBadge status={badgeStatus} />;
+      },
     },
     {
       key: "steps",
@@ -503,17 +517,7 @@ export function WorkflowExecutionsPage() {
             <Card className="space-y-2 p-4">
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Status</span>
-                <Badge
-                  variant={
-                    selected.status === "completed"
-                      ? "success"
-                      : selected.status === "compensated"
-                        ? "warning"
-                        : "danger"
-                  }
-                >
-                  {selected.status}
-                </Badge>
+                <Badge variant={getWorkflowStatusVariant(selected.status)}>{selected.status}</Badge>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Duration</span>

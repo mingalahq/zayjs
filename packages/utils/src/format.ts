@@ -9,9 +9,16 @@ export function formatDateTime(
   iso: string | null | undefined,
   localeOrOptions?: string | FormatDateTimeOptions,
 ): string {
-  if (!iso) return "—";
+  if (!iso) {
+    return "—";
+  }
+
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
   const locale = typeof localeOrOptions === "string" ? localeOrOptions : localeOrOptions?.locale;
   const timeZone = typeof localeOrOptions === "object" ? localeOrOptions.timeZone : undefined;
   const formatOptions: Intl.DateTimeFormatOptions = {
@@ -22,6 +29,7 @@ export function formatDateTime(
     minute: "2-digit",
     ...(timeZone ? { timeZone } : {}),
   };
+
   try {
     return new Intl.DateTimeFormat(locale, formatOptions).format(date);
   } catch {

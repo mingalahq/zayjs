@@ -16,7 +16,9 @@ export function Tabs({ value, defaultValue, onValueChange, className, children }
       value={value}
       defaultValue={defaultValue}
       onValueChange={(next) => {
-        if (next !== null && next !== undefined) onValueChange?.(String(next));
+        if (next !== null && next !== undefined) {
+          onValueChange?.(String(next));
+        }
       }}
       className={cn("w-full", className)}
     >

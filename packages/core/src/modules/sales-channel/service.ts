@@ -37,6 +37,7 @@ export class SalesChannelService {
       salesChannelId: channel.id,
       name: channel.name,
     });
+
     return channel;
   }
 

@@ -99,11 +99,17 @@ export function ShippingSettingsPage() {
   }
 
   async function onCreateZone(vals: ServiceZoneFormValues) {
-    if (!zoneTarget) return;
+    if (!zoneTarget) {
+      return;
+    }
+
     const codes = vals.countryCodes
       .map((s) => s.trim().toLowerCase())
       .filter((s) => s.length === 2);
-    if (codes.length === 0) return;
+
+    if (codes.length === 0) {
+      return;
+    }
 
     await createZoneMutation.mutateAsync({
       fulfillmentSetId: zoneTarget.id,
@@ -117,7 +123,10 @@ export function ShippingSettingsPage() {
   }
 
   async function onCreateOption(vals: ShippingOptionFormValues) {
-    if (!optionTarget) return;
+    if (!optionTarget) {
+      return;
+    }
+
     await createOptionMutation.mutateAsync({
       serviceZoneId: optionTarget.id,
       name: vals.name,
@@ -132,6 +141,159 @@ export function ShippingSettingsPage() {
       currencyCode: ADMIN_DEFAULTS.currencyCode,
     });
   }
+
+  const renderFulfillmentSets = () => {
+    if (setsQuery.isLoading) {
+      return (
+        <Card className="space-y-3">
+          <Skeleton className="h-5 w-44" />
+          <Skeleton className="h-24 w-full" />
+        </Card>
+      );
+    }
+
+    if (sets.length === 0) {
+      return (
+        <Card>
+          <EmptyState
+            title="No fulfillment sets configured"
+            description="Add service zones and checkout shipping rates."
+            action={
+              <PermissionGate permission="settings:manage">
+                <Button onClick={() => setSetDrawerOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  New Fulfillment Set
+                </Button>
+              </PermissionGate>
+            }
+          />
+        </Card>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        {sets.map((fset) => (
+          <Card key={fset.id} className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                  <Truck className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-slate-900">{fset.name}</h3>
+                    <Badge variant="accent">{fset.type}</Badge>
+                  </div>
+                  <p className="font-mono text-[11px] text-slate-400">{fset.id}</p>
+                </div>
+              </div>
+
+              <PermissionGate permission="settings:manage">
+                <div className="flex items-center gap-1.5">
+                  <Button size="sm" variant="secondary" onClick={() => setZoneTarget(fset)}>
+                    <Globe className="h-3.5 w-3.5" />
+                    Add Service Zone
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => deleteSetMutation.mutate(fset.id)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </PermissionGate>
+            </div>
+
+            {fset.serviceZones.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                No service zones yet. Add a zone to define supported countries and shipping rates.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {fset.serviceZones.map((zone) => (
+                  <div
+                    key={zone.id}
+                    className="space-y-3 rounded-xl bg-slate-50/80 p-4 ring-1 ring-slate-200/70"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                        <span className="text-xs font-semibold text-slate-900">{zone.name}</span>
+                        {zone.geoZones.map((gz) => (
+                          <Badge key={gz.countryCode} variant="neutral">
+                            {gz.countryCode.toUpperCase()}
+                          </Badge>
+                        ))}
+                      </div>
+                      <PermissionGate permission="settings:manage">
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setOptionTarget(zone)}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Add Option
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() =>
+                              deleteZoneMutation.mutate({
+                                fulfillmentSetId: fset.id,
+                                zoneId: zone.id,
+                              })
+                            }
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </PermissionGate>
+                    </div>
+
+                    {zone.shippingOptions.length > 0 && (
+                      <div className="divide-y divide-slate-200/60 rounded-lg bg-white px-3.5">
+                        {zone.shippingOptions.map((opt) => (
+                          <div
+                            key={opt.id}
+                            className="flex items-center justify-between py-2.5 text-xs"
+                          >
+                            <div>
+                              <p className="font-medium text-slate-900">{opt.name}</p>
+                              <p className="text-slate-500">
+                                Provider: {opt.providerId} · {opt.priceType}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                              <span className="font-semibold text-slate-900">
+                                {formatMinorAmount(opt.amount, opt.currencyCode)}
+                              </span>
+                              <PermissionGate permission="settings:manage">
+                                <button
+                                  type="button"
+                                  aria-label="Delete option"
+                                  onClick={() => deleteOptionMutation.mutate(opt.id)}
+                                  className="cursor-pointer text-slate-400 hover:text-rose-600"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </PermissionGate>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-8">
@@ -207,148 +369,7 @@ export function ShippingSettingsPage() {
         </div>
       </Card>
 
-      {setsQuery.isLoading ? (
-        <Card className="space-y-3">
-          <Skeleton className="h-5 w-44" />
-          <Skeleton className="h-24 w-full" />
-        </Card>
-      ) : sets.length === 0 ? (
-        <Card>
-          <EmptyState
-            title="No fulfillment sets configured"
-            description="Add service zones and checkout shipping rates."
-            action={
-              <PermissionGate permission="settings:manage">
-                <Button onClick={() => setSetDrawerOpen(true)}>
-                  <Plus className="h-4 w-4" />
-                  New Fulfillment Set
-                </Button>
-              </PermissionGate>
-            }
-          />
-        </Card>
-      ) : (
-        <div className="space-y-4">
-          {sets.map((fset) => (
-            <Card key={fset.id} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                    <Truck className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold text-slate-900">{fset.name}</h3>
-                      <Badge variant="accent">{fset.type}</Badge>
-                    </div>
-                    <p className="font-mono text-[11px] text-slate-400">{fset.id}</p>
-                  </div>
-                </div>
-
-                <PermissionGate permission="settings:manage">
-                  <div className="flex items-center gap-1.5">
-                    <Button size="sm" variant="secondary" onClick={() => setZoneTarget(fset)}>
-                      <Globe className="h-3.5 w-3.5" />
-                      Add Service Zone
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      onClick={() => deleteSetMutation.mutate(fset.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </PermissionGate>
-              </div>
-
-              {fset.serviceZones.length === 0 ? (
-                <p className="text-xs text-slate-400">
-                  No service zones yet. Add a zone to define supported countries and shipping rates.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {fset.serviceZones.map((zone) => (
-                    <div
-                      key={zone.id}
-                      className="space-y-3 rounded-xl bg-slate-50/80 p-4 ring-1 ring-slate-200/70"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <MapPin className="h-3.5 w-3.5 text-slate-500" />
-                          <span className="text-xs font-semibold text-slate-900">{zone.name}</span>
-                          {zone.geoZones.map((gz) => (
-                            <Badge key={gz.countryCode} variant="neutral">
-                              {gz.countryCode.toUpperCase()}
-                            </Badge>
-                          ))}
-                        </div>
-                        <PermissionGate permission="settings:manage">
-                          <div className="flex items-center gap-1.5">
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => setOptionTarget(zone)}
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                              Add Option
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              onClick={() =>
-                                deleteZoneMutation.mutate({
-                                  fulfillmentSetId: fset.id,
-                                  zoneId: zone.id,
-                                })
-                              }
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </PermissionGate>
-                      </div>
-
-                      {zone.shippingOptions.length > 0 && (
-                        <div className="divide-y divide-slate-200/60 rounded-lg bg-white px-3.5">
-                          {zone.shippingOptions.map((opt) => (
-                            <div
-                              key={opt.id}
-                              className="flex items-center justify-between py-2.5 text-xs"
-                            >
-                              <div>
-                                <p className="font-medium text-slate-900">{opt.name}</p>
-                                <p className="text-slate-500">
-                                  Provider: {opt.providerId} · {opt.priceType}
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-2.5">
-                                <span className="font-semibold text-slate-900">
-                                  {formatMinorAmount(opt.amount, opt.currencyCode)}
-                                </span>
-                                <PermissionGate permission="settings:manage">
-                                  <button
-                                    type="button"
-                                    aria-label="Delete option"
-                                    onClick={() => deleteOptionMutation.mutate(opt.id)}
-                                    className="cursor-pointer text-slate-400 hover:text-rose-600"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                </PermissionGate>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
-          ))}
-        </div>
-      )}
+      {renderFulfillmentSets()}
 
       <Drawer
         open={setDrawerOpen}

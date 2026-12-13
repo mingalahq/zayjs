@@ -1,5 +1,5 @@
 import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
-import type { FulfillmentDTO } from "@zay/types";
+import type { FulfillmentDTO, OrderDTO, OrderReturnDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import {
@@ -11,34 +11,78 @@ import {
   Truck,
   XCircle,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
   DetailLoadingSkeleton,
   NotFoundCard,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { FulfillmentDrawer } from "../components/FulfillmentDrawer";
 import { OrderTimelineCard } from "../components/OrderTimelineCard";
+import { ReceiveReturnModal } from "../components/ReceiveReturnModal";
 import { RefundDrawer } from "../components/RefundDrawer";
+import { computeReturnableLines, ReturnDrawer } from "../components/ReturnDrawer";
 import { ShipFulfillmentModal } from "../components/ShipFulfillmentModal";
-import { useOrderActions, useOrderDetail, useOrderEvents } from "../hooks/useOrders";
+import {
+  useOrderActions,
+  useOrderDetail,
+  useOrderEvents,
+  useOrderStockLocations,
+  useRefundReasons,
+  useReturnReasons,
+} from "../hooks/useOrders";
+
+const NON_CANCELABLE_ORDER_STATUSES = new Set(["canceled", "completed", "archived"]);
+const NON_CANCELABLE_PAYMENT_STATUSES = new Set(["captured", "partially_refunded", "refunded"]);
+const CANCELABLE_FULFILLMENT_STATUSES = new Set(["not_fulfilled", "canceled"]);
+
+function isOrderCancelable(order: OrderDTO): boolean {
+  if (NON_CANCELABLE_ORDER_STATUSES.has(order.status)) {
+    return false;
+  }
+
+  if (NON_CANCELABLE_PAYMENT_STATUSES.has(order.paymentStatus)) {
+    return false;
+  }
+
+  if (!CANCELABLE_FULFILLMENT_STATUSES.has(order.fulfillmentStatus)) {
+    return false;
+  }
+
+  return (order.fulfillments ?? []).every((ful) => ful.status === "canceled");
+}
+
+type OrderOverlay =
+  | { kind: "refund"; amount?: number; reason?: string }
+  | { kind: "fulfill" }
+  | { kind: "return" }
+  | { kind: "receive-return"; orderReturn: OrderReturnDTO }
+  | { kind: "ship"; fulfillment: FulfillmentDTO };
 
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const canWrite = useCanPermission("orders:write");
   const canFulfill = useCanPermission("fulfillment:write");
+  const confirm = useConfirm();
+  const overlay = useDisclosure<OrderOverlay>();
 
-  const [refundOpen, setRefundOpen] = useState(false);
-  const [fulfillOpen, setFulfillOpen] = useState(false);
-  const [shippingTarget, setShippingTarget] = useState<FulfillmentDTO | null>(null);
-  const [cancelOrderOpen, setCancelOrderOpen] = useState(false);
-  const [cancelShipmentTarget, setCancelShipmentTarget] = useState<FulfillmentDTO | null>(null);
+  const activeOverlay = overlay.data;
+  const isRefundOpen = activeOverlay?.kind === "refund";
+  const isFulfillOpen = activeOverlay?.kind === "fulfill";
+  const isReturnOpen = activeOverlay?.kind === "return";
+  const receivingReturn =
+    activeOverlay?.kind === "receive-return" ? activeOverlay.orderReturn : null;
+  const shippingTarget = activeOverlay?.kind === "ship" ? activeOverlay.fulfillment : null;
 
   const { data, isLoading, error, refetch } = useOrderDetail(id);
   const eventsQuery = useOrderEvents(id);
+  const stockLocationsQuery = useOrderStockLocations(Boolean(receivingReturn));
+  const returnReasonsQuery = useReturnReasons(isReturnOpen);
+  const refundReasonsQuery = useRefundReasons(isRefundOpen);
   const {
     captureMutation,
     refundMutation,
@@ -48,6 +92,9 @@ export function OrderDetailPage() {
     cancelFulfillmentMutation,
     addNoteMutation,
     cancelMutation,
+    createReturnMutation,
+    receiveReturnMutation,
+    cancelReturnMutation,
   } = useOrderActions(id ?? "");
 
   const order = data?.order;
@@ -56,15 +103,28 @@ export function OrderDetailPage() {
     [order?.items],
   );
 
-  if (isLoading) return <DetailLoadingSkeleton />;
-  if (error) return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+  if (isLoading) {
+    return <DetailLoadingSkeleton />;
+  }
+
+  if (error) {
+    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+  }
 
   if (!order) {
     return <NotFoundCard label="Order not found." backTo="/orders" backLabel="Back to Orders" />;
   }
 
   const fulfillments = order.fulfillments ?? [];
+  const returns = order.returns ?? [];
   const paymentCollections = order.paymentCollections ?? [];
+  const capturedTotal = paymentCollections.reduce((sum, col) => sum + col.capturedAmount, 0);
+  const refundedTotal = paymentCollections.reduce((sum, col) => sum + col.refundedAmount, 0);
+  const remainingRefundable = Math.max(0, capturedTotal - refundedTotal);
+  const netTotal = Math.max(0, order.total - refundedTotal);
+  const returnableLines = computeReturnableLines(order);
+  const canCancelOrder = canWrite && isOrderCancelable(order);
+  const defaultWarehouseId = fulfillments.find((f) => f.locationId)?.locationId ?? null;
 
   return (
     <div className="space-y-6">
@@ -90,11 +150,21 @@ export function OrderDetailPage() {
           </p>
         </div>
 
-        {canWrite && order.status !== "canceled" && (
+        {canCancelOrder && (
           <Button
             variant="secondary"
             disabled={cancelMutation.isPending}
-            onClick={() => setCancelOrderOpen(true)}
+            onClick={() => {
+              void confirm({
+                title: `Cancel Order ${formatOrderNumber(order.displayId)}`,
+                description:
+                  "Canceling this order releases inventory reservations and marks the order as canceled. This action cannot be undone.",
+                confirmLabel: "Cancel Order",
+                onConfirm: async () => {
+                  await cancelMutation.mutateAsync();
+                },
+              });
+            }}
           >
             <XCircle className="h-4 w-4 text-rose-500" />
             Cancel Order
@@ -153,6 +223,18 @@ export function OrderDetailPage() {
                 <span>Total</span>
                 <span>{formatMinorAmount(order.total, order.currencyCode)}</span>
               </div>
+              {refundedTotal > 0 && (
+                <>
+                  <div className="flex justify-between text-rose-700">
+                    <span>Refunded</span>
+                    <span>-{formatMinorAmount(refundedTotal, order.currencyCode)}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-900">
+                    <span>Net Total</span>
+                    <span>{formatMinorAmount(netTotal, order.currencyCode)}</span>
+                  </div>
+                </>
+              )}
             </div>
           </Card>
 
@@ -176,7 +258,11 @@ export function OrderDetailPage() {
                 {canWrite &&
                   (order.paymentStatus === "captured" ||
                     order.paymentStatus === "partially_refunded") && (
-                    <Button size="sm" variant="secondary" onClick={() => setRefundOpen(true)}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => overlay.open({ kind: "refund" })}
+                    >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Refund
                     </Button>
@@ -220,7 +306,11 @@ export function OrderDetailPage() {
                 <StatusBadge status={order.fulfillmentStatus} />
               </div>
               {canFulfill && unfulfilledItems.length > 0 && order.status !== "canceled" && (
-                <Button size="sm" variant="secondary" onClick={() => setFulfillOpen(true)}>
+                <Button
+                  size="sm"
+                  variant={order.paymentStatus === "captured" ? "primary" : "secondary"}
+                  onClick={() => overlay.open({ kind: "fulfill" })}
+                >
                   <Truck className="h-3.5 w-3.5" />
                   Create Shipment
                 </Button>
@@ -235,6 +325,7 @@ export function OrderDetailPage() {
                   const isCanceled = ful.status === "canceled";
                   const isDelivered = ful.status === "delivered";
                   const isShipped = ful.status === "shipped";
+
                   return (
                     <div
                       key={ful.id}
@@ -256,37 +347,152 @@ export function OrderDetailPage() {
                             </p>
                           </div>
                         </div>
-                        <StatusBadge status={ful.status} />
                       </div>
 
                       {canFulfill && !isCanceled && !isDelivered && (
                         <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-200/60 pt-2.5">
-                          {!isShipped && (
+                          {!isShipped ? (
                             <Button
                               size="sm"
-                              variant="secondary"
                               disabled={shipFulfillmentMutation.isPending}
-                              onClick={() => setShippingTarget(ful)}
+                              onClick={() => overlay.open({ kind: "ship", fulfillment: ful })}
                             >
                               <Send className="h-3.5 w-3.5" />
                               Mark Shipped
                             </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              disabled={deliverFulfillmentMutation.isPending}
+                              onClick={() => deliverFulfillmentMutation.mutate(ful.id)}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Mark Delivered
+                            </Button>
                           )}
-                          <Button
-                            size="sm"
-                            disabled={deliverFulfillmentMutation.isPending}
-                            onClick={() => deliverFulfillmentMutation.mutate(ful.id)}
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Mark Delivered
-                          </Button>
                           <Button
                             size="sm"
                             variant="danger"
                             disabled={cancelFulfillmentMutation.isPending}
-                            onClick={() => setCancelShipmentTarget(ful)}
+                            onClick={() => {
+                              void confirm({
+                                title: "Cancel Shipment",
+                                description:
+                                  "Cancel this fulfillment shipment and return its items to unfulfilled status?",
+                                confirmLabel: "Cancel Shipment",
+                                onConfirm: async () => {
+                                  await cancelFulfillmentMutation.mutateAsync(ful.id);
+                                },
+                              });
+                            }}
                           >
                             Cancel
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          <Card className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-slate-900">Returns</h2>
+                <Badge variant="neutral">{returns.length}</Badge>
+              </div>
+              {canWrite && returnableLines.length > 0 && order.status !== "canceled" && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => overlay.open({ kind: "return" })}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Create Return
+                </Button>
+              )}
+            </div>
+
+            {returns.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                No returns requested. Fulfilled items can be returned and optionally restocked here.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {returns.map((ret) => {
+                  const isRequested = ret.status === "requested";
+                  const isReceived = ret.status === "received";
+                  const itemCount = ret.items.reduce((sum, item) => sum + item.quantity, 0);
+                  const suggestedRefund = Math.min(ret.refundAmount, remainingRefundable);
+
+                  return (
+                    <div
+                      key={ret.id}
+                      className="space-y-2.5 rounded-xl bg-slate-50 px-4 py-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="font-mono font-semibold text-slate-900">{ret.id}</p>
+                          <p className="text-slate-500">
+                            {itemCount} unit(s) · Value{" "}
+                            {formatMinorAmount(ret.refundAmount, order.currencyCode)}
+                            {ret.reason ? ` · ${ret.reason}` : ""}
+                          </p>
+                        </div>
+                        <StatusBadge status={ret.status} />
+                      </div>
+
+                      {canWrite && isRequested && (
+                        <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-200/60 pt-2.5">
+                          <Button
+                            size="sm"
+                            disabled={receiveReturnMutation.isPending}
+                            onClick={() =>
+                              overlay.open({ kind: "receive-return", orderReturn: ret })
+                            }
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Receive & Restock
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            disabled={cancelReturnMutation.isPending}
+                            onClick={() => {
+                              void confirm({
+                                title: "Cancel Return Request",
+                                description:
+                                  "Cancel this pending return request? No stock or payment changes will be made.",
+                                confirmLabel: "Cancel Return",
+                                onConfirm: async () => {
+                                  await cancelReturnMutation.mutateAsync(ret.id);
+                                },
+                              });
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
+
+                      {canWrite && isReceived && suggestedRefund > 0 && (
+                        <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-200/60 pt-2.5">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() =>
+                              overlay.open({
+                                kind: "refund",
+                                amount: suggestedRefund,
+                                reason: ret.reason || `Return ${ret.id}`,
+                              })
+                            }
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Refund Returned Items (
+                            {formatMinorAmount(suggestedRefund, order.currencyCode)})
                           </Button>
                         </div>
                       )}
@@ -344,18 +550,52 @@ export function OrderDetailPage() {
       </div>
 
       <RefundDrawer
-        open={refundOpen}
-        onClose={() => setRefundOpen(false)}
+        open={isRefundOpen}
+        onClose={overlay.close}
         order={order}
         isPending={refundMutation.isPending}
+        initialAmount={activeOverlay?.kind === "refund" ? activeOverlay.amount : undefined}
+        initialReason={activeOverlay?.kind === "refund" ? activeOverlay.reason : undefined}
+        maxRefundable={remainingRefundable}
+        refundReasons={refundReasonsQuery.data?.refund_reasons ?? []}
         onSubmitRefund={async (values) => {
           await refundMutation.mutateAsync(values);
         }}
       />
 
+      <ReturnDrawer
+        open={isReturnOpen}
+        onClose={overlay.close}
+        order={order}
+        returnableLines={returnableLines}
+        returnReasons={returnReasonsQuery.data?.return_reasons ?? []}
+        isPending={createReturnMutation.isPending}
+        onSubmitReturn={async (payload) => {
+          await createReturnMutation.mutateAsync(payload);
+        }}
+      />
+
+      <ReceiveReturnModal
+        orderReturn={receivingReturn}
+        locations={stockLocationsQuery.data?.stock_locations ?? []}
+        defaultLocationId={defaultWarehouseId}
+        onClose={overlay.close}
+        isPending={receiveReturnMutation.isPending}
+        onConfirm={async (payload) => {
+          if (!receivingReturn) {
+            return;
+          }
+
+          await receiveReturnMutation.mutateAsync({
+            returnId: receivingReturn.id,
+            ...payload,
+          });
+        }}
+      />
+
       <FulfillmentDrawer
-        open={fulfillOpen}
-        onClose={() => setFulfillOpen(false)}
+        open={isFulfillOpen}
+        onClose={overlay.close}
         unfulfilledItems={unfulfilledItems}
         isPending={fulfillMutation.isPending}
         onCreateShipment={async (payload) => {
@@ -365,49 +605,17 @@ export function OrderDetailPage() {
 
       <ShipFulfillmentModal
         fulfillment={shippingTarget}
-        onClose={() => setShippingTarget(null)}
+        onClose={overlay.close}
         isPending={shipFulfillmentMutation.isPending}
         onConfirm={async (trackingNumber) => {
-          if (!shippingTarget) return;
+          if (!shippingTarget) {
+            return;
+          }
+
           await shipFulfillmentMutation.mutateAsync({
             fulfillmentId: shippingTarget.id,
             trackingNumber,
           });
-        }}
-      />
-
-      <ConfirmDialog
-        open={cancelOrderOpen}
-        onClose={() => setCancelOrderOpen(false)}
-        title={`Cancel Order ${formatOrderNumber(order.displayId)}`}
-        description="Canceling this order releases inventory reservations and marks the order as canceled. This action cannot be undone."
-        confirmLabel="Cancel Order"
-        loading={cancelMutation.isPending}
-        onConfirm={async () => {
-          try {
-            await cancelMutation.mutateAsync();
-            setCancelOrderOpen(false);
-          } catch {
-            // Handled by mutation onError toast
-          }
-        }}
-      />
-
-      <ConfirmDialog
-        open={Boolean(cancelShipmentTarget)}
-        onClose={() => setCancelShipmentTarget(null)}
-        title="Cancel Shipment"
-        description="Cancel this fulfillment shipment and return its items to unfulfilled status?"
-        confirmLabel="Cancel Shipment"
-        loading={cancelFulfillmentMutation.isPending}
-        onConfirm={async () => {
-          if (!cancelShipmentTarget) return;
-          try {
-            await cancelFulfillmentMutation.mutateAsync(cancelShipmentTarget.id);
-            setCancelShipmentTarget(null);
-          } catch {
-            // Handled by mutation onError toast
-          }
         }}
       />
     </div>

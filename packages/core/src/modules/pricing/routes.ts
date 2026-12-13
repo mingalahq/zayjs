@@ -18,6 +18,7 @@ export function createPriceListAdminRouter(
 
   router.get("/:id", requirePermission(rbac, "products:read"), async (c) => {
     const price_list = await pricingService.retrievePriceList(c.req.param("id"));
+
     if (!price_list) {
       return respond.error(c, {
         status: 404,
@@ -25,6 +26,7 @@ export function createPriceListAdminRouter(
         message: "Price list not found",
       });
     }
+
     return respond.ok(c, { price_list });
   });
 
@@ -32,11 +34,13 @@ export function createPriceListAdminRouter(
     try {
       const body = await c.req.json();
       const price_list = await pricingService.createPriceList(body);
+
       return respond.created(c, { price_list });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -45,6 +49,7 @@ export function createPriceListAdminRouter(
     try {
       const body = await c.req.json();
       const price_list = await pricingService.updatePriceList(c.req.param("id"), body);
+
       if (!price_list) {
         return respond.error(c, {
           status: 404,
@@ -52,11 +57,13 @@ export function createPriceListAdminRouter(
           message: "Price list not found",
         });
       }
+
       return respond.ok(c, { price_list });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -69,6 +76,7 @@ export function createPriceListAdminRouter(
       c.req.param("id"),
       body.prices ?? [],
     );
+
     if (!price_list) {
       return respond.error(c, {
         status: 404,
@@ -76,11 +84,13 @@ export function createPriceListAdminRouter(
         message: "Price list not found",
       });
     }
+
     return respond.created(c, { price_list });
   });
 
   router.delete("/:id", requirePermission(rbac, "products:write"), async (c) => {
     const deleted = await pricingService.deletePriceList(c.req.param("id"));
+
     if (!deleted) {
       return respond.error(c, {
         status: 404,
@@ -88,6 +98,7 @@ export function createPriceListAdminRouter(
         message: "Price list not found",
       });
     }
+
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
   });
 

@@ -51,6 +51,7 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
         shippingAddress: input.order.shippingAddress,
       });
       await deps.linkRegistry.createLink(orderFulfillmentLink, input.order.id, fulfillment.id);
+
       return stepResponse(fulfillment, {
         orderId: input.order.id,
         fulfillmentId: fulfillment.id,
@@ -69,7 +70,10 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
       helper,
     ): Promise<{ order: OrderDTO; fulfillment: FulfillmentDTO }> => {
       const order = await deps.orderService.retrieve(input.orderId);
-      if (!order) throw new Error(`Order "${input.orderId}" not found`);
+
+      if (!order) {
+        throw new Error(`Order "${input.orderId}" not found`);
+      }
 
       const requested =
         input.items && input.items.length > 0
@@ -87,7 +91,11 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
 
       const snapshots: FulfillmentItemSnapshot[] = requested.map((req) => {
         const line = order.items.find((i) => i.id === req.orderItemId);
-        if (!line) throw new Error(`Order item "${req.orderItemId}" not found`);
+
+        if (!line) {
+          throw new Error(`Order item "${req.orderItemId}" not found`);
+        }
+
         return {
           orderItemId: line.id,
           variantId: line.variantId,
@@ -98,8 +106,10 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
       });
 
       let resolvedLocationId: string | null = input.locationId ?? null;
+
       if (!resolvedLocationId && deps.inventoryService) {
         const firstLineId = requested[0]?.orderItemId;
+
         if (firstLineId) {
           const lineRes = await deps.inventoryService.listReservations({
             lineItemId: firstLineId,
@@ -107,6 +117,7 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
           resolvedLocationId = lineRes[0]?.locationId ?? null;
         }
       }
+
       if (!resolvedLocationId && deps.stockLocationService) {
         const ordered = await resolvePrioritizedLocationIds({
           salesChannelId: order.salesChannelId,
@@ -174,9 +185,11 @@ export function buildShipFulfillmentWorkflow(deps: { fulfillmentService: Fulfill
         input.trackingNumber,
         input.orderId,
       );
+
       if (!shipped) {
         throw new Error(`Fulfillment "${input.fulfillmentId}" not found`);
       }
+
       return stepResponse(shipped);
     },
   );
@@ -217,6 +230,7 @@ export function buildRefundPaymentWorkflow(deps: RefundWorkflowDeps) {
         input.amount,
         input.reason,
       );
+
       return stepResponse(result);
     },
   );
@@ -232,9 +246,13 @@ export function buildRefundPaymentWorkflow(deps: RefundWorkflowDeps) {
       refund: PaymentRefundDTO;
     }> => {
       const order = await deps.orderService.retrieve(input.orderId);
-      if (!order) throw new Error(`Order "${input.orderId}" not found`);
+
+      if (!order) {
+        throw new Error(`Order "${input.orderId}" not found`);
+      }
 
       let targetPaymentId = input.paymentId;
+
       if (!targetPaymentId) {
         const { map } = await deps.linkRegistry.findLinkedIds("order", "payment_collection", [
           order.id,

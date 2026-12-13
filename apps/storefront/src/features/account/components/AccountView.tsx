@@ -95,6 +95,7 @@ export function AccountView() {
         ).map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
+
           return (
             <button
               key={tab.id}

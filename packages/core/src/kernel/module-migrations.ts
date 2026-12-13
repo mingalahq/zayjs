@@ -53,17 +53,21 @@ export function prepareModuleMigrationPlan(
         `Module "${moduleDefinition.manifest.name}" has invalid migration ID "${migration.id}"`,
       );
     }
+
     if (seenIds.has(migration.id)) {
       throw new Error(
         `Module "${moduleDefinition.manifest.name}" has duplicate migration ID "${migration.id}"`,
       );
     }
+
     seenIds.add(migration.id);
+
     if (!migration.upSql?.trim()) {
       throw new Error(
         `Module "${moduleDefinition.manifest.name}" migration "${migration.id}" has empty upSql`,
       );
     }
+
     return {
       id: migration.id,
       description: migration.description,
@@ -90,12 +94,14 @@ export async function withDedicatedConnection<T>(
 ): Promise<T> {
   if (typeof pool.connect === "function") {
     const client = await pool.connect();
+
     try {
       return await fn(client);
     } finally {
       client.release();
     }
   }
+
   return fn(pool);
 }
 
@@ -127,18 +133,22 @@ export async function applyModuleMigrations(
 
   for (const moduleEntry of modules) {
     const seen = new Set<string>();
+
     for (const migration of moduleEntry.migrations) {
       if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(migration.id)) {
         throw new Error(
           `Module "${moduleEntry.moduleName}" has invalid migration ID "${migration.id}"`,
         );
       }
+
       if (seen.has(migration.id)) {
         throw new Error(
           `Module "${moduleEntry.moduleName}" has duplicate migration ID "${migration.id}"`,
         );
       }
+
       seen.add(migration.id);
+
       if (!migration.upSql?.trim()) {
         throw new Error(
           `Module "${moduleEntry.moduleName}" migration "${migration.id}" has empty upSql`,
@@ -149,16 +159,19 @@ export async function applyModuleMigrations(
 
   return withDedicatedConnection(dbClient.pool, async (conn) => {
     let lockAcquired = false;
+
     if (!dryRun) {
       const lockRes = await conn.query(`SELECT pg_try_advisory_lock($1) AS acquired`, [
         MIGRATION_ADVISORY_LOCK_ID,
       ]);
       const acquired = Boolean((lockRes.rows[0] as { acquired?: boolean } | undefined)?.acquired);
+
       if (!acquired) {
         throw new Error(
           `Could not acquire module migration advisory lock (${MIGRATION_ADVISORY_LOCK_ID}); another migration is currently running`,
         );
       }
+
       lockAcquired = true;
     }
 
@@ -172,6 +185,7 @@ export async function applyModuleMigrations(
       if (dryRun) {
         const regRes = await conn.query(`SELECT to_regclass('zay_module_migrations') AS tbl`);
         const row = regRes.rows[0] as { tbl?: string | null } | undefined;
+
         if (row?.tbl) {
           const existing = await conn.query(
             `SELECT module_name, migration_id, checksum FROM zay_module_migrations`,
@@ -199,6 +213,7 @@ export async function applyModuleMigrations(
       }
 
       const existingMap = new Map<string, string>();
+
       for (const row of existingRows) {
         existingMap.set(`${row.module_name}::${row.migration_id}`, row.checksum ?? "");
       }
@@ -210,11 +225,13 @@ export async function applyModuleMigrations(
 
           if (existingMap.has(key)) {
             const recordedChecksum = existingMap.get(key) ?? "";
+
             if (recordedChecksum && recordedChecksum !== checksum) {
               throw new Error(
                 `Migration checksum mismatch for "${moduleEntry.moduleName}" migration "${migration.id}": historical migration SQL was modified (expected ${recordedChecksum}, got ${checksum})`,
               );
             }
+
             skipped.push({
               moduleName: moduleEntry.moduleName,
               migrationId: migration.id,
@@ -225,12 +242,14 @@ export async function applyModuleMigrations(
 
           if (!dryRun) {
             await conn.query("BEGIN");
+
             try {
               if (typeof conn.exec === "function") {
                 await conn.exec(migration.upSql);
               } else {
                 await conn.query(migration.upSql);
               }
+
               await conn.query(
                 `INSERT INTO zay_module_migrations (module_name, migration_id, checksum) VALUES ($1, $2, $3)`,
                 [moduleEntry.moduleName, migration.id, checksum],
@@ -243,6 +262,7 @@ export async function applyModuleMigrations(
                   rollbackErr,
                 );
               });
+
               throw err;
             }
           }

@@ -17,6 +17,7 @@ function generateApiToken(type: ApiKeyType): { token: string; redacted: string }
   const raw = randomBytes(20).toString("hex");
   const token = `${prefix}${raw}`;
   const redacted = `${prefix}${raw.slice(0, 4)}***${raw.slice(-4)}`;
+
   return { token, redacted };
 }
 
@@ -63,7 +64,11 @@ export class PostgresPlatformRepository implements PlatformRepository {
 
   async getStore(): Promise<StoreSettingsDTO> {
     const rows = await this.db.select().from(stores).limit(1);
-    if (rows[0]) return this.toStoreDTO(rows[0]);
+
+    if (rows[0]) {
+      return this.toStoreDTO(rows[0]);
+    }
+
     const [created] = await this.db
       .insert(stores)
       .values({
@@ -73,33 +78,48 @@ export class PostgresPlatformRepository implements PlatformRepository {
         supportedCurrencyCodes: ["usd", "mmk", "thb"],
       })
       .returning();
+
     return this.toStoreDTO(created!);
   }
 
   async updateStore(input: UpdateStoreInput): Promise<StoreSettingsDTO> {
     const current = await this.getStore();
     const values: Partial<typeof stores.$inferInsert> = { updatedAt: new Date() };
-    if (input.name !== undefined) values.name = input.name;
+
+    if (input.name !== undefined) {
+      values.name = input.name;
+    }
+
     if (input.defaultCurrencyCode !== undefined) {
       values.defaultCurrencyCode = input.defaultCurrencyCode.toLowerCase();
     }
+
     if (input.supportedCurrencyCodes !== undefined) {
       values.supportedCurrencyCodes = input.supportedCurrencyCodes.map((c) => c.toLowerCase());
     }
-    if (input.defaultRegionId !== undefined) values.defaultRegionId = input.defaultRegionId;
+
+    if (input.defaultRegionId !== undefined) {
+      values.defaultRegionId = input.defaultRegionId;
+    }
+
     if (input.defaultSalesChannelId !== undefined) {
       values.defaultSalesChannelId = input.defaultSalesChannelId;
     }
+
     if (input.defaultLocationId !== undefined) {
       values.defaultLocationId = input.defaultLocationId;
     }
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     const [updated] = await this.db
       .update(stores)
       .set(values)
       .where(eq(stores.id, current.id))
       .returning();
+
     return this.toStoreDTO(updated!);
   }
 
@@ -110,7 +130,11 @@ export class PostgresPlatformRepository implements PlatformRepository {
 
   async findApiKeyByToken(token: string): Promise<ApiKeyDTO | null> {
     const rows = await this.db.select().from(apiKeys).where(eq(apiKeys.token, token)).limit(1);
-    if (!rows[0] || rows[0].revokedAt) return null;
+
+    if (!rows[0] || rows[0].revokedAt) {
+      return null;
+    }
+
     return this.toKeyDTO(rows[0]);
   }
 
@@ -130,6 +154,7 @@ export class PostgresPlatformRepository implements PlatformRepository {
         })
         .returning(),
     );
+
     return this.toKeyDTO(row!);
   }
 
@@ -140,6 +165,7 @@ export class PostgresPlatformRepository implements PlatformRepository {
       .set({ revokedAt: now, updatedAt: now })
       .where(eq(apiKeys.id, id))
       .returning();
+
     return rows[0] ? this.toKeyDTO(rows[0]) : null;
   }
 }

@@ -19,18 +19,28 @@ export function createUsersAdminRouter(
   router.patch("/:id/roles", requirePermission(rbac, "settings:manage"), async (c) => {
     const body = await parseJsonBody<{ roleIds: string[] }>(c);
     const user = await service.updateUserRoles(c.req.param("id"), body);
-    if (!user) throw new ZayHttpError(404, "NOT_FOUND", "User not found");
+
+    if (!user) {
+      throw new ZayHttpError(404, "NOT_FOUND", "User not found");
+    }
+
     return respond.ok(c, { user });
   });
 
   router.delete("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const id = c.req.param("id");
     const principal = c.get("principal");
+
     if (principal?.id === id) {
       throw new ZayHttpError(400, "SELF_DELETE", "Cannot remove your own account");
     }
+
     const deleted = await service.deleteUser(id);
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "User not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "User not found");
+    }
+
     return respond.ok(c, { id, deleted: true });
   });
 
@@ -54,6 +64,7 @@ export function createInvitesAdminRouter(
     const body = await parseJsonBody<{ email: string; roleId: string }>(c);
     const principal = c.get("principal");
     const invite = await service.createInvite(body, principal?.email ?? principal?.id ?? null);
+
     if (providers) {
       try {
         const origin = c.req.header("origin")?.replace(/\/+$/, "") ?? "http://localhost:5173";
@@ -76,13 +87,18 @@ export function createInvitesAdminRouter(
         // Non-blocking notification
       }
     }
+
     return respond.created(c, { invite });
   });
 
   router.delete("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const id = c.req.param("id");
     const deleted = await service.deleteInvite(id);
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Invite not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Invite not found");
+    }
+
     return respond.ok(c, { id, deleted: true });
   });
 
@@ -98,11 +114,15 @@ export function createInviteAcceptRouter(service: UserInviteService): Hono<ZayHo
       name: string;
       password: string;
     }>(c);
+
     try {
       const result = await service.acceptInvite(body);
       return respond.created(c, result);
     } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") throw err;
+      if (err instanceof Error && err.name === "ZodError") {
+        throw err;
+      }
+
       throw new ZayHttpError(
         400,
         "INVALID_INVITE",

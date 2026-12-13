@@ -25,6 +25,7 @@ export function createSalesChannelAdminRouter(
 
   router.get("/:id", requirePermission(rbac, "products:read"), async (c) => {
     const sales_channel = await salesChannelService.retrieve(c.req.param("id"));
+
     if (!sales_channel) {
       return respond.error(c, {
         status: 404,
@@ -32,6 +33,7 @@ export function createSalesChannelAdminRouter(
         message: "Sales channel not found",
       });
     }
+
     return respond.ok(c, { sales_channel });
   });
 
@@ -39,11 +41,13 @@ export function createSalesChannelAdminRouter(
     try {
       const body = await c.req.json();
       const sales_channel = await salesChannelService.create(body);
+
       return respond.created(c, { sales_channel });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -52,6 +56,7 @@ export function createSalesChannelAdminRouter(
     try {
       const body = await c.req.json();
       const sales_channel = await salesChannelService.update(c.req.param("id"), body);
+
       if (!sales_channel) {
         return respond.error(c, {
           status: 404,
@@ -59,11 +64,13 @@ export function createSalesChannelAdminRouter(
           message: "Sales channel not found",
         });
       }
+
       return respond.ok(c, { sales_channel });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -72,6 +79,7 @@ export function createSalesChannelAdminRouter(
     try {
       const channelId = c.req.param("id");
       const channel = await salesChannelService.retrieve(channelId);
+
       if (!channel) {
         return respond.error(c, {
           status: 404,
@@ -81,9 +89,11 @@ export function createSalesChannelAdminRouter(
       }
 
       const body = batchProductsSchema.parse(await c.req.json());
+
       for (const productId of body.add) {
         await linkRegistry.createLink(productSalesChannelLink, productId, channelId);
       }
+
       for (const productId of body.remove) {
         await linkRegistry.dismissLink(productSalesChannelLink, productId, channelId);
       }
@@ -97,12 +107,14 @@ export function createSalesChannelAdminRouter(
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
 
   router.delete("/:id", requirePermission(rbac, "products:write"), async (c) => {
     const deleted = await salesChannelService.delete(c.req.param("id"));
+
     if (!deleted) {
       return respond.error(c, {
         status: 404,
@@ -110,6 +122,7 @@ export function createSalesChannelAdminRouter(
         message: "Sales channel not found",
       });
     }
+
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
   });
 

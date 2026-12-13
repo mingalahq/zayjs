@@ -27,6 +27,7 @@ export default async function OrderConfirmationPage({
   const rawToken = resolvedSearchParams.token;
   const token = typeof rawToken === "string" && rawToken.length > 0 ? rawToken : undefined;
   const order = await storeOrdersApi.fetchOrder(id, { cookie, token });
+
   if (!order) {
     notFound();
   }

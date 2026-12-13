@@ -30,14 +30,62 @@ export function CatalogSection({
       if (selectedCollectionId !== "all" && p.collectionId !== selectedCollectionId) {
         return false;
       }
-      if (!needle) return true;
+
+      if (!needle) {
+        return true;
+      }
+
       const haystack =
         `${p.title} ${p.subtitle ?? ""} ${p.description ?? ""} ${p.handle}`.toLowerCase();
+
       return haystack.includes(needle);
     });
   }, [products, query, selectedCollectionId]);
 
   const activeFilters = collections.length > 0;
+
+  function renderCatalogContent() {
+    if (offline) {
+      return (
+        <div className="rounded-2xl bg-neutral-50 py-6">
+          <EmptyState
+            title="Storefront is temporarily unavailable"
+            description="Start the store server to load products."
+          />
+        </div>
+      );
+    }
+
+    if (filteredProducts.length === 0) {
+      const hasActiveFilter = Boolean(query) || selectedCollectionId !== "all";
+
+      return (
+        <div className="rounded-2xl bg-neutral-50 py-6">
+          <EmptyState
+            title={hasActiveFilter ? "No matching products" : "No published products yet"}
+            description={
+              hasActiveFilter
+                ? "Try clearing your search or collection filter."
+                : "Publish a product in Admin to display."
+            }
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
+        {filteredProducts.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            activeCurrency={activeCurrency}
+            activeRegionId={activeRegionId}
+          />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <section id="catalog" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
@@ -114,42 +162,7 @@ export function CatalogSection({
         </div>
       )}
 
-      <div className="mt-8">
-        {offline ? (
-          <div className="rounded-2xl bg-neutral-50 py-6">
-            <EmptyState
-              title="Storefront is temporarily unavailable"
-              description="Start the store server to load products."
-            />
-          </div>
-        ) : filteredProducts.length === 0 ? (
-          <div className="rounded-2xl bg-neutral-50 py-6">
-            <EmptyState
-              title={
-                query || selectedCollectionId !== "all"
-                  ? "No matching products"
-                  : "No published products yet"
-              }
-              description={
-                query || selectedCollectionId !== "all"
-                  ? "Try clearing your search or collection filter."
-                  : "Publish a product in Admin to display."
-              }
-            />
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
-            {filteredProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                activeCurrency={activeCurrency}
-                activeRegionId={activeRegionId}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      <div className="mt-8">{renderCatalogContent()}</div>
     </section>
   );
 }

@@ -39,6 +39,7 @@ export function useProductFormOptions(enabled: boolean) {
 export function useCreateProduct() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
   return useMutation({
     mutationFn: productsApi.create,
     onSuccess: () => {

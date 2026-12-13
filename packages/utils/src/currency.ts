@@ -36,8 +36,15 @@ export const THREE_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
 
 export function getCurrencyDecimals(currencyCode: string): number {
   const upper = currencyCode.trim().toUpperCase();
-  if (ZERO_DECIMAL_CURRENCIES.has(upper)) return 0;
-  if (THREE_DECIMAL_CURRENCIES.has(upper)) return 3;
+
+  if (ZERO_DECIMAL_CURRENCIES.has(upper)) {
+    return 0;
+  }
+
+  if (THREE_DECIMAL_CURRENCIES.has(upper)) {
+    return 3;
+  }
+
   return 2;
 }
 
@@ -47,10 +54,14 @@ export function toMajorAmount(minorAmount: number, currencyCode: string): number
 }
 
 export function toMinorAmount(majorAmount: number, currencyCode: string): number {
-  if (!Number.isFinite(majorAmount)) return 0;
+  if (!Number.isFinite(majorAmount)) {
+    return 0;
+  }
+
   const decimals = getCurrencyDecimals(currencyCode);
   const scaled = decimals === 0 ? majorAmount : Number(`${majorAmount}e${decimals}`);
   const rounded = Math.round(Number.isFinite(scaled) ? scaled : majorAmount * 10 ** decimals);
+
   return rounded === 0 ? 0 : rounded;
 }
 
@@ -60,11 +71,14 @@ const formatterCache = new Map<string, Intl.NumberFormat>();
 function setCachedFormatter(key: string, fmt: Intl.NumberFormat): Intl.NumberFormat {
   if (formatterCache.size >= MAX_FORMATTER_CACHE_SIZE) {
     const oldestKey = formatterCache.keys().next().value;
+
     if (oldestKey !== undefined) {
       formatterCache.delete(oldestKey);
     }
   }
+
   formatterCache.set(key, fmt);
+
   return fmt;
 }
 
@@ -75,7 +89,10 @@ function getCachedCurrencyFormatter(
 ): Intl.NumberFormat | null {
   const key = `currency:${locale}:${currencyCode}:${decimals}`;
   const cached = formatterCache.get(key);
-  if (cached) return cached;
+
+  if (cached) {
+    return cached;
+  }
 
   try {
     const fmt = new Intl.NumberFormat(locale, {
@@ -85,6 +102,7 @@ function getCachedCurrencyFormatter(
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     });
+
     return setCachedFormatter(key, fmt);
   } catch {
     return null;
@@ -94,22 +112,31 @@ function getCachedCurrencyFormatter(
 function getCachedDecimalFormatter(decimals: number, locale: string): Intl.NumberFormat {
   const key = `decimal:${locale}:${decimals}`;
   const cached = formatterCache.get(key);
-  if (cached) return cached;
+
+  if (cached) {
+    return cached;
+  }
 
   try {
     const fmt = new Intl.NumberFormat(locale, {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     });
+
     return setCachedFormatter(key, fmt);
   } catch {
     const fallbackKey = `decimal:en-US:${decimals}`;
     const cachedFallback = formatterCache.get(fallbackKey);
-    if (cachedFallback) return cachedFallback;
+
+    if (cachedFallback) {
+      return cachedFallback;
+    }
+
     const fmt = new Intl.NumberFormat("en-US", {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     });
+
     return setCachedFormatter(fallbackKey, fmt);
   }
 }
@@ -145,11 +172,13 @@ export function formatCurrencyAmount(
   }
 
   const formatter = getCachedCurrencyFormatter(upper, decimals, locale);
+
   if (formatter) {
     return formatter.format(major);
   }
 
   // Fallback for non-ISO custom currency codes or invalid locale
   const fallbackNumber = getCachedDecimalFormatter(decimals, locale).format(major);
+
   return `${fallbackNumber} ${upper}`;
 }

@@ -10,15 +10,18 @@ export class BasicSearchProvider implements SearchProvider {
 
   private getIndex(indexName: string): Map<string, SearchDocument> {
     let idx = this.indices.get(indexName);
+
     if (!idx) {
       idx = new Map();
       this.indices.set(indexName, idx);
     }
+
     return idx;
   }
 
   async indexDocuments(indexName: string, documents: SearchDocument[]): Promise<void> {
     const idx = this.getIndex(indexName);
+
     for (const doc of documents) {
       idx.set(doc.id, { ...doc });
     }
@@ -26,6 +29,7 @@ export class BasicSearchProvider implements SearchProvider {
 
   async deleteDocuments(indexName: string, ids: string[]): Promise<void> {
     const idx = this.getIndex(indexName);
+
     for (const id of ids) {
       idx.delete(id);
     }
@@ -40,20 +44,30 @@ export class BasicSearchProvider implements SearchProvider {
 
     const matched = Array.from(idx.values()).filter((doc) => {
       for (const [key, expected] of Object.entries(filters)) {
-        if (expected === undefined || expected === null || expected === "") continue;
+        if (expected === undefined || expected === null || expected === "") {
+          continue;
+        }
+
         const val = doc[key];
+
         if (Array.isArray(val)) {
-          if (!val.includes(expected)) return false;
+          if (!val.includes(expected)) {
+            return false;
+          }
         } else if (val !== expected) {
           return false;
         }
       }
 
-      if (!needle) return true;
+      if (!needle) {
+        return true;
+      }
+
       const haystack = Object.values(doc)
         .filter((v) => typeof v === "string")
         .join(" ")
         .toLowerCase();
+
       return haystack.includes(needle);
     });
 

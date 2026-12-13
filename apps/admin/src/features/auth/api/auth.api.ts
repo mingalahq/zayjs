@@ -27,6 +27,7 @@ export const authApi = {
 
   async setupFirstAdmin(name: string, email: string, password: string): Promise<AdminSessionDTO> {
     const body = await adminSdk.auth.admin.setup({ name, email, password });
+
     if (!body?.user) {
       throw new ZayApiError({
         status: 500,
@@ -34,12 +35,14 @@ export const authApi = {
         message: "Could not create initial admin account",
       });
     }
+
     return body;
   },
 
   async signInEmail(email: string, password: string): Promise<AdminSessionDTO> {
     try {
       const me = await adminSdk.auth.admin.signIn({ email, password });
+
       if (!me?.user) {
         throw new ZayApiError({
           status: 403,
@@ -47,6 +50,7 @@ export const authApi = {
           message: "This account does not have admin access",
         });
       }
+
       return me;
     } catch (err) {
       if (err instanceof ZayApiError && err.status === 403) {
@@ -54,12 +58,14 @@ export const authApi = {
           console.warn("[ZayAdmin] Failed to clear non-admin session:", signOutErr);
         });
       }
+
       throw err;
     }
   },
 
   async getInvitePreview(token: string): Promise<InvitePreviewDTO> {
     const body = await adminSdk.auth.admin.getInvite(token);
+
     if (!body?.invite) {
       throw new ZayApiError({
         status: 404,
@@ -67,11 +73,13 @@ export const authApi = {
         message: "Invite link is invalid or expired",
       });
     }
+
     return body.invite;
   },
 
   async acceptInvite(token: string, name: string, password: string): Promise<AdminSessionDTO> {
     const body = await adminSdk.auth.admin.acceptInvite({ token, name, password });
+
     if (!body?.user) {
       throw new ZayApiError({
         status: 400,
@@ -79,6 +87,7 @@ export const authApi = {
         message: "Could not accept invite",
       });
     }
+
     return body;
   },
 

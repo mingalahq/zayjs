@@ -64,6 +64,37 @@ export const ordersApi = {
     return adminSdk.admin.orders.cancel(id, { reason });
   },
 
+  createReturn(
+    orderId: string,
+    payload: { items: Array<{ orderItemId: string; quantity: number }>; reason?: string },
+  ) {
+    return adminSdk.admin.orders.createReturn(orderId, payload);
+  },
+
+  receiveReturn(
+    orderId: string,
+    returnId: string,
+    payload: {
+      restock?: boolean;
+      locationId?: string;
+      items?: Array<{ orderItemId: string; quantity: number }>;
+    },
+  ) {
+    return adminSdk.admin.orders.receiveReturn(orderId, returnId, payload);
+  },
+
+  cancelReturn(orderId: string, returnId: string) {
+    return adminSdk.admin.orders.cancelReturn(orderId, returnId);
+  },
+
+  listReturnReasons() {
+    return adminSdk.admin.returnReasons.list();
+  },
+
+  listRefundReasons() {
+    return adminSdk.admin.refundReasons.list();
+  },
+
   listStockLocations() {
     return adminSdk.admin.inventory.listLocations();
   },

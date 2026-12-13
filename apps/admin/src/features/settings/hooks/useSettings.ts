@@ -16,6 +16,7 @@ export function useStoreSettings(options?: { enabled?: boolean }) {
 export function useUpdateStoreSettings() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
   return useMutation({
     mutationFn: settingsApi.updateStore,
     onSuccess: (data) => {

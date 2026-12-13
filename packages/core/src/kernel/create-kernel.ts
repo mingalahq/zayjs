@@ -72,9 +72,11 @@ function getKernelStartRejectionMessage(state: Exclude<KernelState, "created">):
   if (state === "starting") {
     return "Kernel startup is already in progress";
   }
+
   if (state === "running") {
     return "Kernel is already running";
   }
+
   return "Cannot restart a stopped or failed kernel; create a new kernel instance";
 }
 
@@ -140,9 +142,11 @@ export function getKernelInternals(kernel: ZayKernel): ZayKernelInternals {
   const internals = (kernel as unknown as Record<symbol, ZayKernelInternals | undefined>)[
     KERNEL_INTERNALS
   ];
+
   if (!internals) {
     throw new Error("[zay:kernel] Internal handles are not attached to this kernel instance.");
   }
+
   return internals;
 }
 
@@ -216,21 +220,27 @@ export async function createZayKernel(
       if (adapters.outboxQueue) {
         container.events.setQueueAdapter(adapters.outboxQueue);
       }
+
       if (adapters.cronAdapter) {
         container.cron.setAdapter(adapters.cronAdapter);
       }
+
       if (adapters.rateLimitStore) {
         container.rateLimitStore = adapters.rateLimitStore;
       }
+
       if (adapters.cacheStore) {
         container.cacheStore = adapters.cacheStore;
       }
+
       if (adapters.mode) {
         container.queueMode = adapters.mode;
       }
+
       if (adapters.healthCheck) {
         container.runtimeHealthChecks.push(adapters.healthCheck);
       }
+
       if (adapters.shutdown) {
         container.runtimeShutdownHooks.push(adapters.shutdown);
       }
@@ -253,6 +263,7 @@ export async function createZayKernel(
     } catch (err) {
       logger.warn("[zay:kernel] Module teardown failed during partial boot cleanup:", err);
     }
+
     for (const hook of [...container.runtimeShutdownHooks].reverse()) {
       try {
         await hook();
@@ -260,11 +271,13 @@ export async function createZayKernel(
         logger.warn("[zay:kernel] Runtime hook failed during partial boot cleanup:", err);
       }
     }
+
     try {
       await loader.teardownAll();
     } catch (err) {
       logger.warn("[zay:kernel] Plugin teardown failed during partial boot cleanup:", err);
     }
+
     try {
       await container.providers.shutdownAll();
     } catch (err) {
@@ -378,9 +391,11 @@ export async function createZayKernel(
     plugins: loadedPlugins,
     async healthCheck() {
       await container.providers.healthCheckAll();
+
       for (const check of container.runtimeHealthChecks) {
         await check();
       }
+
       await moduleLoader.healthCheckAll();
     },
     async start() {
@@ -420,14 +435,17 @@ export async function createZayKernel(
         if (modulesStarted) {
           await rollbackStep("modules", () => moduleLoader.teardownAll());
         }
+
         if (workerStarted) {
           await rollbackStep("events", () => container.events.stopWorker());
         }
+
         if (cronStarted) {
           await rollbackStep("cron", () => container.cron.stopAll());
         }
 
         state = "failed";
+
         throw startupError;
       }
     },
@@ -435,6 +453,7 @@ export async function createZayKernel(
       if (state === "stopped") {
         return;
       }
+
       if (shutdownPromise) {
         return shutdownPromise;
       }
@@ -454,9 +473,11 @@ export async function createZayKernel(
           await runStep("modules", () => moduleLoader.teardownAll());
           await runStep("events", () => container.events.stopWorker());
           await runStep("cron", () => container.cron.stopAll());
+
           for (const hook of [...container.runtimeShutdownHooks].reverse()) {
             await runStep("runtimeHook", () => hook());
           }
+
           await runStep("plugins", () => loader.teardownAll());
           await runStep("providers", () => container.providers.shutdownAll());
         } finally {

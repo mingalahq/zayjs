@@ -78,7 +78,10 @@ export class PostgresShippingRepository implements ShippingRepository {
   private async hydrateSets(
     setRows: Array<typeof fulfillmentSets.$inferSelect>,
   ): Promise<FulfillmentSetDTO[]> {
-    if (setRows.length === 0) return [];
+    if (setRows.length === 0) {
+      return [];
+    }
+
     const setIds = setRows.map((s) => s.id);
     const zoneRows = await this.db
       .select()
@@ -95,6 +98,7 @@ export class PostgresShippingRepository implements ShippingRepository {
         : [];
 
     const optsByZone = new Map<string, ShippingOptionDTO[]>();
+
     for (const o of optRows) {
       const list = optsByZone.get(o.serviceZoneId) ?? [];
       list.push(this.toOptionDTO(o));
@@ -102,6 +106,7 @@ export class PostgresShippingRepository implements ShippingRepository {
     }
 
     const zonesBySet = new Map<string, ServiceZoneDTO[]>();
+
     for (const z of zoneRows) {
       const list = zonesBySet.get(z.fulfillmentSetId) ?? [];
       list.push({
@@ -129,6 +134,7 @@ export class PostgresShippingRepository implements ShippingRepository {
       .select()
       .from(shippingProfiles)
       .orderBy(desc(shippingProfiles.createdAt));
+
     return rows.map((r) => ({
       id: r.id,
       name: r.name,
@@ -146,6 +152,7 @@ export class PostgresShippingRepository implements ShippingRepository {
         type: input.type ?? "custom",
       })
       .returning();
+
     return {
       id: row!.id,
       name: row!.name,
@@ -159,6 +166,7 @@ export class PostgresShippingRepository implements ShippingRepository {
       .delete(shippingProfiles)
       .where(eq(shippingProfiles.id, id))
       .returning({ id: shippingProfiles.id });
+
     return rows.length > 0;
   }
 
@@ -167,15 +175,20 @@ export class PostgresShippingRepository implements ShippingRepository {
       .select()
       .from(fulfillmentSets)
       .orderBy(desc(fulfillmentSets.createdAt));
+
     return this.hydrateSets(rows);
   }
 
   async findFulfillmentSetsByIds(ids: string[]): Promise<FulfillmentSetDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const rows = await this.db
       .select()
       .from(fulfillmentSets)
       .where(inArray(fulfillmentSets.id, ids));
+
     return this.hydrateSets(rows);
   }
 
@@ -189,6 +202,7 @@ export class PostgresShippingRepository implements ShippingRepository {
       })
       .returning();
     const [hydrated] = await this.hydrateSets([row!]);
+
     return hydrated!;
   }
 
@@ -197,6 +211,7 @@ export class PostgresShippingRepository implements ShippingRepository {
       .delete(fulfillmentSets)
       .where(eq(fulfillmentSets.id, id))
       .returning({ id: fulfillmentSets.id });
+
     return rows.length > 0;
   }
 
@@ -217,6 +232,7 @@ export class PostgresShippingRepository implements ShippingRepository {
         })),
       })
       .returning();
+
     return {
       id: row!.id,
       fulfillmentSetId: row!.fulfillmentSetId,
@@ -232,6 +248,7 @@ export class PostgresShippingRepository implements ShippingRepository {
       .delete(serviceZones)
       .where(eq(serviceZones.id, id))
       .returning({ id: serviceZones.id });
+
     return rows.length > 0;
   }
 
@@ -242,13 +259,16 @@ export class PostgresShippingRepository implements ShippingRepository {
       .orderBy(desc(shippingOptions.createdAt));
 
     let list = rows.map((r) => this.toOptionDTO(r));
+
     if (query?.currencyCode) {
       const cc = query.currencyCode.toLowerCase();
       list = list.filter((o) => o.currencyCode === cc);
     }
+
     if (query?.isReturn !== undefined) {
       list = list.filter((o) => o.isReturn === query.isReturn);
     }
+
     if (query?.countryCode && list.length > 0) {
       const country = query.countryCode.toLowerCase();
       const zoneIds = Array.from(new Set(list.map((o) => o.serviceZoneId)));
@@ -263,6 +283,7 @@ export class PostgresShippingRepository implements ShippingRepository {
       );
       list = list.filter((o) => matchingZoneIds.has(o.serviceZoneId));
     }
+
     if (query?.subtotal !== undefined) {
       const sub = query.subtotal;
       list = list.filter(
@@ -271,6 +292,7 @@ export class PostgresShippingRepository implements ShippingRepository {
           (o.maxSubtotal === null || sub <= o.maxSubtotal),
       );
     }
+
     return list;
   }
 
@@ -280,6 +302,7 @@ export class PostgresShippingRepository implements ShippingRepository {
       .from(shippingOptions)
       .where(eq(shippingOptions.id, id))
       .limit(1);
+
     return row ? this.toOptionDTO(row) : null;
   }
 
@@ -300,6 +323,7 @@ export class PostgresShippingRepository implements ShippingRepository {
         isReturn: input.isReturn ?? false,
       })
       .returning();
+
     return this.toOptionDTO(row!);
   }
 
@@ -326,6 +350,7 @@ export class PostgresShippingRepository implements ShippingRepository {
       })
       .where(eq(shippingOptions.id, id))
       .returning();
+
     return row ? this.toOptionDTO(row) : null;
   }
 
@@ -334,6 +359,7 @@ export class PostgresShippingRepository implements ShippingRepository {
       .delete(shippingOptions)
       .where(eq(shippingOptions.id, id))
       .returning({ id: shippingOptions.id });
+
     return rows.length > 0;
   }
 }

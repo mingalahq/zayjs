@@ -45,8 +45,15 @@ const EM_DASH = "—";
  */
 export function getCurrencyDecimalDigits(currencyCode: string): number {
   const upper = currencyCode.trim().toUpperCase();
-  if (ZERO_DECIMAL_CURRENCIES.has(upper)) return 0;
-  if (THREE_DECIMAL_CURRENCIES.has(upper)) return 3;
+
+  if (ZERO_DECIMAL_CURRENCIES.has(upper)) {
+    return 0;
+  }
+
+  if (THREE_DECIMAL_CURRENCIES.has(upper)) {
+    return 3;
+  }
+
   return 2;
 }
 
@@ -60,6 +67,7 @@ function resolveOptions(currencyCode: string, options: FormatMinorUnitsOptions) 
   const upper = currencyCode.trim().toUpperCase() || "USD";
   const locale = options.locale ?? "en-US";
   const decimalDigits = options.decimalDigits ?? getCurrencyDecimalDigits(upper);
+
   return { upper, locale, decimalDigits };
 }
 
@@ -74,7 +82,9 @@ export function formatMinorUnits(
   currencyCode: string,
   options: FormatMinorUnitsOptions = {},
 ): string {
-  if (!Number.isFinite(minorAmount)) return EM_DASH;
+  if (!Number.isFinite(minorAmount)) {
+    return EM_DASH;
+  }
 
   const { upper, locale, decimalDigits } = resolveOptions(currencyCode, options);
   const majorAmount = minorAmount / 10 ** decimalDigits;
@@ -85,6 +95,7 @@ export function formatMinorUnits(
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(majorAmount);
+
     return `${formatted} MMK`;
   }
 
@@ -100,6 +111,7 @@ export function formatMinorUnits(
       minimumFractionDigits: decimalDigits,
       maximumFractionDigits: decimalDigits,
     }).format(majorAmount);
+
     return `${formatted} ${upper}`;
   }
 }

@@ -33,12 +33,13 @@ export class FlatRateTaxProvider implements TaxProvider {
     });
 
     const shippingBase = input.shippingAmount ?? 0;
-    const shippingTaxAmount =
-      shippingBase > 0
-        ? input.taxInclusive
-          ? Math.round(shippingBase - shippingBase / (1 + this.rate))
-          : Math.round(shippingBase * this.rate)
-        : 0;
+    let shippingTaxAmount = 0;
+
+    if (shippingBase > 0) {
+      shippingTaxAmount = input.taxInclusive
+        ? Math.round(shippingBase - shippingBase / (1 + this.rate))
+        : Math.round(shippingBase * this.rate);
+    }
 
     const totalTaxAmount = lines.reduce((sum, l) => sum + l.amount, 0) + shippingTaxAmount;
 

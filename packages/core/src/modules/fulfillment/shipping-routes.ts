@@ -19,13 +19,18 @@ export function createShippingProfilesAdminRouter(
   router.post("/", requirePermission(rbac, "settings:manage"), async (c) => {
     const body = await parseJsonBody<Parameters<ShippingService["createProfile"]>[0]>(c);
     const shipping_profile = await shippingService.createProfile(body);
+
     return respond.created(c, { shipping_profile });
   });
 
   router.delete("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const id = c.req.param("id");
     const deleted = await shippingService.deleteProfile(id);
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Shipping profile not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Shipping profile not found");
+    }
+
     return respond.ok(c, { id, deleted: true });
   });
 
@@ -50,19 +55,25 @@ export function createFulfillmentSetsAdminRouter(
       }
     >(c);
     const fulfillment_set = await shippingService.createFulfillmentSet(body, body.stockLocationId);
+
     return respond.created(c, { fulfillment_set });
   });
 
   router.delete("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const id = c.req.param("id");
     const deleted = await shippingService.deleteFulfillmentSet(id);
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment set not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment set not found");
+    }
+
     return respond.ok(c, { id, deleted: true });
   });
 
   router.post("/:id/service-zones", requirePermission(rbac, "settings:manage"), async (c) => {
     const body = await parseJsonBody<Parameters<ShippingService["createServiceZone"]>[1]>(c);
     const service_zone = await shippingService.createServiceZone(c.req.param("id"), body);
+
     return respond.created(c, { service_zone });
   });
 
@@ -72,7 +83,11 @@ export function createFulfillmentSetsAdminRouter(
     async (c) => {
       const zoneId = c.req.param("zoneId");
       const deleted = await shippingService.deleteServiceZone(zoneId);
-      if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Service zone not found");
+
+      if (!deleted) {
+        throw new ZayHttpError(404, "NOT_FOUND", "Service zone not found");
+      }
+
       return respond.ok(c, { id: zoneId, deleted: true });
     },
   );
@@ -91,28 +106,36 @@ export function createShippingOptionsAdminRouter(
       currencyCode: c.req.query("currency_code")?.trim() || undefined,
       countryCode: c.req.query("country_code")?.trim() || undefined,
     });
+
     return respond.ok(c, { shipping_options, count: shipping_options.length });
   });
 
   router.post("/", requirePermission(rbac, "settings:manage"), async (c) => {
     const body = await parseJsonBody<Parameters<ShippingService["createShippingOption"]>[0]>(c);
     const shipping_option = await shippingService.createShippingOption(body);
+
     return respond.created(c, { shipping_option });
   });
 
   router.patch("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const body = await parseJsonBody<Parameters<ShippingService["updateShippingOption"]>[1]>(c);
     const shipping_option = await shippingService.updateShippingOption(c.req.param("id"), body);
+
     if (!shipping_option) {
       throw new ZayHttpError(404, "NOT_FOUND", "Shipping option not found");
     }
+
     return respond.ok(c, { shipping_option });
   });
 
   router.delete("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const id = c.req.param("id");
     const deleted = await shippingService.deleteShippingOption(id);
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Shipping option not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Shipping option not found");
+    }
+
     return respond.ok(c, { id, deleted: true });
   });
 

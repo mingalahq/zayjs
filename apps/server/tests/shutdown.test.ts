@@ -9,7 +9,10 @@ function createFixture(overrides: { closeError?: Error; hangServerClose?: boolea
   const server: ShutdownServer = {
     close(callback) {
       calls.push("server.close");
-      if (!overrides.hangServerClose) callback?.(overrides.closeError);
+
+      if (!overrides.hangServerClose) {
+        callback?.(overrides.closeError);
+      }
     },
     closeIdleConnections() {
       calls.push("server.closeIdleConnections");

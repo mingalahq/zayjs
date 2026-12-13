@@ -52,6 +52,7 @@ export class PostgresCatalogTaxonomyRepository implements CatalogTaxonomyReposit
         .values({ id: generateEntityId("ptyp"), value: input.value.trim() })
         .returning(),
     );
+
     return {
       id: row!.id,
       value: row!.value,
@@ -64,6 +65,7 @@ export class PostgresCatalogTaxonomyRepository implements CatalogTaxonomyReposit
       .delete(productTypes)
       .where(eq(productTypes.id, id))
       .returning({ id: productTypes.id });
+
     return rows.length > 0;
   }
 
@@ -83,6 +85,7 @@ export class PostgresCatalogTaxonomyRepository implements CatalogTaxonomyReposit
         .values({ id: generateEntityId("ptag"), value: input.value.trim() })
         .returning(),
     );
+
     return {
       id: row!.id,
       value: row!.value,
@@ -95,18 +98,21 @@ export class PostgresCatalogTaxonomyRepository implements CatalogTaxonomyReposit
       .delete(productTags)
       .where(eq(productTags.id, id))
       .returning({ id: productTags.id });
+
     return rows.length > 0;
   }
 
   async setProductTags(productId: string, tagIds: string[]): Promise<ProductTagDTO[]> {
     await this.db.delete(productTagProducts).where(eq(productTagProducts.productId, productId));
     const unique = Array.from(new Set(tagIds));
+
     if (unique.length > 0) {
       await this.db
         .insert(productTagProducts)
         .values(unique.map((productTagId) => ({ productId, productTagId })))
         .onConflictDoNothing();
     }
+
     return this.listProductTags(productId);
   }
 
@@ -115,7 +121,11 @@ export class PostgresCatalogTaxonomyRepository implements CatalogTaxonomyReposit
       .select({ tagId: productTagProducts.productTagId })
       .from(productTagProducts)
       .where(eq(productTagProducts.productId, productId));
-    if (linkRows.length === 0) return [];
+
+    if (linkRows.length === 0) {
+      return [];
+    }
+
     const tagRows = await this.db
       .select()
       .from(productTags)
@@ -125,6 +135,7 @@ export class PostgresCatalogTaxonomyRepository implements CatalogTaxonomyReposit
           linkRows.map((l) => l.tagId),
         ),
       );
+
     return tagRows.map((r) => ({
       id: r.id,
       value: r.value,
@@ -138,6 +149,7 @@ export class PostgresCatalogTaxonomyRepository implements CatalogTaxonomyReposit
       .from(productImages)
       .where(eq(productImages.productId, productId))
       .orderBy(asc(productImages.rank), asc(productImages.createdAt));
+
     return rows.map((r) => ({
       id: r.id,
       productId: r.productId,
@@ -159,6 +171,7 @@ export class PostgresCatalogTaxonomyRepository implements CatalogTaxonomyReposit
         rank: input.rank ?? 0,
       })
       .returning();
+
     return {
       id: row!.id,
       productId: row!.productId,
@@ -174,6 +187,7 @@ export class PostgresCatalogTaxonomyRepository implements CatalogTaxonomyReposit
       .delete(productImages)
       .where(eq(productImages.id, imageId))
       .returning({ id: productImages.id });
+
     return rows.length > 0;
   }
 }

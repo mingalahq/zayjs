@@ -22,6 +22,7 @@ const CORS_PREFLIGHT_MAX_AGE_SECONDS = 600;
 function getLanIpv4Addresses(): string[] {
   const nets = networkInterfaces();
   const addresses: string[] = [];
+
   for (const group of Object.values(nets)) {
     for (const iface of group ?? []) {
       if (iface.family === "IPv4" && !iface.internal) {
@@ -29,13 +30,20 @@ function getLanIpv4Addresses(): string[] {
       }
     }
   }
+
   return addresses;
 }
 
 /** Derives the auth base URL from the final listening port unless `AUTH_URL` is explicit. */
 function resolveAuthBaseUrl(env: EnvConfig, port: number): string {
-  if (port === env.port) return env.authBaseUrl;
-  if (process.env.AUTH_URL?.trim()) return env.authBaseUrl;
+  if (port === env.port) {
+    return env.authBaseUrl;
+  }
+
+  if (process.env.AUTH_URL?.trim()) {
+    return env.authBaseUrl;
+  }
+
   return buildOriginUrl(port);
 }
 
@@ -87,6 +95,7 @@ function createRootApp(options: {
   );
   rootApp.route("/uploads", createLocalUploadsRouter(options.uploadsDir));
   rootApp.route("/", options.kernel.app);
+
   return rootApp;
 }
 
@@ -102,6 +111,7 @@ async function bootstrap(): Promise<void> {
   }
 
   const allowedOrigins = zayConfig.server?.corsOrigins ?? env.corsOrigins;
+
   if (env.isProduction && allowedOrigins.length === 0) {
     console.warn(
       "[zay:server] CORS_ORIGINS is empty in production; browser clients on other origins will be rejected.",
@@ -112,6 +122,7 @@ async function bootstrap(): Promise<void> {
   const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
   let kernel: Kernel | undefined;
+
   try {
     kernel = await createZayKernel(zayConfig, {
       dbClient,
@@ -134,11 +145,13 @@ async function bootstrap(): Promise<void> {
     const activeKernel = kernel;
     const server = serve({ fetch: rootApp.fetch, port }, () => {
       console.info(`[zay:server] Listening on ${buildOriginUrl(port)}`);
+
       if (env.allowLanOrigins) {
         for (const ip of getLanIpv4Addresses()) {
           console.info(`[zay:server] LAN access:   ${buildOriginUrl(port, ip)}`);
         }
       }
+
       console.info("[zay:server] Persistence: postgres");
       console.info(
         `[zay:server] Queue/Scale: ${activeKernel.queueMode} (role=${activeKernel.workerMode})`,
@@ -147,9 +160,11 @@ async function bootstrap(): Promise<void> {
       console.info(`[zay:server] Loaded plugins: ${activeKernel.plugins.length}`);
       console.info(`[zay:server] Loaded modules: ${activeKernel.customModules.length}`);
     });
+
     if ("keepAliveTimeout" in server) {
       server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
     }
+
     if ("headersTimeout" in server) {
       server.headersTimeout = HEADERS_TIMEOUT_MS;
     }
@@ -185,11 +200,13 @@ async function bootstrap(): Promise<void> {
         shutdownErr,
       );
     }
+
     try {
       await dbClient.close();
     } catch (closeErr) {
       console.error("[zay:server] Error while closing the database after boot failure:", closeErr);
     }
+
     throw err;
   }
 }

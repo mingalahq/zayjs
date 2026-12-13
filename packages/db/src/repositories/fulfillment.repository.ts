@@ -62,12 +62,17 @@ export class PostgresFulfillmentRepository implements FulfillmentRepository {
         metadata: input.metadata ?? null,
       })
       .returning();
+
     return toDTO(row!);
   }
 
   async updateMetadata(id: string, patch: Record<string, unknown>): Promise<FulfillmentDTO | null> {
     const existing = await this.findById(id);
-    if (!existing) return null;
+
+    if (!existing) {
+      return null;
+    }
+
     const rows = await this.db
       .update(fulfillments)
       .set({
@@ -76,6 +81,7 @@ export class PostgresFulfillmentRepository implements FulfillmentRepository {
       })
       .where(eq(fulfillments.id, id))
       .returning();
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
@@ -85,8 +91,12 @@ export class PostgresFulfillmentRepository implements FulfillmentRepository {
   }
 
   async findByIds(ids: string[]): Promise<FulfillmentDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const rows = await this.db.select().from(fulfillments).where(inArray(fulfillments.id, ids));
+
     return rows.map(toDTO);
   }
 
@@ -97,12 +107,17 @@ export class PostgresFulfillmentRepository implements FulfillmentRepository {
       shippedAt: now,
       updatedAt: now,
     };
-    if (trackingNumber) values.trackingNumber = trackingNumber;
+
+    if (trackingNumber) {
+      values.trackingNumber = trackingNumber;
+    }
+
     const rows = await this.db
       .update(fulfillments)
       .set(values)
       .where(eq(fulfillments.id, id))
       .returning();
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
@@ -117,6 +132,7 @@ export class PostgresFulfillmentRepository implements FulfillmentRepository {
       })
       .where(eq(fulfillments.id, id))
       .returning();
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
@@ -127,6 +143,7 @@ export class PostgresFulfillmentRepository implements FulfillmentRepository {
       .set({ status: "canceled", canceledAt: now, updatedAt: now })
       .where(eq(fulfillments.id, id))
       .returning();
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 }

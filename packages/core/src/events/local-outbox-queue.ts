@@ -33,11 +33,15 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
   }
 
   async enqueue(job: OutboxWebhookJobData): Promise<void> {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
+
     if (!this.processor) {
       this.pending.push(job);
       return;
     }
+
     queueMicrotask(() => {
       void this.runJob(job, 1);
     });
@@ -46,6 +50,7 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
   startWorker(processor: (job: OutboxWebhookJobData, attempt: number) => Promise<void>): void {
     this.processor = processor;
     this.closed = false;
+
     while (this.pending.length > 0) {
       const next = this.pending.shift()!;
       queueMicrotask(() => {
@@ -55,8 +60,12 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
   }
 
   private async runJob(job: OutboxWebhookJobData, attempt: number): Promise<void> {
-    if (this.closed || !this.processor) return;
+    if (this.closed || !this.processor) {
+      return;
+    }
+
     this.active += 1;
+
     try {
       await this.processor(job, attempt);
       this.completed += 1;
@@ -64,10 +73,12 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
     } catch (err) {
       if (!this.failedJobs.has(job.eventId) && this.failedJobs.size >= this.maxFailedJobs) {
         const oldestJobId = this.failedJobs.keys().next().value;
+
         if (oldestJobId !== undefined) {
           this.failedJobs.delete(oldestJobId);
         }
       }
+
       const failedReason = getErrorMessage(err);
       const now = Date.now();
       this.failedJobs.set(job.eventId, {
@@ -100,14 +111,20 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
   async listFailed(limit = 50): Promise<DeadLetterJobDTO[]> {
     const normalizedLimit = Number.isFinite(limit) ? Math.floor(limit) : 50;
     const safeLimit = Math.min(200, Math.max(1, normalizedLimit));
+
     return Array.from(this.failedJobs.values()).slice(0, safeLimit);
   }
 
   async retryFailed(jobId: string): Promise<boolean> {
     const entry = this.failedJobs.get(jobId);
-    if (!entry) return false;
+
+    if (!entry) {
+      return false;
+    }
+
     this.failedJobs.delete(jobId);
     await this.enqueue(entry.data);
+
     return true;
   }
 

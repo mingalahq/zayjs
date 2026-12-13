@@ -23,6 +23,7 @@ export function usePriceListDetail(id: string | undefined) {
 export function useCreatePriceList() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
   return useMutation({
     mutationFn: priceListsApi.create,
     onSuccess: () => {

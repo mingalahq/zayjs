@@ -59,6 +59,7 @@ class PersistentRestaurantService {
       `INSERT INTO mod_restaurant_tables (id, code, seats) VALUES ($1, $2, $3) RETURNING id, code, seats`,
       [input.id, input.code, input.seats],
     );
+
     return res.rows[0]!;
   }
 
@@ -66,6 +67,7 @@ class PersistentRestaurantService {
     const res = await this.db.query<{ id: string; code: string; seats: number }>(
       `SELECT id, code, seats FROM mod_restaurant_tables ORDER BY id ASC`,
     );
+
     return res.rows;
   }
 
@@ -78,16 +80,22 @@ class PersistentRestaurantService {
     if (input.partySize > this.maxPartySize) {
       throw new Error(`Party size exceeds maxPartySize (${this.maxPartySize})`);
     }
+
     return this.db.transaction(async (tx) => {
       const tbl = await tx.query<{ seats: number }>(
         `SELECT seats FROM mod_restaurant_tables WHERE id = $1`,
         [input.tableId],
       );
       const table = tbl.rows[0];
-      if (!table) throw new Error(`Table "${input.tableId}" not found`);
+
+      if (!table) {
+        throw new Error(`Table "${input.tableId}" not found`);
+      }
+
       if (input.partySize > table.seats) {
         throw new Error(`Party size ${input.partySize} exceeds capacity ${table.seats}`);
       }
+
       const res = await tx.query<{
         id: string;
         table_id: string;
@@ -97,6 +105,7 @@ class PersistentRestaurantService {
         `INSERT INTO mod_restaurant_reservations (id, table_id, guest_name, party_size) VALUES ($1, $2, $3, $4) RETURNING id, table_id, guest_name, party_size`,
         [input.id, input.tableId, input.guestName, input.partySize],
       );
+
       return res.rows[0]!;
     });
   }
@@ -152,6 +161,7 @@ describe("Custom Module System Real PostgreSQL (PGlite) Integration", () => {
             guestName: string;
             partySize: number;
           };
+
           try {
             const reservation = await svc.createReservation(body);
             return c.json({ reservation }, 201);
@@ -169,6 +179,7 @@ describe("Custom Module System Real PostgreSQL (PGlite) Integration", () => {
             seats: number;
           };
           const table = await svc.addTable(body);
+
           return c.json({ table }, 201);
         });
         ctx.mountAdminRouter("restaurant", adminRouter);
@@ -301,6 +312,7 @@ describe("Custom Module System Real PostgreSQL (PGlite) Integration", () => {
             `INSERT INTO mod_restaurant_reservations (id, table_id, guest_name, party_size) VALUES ($1, $2, $3, $4)`,
             ["r_abort", "t1", "AbortedGuest", 2],
           );
+
           throw new Error("Simulated failure mid-transaction");
         }),
       ).rejects.toThrow(/Simulated failure mid-transaction/);

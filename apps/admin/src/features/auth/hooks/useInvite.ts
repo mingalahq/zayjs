@@ -15,21 +15,31 @@ export function useInvitePreview(token: string) {
   const [loading, setLoading] = useState<boolean>(Boolean(token));
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      return;
+    }
+
     let active = true;
     setLoading(true);
     setLoadError(null);
     authApi
       .getInvitePreview(token)
       .then((data) => {
-        if (active) setInvite(data);
+        if (active) {
+          setInvite(data);
+        }
       })
       .catch((err) => {
-        if (active) setLoadError(getErrorMessage(err, "Invite link is invalid or expired."));
+        if (active) {
+          setLoadError(getErrorMessage(err, "Invite link is invalid or expired."));
+        }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       });
+
     return () => {
       active = false;
     };

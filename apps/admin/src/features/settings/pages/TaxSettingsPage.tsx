@@ -70,7 +70,10 @@ export function TaxSettingsPage() {
   }
 
   async function onCreateRate(vals: TaxRateFormValues) {
-    if (!activeRegion) return;
+    if (!activeRegion) {
+      return;
+    }
+
     const rules =
       vals.ruleReference !== "none" && vals.ruleReferenceId?.trim()
         ? [
@@ -259,42 +262,47 @@ export function TaxSettingsPage() {
                   No override rates — using default {activeRegion.defaultRate}%.
                 </p>
               ) : (
-                activeRegion.rates.map((rate) => (
-                  <div
-                    key={rate.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs"
-                  >
-                    <div>
-                      <p className="font-medium text-slate-900">
-                        {rate.name}{" "}
-                        <Badge variant="accent" className="ml-1">
-                          {rate.rate}%
-                        </Badge>
-                      </p>
-                      <p className="mt-0.5 text-slate-500">
-                        {rate.rules.length > 0
-                          ? rate.rules.map((rl) => `${rl.reference}: ${rl.referenceId}`).join(", ")
-                          : rate.isDefault
-                            ? "Default rate"
-                            : "General rate"}
-                      </p>
+                activeRegion.rates.map((rate) => {
+                  let rateDescription = "General rate";
+                  if (rate.rules.length > 0) {
+                    rateDescription = rate.rules
+                      .map((rl) => `${rl.reference}: ${rl.referenceId}`)
+                      .join(", ");
+                  } else if (rate.isDefault) {
+                    rateDescription = "Default rate";
+                  }
+
+                  return (
+                    <div
+                      key={rate.id}
+                      className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-medium text-slate-900">
+                          {rate.name}{" "}
+                          <Badge variant="accent" className="ml-1">
+                            {rate.rate}%
+                          </Badge>
+                        </p>
+                        <p className="mt-0.5 text-slate-500">{rateDescription}</p>
+                      </div>
+                      <PermissionGate permission="settings:manage">
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() =>
+                            deleteRateMutation.mutate({
+                              regionId: activeRegion.id,
+                              rateId: rate.id,
+                            })
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </PermissionGate>
                     </div>
-                    <PermissionGate permission="settings:manage">
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={() =>
-                          deleteRateMutation.mutate({
-                            regionId: activeRegion.id,
-                            rateId: rate.id,
-                          })
-                        }
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </PermissionGate>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 

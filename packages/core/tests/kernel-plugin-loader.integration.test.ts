@@ -136,6 +136,7 @@ describe("createZayKernel & PluginLoader Integration", () => {
             return { hits: [], count: 0, limit: 10, offset: 0 };
           },
         });
+
         throw new Error("Simulated plugin setup crash");
       },
     });
@@ -184,6 +185,7 @@ describe("createZayKernel & PluginLoader Integration", () => {
           { orderId: "ord_rolled_back" },
           tx,
         );
+
         throw new Error("Force tx rollback");
       }),
     ).rejects.toThrow("Force tx rollback");

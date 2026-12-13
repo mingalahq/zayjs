@@ -6,6 +6,7 @@ export function getStoreApiUrl(): string {
     typeof window === "undefined"
       ? (process.env.ZAY_SERVER_URL ?? process.env.NEXT_PUBLIC_ZAY_SERVER_URL)
       : process.env.NEXT_PUBLIC_ZAY_SERVER_URL;
+
   return resolveClientApiUrl(configuredUrl);
 }
 
@@ -23,6 +24,7 @@ let cachedDefaultSdk: ZaySDK | null = null;
 export function getStoreSdk(baseUrl?: string): ZaySDK {
   const resolvedBaseUrl = baseUrl ?? getStoreApiUrl();
   const isBrowser = typeof window !== "undefined";
+
   if (isBrowser && !baseUrl && cachedDefaultSdk && cachedDefaultUrl === resolvedBaseUrl) {
     return cachedDefaultSdk;
   }
@@ -38,5 +40,6 @@ export function getStoreSdk(baseUrl?: string): ZaySDK {
     cachedDefaultUrl = resolvedBaseUrl;
     cachedDefaultSdk = sdk;
   }
+
   return sdk;
 }

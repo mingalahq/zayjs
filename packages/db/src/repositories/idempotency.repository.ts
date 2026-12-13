@@ -96,6 +96,7 @@ export class PostgresIdempotencyRepository implements IdempotencyRepository {
           .limit(1);
 
         const existing = rows[0] ? this.toDTO(rows[0]) : null;
+
         if (!existing) {
           // Prior holder released the key between INSERT conflict and SELECT; retry insert
           continue;
@@ -108,9 +109,11 @@ export class PostgresIdempotencyRepository implements IdempotencyRepository {
         ) {
           return { state: "mismatch", record: existing };
         }
+
         if (existing.status === "completed") {
           return { state: "replay", record: existing };
         }
+
         return { state: "in_progress", record: existing };
       }
 
@@ -143,6 +146,7 @@ export class PostgresIdempotencyRepository implements IdempotencyRepository {
         .delete(idempotencyKeys)
         .where(lt(idempotencyKeys.expiresAt, before))
         .returning({ key: idempotencyKeys.key });
+
       return deleted.length;
     });
   }

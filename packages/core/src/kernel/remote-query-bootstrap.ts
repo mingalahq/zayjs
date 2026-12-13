@@ -42,6 +42,7 @@ export function registerRemoteQueryAdapters(
             ids: Array.isArray(filters.ids) ? (filters.ids as string[]) : undefined,
           }
         : undefined;
+
       return toRemoteRecords(await modules.product.list(listFilters));
     },
   });

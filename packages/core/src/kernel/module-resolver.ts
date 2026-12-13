@@ -18,12 +18,15 @@ export class ModuleServiceRegistry implements ModuleServiceRegistryLike {
 
   register<T = unknown>(key: string, service: T): void {
     const normalized = key.trim();
+
     if (!normalized) {
       throw new Error("Module service key cannot be empty");
     }
+
     if (this.services.has(normalized)) {
       throw new Error(`Duplicate module service key "${normalized}"`);
     }
+
     this.services.set(normalized, service);
   }
 
@@ -35,6 +38,7 @@ export class ModuleServiceRegistry implements ModuleServiceRegistryLike {
     if (!this.services.has(key)) {
       throw new Error(`Module service "${key}" is not registered`);
     }
+
     return this.services.get(key) as T;
   }
 
@@ -105,6 +109,7 @@ async function importLocalModule(
 
   const localRequire = createRequire(import.meta.url);
   let sawTsOnlyError: unknown = null;
+
   for (const candidatePath of candidates) {
     if (existsSync(candidatePath) && statSync(candidatePath).isFile()) {
       try {
@@ -149,11 +154,13 @@ export async function resolveModuleDeclaration(
   baseDir: string,
 ): Promise<ZayModule<Hono<ZayHonoEnv>, Record<string, unknown>>> {
   const specifier = declaration.resolve.trim();
+
   if (!specifier) {
     throw new Error("Module declaration `resolve` specifier cannot be empty");
   }
 
   let loadedModule: Record<string, unknown>;
+
   try {
     loadedModule = isLocalPathSpecifier(specifier)
       ? await importLocalModule(specifier, baseDir)
@@ -164,11 +171,15 @@ export async function resolveModuleDeclaration(
   }
 
   const exportedModule = loadedModule.default ?? loadedModule.module ?? loadedModule.createModule;
+
   if (typeof exportedModule === "function") {
     const resolved = await (exportedModule as (opts?: Record<string, unknown>) => unknown)(
       declaration.options ?? {},
     );
-    if (isZayModuleObject(resolved)) return resolved;
+
+    if (isZayModuleObject(resolved)) {
+      return resolved;
+    }
   } else if (isZayModuleObject(exportedModule)) {
     return exportedModule;
   }

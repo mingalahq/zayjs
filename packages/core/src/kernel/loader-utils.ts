@@ -22,14 +22,20 @@ export function normalizeRoutePath(basePath: string): string {
  * Normalizes array or record dependency declarations into a `{ [name]: semverRange }` map.
  */
 export function normalizeDependencies(dependencies?: DependencySpec): Record<string, string> {
-  if (!dependencies) return {};
+  if (!dependencies) {
+    return {};
+  }
+
   if (Array.isArray(dependencies)) {
     const normalized: Record<string, string> = {};
+
     for (const dependencyName of dependencies) {
       normalized[dependencyName] = "*";
     }
+
     return normalized;
   }
+
   return { ...dependencies };
 }
 
@@ -50,10 +56,14 @@ export async function importPackageFromWorkspace(
   );
 
   for (const pkgPath of pkgCandidates) {
-    if (!existsSync(pkgPath)) continue;
+    if (!existsSync(pkgPath)) {
+      continue;
+    }
+
     try {
       const workspaceRequire = createRequire(pkgPath);
       const resolvedPath = workspaceRequire.resolve(specifier);
+
       return (await import(/* @vite-ignore */ pathToFileURL(resolvedPath).href)) as Record<
         string,
         unknown
@@ -95,15 +105,19 @@ export function sortByManifestDependencies<TEntry>(
   const labelCap = kindLabel === "module" ? "Module" : "Plugin";
 
   const batchByName = new Map<string, TEntry>();
+
   for (const entry of entries) {
     const name = getName(entry);
+
     if (batchByName.has(name) || alreadyLoadedVersions.has(name)) {
       throw new Error(`Duplicate Zay ${kindLabel} detected: "${name}"`);
     }
+
     batchByName.set(name, entry);
   }
 
   const availableVersions = new Map<string, string>(alreadyLoadedVersions);
+
   for (const [name, entry] of batchByName.entries()) {
     availableVersions.set(name, getVersion(entry));
   }
@@ -111,13 +125,16 @@ export function sortByManifestDependencies<TEntry>(
   for (const entry of entries) {
     const name = getName(entry);
     const reqDeps = normalizeDependencies(getDependencies(entry));
+
     for (const [depName, range] of Object.entries(reqDeps)) {
       const actualVersion = availableVersions.get(depName);
+
       if (actualVersion === undefined) {
         throw new Error(
           `${labelCap} "${name}" requires missing ${kindLabel} dependency "${depName}"`,
         );
       }
+
       if (range !== "*" && !satisfiesSemverRange(actualVersion, range)) {
         throw new Error(
           `${labelCap} "${name}" requires dependency "${depName}" (${range}), found "${actualVersion}"`,
@@ -133,10 +150,15 @@ export function sortByManifestDependencies<TEntry>(
 
   const visit = (entry: TEntry): void => {
     const name = getName(entry);
-    if (visited.has(name)) return;
+
+    if (visited.has(name)) {
+      return;
+    }
+
     if (visiting.has(name)) {
       const cycleStart = stack.indexOf(name);
       const cycle = [...stack.slice(cycleStart), name];
+
       throw new Error(`Circular ${kindLabel} dependency detected: ${cycle.join(" -> ")}`);
     }
 
@@ -147,9 +169,13 @@ export function sortByManifestDependencies<TEntry>(
       ...Object.keys(normalizeDependencies(getDependencies(entry))),
       ...(getOptionalDependencies(entry) ?? []),
     ];
+
     for (const depName of depNames) {
       const batchDep = batchByName.get(depName);
-      if (batchDep) visit(batchDep);
+
+      if (batchDep) {
+        visit(batchDep);
+      }
     }
 
     stack.pop();

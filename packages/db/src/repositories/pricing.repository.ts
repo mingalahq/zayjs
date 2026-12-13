@@ -51,6 +51,7 @@ export class PostgresPricingRepository implements PricingRepository {
     const [setRow] = await this.db.insert(priceSets).values({ id }).returning();
 
     const insertedPrices: PriceDTO[] = [];
+
     for (const p of initialPrices) {
       const [row] = await this.db
         .insert(prices)
@@ -65,7 +66,10 @@ export class PostgresPricingRepository implements PricingRepository {
           rules: p.rules ?? null,
         })
         .returning();
-      if (row) insertedPrices.push(this.toPriceDTO(row));
+
+      if (row) {
+        insertedPrices.push(this.toPriceDTO(row));
+      }
     }
 
     return {
@@ -77,7 +81,10 @@ export class PostgresPricingRepository implements PricingRepository {
   }
 
   async findPriceSetsByIds(ids: string[]): Promise<PriceSetDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const [setRows, priceRows] = await Promise.all([
       this.db
         .select()
@@ -90,6 +97,7 @@ export class PostgresPricingRepository implements PricingRepository {
     ]);
 
     const bySet = new Map<string, PriceDTO[]>();
+
     for (const row of priceRows) {
       const list = bySet.get(row.priceSetId) ?? [];
       list.push(this.toPriceDTO(row));
@@ -109,7 +117,10 @@ export class PostgresPricingRepository implements PricingRepository {
     nextPrices: PriceInput[],
   ): Promise<PriceSetDTO | null> {
     const [existing] = await this.findPriceSetsByIds([priceSetId]);
-    if (!existing) return null;
+
+    if (!existing) {
+      return null;
+    }
 
     await this.db
       .delete(prices)
@@ -129,6 +140,7 @@ export class PostgresPricingRepository implements PricingRepository {
     }
 
     const [hydrated] = await this.findPriceSetsByIds([priceSetId]);
+
     return hydrated ?? null;
   }
 
@@ -137,13 +149,17 @@ export class PostgresPricingRepository implements PricingRepository {
       .delete(priceSets)
       .where(eq(priceSets.id, id))
       .returning({ id: priceSets.id });
+
     return rows.length > 0;
   }
 
   private async hydratePriceLists(
     rows: Array<typeof priceLists.$inferSelect>,
   ): Promise<PriceListDTO[]> {
-    if (rows.length === 0) return [];
+    if (rows.length === 0) {
+      return [];
+    }
+
     const listIds = rows.map((r) => r.id);
     const priceRows = await this.db
       .select()
@@ -151,8 +167,12 @@ export class PostgresPricingRepository implements PricingRepository {
       .where(and(inArray(prices.priceListId, listIds), isNull(prices.deletedAt)));
 
     const byList = new Map<string, PriceDTO[]>();
+
     for (const r of priceRows) {
-      if (!r.priceListId) continue;
+      if (!r.priceListId) {
+        continue;
+      }
+
       const list = byList.get(r.priceListId) ?? [];
       list.push(this.toPriceDTO(r));
       byList.set(r.priceListId, list);
@@ -185,6 +205,7 @@ export class PostgresPricingRepository implements PricingRepository {
       .where(and(eq(priceLists.id, id), isNull(priceLists.deletedAt)))
       .limit(1);
     const hydrated = await this.hydratePriceLists(rows);
+
     return hydrated[0] ?? null;
   }
 
@@ -218,6 +239,7 @@ export class PostgresPricingRepository implements PricingRepository {
     }
 
     const hydrated = await this.hydratePriceLists(inserted ? [inserted] : []);
+
     return hydrated[0]!;
   }
 
@@ -225,17 +247,34 @@ export class PostgresPricingRepository implements PricingRepository {
     const values: Partial<typeof priceLists.$inferInsert> = {
       updatedAt: new Date(),
     };
-    if (input.title !== undefined) values.title = input.title;
-    if (input.description !== undefined) values.description = input.description;
-    if (input.type !== undefined) values.type = input.type;
-    if (input.status !== undefined) values.status = input.status;
+
+    if (input.title !== undefined) {
+      values.title = input.title;
+    }
+
+    if (input.description !== undefined) {
+      values.description = input.description;
+    }
+
+    if (input.type !== undefined) {
+      values.type = input.type;
+    }
+
+    if (input.status !== undefined) {
+      values.status = input.status;
+    }
+
     if (input.startsAt !== undefined) {
       values.startsAt = input.startsAt ? new Date(input.startsAt) : null;
     }
+
     if (input.endsAt !== undefined) {
       values.endsAt = input.endsAt ? new Date(input.endsAt) : null;
     }
-    if (input.rules !== undefined) values.rules = input.rules;
+
+    if (input.rules !== undefined) {
+      values.rules = input.rules;
+    }
 
     const rows = await this.db
       .update(priceLists)
@@ -243,6 +282,7 @@ export class PostgresPricingRepository implements PricingRepository {
       .where(and(eq(priceLists.id, id), isNull(priceLists.deletedAt)))
       .returning();
     const hydrated = await this.hydratePriceLists(rows);
+
     return hydrated[0] ?? null;
   }
 
@@ -251,7 +291,11 @@ export class PostgresPricingRepository implements PricingRepository {
     entries: Array<PriceInput & { priceSetId: string }>,
   ): Promise<PriceListDTO | null> {
     const existing = await this.findPriceListById(priceListId);
-    if (!existing) return null;
+
+    if (!existing) {
+      return null;
+    }
+
     for (const p of entries) {
       await this.db.insert(prices).values({
         id: generateEntityId("price"),
@@ -264,6 +308,7 @@ export class PostgresPricingRepository implements PricingRepository {
         rules: p.rules ?? null,
       });
     }
+
     return this.findPriceListById(priceListId);
   }
 
@@ -272,16 +317,27 @@ export class PostgresPricingRepository implements PricingRepository {
       .delete(priceLists)
       .where(eq(priceLists.id, id))
       .returning({ id: priceLists.id });
+
     return rows.length > 0;
   }
 
   async findActivePriceLists(now: Date): Promise<PriceListDTO[]> {
     const all = await this.listPriceLists();
     const ts = now.getTime();
+
     return all.filter((pl) => {
-      if (pl.status !== "active") return false;
-      if (pl.startsAt && new Date(pl.startsAt).getTime() > ts) return false;
-      if (pl.endsAt && new Date(pl.endsAt).getTime() < ts) return false;
+      if (pl.status !== "active") {
+        return false;
+      }
+
+      if (pl.startsAt && new Date(pl.startsAt).getTime() > ts) {
+        return false;
+      }
+
+      if (pl.endsAt && new Date(pl.endsAt).getTime() < ts) {
+        return false;
+      }
+
       return true;
     });
   }

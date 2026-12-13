@@ -24,6 +24,7 @@ export function createCustomerAdminRouter(
       pagination,
       (cus) => `${cus.email} ${cus.firstName ?? ""} ${cus.lastName ?? ""}`,
     );
+
     return respond.ok(c, {
       customers: page.items,
       count: page.count,
@@ -41,11 +42,13 @@ export function createCustomerAdminRouter(
     try {
       const body = await c.req.json();
       const customer_group = await customerService.createGroup(body);
+
       return respond.created(c, { customer_group });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -56,15 +59,18 @@ export function createCustomerAdminRouter(
     async (c) => {
       const groupId = c.req.param("groupId");
       const { add } = assignGroupCustomersSchema.parse(await c.req.json());
+
       for (const cusId of add) {
         await customerService.addCustomerToGroup(cusId, groupId);
       }
+
       return respond.ok(c, { groupId, added: add.length });
     },
   );
 
   router.get("/:id", requirePermission(rbac, "customers:read"), async (c) => {
     const customer = await customerService.retrieve(c.req.param("id"));
+
     if (!customer) {
       return respond.error(c, {
         status: 404,
@@ -72,6 +78,7 @@ export function createCustomerAdminRouter(
         message: "Customer not found",
       });
     }
+
     return respond.ok(c, { customer });
   });
 
@@ -79,11 +86,13 @@ export function createCustomerAdminRouter(
     try {
       const body = await c.req.json();
       const customer = await customerService.create(body);
+
       return respond.created(c, { customer });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -92,6 +101,7 @@ export function createCustomerAdminRouter(
     try {
       const body = await c.req.json();
       const customer = await customerService.update(c.req.param("id"), body);
+
       if (!customer) {
         return respond.error(c, {
           status: 404,
@@ -99,11 +109,13 @@ export function createCustomerAdminRouter(
           message: "Customer not found",
         });
       }
+
       return respond.ok(c, { customer });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -112,17 +124,20 @@ export function createCustomerAdminRouter(
     try {
       const body = await c.req.json();
       const address = await customerService.addAddress(c.req.param("id"), body);
+
       return respond.created(c, { address });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
 
   router.delete("/:id", requirePermission(rbac, "customers:write"), async (c) => {
     const deleted = await customerService.delete(c.req.param("id"));
+
     if (!deleted) {
       return respond.error(c, {
         status: 404,
@@ -130,6 +145,7 @@ export function createCustomerAdminRouter(
         message: "Customer not found",
       });
     }
+
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
   });
 
@@ -141,6 +157,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
 
   router.get("/me", async (c) => {
     const authUser = c.get("authUser");
+
     if (!authUser) {
       return respond.error(c, {
         status: 401,
@@ -148,12 +165,15 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
         message: "Sign in required",
       });
     }
+
     const customer = await customerService.ensureCustomerForAuthUser(authUser);
+
     return respond.ok(c, { customer });
   });
 
   router.patch("/me", async (c) => {
     const authUser = c.get("authUser");
+
     if (!authUser) {
       return respond.error(c, {
         status: 401,
@@ -161,21 +181,25 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
         message: "Sign in required",
       });
     }
+
     try {
       const customer = await customerService.ensureCustomerForAuthUser(authUser);
       const body = await c.req.json();
       const updated = await customerService.update(customer.id, body);
+
       return respond.ok(c, { customer: updated });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
 
   router.post("/me/addresses", async (c) => {
     const authUser = c.get("authUser");
+
     if (!authUser) {
       return respond.error(c, {
         status: 401,
@@ -183,21 +207,25 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
         message: "Sign in required",
       });
     }
+
     try {
       const customer = await customerService.ensureCustomerForAuthUser(authUser);
       const body = await c.req.json();
       const address = await customerService.addAddress(customer.id, body);
+
       return respond.created(c, { address });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
 
   router.patch("/me/addresses/:addressId", async (c) => {
     const authUser = c.get("authUser");
+
     if (!authUser) {
       return respond.error(c, {
         status: 401,
@@ -205,6 +233,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
         message: "Sign in required",
       });
     }
+
     try {
       const customer = await customerService.ensureCustomerForAuthUser(authUser);
       const body = await c.req.json();
@@ -213,6 +242,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
         c.req.param("addressId"),
         body,
       );
+
       if (!address) {
         return respond.error(c, {
           status: 404,
@@ -220,17 +250,20 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
           message: "Address not found",
         });
       }
+
       return respond.ok(c, { address });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
 
   router.delete("/me/addresses/:addressId", async (c) => {
     const authUser = c.get("authUser");
+
     if (!authUser) {
       return respond.error(c, {
         status: 401,
@@ -238,8 +271,10 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
         message: "Sign in required",
       });
     }
+
     const customer = await customerService.ensureCustomerForAuthUser(authUser);
     const deleted = await customerService.deleteAddress(customer.id, c.req.param("addressId"));
+
     if (!deleted) {
       return respond.error(c, {
         status: 404,
@@ -247,6 +282,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
         message: "Address not found",
       });
     }
+
     return respond.ok(c, { id: c.req.param("addressId"), deleted: true });
   });
 

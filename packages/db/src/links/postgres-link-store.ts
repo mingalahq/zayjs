@@ -60,6 +60,7 @@ export class PostgresLinkStore<TSchema extends Record<string, unknown> = Record<
     ): Promise<LinkRecord> => {
       const now = new Date();
       const conflictSet: Record<string, unknown> = { deletedAt: null };
+
       if (metadata !== undefined) {
         conflictSet.metadata = metadata;
       }
@@ -93,6 +94,7 @@ export class PostgresLinkStore<TSchema extends Record<string, unknown> = Record<
           .update(tbl)
           .set({ deletedAt: new Date() })
           .where(and(eq(tbl.leftId, leftId), ne(tbl.rightId, rightId), isNull(tbl.deletedAt)));
+
         return runUpsert(tx);
       });
     }
@@ -107,11 +109,15 @@ export class PostgresLinkStore<TSchema extends Record<string, unknown> = Record<
       .set({ deletedAt: new Date() })
       .where(and(eq(tbl.leftId, leftId), eq(tbl.rightId, rightId), isNull(tbl.deletedAt)))
       .returning({ id: tbl.id });
+
     return updated.length > 0;
   }
 
   async findByLeftIds(link: ModuleLinkDefinition, leftIds: string[]): Promise<LinkRecord[]> {
-    if (leftIds.length === 0) return [];
+    if (leftIds.length === 0) {
+      return [];
+    }
+
     const tbl = this.asPivotTable(link);
     const rows = await this.db
       .select()
@@ -122,7 +128,10 @@ export class PostgresLinkStore<TSchema extends Record<string, unknown> = Record<
   }
 
   async findByRightIds(link: ModuleLinkDefinition, rightIds: string[]): Promise<LinkRecord[]> {
-    if (rightIds.length === 0) return [];
+    if (rightIds.length === 0) {
+      return [];
+    }
+
     const tbl = this.asPivotTable(link);
     const rows = await this.db
       .select()

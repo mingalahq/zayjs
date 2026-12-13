@@ -17,7 +17,11 @@ export class PostgresRbacRepository implements RbacRepository {
 
   async listRoles(): Promise<RoleDefinition[]> {
     const roleRows = await this.db.select().from(zayRoles);
-    if (roleRows.length === 0) return [];
+
+    if (roleRows.length === 0) {
+      return [];
+    }
+
     const roleIds = roleRows.map((r) => r.id);
     const permRows = await this.db
       .select()
@@ -25,6 +29,7 @@ export class PostgresRbacRepository implements RbacRepository {
       .where(inArray(zayRolePermissions.roleId, roleIds));
 
     const permsByRole = new Map<string, PermissionString[]>();
+
     for (const p of permRows) {
       const list = permsByRole.get(p.roleId) ?? [];
       list.push(p.permissionKey as PermissionString);
@@ -55,6 +60,7 @@ export class PostgresRbacRepository implements RbacRepository {
 
   async upsertRole(role: RoleDefinition): Promise<RoleDefinition> {
     const now = new Date();
+
     // Ensure every permission key (including wildcards like "*" or "orders:*") exists before FK insert
     for (const key of role.permissions) {
       await this.db
@@ -88,6 +94,7 @@ export class PostgresRbacRepository implements RbacRepository {
     await this.db.delete(zayRolePermissions).where(eq(zayRolePermissions.roleId, role.id));
 
     const uniquePerms = Array.from(new Set(role.permissions));
+
     if (uniquePerms.length > 0) {
       await this.db
         .insert(zayRolePermissions)
@@ -108,6 +115,7 @@ export class PostgresRbacRepository implements RbacRepository {
       .delete(zayRoles)
       .where(eq(zayRoles.id, id))
       .returning({ id: zayRoles.id });
+
     return rows.length > 0;
   }
 
@@ -116,12 +124,14 @@ export class PostgresRbacRepository implements RbacRepository {
       .select({ roleId: zayUserRoles.roleId })
       .from(zayUserRoles)
       .where(eq(zayUserRoles.userId, userId));
+
     return rows.map((r) => r.roleId);
   }
 
   async setUserRoles(userId: string, roleIds: string[]): Promise<void> {
     await this.db.delete(zayUserRoles).where(eq(zayUserRoles.userId, userId));
     const unique = Array.from(new Set(roleIds));
+
     if (unique.length > 0) {
       await this.db
         .insert(zayUserRoles)

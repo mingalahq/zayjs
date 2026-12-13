@@ -100,7 +100,10 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
   }, [max]);
 
   const emitValue = (next: string) => {
-    if (!isControlled) setInternalValue(next);
+    if (!isControlled) {
+      setInternalValue(next);
+    }
+
     onValueChange?.(next);
   };
 
@@ -112,7 +115,9 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
   const selectedMinutes = parsed?.minutes ?? DEFAULT_TIME.minutes;
 
   const closeIfDateMode = () => {
-    if (mode === "date") setOpen(false);
+    if (mode === "date") {
+      setOpen(false);
+    }
   };
 
   const shiftMonth = (delta: number) => {
@@ -150,7 +155,10 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     (minDayKey !== null && todayKey < minDayKey) || (maxDayKey !== null && todayKey > maxDayKey);
 
   const setTodayOrNow = () => {
-    if (isTodayOutOfRange) return;
+    if (isTodayOutOfRange) {
+      return;
+    }
+
     const now = new Date();
     const next: ParsedDateTime = {
       year: now.getFullYear(),

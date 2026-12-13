@@ -56,9 +56,13 @@ export function InventoryPage() {
 
   const existingSkus = useMemo(() => {
     const skus = new Set<string>();
+
     for (const item of itemsQuery.data?.inventory_items ?? []) {
-      if (item.sku) skus.add(item.sku.trim().toLowerCase());
+      if (item.sku) {
+        skus.add(item.sku.trim().toLowerCase());
+      }
     }
+
     return skus;
   }, [itemsQuery.data]);
 
@@ -67,6 +71,7 @@ export function InventoryPage() {
       string,
       { variantId: string; title: string; sku: string; alreadyTracked: boolean }
     >();
+
     for (const product of productsQuery.data?.products ?? []) {
       for (const variant of product.variants) {
         const sku = variant.sku?.trim() ?? "";
@@ -79,6 +84,7 @@ export function InventoryPage() {
         });
       }
     }
+
     return map;
   }, [productsQuery.data, existingSkus]);
 
@@ -102,7 +108,11 @@ export function InventoryPage() {
   const filteredItems = useMemo(() => {
     const items = itemsQuery.data?.inventory_items ?? [];
     const q = search.trim().toLowerCase();
-    if (!q) return items;
+
+    if (!q) {
+      return items;
+    }
+
     return items.filter(
       (it) =>
         (it.sku ?? "").toLowerCase().includes(q) || (it.title ?? "").toLowerCase().includes(q),
@@ -150,7 +160,10 @@ export function InventoryPage() {
   }
 
   async function onSaveLevel(vals: StockLevelFormValues) {
-    if (!levelItem) return;
+    if (!levelItem) {
+      return;
+    }
+
     await upsertLevelMutation.mutateAsync({ itemId: levelItem.id, ...vals });
     setLevelItem(null);
   }
@@ -334,16 +347,20 @@ export function InventoryPage() {
                   value={field.value || null}
                   onValueChange={(nextVariantId) => {
                     field.onChange(nextVariantId ?? "");
+
                     if (!nextVariantId) {
                       setSelectedVariantOption(null);
                       return;
                     }
+
                     const matchedOption =
                       variantOptions.find((opt) => opt.value === nextVariantId) ?? null;
                     setSelectedVariantOption(matchedOption);
                     const selected = variantRecords.get(nextVariantId);
+
                     if (selected) {
                       itemForm.setValue("title", selected.title, { shouldDirty: true });
+
                       if (selected.sku) {
                         itemForm.setValue("sku", selected.sku, { shouldDirty: true });
                       }

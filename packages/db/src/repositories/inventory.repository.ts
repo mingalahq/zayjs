@@ -82,7 +82,9 @@ function computeAllocationSplits(
   }> = [];
 
   for (const req of inputs) {
-    if (req.quantity <= 0 || req.candidateLocationIds.length === 0) continue;
+    if (req.quantity <= 0 || req.candidateLocationIds.length === 0) {
+      continue;
+    }
 
     const fullFitLocation = req.candidateLocationIds.find(
       (locId) => (availableMap.get(getKey(req.inventoryItemId, locId)) ?? 0) >= req.quantity,
@@ -109,11 +111,19 @@ function computeAllocationSplits(
 
     if (totalAvail >= req.quantity) {
       let remaining = req.quantity;
+
       for (const locId of req.candidateLocationIds) {
-        if (remaining <= 0) break;
+        if (remaining <= 0) {
+          break;
+        }
+
         const k = getKey(req.inventoryItemId, locId);
         const avail = Math.max(0, availableMap.get(k) ?? 0);
-        if (avail === 0) continue;
+
+        if (avail === 0) {
+          continue;
+        }
+
         const take = Math.min(avail, remaining);
         availableMap.set(k, avail - take);
         planned.push({
@@ -126,11 +136,13 @@ function computeAllocationSplits(
         });
         remaining -= take;
       }
+
       continue;
     }
 
     const primaryLoc = req.candidateLocationIds[0]!;
     const primaryKey = getKey(req.inventoryItemId, primaryLoc);
+
     if (req.allowBackorder && availableMap.has(primaryKey)) {
       availableMap.set(primaryKey, (availableMap.get(primaryKey) ?? 0) - req.quantity);
       planned.push({
@@ -216,7 +228,10 @@ export class PostgresInventoryRepository implements InventoryRepository {
   private async hydrateItems(
     rows: Array<typeof inventoryItems.$inferSelect>,
   ): Promise<InventoryItemDTO[]> {
-    if (rows.length === 0) return [];
+    if (rows.length === 0) {
+      return [];
+    }
+
     const ids = rows.map((r) => r.id);
     const levelRows = await this.db
       .select()
@@ -224,6 +239,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
       .where(and(inArray(inventoryLevels.inventoryItemId, ids), isNull(inventoryLevels.deletedAt)));
 
     const byItem = new Map<string, InventoryLevelDTO[]>();
+
     for (const lvl of levelRows) {
       const list = byItem.get(lvl.inventoryItemId) ?? [];
       list.push(toLevelDTO(lvl));
@@ -251,6 +267,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
       .select()
       .from(inventoryItems)
       .where(isNull(inventoryItems.deletedAt));
+
     return this.hydrateItems(rows);
   }
 
@@ -261,15 +278,20 @@ export class PostgresInventoryRepository implements InventoryRepository {
       .where(and(eq(inventoryItems.id, id), isNull(inventoryItems.deletedAt)))
       .limit(1);
     const hydrated = await this.hydrateItems(rows);
+
     return hydrated[0] ?? null;
   }
 
   async findItemsByIds(ids: string[]): Promise<InventoryItemDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const rows = await this.db
       .select()
       .from(inventoryItems)
       .where(and(inArray(inventoryItems.id, ids), isNull(inventoryItems.deletedAt)));
+
     return this.hydrateItems(rows);
   }
 
@@ -292,6 +314,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
         .returning(),
     );
     const hydrated = await this.hydrateItems(inserted ? [inserted] : []);
+
     return hydrated[0]!;
   }
 
@@ -300,6 +323,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
       .delete(inventoryItems)
       .where(eq(inventoryItems.id, id))
       .returning({ id: inventoryItems.id });
+
     return rows.length > 0;
   }
 
@@ -329,6 +353,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
         })
         .where(eq(inventoryLevels.id, existing[0].id))
         .returning();
+
       return toLevelDTO(updated!);
     }
 
@@ -345,6 +370,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
         })
         .returning(),
     );
+
     return toLevelDTO(inserted!);
   }
 
@@ -367,6 +393,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
         ),
       )
       .returning();
+
     return rows[0] ? toLevelDTO(rows[0]) : null;
   }
 
@@ -375,16 +402,20 @@ export class PostgresInventoryRepository implements InventoryRepository {
     lineItemId?: string;
   }): Promise<ReservationItemDTO[]> {
     const conds = [isNull(reservationItems.deletedAt)];
+
     if (filters?.inventoryItemId) {
       conds.push(eq(reservationItems.inventoryItemId, filters.inventoryItemId));
     }
+
     if (filters?.lineItemId) {
       conds.push(eq(reservationItems.lineItemId, filters.lineItemId));
     }
+
     const rows = await this.db
       .select()
       .from(reservationItems)
       .where(and(...conds));
+
     return rows.map(toReservationDTO);
   }
 
@@ -427,6 +458,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
           )
           .limit(1);
         const available = current[0] ? current[0].stockedQuantity - current[0].reservedQuantity : 0;
+
         throw new InsufficientInventoryError({
           inventoryItemId: input.inventoryItemId,
           locationId: input.locationId,
@@ -461,7 +493,9 @@ export class PostgresInventoryRepository implements InventoryRepository {
         .where(and(eq(reservationItems.id, id), isNull(reservationItems.deletedAt)))
         .returning();
 
-      if (!existing) return false;
+      if (!existing) {
+        return false;
+      }
 
       await tx
         .update(inventoryLevels)
@@ -484,7 +518,10 @@ export class PostgresInventoryRepository implements InventoryRepository {
     input: CommitShipmentStockInput,
   ): Promise<{ level: InventoryLevelDTO | null; consumedFromReservations: number }> {
     const qty = Math.max(0, input.quantity);
-    if (qty === 0) return { level: null, consumedFromReservations: 0 };
+
+    if (qty === 0) {
+      return { level: null, consumedFromReservations: 0 };
+    }
 
     return this.db.transaction(async (tx) => {
       const candidates = await tx
@@ -502,8 +539,12 @@ export class PostgresInventoryRepository implements InventoryRepository {
         if (input.lineItemId) {
           const aMatch = a.lineItemId === input.lineItemId ? 0 : 1;
           const bMatch = b.lineItemId === input.lineItemId ? 0 : 1;
-          if (aMatch !== bMatch) return aMatch - bMatch;
+
+          if (aMatch !== bMatch) {
+            return aMatch - bMatch;
+          }
         }
+
         return a.createdAt.getTime() - b.createdAt.getTime();
       });
 
@@ -512,8 +553,12 @@ export class PostgresInventoryRepository implements InventoryRepository {
       const now = new Date();
 
       for (const res of ordered) {
-        if (remaining <= 0) break;
+        if (remaining <= 0) {
+          break;
+        }
+
         const take = Math.min(res.quantity, remaining);
+
         if (take >= res.quantity) {
           await tx
             .update(reservationItems)
@@ -525,6 +570,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
             .set({ quantity: res.quantity - take, updatedAt: now })
             .where(eq(reservationItems.id, res.id));
         }
+
         remaining -= take;
         consumed += take;
       }
@@ -558,7 +604,9 @@ export class PostgresInventoryRepository implements InventoryRepository {
    * reservations in a single database transaction so concurrent checkouts never oversell.
    */
   async allocateAndReserve(inputs: AllocateReservationItemInput[]): Promise<ReservationItemDTO[]> {
-    if (inputs.length === 0) return [];
+    if (inputs.length === 0) {
+      return [];
+    }
 
     const pairKeys = Array.from(
       new Set(
@@ -573,7 +621,11 @@ export class PostgresInventoryRepository implements InventoryRepository {
 
       for (const pair of pairKeys) {
         const [itemId, locId] = pair.split("::");
-        if (!itemId || !locId) continue;
+
+        if (!itemId || !locId) {
+          continue;
+        }
+
         const rows = await tx
           .select()
           .from(inventoryLevels)
@@ -585,6 +637,7 @@ export class PostgresInventoryRepository implements InventoryRepository {
             ),
           )
           .for("update");
+
         if (rows[0]) {
           availableMap.set(pair, rows[0].stockedQuantity - rows[0].reservedQuantity);
         }

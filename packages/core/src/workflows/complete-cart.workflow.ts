@@ -62,9 +62,19 @@ export interface CompleteCartResult {
 export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
   const validateCartStep = createStep("validate-cart-step", async (cartId: string) => {
     const cart = await deps.cartService.retrieve(cartId);
-    if (!cart) throw new Error(`Cart "${cartId}" not found`);
-    if (cart.completedAt) throw new Error(`Cart "${cartId}" is already completed`);
-    if (cart.items.length === 0) throw new Error("Cannot complete an empty cart");
+
+    if (!cart) {
+      throw new Error(`Cart "${cartId}" not found`);
+    }
+
+    if (cart.completedAt) {
+      throw new Error(`Cart "${cartId}" is already completed`);
+    }
+
+    if (cart.items.length === 0) {
+      throw new Error("Cannot complete an empty cart");
+    }
+
     return stepResponse(cart);
   });
 
@@ -220,6 +230,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
       // Increment usage counts for applied promotions only after payment succeeds
       for (const code of cart.promoCodes) {
         const promo = await deps.promotionService.findByCode(code);
+
         if (promo) {
           await deps.promotionService.incrementUsage(promo.id);
         }

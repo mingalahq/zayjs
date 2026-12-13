@@ -31,10 +31,16 @@ export function ProductDetailPage() {
   const { updateMutation, deleteMutation, addVariantMutation, replacePricesMutation } =
     useProductDetailActions(id ?? "");
 
-  if (isLoading) return <DetailLoadingSkeleton />;
-  if (error) return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+  if (isLoading) {
+    return <DetailLoadingSkeleton />;
+  }
+
+  if (error) {
+    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+  }
 
   const product = data?.product;
+
   if (!product) {
     return (
       <NotFoundCard label="Product not found." backTo="/products" backLabel="Back to Products" />

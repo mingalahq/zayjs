@@ -333,6 +333,7 @@ describe("ModuleLoader & Module Lifecycle", () => {
 
   it("discovers and loads local project modules via relative path", async () => {
     const tempDir = await mkdtemp(join(tmpdir(), "zay-local-mod-"));
+
     try {
       await writeFile(
         join(tempDir, "local-mod.mjs"),
@@ -389,12 +390,15 @@ describe("ModuleLoader & Module Lifecycle", () => {
     const fakeConn = {
       async query(sql: string, params?: unknown[]) {
         executedSql.push(sql.trim());
+
         if (sql.includes("pg_try_advisory_lock")) {
           return { rows: [{ acquired: true }] };
         }
+
         if (sql.includes("SELECT module_name, migration_id")) {
           return { rows: [...appliedRows] };
         }
+
         if (sql.includes("INSERT INTO zay_module_migrations") && params) {
           appliedRows.push({
             module_name: String(params[0]),
@@ -402,6 +406,7 @@ describe("ModuleLoader & Module Lifecycle", () => {
             checksum: String(params[2] ?? ""),
           });
         }
+
         return { rows: [] };
       },
       release() {
@@ -447,6 +452,7 @@ describe("ModuleLoader & Module Lifecycle", () => {
               if (sql.includes("pg_try_advisory_lock")) {
                 return { rows: [{ acquired: false }] };
               }
+
               return { rows: [] };
             },
             release() {},
@@ -553,6 +559,7 @@ describe("ModuleLoader & Module Lifecycle", () => {
   it("loads a compiled dist/index.js module in plain Node without tsx and rejects unbuilt .ts in production", async () => {
     const tempDir = await mkdtemp(join(tmpdir(), "zay-node-prod-"));
     const execFileAsync = promisify(execFile);
+
     try {
       // 1. Built compiled module (dist/index.js)
       await mkdir(join(tempDir, "compiled-mod/dist"), { recursive: true });
@@ -622,6 +629,7 @@ describe("ModuleLoader & Module Lifecycle", () => {
       );
       const prevEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = "production";
+
       try {
         const { loader } = createTestLoaderDeps(tempDir);
         await expect(loader.loadAll([{ resolve: "./ts-only" }])).rejects.toThrow(

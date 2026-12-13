@@ -45,11 +45,15 @@ export class PostgresRegionRepository implements RegionRepository {
           decimalDigits: normalized.decimalDigits,
         },
       });
+
     return normalized;
   }
 
   private async hydrateRegions(rows: Array<typeof regions.$inferSelect>): Promise<RegionDTO[]> {
-    if (rows.length === 0) return [];
+    if (rows.length === 0) {
+      return [];
+    }
+
     const regionIds = rows.map((r) => r.id);
     const countryRows = await this.db
       .select()
@@ -57,8 +61,12 @@ export class PostgresRegionRepository implements RegionRepository {
       .where(inArray(regionCountries.regionId, regionIds));
 
     const countriesByRegion = new Map<string, RegionCountryDTO[]>();
+
     for (const c of countryRows) {
-      if (!c.regionId) continue;
+      if (!c.regionId) {
+        continue;
+      }
+
       const list = countriesByRegion.get(c.regionId) ?? [];
       list.push(c);
       countriesByRegion.set(c.regionId, list);
@@ -91,15 +99,20 @@ export class PostgresRegionRepository implements RegionRepository {
       .where(and(eq(regions.id, id), isNull(regions.deletedAt)))
       .limit(1);
     const hydrated = await this.hydrateRegions(rows);
+
     return hydrated[0] ?? null;
   }
 
   async findByIds(ids: string[]): Promise<RegionDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const rows = await this.db
       .select()
       .from(regions)
       .where(and(inArray(regions.id, ids), isNull(regions.deletedAt)));
+
     return this.hydrateRegions(rows);
   }
 
@@ -152,6 +165,7 @@ export class PostgresRegionRepository implements RegionRepository {
     }
 
     const hydrated = await this.hydrateRegions(inserted ? [inserted] : []);
+
     return hydrated[0]!;
   }
 
@@ -160,19 +174,34 @@ export class PostgresRegionRepository implements RegionRepository {
       const updateValues: Partial<typeof regions.$inferInsert> = {
         updatedAt: new Date(),
       };
-      if (input.name !== undefined) updateValues.name = input.name;
+
+      if (input.name !== undefined) {
+        updateValues.name = input.name;
+      }
+
       if (input.currencyCode !== undefined) {
         updateValues.currencyCode = input.currencyCode.toLowerCase();
       }
-      if (input.taxInclusive !== undefined) updateValues.taxInclusive = input.taxInclusive;
-      if (input.automaticTaxes !== undefined) updateValues.automaticTaxes = input.automaticTaxes;
+
+      if (input.taxInclusive !== undefined) {
+        updateValues.taxInclusive = input.taxInclusive;
+      }
+
+      if (input.automaticTaxes !== undefined) {
+        updateValues.automaticTaxes = input.automaticTaxes;
+      }
+
       if (input.paymentProviderIds !== undefined) {
         updateValues.paymentProviderIds = input.paymentProviderIds;
       }
+
       if (input.fulfillmentProviderIds !== undefined) {
         updateValues.fulfillmentProviderIds = input.fulfillmentProviderIds;
       }
-      if (input.metadata !== undefined) updateValues.metadata = input.metadata;
+
+      if (input.metadata !== undefined) {
+        updateValues.metadata = input.metadata;
+      }
 
       const rows = await this.db
         .update(regions)
@@ -181,6 +210,7 @@ export class PostgresRegionRepository implements RegionRepository {
         .returning();
 
       const hydrated = await this.hydrateRegions(rows);
+
       return hydrated[0] ?? null;
     });
   }
@@ -191,6 +221,7 @@ export class PostgresRegionRepository implements RegionRepository {
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(regions.id, id), isNull(regions.deletedAt)))
       .returning({ id: regions.id });
+
     return rows.length > 0;
   }
 }

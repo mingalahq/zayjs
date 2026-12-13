@@ -56,6 +56,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
     request: RemoteQueryGraphRequest,
   ): Promise<RemoteQueryGraphResult<TRecord>> {
     const baseAdapter = this.adapters.get(request.entity);
+
     if (!baseAdapter) {
       throw new Error(`No RemoteQueryAdapter registered for entity "${request.entity}"`);
     }
@@ -71,11 +72,13 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
 
     const linkTree = buildLinkTree(request.links);
     const { maxDepth, totalBranches } = measureLinkTree(linkTree);
+
     if (maxDepth > this.limits.maxDepth) {
       throw new RemoteQueryLimitError(
         `Link traversal depth (${maxDepth}) exceeds maxDepth (${this.limits.maxDepth})`,
       );
     }
+
     if (totalBranches > this.limits.maxLinkBranches) {
       throw new RemoteQueryLimitError(
         `Link branch count (${totalBranches}) exceeds maxLinkBranches (${this.limits.maxLinkBranches})`,
@@ -86,9 +89,11 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
 
     const preFilters: Record<string, unknown> = {};
     const postFilters: Record<string, unknown> = {};
+
     if (request.filters) {
       for (const [key, val] of Object.entries(request.filters)) {
         const rootSegment = key.split(".")[0] ?? key;
+
         if (linkRootNames.has(rootSegment)) {
           postFilters[key] = val;
         } else {
@@ -222,6 +227,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
   ): Promise<void> {
     const targetEntity = node.segment;
     const targetAdapter = this.adapters.get(targetEntity);
+
     if (!targetAdapter) {
       throw new Error(`No RemoteQueryAdapter registered for linked entity "${targetEntity}"`);
     }
@@ -236,6 +242,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
 
     const allTargetIds = Array.from(new Set(Array.from(map.values()).flat()));
     const targetRecords: Record<string, unknown>[] = [];
+
     for (let i = 0; i < allTargetIds.length; i += RELATION_BATCH_SIZE) {
       const batch = allTargetIds.slice(i, i + RELATION_BATCH_SIZE);
       const batchRows = await targetAdapter.findByIds(batch);
@@ -255,6 +262,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
     }
 
     const targetById = new Map<string, Record<string, unknown>>();
+
     for (const rec of hydratedTargets) {
       if (rec.id !== undefined) {
         targetById.set(String(rec.id), rec);
@@ -274,8 +282,10 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
       if (node.filters) {
         attached = attached.filter((r) => matchesFilters(r, node.filters));
       }
+
       attached = sortRecords(attached, node.sort);
       attached = paginateRecords(attached, node.pagination);
+
       if (node.fields && node.fields.length > 0) {
         const preserved = childNames.size > 0 ? childNames : undefined;
         attached = attached.map((r) => applyFields(r, node.fields, preserved));
@@ -293,8 +303,10 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
     depth: number,
   ): Promise<void> {
     const childPool: Record<string, unknown>[] = [];
+
     for (const parent of sourceRecords) {
       const raw = parent[node.segment];
+
       if (Array.isArray(raw)) {
         for (const item of raw) {
           if (isPlainObject(item)) {
@@ -316,17 +328,22 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
 
     for (const parent of sourceRecords) {
       const raw = parent[node.segment];
+
       if (Array.isArray(raw)) {
         let items = raw.filter(isPlainObject);
+
         if (node.filters) {
           items = items.filter((r) => matchesFilters(r, node.filters));
         }
+
         items = sortRecords(items, node.sort);
         items = paginateRecords(items, node.pagination);
+
         if (node.fields && node.fields.length > 0) {
           const preserved = childNames.size > 0 ? childNames : undefined;
           items = items.map((r) => applyFields(r, node.fields, preserved));
         }
+
         parent[node.segment] = items;
       } else if (isPlainObject(raw)) {
         if (node.filters && !matchesFilters(raw, node.filters)) {

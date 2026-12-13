@@ -32,7 +32,10 @@ export function DateRangePicker({
   const current = value ?? internal;
 
   const update = (next: DateRangeValue) => {
-    if (value === undefined) setInternal(next);
+    if (value === undefined) {
+      setInternal(next);
+    }
+
     onValueChange?.(next);
   };
 

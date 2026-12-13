@@ -33,35 +33,51 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
 
   router.post("/", async (c) => {
     const body = await parseJsonBody<Parameters<CartService["create"]>[0]>(c);
+
     try {
       const cart = await deps.cartService.create(body);
       return respond.created(c, { cart });
     } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") throw err;
+      if (err instanceof Error && err.name === "ZodError") {
+        throw err;
+      }
+
       throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
     }
   });
 
   router.get("/:id", async (c) => {
     const cart = await deps.cartService.retrieve(c.req.param("id"));
-    if (!cart) throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+
+    if (!cart) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+    }
+
     return respond.ok(c, { cart });
   });
 
   router.patch("/:id", async (c) => {
     const body = await parseJsonBody<Parameters<CartService["update"]>[1]>(c);
     const cart = await deps.cartService.update(c.req.param("id"), body);
-    if (!cart) throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+
+    if (!cart) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+    }
+
     return respond.ok(c, { cart });
   });
 
   router.post("/:id/line-items", async (c) => {
     const body = await parseJsonBody<Parameters<CartService["addLineItem"]>[1]>(c);
+
     try {
       const cart = await deps.cartService.addLineItem(c.req.param("id"), body);
       return respond.created(c, { cart });
     } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") throw err;
+      if (err instanceof Error && err.name === "ZodError") {
+        throw err;
+      }
+
       throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
     }
   });
@@ -73,13 +89,21 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
       c.req.param("lineId"),
       body,
     );
-    if (!cart) throw new ZayHttpError(404, "NOT_FOUND", "Line item not found");
+
+    if (!cart) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Line item not found");
+    }
+
     return respond.ok(c, { cart });
   });
 
   router.delete("/:id/line-items/:lineId", async (c) => {
     const cart = await deps.cartService.deleteLineItem(c.req.param("id"), c.req.param("lineId"));
-    if (!cart) throw new ZayHttpError(404, "NOT_FOUND", "Line item not found");
+
+    if (!cart) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Line item not found");
+    }
+
     return respond.ok(c, { cart });
   });
 
@@ -89,6 +113,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
       undefined,
       { allowEmpty: true },
     );
+
     try {
       const cart = await deps.cartService.addShippingMethod(c.req.param("id"), body);
       return respond.created(c, { cart });
@@ -99,18 +124,26 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
 
   router.post("/:id/promotions", async (c) => {
     const body = await parseJsonBody<Parameters<CartService["applyPromoCode"]>[1]>(c);
+
     try {
       const cart = await deps.cartService.applyPromoCode(c.req.param("id"), body);
       return respond.ok(c, { cart });
     } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") throw err;
+      if (err instanceof Error && err.name === "ZodError") {
+        throw err;
+      }
+
       throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
     }
   });
 
   router.delete("/:id/promotions/:code", async (c) => {
     const cart = await deps.cartService.removePromoCode(c.req.param("id"), c.req.param("code"));
-    if (!cart) throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+
+    if (!cart) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+    }
+
     return respond.ok(c, { cart });
   });
 
@@ -118,12 +151,18 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     if (!deps.paymentService || !deps.linkRegistry) {
       throw new ZayHttpError(500, "PAYMENT_UNAVAILABLE", "Payment session service not configured");
     }
+
     const cartId = c.req.param("id");
     const cart = await deps.cartService.retrieve(cartId);
-    if (!cart) throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+
+    if (!cart) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+    }
+
     if (cart.completedAt) {
       throw new ZayHttpError(400, "CART_COMPLETED", "Cart is already completed");
     }
+
     if (cart.items.length === 0) {
       throw new ZayHttpError(
         400,
@@ -163,6 +202,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
       const guestToken = deps.orderTokenSecret
         ? createGuestOrderToken(result.output.order.id, deps.orderTokenSecret)
         : undefined;
+
       return respond.created(c, {
         type: "order",
         order: result.output.order,
@@ -181,6 +221,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
             details: { compensations: err.compensations },
           });
         }
+
         return respond.error(c, {
           status: 400,
           code: "CHECKOUT_FAILED",
@@ -191,6 +232,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
           },
         });
       }
+
       throw err;
     }
   });
@@ -213,10 +255,16 @@ export function createShippingOptionsStoreRouter(
 
     let currencyCode = c.req.query("currency_code")?.trim().toLowerCase() ?? "usd";
     let countryCode = countryParam;
+
     if (regionId) {
       const region = await regionService.retrieve(regionId);
-      if (!region) throw new ZayHttpError(404, "NOT_FOUND", "Region not found");
+
+      if (!region) {
+        throw new ZayHttpError(404, "NOT_FOUND", "Region not found");
+      }
+
       currencyCode = region.currencyCode.toLowerCase();
+
       if (!countryCode && region.countries[0]?.iso2) {
         countryCode = region.countries[0].iso2.toLowerCase();
       }
@@ -229,6 +277,7 @@ export function createShippingOptionsStoreRouter(
         subtotal: Number.isFinite(subtotal) ? subtotal : undefined,
         isReturn: false,
       });
+
       if (configured.length > 0) {
         const shipping_options = configured.map((opt) => ({
           id: opt.id,
@@ -238,6 +287,7 @@ export function createShippingOptionsStoreRouter(
           currencyCode: opt.currencyCode,
           estimatedDays: null,
         }));
+
         return respond.ok(c, { shipping_options, count: shipping_options.length });
       }
     }
@@ -252,6 +302,7 @@ export function createShippingOptionsStoreRouter(
           subtotal: Number.isFinite(subtotal) ? (subtotal as number) : 0,
           currencyCode,
         });
+
         return {
           id: `so_${id}`,
           providerId: id,

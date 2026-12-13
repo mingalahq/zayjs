@@ -188,14 +188,22 @@ export function CatalogTaxonomySettingsPage() {
 
   async function addType(e: React.FormEvent) {
     e.preventDefault();
-    if (!typeInput.trim()) return;
+
+    if (!typeInput.trim()) {
+      return;
+    }
+
     await createType.mutateAsync(typeInput.trim());
     setTypeInput("");
   }
 
   async function addTag(e: React.FormEvent) {
     e.preventDefault();
-    if (!tagInput.trim()) return;
+
+    if (!tagInput.trim()) {
+      return;
+    }
+
     await createTag.mutateAsync(tagInput.trim());
     setTagInput("");
   }
@@ -295,7 +303,11 @@ export function ReturnAndRefundReasonsPage() {
 
   async function onAddReturn(e: React.FormEvent) {
     e.preventDefault();
-    if (!retValue.trim() || !retLabel.trim()) return;
+
+    if (!retValue.trim() || !retLabel.trim()) {
+      return;
+    }
+
     await createReturnReason.mutateAsync({
       value: retValue.trim(),
       label: retLabel.trim(),
@@ -306,7 +318,11 @@ export function ReturnAndRefundReasonsPage() {
 
   async function onAddRefund(e: React.FormEvent) {
     e.preventDefault();
-    if (!refLabel.trim()) return;
+
+    if (!refLabel.trim()) {
+      return;
+    }
+
     await createRefundReason.mutateAsync({ label: refLabel.trim() });
     setRefLabel("");
   }

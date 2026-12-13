@@ -111,6 +111,7 @@ export class PostgresCartRepository implements CartRepository {
       .from(carts)
       .where(and(eq(carts.id, id), isNull(carts.deletedAt)))
       .limit(1);
+
     return rows[0] ? this.hydrate(rows[0]) : null;
   }
 
@@ -128,26 +129,39 @@ export class PostgresCartRepository implements CartRepository {
         metadata: input.metadata ?? null,
       })
       .returning();
+
     return this.hydrate(inserted!);
   }
 
   async update(id: string, input: UpdateCartInput): Promise<RawCartRecord | null> {
     const values: Partial<typeof carts.$inferInsert> = { updatedAt: new Date() };
-    if (input.email !== undefined) values.email = input.email;
-    if (input.customerId !== undefined) values.customerId = input.customerId;
+
+    if (input.email !== undefined) {
+      values.email = input.email;
+    }
+
+    if (input.customerId !== undefined) {
+      values.customerId = input.customerId;
+    }
+
     if (input.shippingAddress !== undefined) {
       values.shippingAddress = input.shippingAddress as CheckoutAddressDTO | null;
     }
+
     if (input.billingAddress !== undefined) {
       values.billingAddress = input.billingAddress as CheckoutAddressDTO | null;
     }
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     const rows = await this.db
       .update(carts)
       .set(values)
       .where(and(eq(carts.id, id), isNull(carts.deletedAt)))
       .returning();
+
     return rows[0] ? this.hydrate(rows[0]) : null;
   }
 
@@ -158,6 +172,7 @@ export class PostgresCartRepository implements CartRepository {
       .set({ promoCodes: unique, updatedAt: new Date() })
       .where(and(eq(carts.id, id), isNull(carts.deletedAt)))
       .returning();
+
     return rows[0] ? this.hydrate(rows[0]) : null;
   }
 
@@ -167,6 +182,7 @@ export class PostgresCartRepository implements CartRepository {
       .set({ completedAt, updatedAt: new Date() })
       .where(and(eq(carts.id, id), isNull(carts.deletedAt)))
       .returning();
+
     return rows[0] ? this.hydrate(rows[0]) : null;
   }
 
@@ -187,6 +203,7 @@ export class PostgresCartRepository implements CartRepository {
         })
         .where(eq(cartLineItems.id, existing[0].id))
         .returning();
+
       return toLineItemDTO(updated!);
     }
 
@@ -205,6 +222,7 @@ export class PostgresCartRepository implements CartRepository {
         metadata: input.metadata ?? null,
       })
       .returning();
+
     return toLineItemDTO(inserted!);
   }
 
@@ -218,6 +236,7 @@ export class PostgresCartRepository implements CartRepository {
       .set({ quantity, updatedAt: new Date() })
       .where(and(eq(cartLineItems.id, lineId), eq(cartLineItems.cartId, cartId)))
       .returning();
+
     return rows[0] ? toLineItemDTO(rows[0]) : null;
   }
 
@@ -226,6 +245,7 @@ export class PostgresCartRepository implements CartRepository {
       .delete(cartLineItems)
       .where(and(eq(cartLineItems.id, lineId), eq(cartLineItems.cartId, cartId)))
       .returning({ id: cartLineItems.id });
+
     return rows.length > 0;
   }
 
@@ -245,6 +265,7 @@ export class PostgresCartRepository implements CartRepository {
         amount: input.amount,
       })
       .returning();
+
     return {
       id: inserted!.id,
       cartId: inserted!.cartId,

@@ -30,16 +30,31 @@ export async function resolveAdminRoles(
     logNonCriticalError("auth:rbac", err);
     return [];
   });
-  if (assigned.length > 0) return assigned;
-  if (fallbackRole && fallbackRole !== "customer") return [fallbackRole];
+
+  if (assigned.length > 0) {
+    return assigned;
+  }
+
+  if (fallbackRole && fallbackRole !== "customer") {
+    return [fallbackRole];
+  }
+
   return [];
 }
 
 function resolveRoleLabel(rbac: RbacService, roles: string[]): string {
   const primaryId = roles[0];
-  if (!primaryId) return "Operator";
+
+  if (!primaryId) {
+    return "Operator";
+  }
+
   const found = rbac.listRoles().find((r) => r.id === primaryId);
-  if (found) return found.name;
+
+  if (found) {
+    return found.name;
+  }
+
   return primaryId
     .split("_")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
@@ -49,33 +64,54 @@ function resolveRoleLabel(rbac: RbacService, roles: string[]): string {
 function copyForwardHeaders(c: Parameters<MiddlewareHandler<ZayHonoEnv>>[0]): Headers {
   const forwardHeaders = new Headers({ "Content-Type": "application/json" });
   const incomingOrigin = c.req.header("origin");
-  if (incomingOrigin) forwardHeaders.set("origin", incomingOrigin);
+
+  if (incomingOrigin) {
+    forwardHeaders.set("origin", incomingOrigin);
+  }
+
   const incomingUa = c.req.header("user-agent");
-  if (incomingUa) forwardHeaders.set("user-agent", incomingUa);
+
+  if (incomingUa) {
+    forwardHeaders.set("user-agent", incomingUa);
+  }
+
   return forwardHeaders;
 }
 
 function copySetCookies(from: Headers): Headers {
   const outHeaders = new Headers({ "Content-Type": "application/json" });
   let setCookies: string[] = [];
+
   if (typeof from.getSetCookie === "function") {
     setCookies = from.getSetCookie();
   } else {
     const rawCookie = from.get("set-cookie");
+
     if (rawCookie) {
       setCookies = [rawCookie];
     }
   }
+
   for (const cookie of setCookies) {
     outHeaders.append("set-cookie", cookie);
   }
+
   return outHeaders;
 }
 
 function mapSignUpErrorStatus(status: number): 400 | 409 | 422 | 500 {
-  if (status === 409) return 409;
-  if (status === 422) return 422;
-  if (status >= 500) return 500;
+  if (status === 409) {
+    return 409;
+  }
+
+  if (status === 422) {
+    return 422;
+  }
+
+  if (status >= 500) {
+    return 500;
+  }
+
   return 400;
 }
 
@@ -98,15 +134,19 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
   router.get("/admin/invite/:token", async (c) => {
     const token = c.req.param("token").trim();
     const invite = await usersService.findInviteByToken(token);
+
     if (!invite) {
       throw new ZayHttpError(404, "NOT_FOUND", "Invite link is invalid.");
     }
+
     if (invite.acceptedAt) {
       throw new ZayHttpError(410, "INVITE_USED", "This invite has already been accepted.");
     }
+
     if (new Date(invite.expiresAt).getTime() < Date.now()) {
       throw new ZayHttpError(410, "INVITE_EXPIRED", "This invite link has expired.");
     }
+
     return respond.ok(c, {
       invite: {
         email: invite.email,
@@ -120,12 +160,15 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
   const handleAcceptInvite = async (c: Parameters<MiddlewareHandler<ZayHonoEnv>>[0]) => {
     const input = await parseJsonBody(c, acceptInviteBodySchema);
     const invite = await usersService.findInviteByToken(input.token);
+
     if (!invite) {
       throw new ZayHttpError(400, "INVALID_INVITE", "Invalid invite token.");
     }
+
     if (invite.acceptedAt) {
       throw new ZayHttpError(400, "INVITE_USED", "Invite has already been accepted.");
     }
+
     if (new Date(invite.expiresAt).getTime() < Date.now()) {
       throw new ZayHttpError(400, "INVITE_EXPIRED", "Invite token has expired.");
     }
@@ -192,6 +235,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
 
   router.get("/admin/me", async (c) => {
     const sessionUser = await adminAuth.resolveUser(c.req.raw.headers);
+
     if (!sessionUser) {
       return respond.error(c, {
         status: 401,
@@ -199,7 +243,9 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
         message: "Authentication required.",
       });
     }
+
     const roles = await resolveAdminRoles(rbacRepo, sessionUser.id, sessionUser.role);
+
     if (roles.length === 0) {
       return respond.error(c, {
         status: 403,
@@ -207,11 +253,13 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
         message: "This account does not have admin access.",
       });
     }
+
     const permissions = rbac.resolvePermissions({
       id: sessionUser.id,
       email: sessionUser.email,
       roles,
     });
+
     return respond.ok(c, {
       user: { ...sessionUser, role: roles[0], roles },
       roles,
@@ -222,6 +270,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
 
   router.post("/admin/setup", async (c) => {
     const existingStaff = await usersService.listUsers();
+
     if (existingStaff.length > 0) {
       throw new ZayHttpError(
         403,

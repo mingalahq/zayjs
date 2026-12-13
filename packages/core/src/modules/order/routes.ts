@@ -6,6 +6,7 @@ import {
   createOrderReturnSchema,
   type FulfillmentDTO,
   type OrderDTO,
+  type OrderFulfillmentStatus,
   type PaymentCollectionDTO,
   type PaymentRefundDTO,
   type RbacServiceLike,
@@ -25,14 +26,16 @@ import type {
   ShipFulfillmentWorkflowInput,
 } from "#workflows/fulfill-and-refund.workflows";
 import type { FulfillmentService } from "../fulfillment/service.js";
+import type { InventoryService } from "../inventory/service.js";
 import type { PaymentService } from "../payment/service.js";
 import { verifyGuestOrderToken } from "./order-token.js";
-import type { OrderService } from "./service.js";
+import { getOrderCancelRestriction, type OrderService } from "./service.js";
 
 export interface OrderRouteDeps {
   orderService: OrderService;
   paymentService: PaymentService;
   fulfillmentService: FulfillmentService;
+  inventoryService?: InventoryService;
   linkRegistry: LinkRegistry;
   workflows: WorkflowEngine;
   createFulfillmentWorkflow: WorkflowDefinition<
@@ -57,7 +60,10 @@ async function hydrateOrders(
   orders: OrderDTO[],
   deps: Pick<OrderRouteDeps, "linkRegistry" | "paymentService" | "fulfillmentService">,
 ): Promise<OrderDTO[]> {
-  if (orders.length === 0) return [];
+  if (orders.length === 0) {
+    return [];
+  }
+
   const orderIds = orders.map((o) => o.id);
 
   const [{ map: payMap }, { map: fulMap }] = await Promise.all([
@@ -98,14 +104,107 @@ async function assertOrderFulfillmentLinked(
   deps: OrderRouteDeps,
 ): Promise<OrderDTO> {
   const order = await deps.orderService.retrieve(orderId);
-  if (!order) throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+
+  if (!order) {
+    throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+  }
 
   const { map } = await deps.linkRegistry.findLinkedIds("order", "fulfillment", [orderId]);
   const linkedIds = map.get(orderId) ?? [];
+
   if (!linkedIds.includes(fulfillmentId)) {
     throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment not found for this order");
   }
+
   return order;
+}
+
+function deriveOrderFulfillmentStatus(order: OrderDTO): OrderFulfillmentStatus {
+  const active = (order.fulfillments ?? []).filter((f) => f.status !== "canceled");
+
+  if (active.length === 0) {
+    return order.fulfillmentStatus;
+  }
+
+  const allItemsFulfilled =
+    order.items.length > 0 && order.items.every((item) => item.fulfilledQuantity >= item.quantity);
+
+  if (active.every((f) => f.status === "delivered") && allItemsFulfilled) {
+    return "delivered";
+  }
+
+  if (active.some((f) => f.status === "delivered")) {
+    return "partially_delivered";
+  }
+
+  if (
+    active.every((f) => f.status === "shipped" || f.status === "delivered") &&
+    allItemsFulfilled
+  ) {
+    return "shipped";
+  }
+
+  if (active.some((f) => f.status === "shipped")) {
+    return "partially_shipped";
+  }
+
+  return allItemsFulfilled ? "fulfilled" : "partially_fulfilled";
+}
+
+function shouldCompleteOrder(order: OrderDTO): boolean {
+  if (order.status !== "pending") {
+    return false;
+  }
+
+  if (order.paymentStatus !== "captured") {
+    return false;
+  }
+
+  if (order.fulfillmentStatus !== "delivered" && order.fulfillmentStatus !== "fulfilled") {
+    return false;
+  }
+
+  const activeFulfillments = (order.fulfillments ?? []).filter((f) => f.status !== "canceled");
+
+  return activeFulfillments.length > 0 && activeFulfillments.every((f) => f.status === "delivered");
+}
+
+async function syncFulfillmentAndCompletion(
+  order: OrderDTO,
+  deps: OrderRouteDeps,
+  actor: string | null,
+): Promise<OrderDTO> {
+  const hydrated = await hydrateOrder(order, deps);
+  const nextFulfillmentStatus = deriveOrderFulfillmentStatus(hydrated);
+
+  let current = hydrated;
+
+  if (nextFulfillmentStatus !== hydrated.fulfillmentStatus) {
+    const updated = await deps.orderService.updateStatuses(order.id, {
+      fulfillmentStatus: nextFulfillmentStatus,
+    });
+    current = updated
+      ? await hydrateOrder(updated, deps)
+      : { ...hydrated, fulfillmentStatus: nextFulfillmentStatus };
+  }
+
+  if (!shouldCompleteOrder(current)) {
+    return current;
+  }
+
+  const completed = await deps.orderService.updateStatuses(order.id, {
+    status: "completed",
+  });
+
+  await deps.orderService
+    .addEvent(order.id, {
+      type: "order.note",
+      actor,
+      message: "Order completed",
+    })
+    .catch((err) => logNonCriticalError("order:routes", err));
+
+  return completed ? await hydrateOrder(completed, deps) : { ...current, status: "completed" };
 }
 
 export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
@@ -136,32 +235,49 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
 
   router.get("/:id", requirePermission(deps.rbac, "orders:read"), async (c) => {
     const order = await deps.orderService.retrieve(c.req.param("id"));
-    if (!order) throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+
+    if (!order) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
     return respond.ok(c, { order: await hydrateOrder(order, deps) });
   });
 
   router.get("/:id/events", requirePermission(deps.rbac, "orders:read"), async (c) => {
     const orderId = c.req.param("id");
     const order = await deps.orderService.retrieve(orderId);
-    if (!order) throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+
+    if (!order) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
     const events = await deps.orderService.listEvents(orderId);
+
     return respond.ok(c, { events, count: events.length });
   });
 
   router.post("/:id/notes", requirePermission(deps.rbac, "orders:write"), async (c) => {
     const orderId = c.req.param("id");
     const order = await deps.orderService.retrieve(orderId);
-    if (!order) throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+
+    if (!order) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
     const body = await parseJsonBody(c, createOrderNoteSchema);
     const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
     const event = await deps.orderService.addNote(orderId, body.message, actor);
+
     return respond.created(c, { event });
   });
 
   router.post("/:id/capture", requirePermission(deps.rbac, "orders:write"), async (c) => {
     const orderId = c.req.param("id");
     const order = await deps.orderService.retrieve(orderId);
-    if (!order) throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+
+    if (!order) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
 
     const body = await parseJsonBody<{ paymentId?: string; amount?: number }>(c, undefined, {
       allowEmpty: true,
@@ -175,6 +291,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
     }
 
     let collection: PaymentCollectionDTO;
+
     try {
       collection = await deps.paymentService.capturePayment(targetPaymentId, body.amount);
     } catch (err) {
@@ -199,8 +316,10 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
       })
       .catch((err) => logNonCriticalError("order:routes", err));
 
+    const hydratedAfterCapture = await syncFulfillmentAndCompletion(updated, deps, actor);
+
     return respond.ok(c, {
-      order: await hydrateOrder(updated, deps),
+      order: hydratedAfterCapture,
       payment_collection: collection,
     });
   });
@@ -208,6 +327,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
   router.post("/:id/refund", requirePermission(deps.rbac, "orders:write"), async (c) => {
     const orderId = c.req.param("id");
     const body = await parseJsonBody(c, refundOrderSchema);
+
     try {
       const res = await deps.workflows.execute(deps.refundPaymentWorkflow, {
         orderId,
@@ -235,6 +355,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
       if (err instanceof WorkflowExecutionError) {
         throw new ZayHttpError(400, "REFUND_FAILED", err.message);
       }
+
       throw err;
     }
   });
@@ -244,6 +365,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
     const body = await parseJsonBody(c, createOrderFulfillmentSchema, {
       allowEmpty: true,
     });
+
     try {
       const res = await deps.workflows.execute(deps.createFulfillmentWorkflow, {
         orderId,
@@ -273,6 +395,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
       if (err instanceof WorkflowExecutionError) {
         throw new ZayHttpError(400, "FULFILLMENT_FAILED", err.message);
       }
+
       throw err;
     }
   });
@@ -289,6 +412,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
       });
 
       let fulfillment: FulfillmentDTO | null;
+
       try {
         if (deps.shipFulfillmentWorkflow) {
           const shipped = await deps.workflows.execute(deps.shipFulfillmentWorkflow, {
@@ -311,6 +435,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
           err instanceof Error ? err.message : String(err),
         );
       }
+
       if (!fulfillment) {
         throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment not found");
       }
@@ -331,8 +456,10 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
         .catch((err) => logNonCriticalError("order:routes", err));
 
       const order = await deps.orderService.retrieve(orderId);
+      const hydratedOrder = order ? await syncFulfillmentAndCompletion(order, deps, actor) : null;
+
       return respond.ok(c, {
-        order: order ? await hydrateOrder(order, deps) : null,
+        order: hydratedOrder,
         fulfillment,
       });
     },
@@ -347,6 +474,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
       await assertOrderFulfillmentLinked(orderId, fulfillmentId, deps);
 
       let fulfillment: FulfillmentDTO | null;
+
       try {
         fulfillment = await deps.fulfillmentService.markDelivered(fulfillmentId, orderId);
       } catch (err) {
@@ -356,6 +484,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
           err instanceof Error ? err.message : String(err),
         );
       }
+
       if (!fulfillment) {
         throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment not found");
       }
@@ -371,8 +500,10 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
         .catch((err) => logNonCriticalError("order:routes", err));
 
       const order = await deps.orderService.retrieve(orderId);
+      const hydratedOrder = order ? await syncFulfillmentAndCompletion(order, deps, actor) : null;
+
       return respond.ok(c, {
-        order: order ? await hydrateOrder(order, deps) : null,
+        order: hydratedOrder,
         fulfillment,
       });
     },
@@ -387,9 +518,11 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
       await assertOrderFulfillmentLinked(orderId, fulfillmentId, deps);
 
       const existing = await deps.fulfillmentService.retrieve(fulfillmentId);
+
       if (!existing) {
         throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment not found");
       }
+
       if (existing.status === "canceled") {
         throw new ZayHttpError(400, "ALREADY_CANCELED", "Fulfillment is already canceled");
       }
@@ -426,12 +559,15 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
     const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
 
     let orderReturn: Awaited<ReturnType<typeof deps.orderService.createReturn>>;
+
     try {
       orderReturn = await deps.orderService.createReturn(orderId, body, actor);
     } catch (err) {
       throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
     }
+
     const order = await deps.orderService.retrieve(orderId);
+
     return respond.created(c, {
       return: orderReturn,
       order: order ? await hydrateOrder(order, deps) : null,
@@ -439,12 +575,45 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
   });
 
   router.post("/:id/cancel", requirePermission(deps.rbac, "orders:write"), async (c) => {
+    const orderId = c.req.param("id");
+    const existing = await deps.orderService.retrieve(orderId);
+
+    if (!existing) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
+    const hydratedExisting = await hydrateOrder(existing, deps);
+    const restriction = getOrderCancelRestriction(hydratedExisting);
+
+    if (restriction) {
+      throw new ZayHttpError(409, "CONFLICT", restriction);
+    }
+
     const body = await parseJsonBody<{ reason?: string }>(c, undefined, {
       allowEmpty: true,
     });
     const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
-    const order = await deps.orderService.cancel(c.req.param("id"), body.reason, actor);
-    if (!order) throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    const order = await deps.orderService.cancel(orderId, body.reason, actor);
+
+    if (!order) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
+    // Release any open inventory reservations for unshipped order items
+    if (deps.inventoryService) {
+      for (const item of existing.items) {
+        const reservations = await deps.inventoryService
+          .listReservations({ lineItemId: item.id })
+          .catch(() => []);
+
+        for (const reservation of reservations) {
+          await deps.inventoryService
+            .deleteReservation(reservation.id)
+            .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
+        }
+      }
+    }
+
     return respond.ok(c, { order: await hydrateOrder(order, deps) });
   });
 
@@ -456,6 +625,7 @@ export function createOrderStoreRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
 
   router.get("/", async (c) => {
     const authUser = c.get("authUser");
+
     if (!authUser) {
       throw new ZayHttpError(
         401,
@@ -463,6 +633,7 @@ export function createOrderStoreRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
         "Customer authentication required to list orders",
       );
     }
+
     const pagination = parsePagination(c);
     const page = await deps.orderService.listPaginated({
       email: authUser.email,
@@ -470,6 +641,7 @@ export function createOrderStoreRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
       offset: pagination.offset,
     });
     const hydrated = await hydrateOrders(page.orders, deps);
+
     return respond.ok(c, {
       orders: hydrated,
       count: page.count,
@@ -480,7 +652,10 @@ export function createOrderStoreRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
 
   router.get("/:id", async (c) => {
     const order = await deps.orderService.retrieve(c.req.param("id"));
-    if (!order) throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+
+    if (!order) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
 
     const authUser = c.get("authUser");
     const principal = c.get("principal");

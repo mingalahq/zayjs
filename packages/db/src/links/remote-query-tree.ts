@@ -36,15 +36,18 @@ export function measureLinkTree(
 ): { maxDepth: number; totalBranches: number } {
   let maxDepth = 0;
   let totalBranches = 0;
+
   for (const node of nodes.values()) {
     totalBranches += 1;
     maxDepth = Math.max(maxDepth, currentDepth);
+
     if (node.children.size > 0) {
       const child = measureLinkTree(node.children, currentDepth + 1);
       maxDepth = Math.max(maxDepth, child.maxDepth);
       totalBranches += child.totalBranches;
     }
   }
+
   return { maxDepth, totalBranches };
 }
 
@@ -52,7 +55,10 @@ export function buildLinkTree(
   links?: Array<string | RemoteQueryLinkConfig>,
 ): Map<string, LinkTreeNode> {
   const root = new Map<string, LinkTreeNode>();
-  if (!links || links.length === 0) return root;
+
+  if (!links || links.length === 0) {
+    return root;
+  }
 
   for (const entry of links) {
     const rawPath = typeof entry === "string" ? entry : entry.path;
@@ -61,16 +67,22 @@ export function buildLinkTree(
       .split(".")
       .map((s) => s.trim())
       .filter(Boolean);
-    if (segments.length === 0) continue;
+
+    if (segments.length === 0) {
+      continue;
+    }
 
     let levelMap = root;
     let currentNode: LinkTreeNode | undefined;
+
     for (const segment of segments) {
       currentNode = levelMap.get(segment);
+
       if (!currentNode) {
         currentNode = { segment, children: new Map() };
         levelMap.set(segment, currentNode);
       }
+
       levelMap = currentNode.children;
     }
 
@@ -78,12 +90,15 @@ export function buildLinkTree(
       if (config.filters) {
         currentNode.filters = { ...(currentNode.filters ?? {}), ...config.filters };
       }
+
       if (config.sort) {
         currentNode.sort = { ...(currentNode.sort ?? {}), ...config.sort };
       }
+
       if (config.pagination) {
         currentNode.pagination = config.pagination;
       }
+
       if (config.fields) {
         currentNode.fields = [...(currentNode.fields ?? []), ...config.fields];
       }

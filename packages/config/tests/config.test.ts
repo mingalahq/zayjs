@@ -127,6 +127,7 @@ describe("@zay/config", () => {
 
     for (const rawEnv of secretCases) {
       expect(() => loadEnv(rawEnv)).toThrow(ConfigValidationError);
+
       try {
         loadEnv(rawEnv);
       } catch (err) {

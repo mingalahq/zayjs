@@ -97,16 +97,17 @@ export class PostgresProductRepository implements ProductRepository {
     handle: string,
     excludeId?: string,
   ): Promise<boolean> {
-    const tbl =
-      kind === "product"
-        ? products
-        : kind === "collection"
-          ? productCollections
-          : productCategories;
+    const tableByKind = {
+      product: products,
+      collection: productCollections,
+      category: productCategories,
+    } as const;
+    const tbl = tableByKind[kind];
     const condition = excludeId
       ? and(eq(tbl.handle, handle), ne(tbl.id, excludeId))
       : eq(tbl.handle, handle);
     const rows = await this.db.select({ id: tbl.id }).from(tbl).where(condition).limit(1);
+
     return rows.length > 0;
   }
 
@@ -126,7 +127,10 @@ export class PostgresProductRepository implements ProductRepository {
   }
 
   private async hydrateProducts(rows: Array<typeof products.$inferSelect>): Promise<ProductDTO[]> {
-    if (rows.length === 0) return [];
+    if (rows.length === 0) {
+      return [];
+    }
+
     const productIds = rows.map((p) => p.id);
 
     const [optRows, varRows] = await Promise.all([
@@ -141,6 +145,7 @@ export class PostgresProductRepository implements ProductRepository {
     ]);
 
     const optionsByProduct = new Map<string, ProductOptionDTO[]>();
+
     for (const o of optRows) {
       const list = optionsByProduct.get(o.productId) ?? [];
       list.push({ id: o.id, productId: o.productId, title: o.title, values: o.values });
@@ -148,6 +153,7 @@ export class PostgresProductRepository implements ProductRepository {
     }
 
     const variantsByProduct = new Map<string, ProductVariantDTO[]>();
+
     for (const v of varRows) {
       const list = variantsByProduct.get(v.productId) ?? [];
       list.push(this.toVariantDTO(v));
@@ -173,13 +179,24 @@ export class PostgresProductRepository implements ProductRepository {
 
   async list(filters?: ProductListFilters): Promise<ProductDTO[]> {
     const conditions = [isNull(products.deletedAt)];
-    if (filters?.status) conditions.push(eq(products.status, filters.status));
-    if (filters?.handle) conditions.push(eq(products.handle, filters.handle));
+
+    if (filters?.status) {
+      conditions.push(eq(products.status, filters.status));
+    }
+
+    if (filters?.handle) {
+      conditions.push(eq(products.handle, filters.handle));
+    }
+
     if (filters?.collectionId) {
       conditions.push(eq(products.collectionId, filters.collectionId));
     }
+
     if (filters?.ids) {
-      if (filters.ids.length === 0) return [];
+      if (filters.ids.length === 0) {
+        return [];
+      }
+
       conditions.push(inArray(products.id, filters.ids));
     }
 
@@ -187,6 +204,7 @@ export class PostgresProductRepository implements ProductRepository {
       .select()
       .from(products)
       .where(and(...conditions));
+
     return this.hydrateProducts(rows);
   }
 
@@ -197,6 +215,7 @@ export class PostgresProductRepository implements ProductRepository {
       .where(and(eq(products.id, id), isNull(products.deletedAt)))
       .limit(1);
     const hydrated = await this.hydrateProducts(rows);
+
     return hydrated[0] ?? null;
   }
 
@@ -205,11 +224,15 @@ export class PostgresProductRepository implements ProductRepository {
   }
 
   async findVariantsByIds(variantIds: string[]): Promise<ProductVariantDTO[]> {
-    if (variantIds.length === 0) return [];
+    if (variantIds.length === 0) {
+      return [];
+    }
+
     const rows = await this.db
       .select()
       .from(productVariants)
       .where(and(inArray(productVariants.id, variantIds), isNull(productVariants.deletedAt)));
+
     return rows.map((v) => this.toVariantDTO(v));
   }
 
@@ -261,19 +284,44 @@ export class PostgresProductRepository implements ProductRepository {
     }
 
     const hydrated = await this.hydrateProducts(inserted ? [inserted] : []);
+
     return hydrated[0]!;
   }
 
   async update(id: string, input: UpdateProductInput): Promise<ProductDTO | null> {
     const values: Partial<typeof products.$inferInsert> = { updatedAt: new Date() };
-    if (input.title !== undefined) values.title = input.title;
-    if (input.subtitle !== undefined) values.subtitle = input.subtitle;
-    if (input.handle !== undefined) values.handle = input.handle;
-    if (input.description !== undefined) values.description = input.description;
-    if (input.status !== undefined) values.status = input.status;
-    if (input.thumbnail !== undefined) values.thumbnail = input.thumbnail;
-    if (input.collectionId !== undefined) values.collectionId = input.collectionId;
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.title !== undefined) {
+      values.title = input.title;
+    }
+
+    if (input.subtitle !== undefined) {
+      values.subtitle = input.subtitle;
+    }
+
+    if (input.handle !== undefined) {
+      values.handle = input.handle;
+    }
+
+    if (input.description !== undefined) {
+      values.description = input.description;
+    }
+
+    if (input.status !== undefined) {
+      values.status = input.status;
+    }
+
+    if (input.thumbnail !== undefined) {
+      values.thumbnail = input.thumbnail;
+    }
+
+    if (input.collectionId !== undefined) {
+      values.collectionId = input.collectionId;
+    }
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     const rows = await withPersistenceErrors(() =>
       this.db
@@ -283,6 +331,7 @@ export class PostgresProductRepository implements ProductRepository {
         .returning(),
     );
     const hydrated = await this.hydrateProducts(rows);
+
     return hydrated[0] ?? null;
   }
 
@@ -291,6 +340,7 @@ export class PostgresProductRepository implements ProductRepository {
       .delete(products)
       .where(eq(products.id, id))
       .returning({ id: products.id });
+
     return rows.length > 0;
   }
 
@@ -300,6 +350,7 @@ export class PostgresProductRepository implements ProductRepository {
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(products.id, id), isNull(products.deletedAt)))
       .returning({ id: products.id });
+
     return rows.length > 0;
   }
 
@@ -319,6 +370,7 @@ export class PostgresProductRepository implements ProductRepository {
         metadata: input.metadata ?? null,
       })
       .returning();
+
     return this.toVariantDTO(row!);
   }
 
@@ -330,14 +382,38 @@ export class PostgresProductRepository implements ProductRepository {
     const values: Partial<typeof productVariants.$inferInsert> = {
       updatedAt: new Date(),
     };
-    if (input.title !== undefined) values.title = input.title;
-    if (input.sku !== undefined) values.sku = input.sku;
-    if (input.barcode !== undefined) values.barcode = input.barcode;
-    if (input.options !== undefined) values.options = input.options;
-    if (input.manageInventory !== undefined) values.manageInventory = input.manageInventory;
-    if (input.allowBackorder !== undefined) values.allowBackorder = input.allowBackorder;
-    if (input.variantRank !== undefined) values.variantRank = input.variantRank;
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.title !== undefined) {
+      values.title = input.title;
+    }
+
+    if (input.sku !== undefined) {
+      values.sku = input.sku;
+    }
+
+    if (input.barcode !== undefined) {
+      values.barcode = input.barcode;
+    }
+
+    if (input.options !== undefined) {
+      values.options = input.options;
+    }
+
+    if (input.manageInventory !== undefined) {
+      values.manageInventory = input.manageInventory;
+    }
+
+    if (input.allowBackorder !== undefined) {
+      values.allowBackorder = input.allowBackorder;
+    }
+
+    if (input.variantRank !== undefined) {
+      values.variantRank = input.variantRank;
+    }
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     const rows = await this.db
       .update(productVariants)
@@ -350,6 +426,7 @@ export class PostgresProductRepository implements ProductRepository {
         ),
       )
       .returning();
+
     return rows[0] ? this.toVariantDTO(rows[0]) : null;
   }
 
@@ -365,6 +442,7 @@ export class PostgresProductRepository implements ProductRepository {
         ),
       )
       .returning({ id: productVariants.id });
+
     return rows.length > 0;
   }
 
@@ -373,6 +451,7 @@ export class PostgresProductRepository implements ProductRepository {
       .select()
       .from(productCollections)
       .where(isNull(productCollections.deletedAt));
+
     return rows.map((c) => ({
       id: c.id,
       title: c.title,
@@ -395,6 +474,7 @@ export class PostgresProductRepository implements ProductRepository {
         })
         .returning(),
     );
+
     return {
       id: row!.id,
       title: row!.title,
@@ -410,9 +490,19 @@ export class PostgresProductRepository implements ProductRepository {
     const values: Partial<typeof productCollections.$inferInsert> = {
       updatedAt: new Date(),
     };
-    if (input.title !== undefined) values.title = input.title;
-    if (input.handle !== undefined) values.handle = input.handle;
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.title !== undefined) {
+      values.title = input.title;
+    }
+
+    if (input.handle !== undefined) {
+      values.handle = input.handle;
+    }
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
+
     const rows = await withPersistenceErrors(() =>
       this.db
         .update(productCollections)
@@ -420,6 +510,7 @@ export class PostgresProductRepository implements ProductRepository {
         .where(and(eq(productCollections.id, id), isNull(productCollections.deletedAt)))
         .returning(),
     );
+
     return rows[0]
       ? {
           id: rows[0].id,
@@ -436,6 +527,7 @@ export class PostgresProductRepository implements ProductRepository {
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(productCollections.id, id), isNull(productCollections.deletedAt)))
       .returning({ id: productCollections.id });
+
     return rows.length > 0;
   }
 
@@ -445,6 +537,7 @@ export class PostgresProductRepository implements ProductRepository {
       .from(productCategories)
       .where(isNull(productCategories.deletedAt))
       .orderBy(asc(productCategories.rank));
+
     return rows.map((c) => ({
       id: c.id,
       name: c.name,
@@ -475,6 +568,7 @@ export class PostgresProductRepository implements ProductRepository {
         })
         .returning(),
     );
+
     return {
       id: row!.id,
       name: row!.name,
@@ -494,15 +588,34 @@ export class PostgresProductRepository implements ProductRepository {
     const values: Partial<typeof productCategories.$inferInsert> = {
       updatedAt: new Date(),
     };
-    if (input.name !== undefined) values.name = input.name;
-    if (input.handle !== undefined) values.handle = input.handle;
+
+    if (input.name !== undefined) {
+      values.name = input.name;
+    }
+
+    if (input.handle !== undefined) {
+      values.handle = input.handle;
+    }
+
     if (input.parentCategoryId !== undefined) {
       values.parentCategoryId = input.parentCategoryId;
     }
-    if (input.rank !== undefined) values.rank = input.rank;
-    if (input.isActive !== undefined) values.isActive = input.isActive;
-    if (input.isInternal !== undefined) values.isInternal = input.isInternal;
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.rank !== undefined) {
+      values.rank = input.rank;
+    }
+
+    if (input.isActive !== undefined) {
+      values.isActive = input.isActive;
+    }
+
+    if (input.isInternal !== undefined) {
+      values.isInternal = input.isInternal;
+    }
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     const rows = await withPersistenceErrors(() =>
       this.db
@@ -511,6 +624,7 @@ export class PostgresProductRepository implements ProductRepository {
         .where(and(eq(productCategories.id, id), isNull(productCategories.deletedAt)))
         .returning(),
     );
+
     return rows[0]
       ? {
           id: rows[0].id,
@@ -531,6 +645,7 @@ export class PostgresProductRepository implements ProductRepository {
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(productCategories.id, id), isNull(productCategories.deletedAt)))
       .returning({ id: productCategories.id });
+
     return rows.length > 0;
   }
 }

@@ -89,11 +89,13 @@ async function resolvePluginDeclaration(
   declaration: ZayPluginDeclaration,
 ): Promise<ZayPlugin<Hono<ZayHonoEnv>>> {
   const specifier = declaration.resolve.trim();
+
   if (!specifier) {
     throw new Error("Plugin declaration `resolve` specifier cannot be empty");
   }
 
   let loadedModule: Record<string, unknown>;
+
   try {
     loadedModule = await importPackageFromWorkspace(specifier);
   } catch (err) {
@@ -102,11 +104,15 @@ async function resolvePluginDeclaration(
   }
 
   const exportedPlugin = loadedModule.default ?? loadedModule.plugin ?? loadedModule.createPlugin;
+
   if (typeof exportedPlugin === "function") {
     const resolved = await (exportedPlugin as (opts?: Record<string, unknown>) => unknown)(
       declaration.options ?? {},
     );
-    if (isZayPluginObject(resolved)) return resolved;
+
+    if (isZayPluginObject(resolved)) {
+      return resolved;
+    }
   } else if (isZayPluginObject(exportedPlugin)) {
     return exportedPlugin;
   }
@@ -152,23 +158,41 @@ export class PluginLoader {
     bridge.onError(handleKernelError);
     bridge.use("*", async (subC, subNext) => {
       const vars = this.forwardedVars.get(subC.req.raw);
+
       if (vars) {
-        if (vars.principal !== undefined) subC.set("principal", vars.principal);
-        if (vars.authUser !== undefined) subC.set("authUser", vars.authUser);
-        if (vars.apiKey !== undefined) subC.set("apiKey", vars.apiKey);
-        if (vars.requestId !== undefined) subC.set("requestId", vars.requestId);
+        if (vars.principal !== undefined) {
+          subC.set("principal", vars.principal);
+        }
+
+        if (vars.authUser !== undefined) {
+          subC.set("authUser", vars.authUser);
+        }
+
+        if (vars.apiKey !== undefined) {
+          subC.set("apiKey", vars.apiKey);
+        }
+
+        if (vars.requestId !== undefined) {
+          subC.set("requestId", vars.requestId);
+        }
+
         if (vars.scopedSalesChannelIds !== undefined) {
           subC.set("scopedSalesChannelIds", vars.scopedSalesChannelIds);
         }
       }
+
       await subNext();
     });
     bridge.route("/", router);
+
     return bridge;
   }
 
   private attachRouteDispatchers(): void {
-    if (this.dispatchersAttached) return;
+    if (this.dispatchersAttached) {
+      return;
+    }
+
     this.dispatchersAttached = true;
 
     const attachDispatcher = (
@@ -182,6 +206,7 @@ export class PluginLoader {
           rawPath === mountPrefix || rawPath.startsWith(`${mountPrefix}/`)
             ? rawPath.slice(mountPrefix.length) || "/"
             : rawPath;
+
         for (const [basePath, bridge] of routerMap.entries()) {
           if (reqPath === basePath || reqPath.startsWith(`${basePath}/`)) {
             const subPath = reqPath.slice(basePath.length) || "/";
@@ -200,6 +225,7 @@ export class PluginLoader {
             return bridge.fetch(subReq, c.env);
           }
         }
+
         return next();
       });
     };
@@ -220,6 +246,7 @@ export class PluginLoader {
     });
 
     const coreVersion = this.deps.coreVersion ?? DEFAULT_CORE_VERSION;
+
     if (
       plugin.compatibility?.core &&
       !satisfiesSemverRange(coreVersion, plugin.compatibility.core)
@@ -232,6 +259,7 @@ export class PluginLoader {
 
   async loadAll(plugins: ZayPluginEntry[]): Promise<LoadedPluginSummary[]> {
     const resolvedPlugins: ZayPlugin<Hono<ZayHonoEnv>>[] = [];
+
     for (const entry of plugins) {
       const resolved = isPluginDeclaration(entry)
         ? await resolvePluginDeclaration(entry)
@@ -241,6 +269,7 @@ export class PluginLoader {
     }
 
     const alreadyLoadedVersions = new Map<string, string>();
+
     for (const [name, plugin] of this.loaded.entries()) {
       alreadyLoadedVersions.set(name, plugin.version);
     }
@@ -255,6 +284,7 @@ export class PluginLoader {
       getOptionalDependencies: (p) => p.optionalDependencies,
     });
     const batchLoaded: string[] = [];
+
     try {
       for (const plugin of ordered) {
         await this.loadOne(plugin);
@@ -265,6 +295,7 @@ export class PluginLoader {
       for (let i = batchLoaded.length - 1; i >= 0; i--) {
         const name = batchLoaded[i]!;
         const loadedPlugin = this.loaded.get(name);
+
         if (loadedPlugin?.teardown) {
           try {
             await loadedPlugin.teardown();
@@ -274,19 +305,29 @@ export class PluginLoader {
             });
           }
         }
+
         this.rollbackPluginResources(name);
         this.loaded.delete(name);
         const summaryIndex = this.summaries.findIndex((s) => s.name === name);
-        if (summaryIndex >= 0) this.summaries.splice(summaryIndex, 1);
+
+        if (summaryIndex >= 0) {
+          this.summaries.splice(summaryIndex, 1);
+        }
       }
+
       throw err;
     }
+
     return this.list();
   }
 
   private rollbackPluginResources(pluginName: string): void {
     const record = this.rollbackRecords.get(pluginName);
-    if (!record) return;
+
+    if (!record) {
+      return;
+    }
+
     this.rollbackRecords.delete(pluginName);
 
     for (let i = record.cronJobs.length - 1; i >= 0; i--) {
@@ -306,6 +347,7 @@ export class PluginLoader {
 
     for (let i = record.publicConfig.length - 1; i >= 0; i--) {
       const configRecord = record.publicConfig[i]!;
+
       if (configRecord.existed && configRecord.previous !== undefined) {
         this.deps.publicPluginConfig[configRecord.namespace] = configRecord.previous;
       } else {
@@ -331,6 +373,7 @@ export class PluginLoader {
 
     for (let i = record.roles.length - 1; i >= 0; i--) {
       const roleSnap = record.roles[i]!;
+
       if (roleSnap.previous !== undefined) {
         this.deps.rbac.registerRole(roleSnap.previous);
       } else {
@@ -340,6 +383,7 @@ export class PluginLoader {
 
     for (let i = record.permissions.length - 1; i >= 0; i--) {
       const permSnap = record.permissions[i]!;
+
       if (permSnap.previous !== undefined) {
         this.deps.rbac.registerPermissions([permSnap.previous]);
       } else {
@@ -353,6 +397,7 @@ export class PluginLoader {
 
     for (let i = record.tables.length - 1; i >= 0; i--) {
       const tableRecord = record.tables[i]!;
+
       if (tableRecord.existed) {
         this.deps.mergedTables[tableRecord.key] = tableRecord.previous;
       } else {
@@ -369,13 +414,16 @@ export class PluginLoader {
     }
 
     const requiredDependencies = normalizeDependencies(plugin.dependencies);
+
     for (const [depName, range] of Object.entries(requiredDependencies)) {
       const loadedDep = this.loaded.get(depName);
+
       if (!loadedDep) {
         throw new Error(
           `Plugin "${plugin.name}" requires plugin dependency "${depName}" to be loaded first`,
         );
       }
+
       if (range !== "*" && !satisfiesSemverRange(loadedDep.version, range)) {
         throw new Error(
           `Plugin "${plugin.name}" requires dependency "${depName}" (${range}), loaded "${loadedDep.version}"`,
@@ -441,6 +489,7 @@ export class PluginLoader {
         this.deps.providers.register(kind, provider);
         rollback.providers.push(() => {
           this.deps.providers.unregister(kind, provider.id);
+
           if (previousDefault && this.deps.providers.has(kind, previousDefault)) {
             this.deps.providers.setDefault(kind, previousDefault);
           }
@@ -456,10 +505,12 @@ export class PluginLoader {
           } else {
             this.deps.providers.unregister(kind, provider.id);
           }
+
           if (previousDefault && this.deps.providers.has(kind, previousDefault)) {
             this.deps.providers.setDefault(kind, previousDefault);
           }
         });
+
         return previous;
       },
       unregister: <K extends ProviderKind>(kind: K, id: string) =>
@@ -484,6 +535,7 @@ export class PluginLoader {
       ) => {
         const unsub = this.deps.events.subscribe(event, subscriber);
         rollback.eventUnsubscribers.push(unsub);
+
         return unsub;
       },
     };
@@ -501,17 +553,27 @@ export class PluginLoader {
     };
 
     try {
-      if (plugin.tables) registerTables(plugin.tables);
-      if (plugin.links) registerLinks(plugin.links);
+      if (plugin.tables) {
+        registerTables(plugin.tables);
+      }
+
+      if (plugin.links) {
+        registerLinks(plugin.links);
+      }
+
       if (plugin.permissions) {
         const existingPerms = new Map(this.deps.rbac.listPermissions().map((p) => [p.key, p]));
+
         for (const perm of plugin.permissions) {
           rollback.permissions.push({ key: perm.key, previous: existingPerms.get(perm.key) });
         }
+
         this.deps.rbac.registerPermissions(plugin.permissions);
       }
+
       if (plugin.roles) {
         const existingRoles = new Map(this.deps.rbac.listRoles().map((r) => [r.id, r]));
+
         for (const role of plugin.roles) {
           rollback.roles.push({ id: role.id, previous: existingRoles.get(role.id) });
           this.deps.rbac.registerRole(role);
@@ -546,7 +608,11 @@ export class PluginLoader {
         registerLinks,
         registerPublicConfig: (namespace, data) => {
           const key = namespace.trim();
-          if (!key) return;
+
+          if (!key) {
+            return;
+          }
+
           const existed = Object.hasOwn(this.deps.publicPluginConfig, key);
           rollback.publicConfig.push({
             namespace: key,
@@ -566,6 +632,7 @@ export class PluginLoader {
       await plugin.setup(ctx);
       this.loaded.set(plugin.name, plugin);
       this.summaries.push(summary);
+
       return summary;
     } catch (err) {
       this.rollbackPluginResources(plugin.name);
@@ -580,6 +647,7 @@ export class PluginLoader {
   async teardownAll(): Promise<void> {
     const plugins = Array.from(this.loaded.values()).reverse();
     const errors: string[] = [];
+
     for (const plugin of plugins) {
       if (plugin.teardown) {
         try {
@@ -588,10 +656,13 @@ export class PluginLoader {
           errors.push(`${plugin.name}: ${getErrorMessage(err)}`);
         }
       }
+
       this.rollbackPluginResources(plugin.name);
       this.loaded.delete(plugin.name);
     }
+
     this.summaries.length = 0;
+
     if (errors.length > 0) {
       throw new Error(`Plugin teardown errors: ${errors.join("; ")}`);
     }

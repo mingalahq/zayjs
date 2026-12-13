@@ -18,6 +18,7 @@ function formatCompactCurrencyLabel(code: string): string {
   const fullLabel = ALL_CURRENCY_LABEL_MAP.get(lower);
   const symbolMatch = fullLabel ? /\(([^)]+)\)\s*$/.exec(fullLabel) : null;
   const symbol = symbolMatch?.[1]?.trim();
+
   return symbol && symbol.toUpperCase() !== upper ? `${upper} (${symbol})` : upper;
 }
 
@@ -66,6 +67,7 @@ export function CurrencyCombobox({
     if (normalizedValue && !baseList.some((o) => o.value === normalizedValue)) {
       baseList.unshift({ value: normalizedValue, label: normalizedValue.toUpperCase() });
     }
+
     return baseList;
   }, [normalizedValue, scope, storeCurrencies]);
 
@@ -117,15 +119,25 @@ export function CurrencyChipSelect({
   }, [normalized]);
 
   function handleAdd(code: string | null) {
-    if (!code) return;
+    if (!code) {
+      return;
+    }
+
     const lower = code.trim().toLowerCase();
-    if (!lower || normalized.includes(lower)) return;
+
+    if (!lower || normalized.includes(lower)) {
+      return;
+    }
+
     onChange([...normalized, lower]);
     setPickerValue(null);
   }
 
   function handleRemove(code: string) {
-    if (lockedSet.has(code)) return;
+    if (lockedSet.has(code)) {
+      return;
+    }
+
     onChange(normalized.filter((c) => c !== code));
   }
 
@@ -197,9 +209,16 @@ export function CountryChipSelect({
   }, [normalized]);
 
   function handleAdd(code: string | null) {
-    if (!code) return;
+    if (!code) {
+      return;
+    }
+
     const lower = code.trim().toLowerCase();
-    if (!lower || normalized.includes(lower)) return;
+
+    if (!lower || normalized.includes(lower)) {
+      return;
+    }
+
     onChange([...normalized, lower]);
     setPickerValue(null);
   }

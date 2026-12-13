@@ -23,6 +23,7 @@ export function createRegionAdminRouter(
 
   router.get("/:id", requirePermission(rbac, "settings:read"), async (c) => {
     const region = await regionService.retrieve(c.req.param("id"));
+
     if (!region) {
       return respond.error(c, {
         status: 404,
@@ -30,6 +31,7 @@ export function createRegionAdminRouter(
         message: "Region not found",
       });
     }
+
     return respond.ok(c, { region });
   });
 
@@ -37,11 +39,13 @@ export function createRegionAdminRouter(
     try {
       const body = await c.req.json();
       const region = await regionService.create(body);
+
       return respond.created(c, { region });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -50,6 +54,7 @@ export function createRegionAdminRouter(
     try {
       const body = await c.req.json();
       const region = await regionService.update(c.req.param("id"), body);
+
       if (!region) {
         return respond.error(c, {
           status: 404,
@@ -57,17 +62,20 @@ export function createRegionAdminRouter(
           message: "Region not found",
         });
       }
+
       return respond.ok(c, { region });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
 
   router.delete("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const deleted = await regionService.delete(c.req.param("id"));
+
     if (!deleted) {
       return respond.error(c, {
         status: 404,
@@ -75,6 +83,7 @@ export function createRegionAdminRouter(
         message: "Region not found",
       });
     }
+
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
   });
 
@@ -91,6 +100,7 @@ export function createRegionStoreRouter(regionService: RegionService): Hono<ZayH
 
   router.get("/:id", async (c) => {
     const region = await regionService.retrieve(c.req.param("id"));
+
     if (!region) {
       return respond.error(c, {
         status: 404,
@@ -98,6 +108,7 @@ export function createRegionStoreRouter(regionService: RegionService): Hono<ZayH
         message: "Region not found",
       });
     }
+
     return respond.ok(c, { region });
   });
 

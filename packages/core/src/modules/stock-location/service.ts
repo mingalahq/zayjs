@@ -33,6 +33,7 @@ export class StockLocationService {
       locationId: location.id,
       name: location.name,
     });
+
     return location;
   }
 

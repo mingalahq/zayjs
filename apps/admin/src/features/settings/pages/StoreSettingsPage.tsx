@@ -37,7 +37,11 @@ export function StoreSettingsPage() {
 
   useEffect(() => {
     const store = storeQuery.data?.store;
-    if (!store || form.formState.isDirty) return;
+
+    if (!store || form.formState.isDirty) {
+      return;
+    }
+
     form.reset({
       name: store.name,
       defaultCurrencyCode: store.defaultCurrencyCode,
@@ -139,6 +143,7 @@ export function StoreSettingsPage() {
                         onChange={(nextCode) => {
                           field.onChange(nextCode);
                           const currentSupported = form.getValues("supportedCurrencyCodes");
+
                           if (nextCode && !currentSupported.includes(nextCode)) {
                             form.setValue("supportedCurrencyCodes", [
                               nextCode,

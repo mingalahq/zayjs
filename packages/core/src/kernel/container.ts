@@ -246,6 +246,7 @@ export function createKernelContainer(
   const resolvedLinkStore = options.linkStore ?? new PostgresLinkStore(db);
 
   const linkRegistry = new LinkRegistry(resolvedLinkStore);
+
   for (const link of coreLinks) {
     linkRegistry.register(link);
   }

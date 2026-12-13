@@ -43,13 +43,22 @@ function buildWhereConditions(
   filters: Record<string, unknown> | undefined,
   columns: Record<string, PgColumn>,
 ): SQL[] {
-  if (!filters) return [];
+  if (!filters) {
+    return [];
+  }
+
   const clauses: SQL[] = [];
 
   for (const [key, condition] of Object.entries(filters)) {
-    if (condition === undefined) continue;
+    if (condition === undefined) {
+      continue;
+    }
+
     const col = columns[key];
-    if (!col) continue;
+
+    if (!col) {
+      continue;
+    }
 
     if (
       typeof condition === "object" &&
@@ -73,11 +82,13 @@ function buildWhereConditions(
                 clauses.push(sql`FALSE`);
               }
             }
+
             break;
           case "$nin":
             if (Array.isArray(val) && val.length > 0) {
               clauses.push(notInArray(col, val));
             }
+
             break;
           case "$gt":
             clauses.push(gt(col, val));
@@ -135,12 +146,16 @@ export function createDrizzleRemoteQueryAdapter<
     embeddedRelations,
 
     async findByIds(ids: string[]): Promise<TRecord[]> {
-      if (ids.length === 0) return [];
+      if (ids.length === 0) {
+        return [];
+      }
+
       const clauses = withSoftDelete([inArray(idColumn, ids)]);
       const rows = await db
         .select()
         .from(table)
         .where(and(...clauses));
+
       return rows.map((r) => toRecord(r as Record<string, unknown>));
     },
 
@@ -153,15 +168,18 @@ export function createDrizzleRemoteQueryAdapter<
               .from(table)
               .where(and(...clauses))
           : await db.select().from(table);
+
       return rows.map((r) => toRecord(r as Record<string, unknown>));
     },
 
     async query(queryOptions: RemoteQueryAdapterQueryOptions = {}): Promise<TRecord[]> {
       const clauses = withSoftDelete(buildWhereConditions(queryOptions.filters, columns));
       const orderByClauses: SQL[] = [];
+
       if (queryOptions.sort) {
         for (const [field, direction] of Object.entries(queryOptions.sort)) {
           const col = columns[field];
+
           if (col) {
             orderByClauses.push(direction === "desc" ? desc(col) : asc(col));
           }
@@ -184,6 +202,7 @@ export function createDrizzleRemoteQueryAdapter<
       const offset = safeOffset > 0 ? limited.offset(safeOffset) : limited;
 
       const rows = await offset;
+
       return rows.map((r) => toRecord(r as Record<string, unknown>));
     },
 
@@ -196,6 +215,7 @@ export function createDrizzleRemoteQueryAdapter<
               .from(table)
               .where(and(...clauses))
           : await db.select({ total: count() }).from(table);
+
       return Number(res[0]?.total ?? 0);
     },
   };

@@ -67,8 +67,12 @@ export function CreateProductDrawer({
   }, [open, reset]);
 
   async function handleFileUpload(file: File | undefined) {
-    if (!file) return;
+    if (!file) {
+      return;
+    }
+
     setUploading(true);
+
     try {
       const uploaded = await uploadAdminFile(file, "products");
       setValue("thumbnail", uploaded.url, { shouldDirty: true });
@@ -85,8 +89,12 @@ export function CreateProductDrawer({
   async function handleNextStep() {
     if (step === 1) {
       const ok = await trigger(["title", "subtitle", "description", "thumbnail"]);
-      if (!ok) return;
+
+      if (!ok) {
+        return;
+      }
     }
+
     setStep((prev) => (prev < 3 ? ((prev + 1) as 1 | 2 | 3) : prev));
   }
 
@@ -150,20 +158,28 @@ export function CreateProductDrawer({
       }
     >
       <div className="mb-5 flex gap-2">
-        {([1, 2, 3] as const).map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => setStep(n)}
-            className={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
-              step === n
-                ? "bg-slate-900 text-white"
-                : "bg-slate-100 text-slate-500 hover:text-slate-900"
-            }`}
-          >
-            {n === 1 ? "1. Details & Media" : n === 2 ? "2. Organize" : "3. Variant & Prices"}
-          </button>
-        ))}
+        {([1, 2, 3] as const).map((n) => {
+          const stepLabels: Record<1 | 2 | 3, string> = {
+            1: "1. Details & Media",
+            2: "2. Organize",
+            3: "3. Variant & Prices",
+          };
+
+          return (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setStep(n)}
+              className={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
+                step === n
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              {stepLabels[n]}
+            </button>
+          );
+        })}
       </div>
 
       <form

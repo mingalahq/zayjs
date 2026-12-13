@@ -25,9 +25,11 @@ export function CliInstallChip() {
     try {
       await navigator.clipboard.writeText(INSTALL_COMMAND);
       setCopied(true);
+
       if (timerRef.current) {
         clearTimeout(timerRef.current);
       }
+
       timerRef.current = setTimeout(() => setCopied(false), 1800);
     } catch (err) {
       console.warn("[docs] Clipboard copy failed:", err);

@@ -76,6 +76,7 @@ export class CartService {
   async create(rawInput: CreateCartInput): Promise<CartDTO> {
     const parsed = createCartSchema.parse(rawInput);
     const region = await this.deps.regionService.retrieve(parsed.regionId);
+
     if (!region) {
       throw new Error(`Region "${parsed.regionId}" not found`);
     }
@@ -88,6 +89,7 @@ export class CartService {
       email: parsed.email ?? null,
       metadata: parsed.metadata,
     });
+
     return this.calculateCart(raw);
   }
 
@@ -99,8 +101,13 @@ export class CartService {
   async update(id: string, rawInput: UpdateCartInput): Promise<CartDTO | null> {
     const parsed = updateCartSchema.parse(rawInput);
     const raw = await this.deps.repo.update(id, parsed);
-    if (!raw) return null;
+
+    if (!raw) {
+      return null;
+    }
+
     await this.deps.events?.emit("cart.updated", { cartId: id });
+
     return this.calculateCart(raw);
   }
 
@@ -110,21 +117,34 @@ export class CartService {
   ): Promise<CartDTO> {
     const parsed = addCartLineItemSchema.parse(rawInput);
     const cart = await this.deps.repo.findById(cartId);
-    if (!cart) throw new Error(`Cart "${cartId}" not found`);
-    if (cart.completedAt) throw new Error(`Cart "${cartId}" is already completed`);
+
+    if (!cart) {
+      throw new Error(`Cart "${cartId}" not found`);
+    }
+
+    if (cart.completedAt) {
+      throw new Error(`Cart "${cartId}" is already completed`);
+    }
 
     const variants = await this.deps.productService.findVariantsByIds([parsed.variantId]);
     const variant = variants[0];
-    if (!variant) throw new Error(`Variant "${parsed.variantId}" not found`);
+
+    if (!variant) {
+      throw new Error(`Variant "${parsed.variantId}" not found`);
+    }
 
     const product = await this.deps.productService.retrieve(variant.productId);
-    if (!product) throw new Error(`Product "${variant.productId}" not found`);
+
+    if (!product) {
+      throw new Error(`Product "${variant.productId}" not found`);
+    }
 
     const { map } = await this.deps.linkRegistry.findLinkedIds("product_variant", "price_set", [
       variant.id,
     ]);
     const priceSetId = map.get(variant.id)?.[0];
     let unitPrice = 0;
+
     if (priceSetId) {
       const calc = await this.deps.pricingService.calculatePrices([priceSetId], {
         currencyCode: cart.currencyCode,
@@ -144,6 +164,7 @@ export class CartService {
     });
 
     await this.deps.events?.emit("cart.updated", { cartId });
+
     return (await this.retrieve(cartId))!;
   }
 
@@ -154,15 +175,25 @@ export class CartService {
   ): Promise<CartDTO | null> {
     const { quantity } = updateCartLineItemSchema.parse(rawInput);
     const updated = await this.deps.repo.updateLineItem(cartId, lineId, quantity);
-    if (!updated) return null;
+
+    if (!updated) {
+      return null;
+    }
+
     await this.deps.events?.emit("cart.updated", { cartId });
+
     return this.retrieve(cartId);
   }
 
   async deleteLineItem(cartId: string, lineId: string): Promise<CartDTO | null> {
     const deleted = await this.deps.repo.deleteLineItem(cartId, lineId);
-    if (!deleted) return null;
+
+    if (!deleted) {
+      return null;
+    }
+
     await this.deps.events?.emit("cart.updated", { cartId });
+
     return this.retrieve(cartId);
   }
 
@@ -172,7 +203,10 @@ export class CartService {
   ): Promise<CartDTO> {
     const parsed = addCartShippingMethodSchema.parse(rawInput);
     const cart = await this.retrieve(cartId);
-    if (!cart) throw new Error(`Cart "${cartId}" not found`);
+
+    if (!cart) {
+      throw new Error(`Cart "${cartId}" not found`);
+    }
 
     if (parsed.shippingOptionId && this.deps.shippingService) {
       const configured = await this.deps.shippingService.listShippingOptions({
@@ -182,6 +216,7 @@ export class CartService {
         isReturn: false,
       });
       const matched = configured.find((opt) => opt.id === parsed.shippingOptionId);
+
       if (matched) {
         await this.deps.repo.setShippingMethod(cartId, {
           providerId: matched.providerId,
@@ -189,6 +224,7 @@ export class CartService {
           amount: matched.amount,
         });
         await this.deps.events?.emit("cart.updated", { cartId });
+
         return (await this.retrieve(cartId))!;
       }
     }
@@ -208,32 +244,43 @@ export class CartService {
     });
 
     await this.deps.events?.emit("cart.updated", { cartId });
+
     return (await this.retrieve(cartId))!;
   }
 
   async applyPromoCode(cartId: string, rawInput: { code: string }): Promise<CartDTO> {
     const { code } = applyCartPromoSchema.parse(rawInput);
     const cart = await this.deps.repo.findById(cartId);
-    if (!cart) throw new Error(`Cart "${cartId}" not found`);
+
+    if (!cart) {
+      throw new Error(`Cart "${cartId}" not found`);
+    }
 
     const promo = await this.deps.promotionService.findByCode(code);
+
     if (!promo || !this.deps.promotionService.isEligible(promo, cart.currencyCode)) {
       throw new Error(`Promotion code "${code}" is invalid or not eligible`);
     }
 
     await this.deps.repo.setPromoCodes(cartId, [...cart.promoCodes, code]);
     await this.deps.events?.emit("cart.updated", { cartId });
+
     return (await this.retrieve(cartId))!;
   }
 
   async removePromoCode(cartId: string, code: string): Promise<CartDTO | null> {
     const cart = await this.deps.repo.findById(cartId);
-    if (!cart) return null;
+
+    if (!cart) {
+      return null;
+    }
+
     const upper = code.trim().toUpperCase();
     await this.deps.repo.setPromoCodes(
       cartId,
       cart.promoCodes.filter((c) => c !== upper),
     );
+
     return this.retrieve(cartId);
   }
 

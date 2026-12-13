@@ -12,6 +12,7 @@ import { createTestDbClient, createTestZayKernel } from "./helpers/test-db.js";
 const testAuthMiddleware: MiddlewareHandler<ZayHonoEnv> = async (c, next) => {
   if (!c.get("principal")) {
     const role = c.req.header("x-test-role");
+
     if (role) {
       c.set("principal", {
         id: `usr_${role}`,
@@ -20,7 +21,9 @@ const testAuthMiddleware: MiddlewareHandler<ZayHonoEnv> = async (c, next) => {
       });
     }
   }
+
   const customerEmail = c.req.header("x-test-customer-email");
+
   if (customerEmail) {
     c.set("authUser", {
       id: "usr_customer_1",
@@ -29,6 +32,7 @@ const testAuthMiddleware: MiddlewareHandler<ZayHonoEnv> = async (c, next) => {
       role: "customer",
     });
   }
+
   await next();
 };
 

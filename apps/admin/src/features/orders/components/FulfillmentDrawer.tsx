@@ -25,11 +25,16 @@ export function FulfillmentDrawer({
   const { data: locData } = useOrderStockLocations(open);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
+
     const initial: Record<string, number> = {};
+
     for (const item of unfulfilledItems) {
       initial[item.id] = item.quantity - item.fulfilledQuantity;
     }
+
     setQuantities(initial);
     setLocationId("");
   }, [open, unfulfilledItems]);
@@ -47,7 +52,10 @@ export function FulfillmentDrawer({
     .map(([orderItemId, quantity]) => ({ orderItemId, quantity }));
 
   async function handleSubmit() {
-    if (selectedItems.length === 0) return;
+    if (selectedItems.length === 0) {
+      return;
+    }
+
     await onCreateShipment({
       locationId: locationId || null,
       items: selectedItems,

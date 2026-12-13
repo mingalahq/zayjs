@@ -55,7 +55,11 @@ export function toPascal(slug: string): string {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join("");
-  if (!joined) return "Custom";
+
+  if (!joined) {
+    return "Custom";
+  }
+
   return /^[0-9]/.test(joined) ? `Mod${joined}` : joined;
 }
 
@@ -92,6 +96,7 @@ export function parseModuleArgs(argv: readonly string[]): ParsedModuleArgs {
       if (!KNOWN_FLAGS.has(arg)) {
         throw new InvalidModuleArgumentsError(`Unknown flag "${arg}".`);
       }
+
       flags.add(arg);
     } else {
       positional.push(arg);
@@ -120,6 +125,7 @@ export function parseModuleArgs(argv: readonly string[]): ParsedModuleArgs {
 async function assertTargetDirectoryWritable(targetDir: string, force: boolean): Promise<void> {
   try {
     const entries = await readdir(targetDir);
+
     if (!force && entries.length > 0) {
       throw new NonEmptyTargetDirectoryError(targetDir);
     }
@@ -127,15 +133,19 @@ async function assertTargetDirectoryWritable(targetDir: string, force: boolean):
     if (error instanceof NonEmptyTargetDirectoryError) {
       throw error;
     }
+
     const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
+
     if (code === "ENOENT") {
       return;
     }
+
     if (code === "ENOTDIR") {
       throw new InvalidModuleArgumentsError(
         `Target path "${targetDir}" exists and is not a directory.`,
       );
     }
+
     throw error;
   }
 }
@@ -144,11 +154,13 @@ async function assertTargetDirectoryWritable(targetDir: string, force: boolean):
 export async function createModule(options: CreateModuleOptions): Promise<CreateModuleResult> {
   const trimmedName = options.name.trim();
   const slug = toSlug(trimmedName);
+
   if (!trimmedName || !VALID_PACKAGE_NAME_REGEX.test(trimmedName) || !slug) {
     throw new InvalidModuleArgumentsError(
       `Invalid module name "${options.name}". Provide a valid lowercase npm package name (e.g. "restaurant" or "@acme/zay-module-loyalty").`,
     );
   }
+
   const distribution = options.distribution ?? "private";
   const targetDir = resolve(options.targetDir ?? slug);
 
@@ -206,17 +218,21 @@ export async function runModuleCli(
     io.log("Next steps:");
     io.log(`  cd ${result.targetDir}`);
     io.log("  pnpm install && pnpm test && pnpm build");
+
     return 0;
   } catch (error) {
     if (error instanceof InvalidModuleArgumentsError) {
       io.error(`[create-zay-module] ${error.message}\n\n${USAGE}`);
       return 1;
     }
+
     if (error instanceof NonEmptyTargetDirectoryError) {
       io.error(`[create-zay-module] ${error.message}`);
       return 1;
     }
+
     io.error("[create-zay-module] Failed:", error);
+
     return 1;
   }
 }

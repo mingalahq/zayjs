@@ -131,6 +131,7 @@ export function toRegionCountryInput(
 ): RegionCountryInput {
   const normalized = countryCode.trim().toLowerCase();
   const preset = getCountryPreset(normalized);
+
   if (preset) {
     return {
       iso2: preset.iso2,
@@ -139,7 +140,9 @@ export function toRegionCountryInput(
       displayName: preset.name,
     };
   }
+
   const displayName = fallbackName?.trim() || normalized.toUpperCase();
+
   return {
     iso2: normalized,
     name: displayName,

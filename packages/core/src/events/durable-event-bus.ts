@@ -77,12 +77,19 @@ export function verifyWebhookSignature(
   );
   const timestamp = parts.t;
   const provided = parts.v1;
-  if (!timestamp || !provided) return false;
+
+  if (!timestamp || !provided) {
+    return false;
+  }
 
   if (options?.toleranceSeconds !== undefined) {
-    if (!/^\d+$/.test(timestamp)) return false;
+    if (!/^\d+$/.test(timestamp)) {
+      return false;
+    }
+
     const parsedTs = Number(timestamp);
     const nowSec = Math.floor((options.nowMs ?? Date.now()) / 1000);
+
     if (Math.abs(nowSec - parsedTs) > Math.max(0, options.toleranceSeconds)) {
       return false;
     }
@@ -92,7 +99,11 @@ export function verifyWebhookSignature(
 
   const a = Buffer.from(provided, "utf8");
   const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
+
+  if (a.length !== b.length) {
+    return false;
+  }
+
   return timingSafeEqual(a, b);
 }
 
@@ -138,8 +149,14 @@ export class DurableEventBus extends InMemoryEventBus {
   }
 
   private isStrictEvent(eventName: string): boolean {
-    if (this.strictOutbox === true) return true;
-    if (this.strictOutbox === false) return false;
+    if (this.strictOutbox === true) {
+      return true;
+    }
+
+    if (this.strictOutbox === false) {
+      return false;
+    }
+
     return this.strictEventPrefixes.some((prefix) => eventName.startsWith(prefix));
   }
 
@@ -173,6 +190,7 @@ export class DurableEventBus extends InMemoryEventBus {
     record: OutboxEventDTO,
   ): Promise<void> {
     await super.emit(event, payload);
+
     try {
       await this.queueAdapter.enqueue({
         eventId: record.id,
@@ -203,6 +221,7 @@ export class DurableEventBus extends InMemoryEventBus {
       } catch (err) {
         this.onOutboxError?.(eventName, err);
         this.logger.error(`[zay:outbox] Failed to persist "${eventName}":`, err);
+
         if (this.isStrictEvent(eventName)) {
           throw err;
         }
@@ -240,6 +259,7 @@ export class DurableEventBus extends InMemoryEventBus {
     attemptNumber: number,
   ): Promise<{ delivered: boolean; errors: string[] }> {
     const endpoints = await this.webhookRepo.listActiveForEvent(item.eventName);
+
     if (endpoints.length === 0) {
       await this.outboxRepo.markDelivered(item.eventId);
       return { delivered: true, errors: [] };
@@ -255,12 +275,15 @@ export class DurableEventBus extends InMemoryEventBus {
 
     const alreadyDelivered = this.deliveredEndpoints.get(item.eventId) ?? new Set<string>();
     const errors: string[] = [];
+
     for (const hook of endpoints) {
       if (alreadyDelivered.has(hook.id)) {
         continue;
       }
+
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), this.deliveryTimeoutMs);
+
       try {
         const signature = signWebhookPayload(hook.secret, timestamp, rawBody);
         const res = await this.fetcher(hook.url, {
@@ -275,6 +298,7 @@ export class DurableEventBus extends InMemoryEventBus {
           body: rawBody,
           signal: controller.signal,
         });
+
         if (!res.ok) {
           errors.push(`${hook.url} returned HTTP ${res.status}`);
         } else {
@@ -290,6 +314,7 @@ export class DurableEventBus extends InMemoryEventBus {
     if (errors.length === 0) {
       this.deliveredEndpoints.delete(item.eventId);
       await this.outboxRepo.markDelivered(item.eventId);
+
       return { delivered: true, errors: [] };
     }
 
@@ -298,12 +323,15 @@ export class DurableEventBus extends InMemoryEventBus {
       this.deliveredEndpoints.size >= MAX_TRACKED_DELIVERED_EVENTS
     ) {
       const oldestEventId = this.deliveredEndpoints.keys().next().value;
+
       if (oldestEventId !== undefined) {
         this.deliveredEndpoints.delete(oldestEventId);
       }
     }
+
     this.deliveredEndpoints.set(item.eventId, alreadyDelivered);
     await this.outboxRepo.markRetryOrFailed(item.eventId, attemptNumber, errors.join("; "));
+
     return { delivered: false, errors };
   }
 
@@ -311,6 +339,7 @@ export class DurableEventBus extends InMemoryEventBus {
     if (this.flushing) {
       return { processed: 0, delivered: 0, failed: 0 };
     }
+
     this.flushing = true;
     let processed = 0;
     let delivered = 0;
@@ -318,6 +347,7 @@ export class DurableEventBus extends InMemoryEventBus {
 
     try {
       const due = await this.outboxRepo.claimDue(limit);
+
       for (const item of due) {
         processed += 1;
         const result = await this.deliverOutboxItem(
@@ -329,6 +359,7 @@ export class DurableEventBus extends InMemoryEventBus {
           },
           item.attempts + 1,
         );
+
         if (result.delivered) {
           delivered += 1;
         } else {
@@ -343,10 +374,13 @@ export class DurableEventBus extends InMemoryEventBus {
   }
 
   startWorker(): void {
-    if (!this.runWorker) return;
+    if (!this.runWorker) {
+      return;
+    }
 
     this.queueAdapter.startWorker(async (jobData, attempt) => {
       const result = await this.deliverOutboxItem(jobData, attempt);
+
       if (!result.delivered) {
         throw new Error(result.errors.join("; ") || "Webhook delivery failed");
       }

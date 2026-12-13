@@ -21,6 +21,7 @@ function sanitizeIdentifier(value: string): string {
 function normalizeDescriptor(desc: ModuleEntityDescriptor): Required<ModuleEntityDescriptor> {
   const entity = sanitizeIdentifier(desc.entity);
   const moduleName = sanitizeIdentifier(desc.module);
+
   return {
     module: moduleName,
     entity,

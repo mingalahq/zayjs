@@ -11,16 +11,24 @@ function stripComments(source: string): string {
 }
 
 export function extractResolvedSpecifiers(configFilePath: string): string[] {
-  if (!existsSync(configFilePath)) return [];
+  if (!existsSync(configFilePath)) {
+    return [];
+  }
+
   const raw = readFileSync(configFilePath, "utf8");
   const stripped = stripComments(raw);
 
   const specifiers = new Set<string>();
   const regex = /\bresolve\s*:\s*["'`]([^"'`]+)["'`]/g;
+
   for (const match of stripped.matchAll(regex)) {
     const spec = match[1]?.trim();
-    if (spec) specifiers.add(spec);
+
+    if (spec) {
+      specifiers.add(spec);
+    }
   }
+
   return Array.from(specifiers);
 }
 
@@ -44,12 +52,14 @@ function resolveLocalAdminEntry(specifier: string, repoRoot: string): string | n
       return candidate;
     }
   }
+
   return null;
 }
 
 function hasAdminSubpathExport(specifier: string, repoRoot: string): boolean {
   try {
     const req = createRequire(path.join(repoRoot, "package.json"));
+
     try {
       req.resolve(`${specifier}/admin`);
       return true;
@@ -58,15 +68,21 @@ function hasAdminSubpathExport(specifier: string, repoRoot: string): boolean {
       const pkgJson = JSON.parse(readFileSync(pkgJsonPath, "utf8")) as {
         exports?: Record<string, unknown>;
       };
+
       return Boolean(pkgJson.exports && "./admin" in pkgJson.exports);
     }
   } catch {
     const directPkg = path.join(repoRoot, "node_modules", specifier, "package.json");
-    if (!existsSync(directPkg)) return false;
+
+    if (!existsSync(directPkg)) {
+      return false;
+    }
+
     try {
       const pkgJson = JSON.parse(readFileSync(directPkg, "utf8")) as {
         exports?: Record<string, unknown>;
       };
+
       return Boolean(pkgJson.exports && "./admin" in pkgJson.exports);
     } catch {
       return false;
@@ -76,7 +92,11 @@ function hasAdminSubpathExport(specifier: string, repoRoot: string): boolean {
 
 function discoverLocalExtensionFiles(adminSrcDir: string): string[] {
   const extDir = path.join(adminSrcDir, "extensions");
-  if (!existsSync(extDir)) return [];
+
+  if (!existsSync(extDir)) {
+    return [];
+  }
+
   return readdirSync(extDir)
     .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".d.ts"))
     .sort()
@@ -96,7 +116,10 @@ export function discoverAdminExtensionTargets(options?: {
   for (const specifier of extractResolvedSpecifiers(configFilePath)) {
     if (isLocalSpecifier(specifier)) {
       const localAdmin = resolveLocalAdminEntry(specifier, repoRoot);
-      if (localAdmin) targets.add(localAdmin);
+
+      if (localAdmin) {
+        targets.add(localAdmin);
+      }
     } else if (hasAdminSubpathExport(specifier, repoRoot)) {
       targets.add(`${specifier}/admin`);
     }
@@ -125,11 +148,14 @@ export function zayAdminPlugins(options?: { repoRoot?: string; adminSrcDir?: str
       if (id === VIRTUAL_MODULE_ID) {
         return RESOLVED_VIRTUAL_ID;
       }
+
       return null;
     },
 
     load(id) {
-      if (id !== RESOLVED_VIRTUAL_ID) return null;
+      if (id !== RESOLVED_VIRTUAL_ID) {
+        return null;
+      }
 
       const pluginImports = discoverAdminExtensionTargets({
         repoRoot,
@@ -160,9 +186,11 @@ export function zayAdminPlugins(options?: { repoRoot?: string; adminSrcDir?: str
       const resolvedConfig = path.resolve(configFilePath);
       const invalidateExtensions = () => {
         const mod = server.moduleGraph.getModuleById(RESOLVED_VIRTUAL_ID);
+
         if (mod) {
           server.moduleGraph.invalidateModule(mod);
         }
+
         server.ws.send({ type: "full-reload" });
       };
 
@@ -172,6 +200,7 @@ export function zayAdminPlugins(options?: { repoRoot?: string; adminSrcDir?: str
           invalidateExtensions();
         }
       });
+
       for (const event of ["add", "unlink"] as const) {
         server.watcher.on(event, (changedFile) => {
           if (path.resolve(changedFile).startsWith(`${extensionsDir}${path.sep}`)) {

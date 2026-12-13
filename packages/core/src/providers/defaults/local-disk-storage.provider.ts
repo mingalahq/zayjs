@@ -19,9 +19,11 @@ export class LocalDiskStorageProvider implements StorageProvider {
 
   private resolveSafePath(key: string): string {
     const normalized = resolve(this.rootDir, key);
+
     if (!normalized.startsWith(`${this.rootDir}/`) && normalized !== this.rootDir) {
       throw new Error(`Invalid storage key outside root directory: "${key}"`);
     }
+
     return normalized;
   }
 
@@ -48,7 +50,9 @@ export class LocalDiskStorageProvider implements StorageProvider {
   async delete(key: string): Promise<void> {
     const absPath = this.resolveSafePath(key);
     await unlink(absPath).catch((err: NodeJS.ErrnoException) => {
-      if (err.code !== "ENOENT") throw err;
+      if (err.code !== "ENOENT") {
+        throw err;
+      }
     });
   }
 

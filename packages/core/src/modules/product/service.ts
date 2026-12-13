@@ -44,20 +44,29 @@ export class ProductService {
     if (explicitHandle !== undefined) {
       const normalized = explicitHandle.trim().normalize("NFKC").toLowerCase();
       const taken = await this.repo.hasHandle(kind, normalized, excludeId);
+
       if (taken) {
         throw new Error(`${kind} handle "${normalized}" is already in use`);
       }
+
       return normalized;
     }
 
-    const prefix = kind === "product" ? "item" : kind === "collection" ? "collection" : "category";
+    const prefixByKind = {
+      product: "item",
+      collection: "collection",
+      category: "category",
+    } as const;
+    const prefix = prefixByKind[kind];
     const base = slugifyHandle(fallbackTitle, prefix);
+
     if (!(await this.repo.hasHandle(kind, base, excludeId))) {
       return base;
     }
 
     for (let suffix = 2; suffix <= HANDLE_COLLISION_ATTEMPTS + 1; suffix++) {
       const candidate = `${base}-${suffix}`;
+
       if (!(await this.repo.hasHandle(kind, candidate, excludeId))) {
         return candidate;
       }
@@ -85,6 +94,7 @@ export class ProductService {
   async create(rawInput: CreateProductInput): Promise<ProductDTO> {
     const parsed = createProductSchema.parse(rawInput);
     const handle = await this.resolveUniqueHandle("product", parsed.handle, parsed.title);
+
     return this.repo.create({ ...parsed, handle });
   }
 
@@ -103,9 +113,11 @@ export class ProductService {
       ...parsed,
       ...(handle !== undefined ? { handle } : {}),
     });
+
     if (updated) {
       await this.events?.emit("product.updated", { productId: updated.id });
     }
+
     return updated;
   }
 
@@ -115,9 +127,11 @@ export class ProductService {
 
   async delete(id: string): Promise<boolean> {
     const deleted = await this.repo.softDelete(id);
+
     if (deleted) {
       await this.events?.emit("product.deleted", { productId: id });
     }
+
     return deleted;
   }
 
@@ -148,6 +162,7 @@ export class ProductService {
   async createCollection(rawInput: CreateProductCollectionInput): Promise<ProductCollectionDTO> {
     const parsed = createProductCollectionSchema.parse(rawInput);
     const handle = await this.resolveUniqueHandle("collection", parsed.handle, parsed.title);
+
     return this.repo.createCollection({ ...parsed, handle });
   }
 
@@ -165,6 +180,7 @@ export class ProductService {
             id,
           )
         : undefined;
+
     return this.repo.updateCollection(id, {
       ...parsed,
       ...(handle !== undefined ? { handle } : {}),
@@ -183,6 +199,7 @@ export class ProductService {
   async createCategory(rawInput: CreateProductCategoryInput): Promise<ProductCategoryDTO> {
     const parsed = createProductCategorySchema.parse(rawInput);
     const handle = await this.resolveUniqueHandle("category", parsed.handle, parsed.name);
+
     return this.repo.createCategory({ ...parsed, handle });
   }
 
@@ -200,6 +217,7 @@ export class ProductService {
             id,
           )
         : undefined;
+
     return this.repo.updateCategory(id, {
       ...parsed,
       ...(handle !== undefined ? { handle } : {}),

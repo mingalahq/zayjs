@@ -10,6 +10,26 @@ const STEPS = [
   { key: "product", title: "First Product", icon: Package },
 ] as const;
 
+function getStepLabelClassName(active: boolean, done: boolean): string {
+  if (active) {
+    return "truncate font-semibold text-slate-900";
+  }
+
+  if (done) {
+    return "truncate font-medium text-slate-700";
+  }
+
+  return "truncate text-slate-400";
+}
+
+function getPublishButtonLabel(isPending: boolean, hasProductTitle: boolean): string {
+  if (isPending) {
+    return "Publishing...";
+  }
+
+  return hasProductTitle ? "Publish & Finish" : "Finish Setup";
+}
+
 export function OnboardingPage() {
   const {
     step,
@@ -42,6 +62,7 @@ export function OnboardingPage() {
     handleCreateProduct,
     priceUnitHint,
   } = useOnboarding();
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-8 sm:px-6 sm:py-12">
       <div className="w-full max-w-xl space-y-6">
@@ -71,6 +92,7 @@ export function OnboardingPage() {
             const Icon = s.icon;
             const done = idx < step;
             const active = idx === step;
+
             return (
               <li key={s.key} className="space-y-1.5">
                 <div
@@ -90,17 +112,7 @@ export function OnboardingPage() {
                   >
                     {done ? <Check className="h-2.5 w-2.5" /> : <Icon className="h-2.5 w-2.5" />}
                   </span>
-                  <span
-                    className={
-                      active
-                        ? "truncate font-semibold text-slate-900"
-                        : done
-                          ? "truncate font-medium text-slate-700"
-                          : "truncate text-slate-400"
-                    }
-                  >
-                    {s.title}
-                  </span>
+                  <span className={getStepLabelClassName(active, done)}>{s.title}</span>
                 </div>
               </li>
             );
@@ -330,11 +342,10 @@ export function OnboardingPage() {
                     disabled={createProductMutation.isPending}
                     className="w-full sm:w-auto"
                   >
-                    {createProductMutation.isPending
-                      ? "Publishing..."
-                      : productTitle.trim()
-                        ? "Publish & Finish"
-                        : "Finish Setup"}
+                    {getPublishButtonLabel(
+                      createProductMutation.isPending,
+                      Boolean(productTitle.trim()),
+                    )}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>

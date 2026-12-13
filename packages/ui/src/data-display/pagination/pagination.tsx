@@ -15,20 +15,32 @@ function buildPageRange(current: number, total: number, siblingCount = 1): PageE
   if (total <= 7) {
     return Array.from({ length: total }, (_, i) => i + 1);
   }
+
   const left = Math.max(2, current - siblingCount);
   const right = Math.min(total - 1, current + siblingCount);
   const entries: PageEntry[] = [1];
-  if (left > 2) entries.push("ellipsis-left");
+
+  if (left > 2) {
+    entries.push("ellipsis-left");
+  }
+
   for (let p = left; p <= right; p += 1) {
     entries.push(p);
   }
-  if (right < total - 1) entries.push("ellipsis-right");
+
+  if (right < total - 1) {
+    entries.push("ellipsis-right");
+  }
+
   entries.push(total);
+
   return entries;
 }
 
 export function Pagination({ page, totalPages, onPageChange, className }: PaginationProps) {
-  if (totalPages <= 1) return null;
+  if (totalPages <= 1) {
+    return null;
+  }
 
   const pages = buildPageRange(page, totalPages);
 

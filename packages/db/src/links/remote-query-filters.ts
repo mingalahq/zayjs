@@ -19,13 +19,18 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 }
 
 function isOperatorObject(value: unknown): value is Record<string, unknown> {
-  if (!isPlainObject(value)) return false;
+  if (!isPlainObject(value)) {
+    return false;
+  }
+
   const keys = Object.keys(value);
+
   return keys.length > 0 && keys.every((k) => FILTER_OPERATORS.has(k));
 }
 
 export function cloneRecordShallow(record: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...record };
+
   for (const [key, val] of Object.entries(out)) {
     if (Array.isArray(val)) {
       out[key] = val.map((item) => (isPlainObject(item) ? cloneRecordShallow(item) : item));
@@ -33,29 +38,46 @@ export function cloneRecordShallow(record: Record<string, unknown>): Record<stri
       out[key] = cloneRecordShallow(val);
     }
   }
+
   return out;
 }
 
 function compareScalars(a: unknown, b: unknown): number {
-  if (a === b) return 0;
-  if (a === null || a === undefined) return 1;
-  if (b === null || b === undefined) return -1;
+  if (a === b) {
+    return 0;
+  }
+
+  if (a === null || a === undefined) {
+    return 1;
+  }
+
+  if (b === null || b === undefined) {
+    return -1;
+  }
+
   if (typeof a === "number" && typeof b === "number") {
     return a - b;
   }
+
   if (a instanceof Date && b instanceof Date) {
     return a.getTime() - b.getTime();
   }
+
   return String(a).localeCompare(String(b));
 }
 
 function getValueAtPath(record: Record<string, unknown>, path: string): unknown {
   const parts = path.split(".").filter(Boolean);
   let current: unknown = record;
+
   for (const part of parts) {
-    if (!isPlainObject(current)) return undefined;
+    if (!isPlainObject(current)) {
+      return undefined;
+    }
+
     current = current[part];
   }
+
   return current;
 }
 
@@ -63,36 +85,52 @@ function matchesOperators(value: unknown, ops: Record<string, unknown>): boolean
   for (const [op, target] of Object.entries(ops)) {
     switch (op) {
       case "$eq":
-        if (value !== target) return false;
+        if (value !== target) {
+          return false;
+        }
+
         break;
       case "$ne":
-        if (value === target) return false;
+        if (value === target) {
+          return false;
+        }
+
         break;
       case "$in":
-        if (!Array.isArray(target) || !target.includes(value)) return false;
+        if (!Array.isArray(target) || !target.includes(value)) {
+          return false;
+        }
+
         break;
       case "$nin":
-        if (!Array.isArray(target) || target.includes(value)) return false;
+        if (!Array.isArray(target) || target.includes(value)) {
+          return false;
+        }
+
         break;
       case "$gt":
         if (value === null || value === undefined || compareScalars(value, target) <= 0) {
           return false;
         }
+
         break;
       case "$gte":
         if (value === null || value === undefined || compareScalars(value, target) < 0) {
           return false;
         }
+
         break;
       case "$lt":
         if (value === null || value === undefined || compareScalars(value, target) >= 0) {
           return false;
         }
+
         break;
       case "$lte":
         if (value === null || value === undefined || compareScalars(value, target) > 0) {
           return false;
         }
+
         break;
       case "$contains":
         if (typeof value === "string") {
@@ -100,13 +138,17 @@ function matchesOperators(value: unknown, ops: Record<string, unknown>): boolean
             return false;
           }
         } else if (Array.isArray(value)) {
-          if (!value.includes(target)) return false;
+          if (!value.includes(target)) {
+            return false;
+          }
         } else {
           return false;
         }
+
         break;
     }
   }
+
   return true;
 }
 
@@ -115,10 +157,15 @@ function matchesPath(current: unknown, segments: string[], condition: unknown): 
     if (isOperatorObject(condition)) {
       return matchesOperators(current, condition);
     }
+
     if (isPlainObject(condition)) {
-      if (!isPlainObject(current)) return false;
+      if (!isPlainObject(current)) {
+        return false;
+      }
+
       return matchesFilters(current, condition);
     }
+
     return current === condition;
   }
 
@@ -131,7 +178,11 @@ function matchesPath(current: unknown, segments: string[], condition: unknown): 
   }
 
   const [head, ...rest] = segments;
-  if (!head) return false;
+
+  if (!head) {
+    return false;
+  }
+
   return matchesPath(current[head], rest, condition);
 }
 
@@ -144,8 +195,12 @@ export function matchesFilters(
   }
 
   for (const [rawKey, condition] of Object.entries(filters)) {
-    if (condition === undefined) continue;
+    if (condition === undefined) {
+      continue;
+    }
+
     const segments = rawKey.split(".").filter(Boolean);
+
     if (!matchesPath(record, segments, condition)) {
       return false;
     }
@@ -163,13 +218,16 @@ export function sortRecords(
   }
 
   const entries = Object.entries(sort);
+
   return [...records].sort((left, right) => {
     for (const [path, order] of entries) {
       const cmp = compareScalars(getValueAtPath(left, path), getValueAtPath(right, path));
+
       if (cmp !== 0) {
         return order === "desc" ? -cmp : cmp;
       }
     }
+
     // Deterministic tie-breaker when all sort keys are equal
     return compareScalars(left.id, right.id);
   });
@@ -179,12 +237,18 @@ export function paginateRecords(
   records: Record<string, unknown>[],
   pagination?: RemoteQueryPagination,
 ): Record<string, unknown>[] {
-  if (!pagination) return records;
+  if (!pagination) {
+    return records;
+  }
+
   const offset = Math.max(0, pagination.offset ?? 0);
+
   if (pagination.limit === undefined) {
     return offset > 0 ? records.slice(offset) : records;
   }
+
   const limit = Math.max(0, pagination.limit);
+
   return records.slice(offset, offset + limit);
 }
 
@@ -195,28 +259,39 @@ interface FieldSpec {
 
 function buildFieldSpec(fields: string[]): FieldSpec {
   const root: FieldSpec = { wildcard: false, children: new Map() };
+
   for (const raw of fields) {
     const trimmed = raw.trim();
-    if (!trimmed) continue;
+
+    if (!trimmed) {
+      continue;
+    }
+
     if (trimmed === "*") {
       root.wildcard = true;
       continue;
     }
+
     const parts = trimmed.split(".").filter(Boolean);
     let node = root;
+
     for (const part of parts) {
       if (part === "*") {
         node.wildcard = true;
         break;
       }
+
       let next = node.children.get(part);
+
       if (!next) {
         next = { wildcard: false, children: new Map() };
         node.children.set(part, next);
       }
+
       node = next;
     }
   }
+
   return root;
 }
 
@@ -224,14 +299,17 @@ function projectByFieldSpec(value: unknown, spec: FieldSpec, preservedKeys?: Set
   if (Array.isArray(value)) {
     return value.map((item) => projectByFieldSpec(item, spec));
   }
+
   if (!isPlainObject(value)) {
     return value;
   }
+
   if (spec.wildcard || spec.children.size === 0) {
     return cloneRecordShallow(value);
   }
 
   const out: Record<string, unknown> = {};
+
   for (const [key, childSpec] of spec.children.entries()) {
     if (key in value) {
       out[key] = projectByFieldSpec(value[key], childSpec);
@@ -259,6 +337,8 @@ export function applyFields(
   if (!fields || fields.length === 0) {
     return record;
   }
+
   const spec = buildFieldSpec(fields);
+
   return projectByFieldSpec(record, spec, preservedKeys) as Record<string, unknown>;
 }

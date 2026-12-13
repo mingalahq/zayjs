@@ -33,6 +33,7 @@ function buildApp(
   app.use("*", createIdempotencyMiddleware(repo));
   app.get("/items", (c) => c.json({ ok: true }));
   app.post("/orders", (c) => (handler ? handler(c) : c.json({ created: true }, 201)));
+
   return app;
 }
 

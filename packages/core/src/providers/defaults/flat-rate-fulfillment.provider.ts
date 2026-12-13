@@ -33,23 +33,29 @@ export class FlatRateFulfillmentProvider implements FulfillmentProvider {
       raw: { orderId: input.orderId, itemCount: input.items.length },
     };
     this.shipments.set(shipmentId, result);
+
     return result;
   }
 
   async cancelShipment(shipmentId: string): Promise<ShipmentResult> {
     const existing = this.shipments.get(shipmentId);
+
     if (!existing) {
       throw new Error(`Shipment "${shipmentId}" not found`);
     }
+
     existing.status = "canceled";
+
     return existing;
   }
 
   async getTracking(shipmentId: string): Promise<ShipmentResult> {
     const existing = this.shipments.get(shipmentId);
+
     if (!existing) {
       throw new Error(`Shipment "${shipmentId}" not found`);
     }
+
     return existing;
   }
 }

@@ -18,6 +18,7 @@ export function createPromotionAdminRouter(
 
   router.get("/:id", requirePermission(rbac, "products:read"), async (c) => {
     const promotion = await promotionService.retrieve(c.req.param("id"));
+
     if (!promotion) {
       return respond.error(c, {
         status: 404,
@@ -25,6 +26,7 @@ export function createPromotionAdminRouter(
         message: "Promotion not found",
       });
     }
+
     return respond.ok(c, { promotion });
   });
 
@@ -32,11 +34,13 @@ export function createPromotionAdminRouter(
     try {
       const body = await c.req.json();
       const promotion = await promotionService.create(body);
+
       return respond.created(c, { promotion });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
@@ -45,6 +49,7 @@ export function createPromotionAdminRouter(
     try {
       const body = await c.req.json();
       const promotion = await promotionService.update(c.req.param("id"), body);
+
       if (!promotion) {
         return respond.error(c, {
           status: 404,
@@ -52,17 +57,20 @@ export function createPromotionAdminRouter(
           message: "Promotion not found",
         });
       }
+
       return respond.ok(c, { promotion });
     } catch (err) {
       if (err instanceof ZodError) {
         return respond.error(c, err);
       }
+
       throw err;
     }
   });
 
   router.delete("/:id", requirePermission(rbac, "products:write"), async (c) => {
     const deleted = await promotionService.delete(c.req.param("id"));
+
     if (!deleted) {
       return respond.error(c, {
         status: 404,
@@ -70,6 +78,7 @@ export function createPromotionAdminRouter(
         message: "Promotion not found",
       });
     }
+
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
   });
 

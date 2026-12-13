@@ -23,6 +23,7 @@ export function createPublishableKeyMiddleware(
 
   return async (c, next) => {
     const token = c.req.header("x-publishable-api-key")?.trim();
+
     if (!token) {
       if (required && c.req.path !== "/health" && !c.req.path.endsWith("/health")) {
         return respond.error(c, {
@@ -31,11 +32,14 @@ export function createPublishableKeyMiddleware(
           message: "A valid x-publishable-api-key header is required.",
         });
       }
+
       await next();
+
       return;
     }
 
     const apiKey = await platformService.findApiKeyByToken(token);
+
     if (apiKey?.type !== "publishable" || apiKey.revokedAt) {
       return respond.error(c, {
         status: 401,
@@ -48,6 +52,7 @@ export function createPublishableKeyMiddleware(
 
     const { map } = await linkRegistry.findLinkedIds("api_key", "sales_channel", [apiKey.id]);
     const linkedChannelIds = map.get(apiKey.id) ?? [];
+
     if (linkedChannelIds.length > 0) {
       c.set("scopedSalesChannelIds", linkedChannelIds);
     }
@@ -65,10 +70,13 @@ export function createSecretKeyAuthMiddleware(
   return async (c, next) => {
     if (!c.get("principal")) {
       const authHeader = c.req.header("authorization")?.trim();
+
       if (authHeader?.toLowerCase().startsWith("bearer ")) {
         const token = authHeader.slice(7).trim();
+
         if (token.startsWith("sk_zay_")) {
           const apiKey = await platformService.findApiKeyByToken(token);
+
           if (apiKey?.type !== "secret" || apiKey.revokedAt) {
             return respond.error(c, {
               status: 401,
@@ -76,6 +84,7 @@ export function createSecretKeyAuthMiddleware(
               message: "Secret API key is invalid or revoked.",
             });
           }
+
           c.set("apiKey", apiKey);
           c.set("principal", {
             id: apiKey.id,
@@ -85,6 +94,7 @@ export function createSecretKeyAuthMiddleware(
         }
       }
     }
+
     await next();
   };
 }

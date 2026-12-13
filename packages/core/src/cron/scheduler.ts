@@ -18,6 +18,7 @@ interface RegisteredCronJob {
  */
 export function normalizeCronPattern(expression: string): string {
   const trimmed = expression.trim();
+
   switch (trimmed.toLowerCase()) {
     case "@yearly":
     case "@annually":
@@ -38,14 +39,29 @@ export function normalizeCronPattern(expression: string): string {
 
 function estimateIntervalMs(pattern: string): number {
   const parts = pattern.trim().split(/\s+/);
-  if (parts.length !== 5) return 60_000;
+
+  if (parts.length !== 5) {
+    return 60_000;
+  }
+
   const [minute, hour] = parts;
-  if (minute === "*" && hour === "*") return 60_000;
+
+  if (minute === "*" && hour === "*") {
+    return 60_000;
+  }
+
   if (minute?.startsWith("*/")) {
     const mins = Number(minute.slice(2));
-    if (Number.isFinite(mins) && mins > 0) return mins * 60_000;
+
+    if (Number.isFinite(mins) && mins > 0) {
+      return mins * 60_000;
+    }
   }
-  if (hour === "*") return 3_600_000;
+
+  if (hour === "*") {
+    return 3_600_000;
+  }
+
   return 86_400_000;
 }
 
@@ -67,6 +83,7 @@ export class LocalCronAdapter implements CronQueueAdapter {
 
   async upsertScheduler(jobName: string, pattern: string): Promise<void> {
     this.patterns.set(jobName, pattern);
+
     if (this.processor) {
       this.scheduleTimer(jobName, pattern);
     }
@@ -75,6 +92,7 @@ export class LocalCronAdapter implements CronQueueAdapter {
   async removeScheduler(jobName: string): Promise<void> {
     this.patterns.delete(jobName);
     const existing = this.timers.get(jobName);
+
     if (existing) {
       clearInterval(existing);
       this.timers.delete(jobName);
@@ -82,12 +100,16 @@ export class LocalCronAdapter implements CronQueueAdapter {
   }
 
   async enqueueNow(jobName: string): Promise<void> {
-    if (!this.processor) return;
+    if (!this.processor) {
+      return;
+    }
+
     await this.runTick(jobName);
   }
 
   startWorker(processor: (jobName: string) => Promise<void>): void {
     this.processor = processor;
+
     for (const [name, pattern] of this.patterns.entries()) {
       this.scheduleTimer(name, pattern);
     }
@@ -95,7 +117,10 @@ export class LocalCronAdapter implements CronQueueAdapter {
 
   private scheduleTimer(jobName: string, pattern: string): void {
     const existing = this.timers.get(jobName);
-    if (existing) clearInterval(existing);
+
+    if (existing) {
+      clearInterval(existing);
+    }
 
     const intervalMs = estimateIntervalMs(pattern);
     const timer = setInterval(() => {
@@ -106,7 +131,10 @@ export class LocalCronAdapter implements CronQueueAdapter {
   }
 
   private async runTick(jobName: string): Promise<void> {
-    if (!this.processor) return;
+    if (!this.processor) {
+      return;
+    }
+
     try {
       await this.processor(jobName);
       this.completed += 1;
@@ -133,6 +161,7 @@ export class LocalCronAdapter implements CronQueueAdapter {
     for (const timer of this.timers.values()) {
       clearInterval(timer);
     }
+
     this.timers.clear();
     this.processor = null;
   }
@@ -180,6 +209,7 @@ export class CronScheduler implements CronSchedulerLike {
 
   unschedule(name: string): boolean {
     const deleted = this.jobs.delete(name);
+
     if (deleted && this.adapter.removeScheduler) {
       const removeScheduler = this.adapter.removeScheduler.bind(this.adapter);
       void (async () => {
@@ -194,22 +224,27 @@ export class CronScheduler implements CronSchedulerLike {
         }
       })();
     }
+
     return deleted;
   }
 
   async unscheduleAsync(name: string): Promise<boolean> {
     const deleted = this.jobs.delete(name);
+
     if (deleted && this.adapter.removeScheduler) {
       await this.adapter.removeScheduler(name);
     }
+
     return deleted;
   }
 
   async trigger(name: string): Promise<void> {
     const job = this.jobs.get(name);
+
     if (!job) {
       throw new Error(`Cron job "${name}" is not registered`);
     }
+
     job.lastRunAt = new Date().toISOString();
     await job.handler();
   }
@@ -228,7 +263,10 @@ export class CronScheduler implements CronSchedulerLike {
   }
 
   async start(): Promise<void> {
-    if (this.started) return;
+    if (this.started) {
+      return;
+    }
+
     this.started = true;
 
     for (const job of this.jobs.values()) {

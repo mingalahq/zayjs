@@ -30,9 +30,14 @@ export function useActiveCurrencies(
 
   const currencies = useMemo<ActiveCurrency[]>(() => {
     const regionMap = new Map<string, string[]>();
+
     for (const region of regions) {
       const code = region.currencyCode.trim().toLowerCase();
-      if (!code) continue;
+
+      if (!code) {
+        continue;
+      }
+
       const list = regionMap.get(code) ?? [];
       list.push(region.name);
       regionMap.set(code, list);
@@ -44,18 +49,25 @@ export function useActiveCurrencies(
 
     const addCode = (raw: string | null | undefined) => {
       const code = raw?.trim().toLowerCase();
-      if (!code || seen.has(code)) return;
+
+      if (!code || seen.has(code)) {
+        return;
+      }
+
       seen.add(code);
       orderedCodes.push(code);
     };
 
     addCode(defaultCode);
+
     for (const code of store?.supportedCurrencyCodes ?? []) {
       addCode(code);
     }
+
     for (const code of regionMap.keys()) {
       addCode(code);
     }
+
     for (const code of extraCurrencyCodes) {
       addCode(code);
     }
@@ -87,13 +99,23 @@ export function buildPricesPayload(
   priceMap: Record<string, string | undefined>,
 ): Array<{ currencyCode: string; amount: number }> {
   const entries: Array<{ currencyCode: string; amount: number }> = [];
+
   for (const [rawCode, rawVal] of Object.entries(priceMap)) {
     const code = rawCode.trim().toLowerCase();
     const trimmed = (rawVal ?? "").trim();
-    if (!code || trimmed === "") continue;
+
+    if (!code || trimmed === "") {
+      continue;
+    }
+
     const amount = Number(trimmed);
-    if (!Number.isInteger(amount) || amount < 0) continue;
+
+    if (!Number.isInteger(amount) || amount < 0) {
+      continue;
+    }
+
     entries.push({ currencyCode: code, amount });
   }
+
   return entries;
 }

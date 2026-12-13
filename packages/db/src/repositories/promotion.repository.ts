@@ -56,15 +56,20 @@ export class PostgresPromotionRepository implements PromotionRepository {
       .from(promotions)
       .where(and(eq(promotions.id, id), isNull(promotions.deletedAt)))
       .limit(1);
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
   async findByIds(ids: string[]): Promise<PromotionDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const rows = await this.db
       .select()
       .from(promotions)
       .where(and(inArray(promotions.id, ids), isNull(promotions.deletedAt)));
+
     return rows.map(toDTO);
   }
 
@@ -74,6 +79,7 @@ export class PostgresPromotionRepository implements PromotionRepository {
       .from(promotions)
       .where(and(eq(promotions.code, code.trim().toUpperCase()), isNull(promotions.deletedAt)))
       .limit(1);
+
     return rows[0] ? toDTO(rows[0]) : null;
   }
 
@@ -96,6 +102,7 @@ export class PostgresPromotionRepository implements PromotionRepository {
           metadata: input.metadata ?? null,
         })
         .returning();
+
       return toDTO(inserted!);
     });
   }
@@ -104,22 +111,46 @@ export class PostgresPromotionRepository implements PromotionRepository {
     const values: Partial<typeof promotions.$inferInsert> = {
       updatedAt: new Date(),
     };
-    if (input.code !== undefined) values.code = input.code.trim().toUpperCase();
-    if (input.type !== undefined) values.type = input.type;
-    if (input.valueType !== undefined) values.valueType = input.valueType;
-    if (input.value !== undefined) values.value = input.value;
+
+    if (input.code !== undefined) {
+      values.code = input.code.trim().toUpperCase();
+    }
+
+    if (input.type !== undefined) {
+      values.type = input.type;
+    }
+
+    if (input.valueType !== undefined) {
+      values.valueType = input.valueType;
+    }
+
+    if (input.value !== undefined) {
+      values.value = input.value;
+    }
+
     if (input.currencyCode !== undefined) {
       values.currencyCode = input.currencyCode?.toLowerCase() ?? null;
     }
-    if (input.status !== undefined) values.status = input.status;
-    if (input.usageLimit !== undefined) values.usageLimit = input.usageLimit;
+
+    if (input.status !== undefined) {
+      values.status = input.status;
+    }
+
+    if (input.usageLimit !== undefined) {
+      values.usageLimit = input.usageLimit;
+    }
+
     if (input.startsAt !== undefined) {
       values.startsAt = input.startsAt ? new Date(input.startsAt) : null;
     }
+
     if (input.endsAt !== undefined) {
       values.endsAt = input.endsAt ? new Date(input.endsAt) : null;
     }
-    if (input.metadata !== undefined) values.metadata = input.metadata;
+
+    if (input.metadata !== undefined) {
+      values.metadata = input.metadata;
+    }
 
     return withPersistenceErrors(async () => {
       const rows = await this.db
@@ -127,6 +158,7 @@ export class PostgresPromotionRepository implements PromotionRepository {
         .set(values)
         .where(and(eq(promotions.id, id), isNull(promotions.deletedAt)))
         .returning();
+
       return rows[0] ? toDTO(rows[0]) : null;
     });
   }
@@ -147,6 +179,7 @@ export class PostgresPromotionRepository implements PromotionRepository {
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(promotions.id, id), isNull(promotions.deletedAt)))
       .returning({ id: promotions.id });
+
     return rows.length > 0;
   }
 }

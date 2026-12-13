@@ -68,6 +68,7 @@ describe("GET /store/orders/:id access control", () => {
       orderTokenSecret: TEST_SECRET,
     });
     app.route("/store/orders", orderRouter);
+
     return app;
   }
 

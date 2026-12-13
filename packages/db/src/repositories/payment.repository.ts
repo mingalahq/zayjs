@@ -49,10 +49,23 @@ function computeCollectionStatus(col: {
   ) {
     return "refunded";
   }
-  if (col.refundedAmount > 0) return "partially_refunded";
-  if (col.capturedAmount >= col.amount && col.amount > 0) return "captured";
-  if (col.capturedAmount > 0) return "partially_captured";
-  if (col.authorizedAmount > 0) return "authorized";
+
+  if (col.refundedAmount > 0) {
+    return "partially_refunded";
+  }
+
+  if (col.capturedAmount >= col.amount && col.amount > 0) {
+    return "captured";
+  }
+
+  if (col.capturedAmount > 0) {
+    return "partially_captured";
+  }
+
+  if (col.authorizedAmount > 0) {
+    return "authorized";
+  }
+
   return "not_paid";
 }
 
@@ -89,13 +102,19 @@ export class PostgresPaymentRepository implements PaymentRepository {
   }
 
   async findCollectionsByIds(ids: string[]): Promise<PaymentCollectionDTO[]> {
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      return [];
+    }
+
     const colRows = await this.db
       .select()
       .from(paymentCollections)
       .where(and(inArray(paymentCollections.id, ids), isNull(paymentCollections.deletedAt)));
 
-    if (colRows.length === 0) return [];
+    if (colRows.length === 0) {
+      return [];
+    }
+
     const payRows = await this.db
       .select()
       .from(payments)
@@ -111,6 +130,7 @@ export class PostgresPaymentRepository implements PaymentRepository {
         : [];
 
     const refsByPay = new Map<string, PaymentRefundDTO[]>();
+
     for (const r of refRows) {
       const list = refsByPay.get(r.paymentId) ?? [];
       list.push({
@@ -124,6 +144,7 @@ export class PostgresPaymentRepository implements PaymentRepository {
     }
 
     const paysByCol = new Map<string, PaymentRecordDTO[]>();
+
     for (const p of payRows) {
       const list = paysByCol.get(p.paymentCollectionId) ?? [];
       list.push({
@@ -214,11 +235,16 @@ export class PostgresPaymentRepository implements PaymentRepository {
 
   async findPaymentById(paymentId: string): Promise<PaymentRecordDTO | null> {
     const [row] = await this.db.select().from(payments).where(eq(payments.id, paymentId)).limit(1);
-    if (!row) return null;
+
+    if (!row) {
+      return null;
+    }
+
     const refs = await this.db
       .select()
       .from(paymentRefunds)
       .where(eq(paymentRefunds.paymentId, paymentId));
+
     return {
       id: row.id,
       paymentCollectionId: row.paymentCollectionId,
@@ -248,13 +274,20 @@ export class PostgresPaymentRepository implements PaymentRepository {
       .from(payments)
       .where(eq(payments.externalTransactionId, externalTransactionId))
       .limit(1);
-    if (!row) return null;
+
+    if (!row) {
+      return null;
+    }
+
     return this.findPaymentById(row.id);
   }
 
   async recordCapture(paymentId: string, amount: number): Promise<PaymentCollectionDTO | null> {
     const [p] = await this.db.select().from(payments).where(eq(payments.id, paymentId)).limit(1);
-    if (!p) return null;
+
+    if (!p) {
+      return null;
+    }
 
     const nextCap = p.capturedAmount + amount;
     await this.db
@@ -271,7 +304,10 @@ export class PostgresPaymentRepository implements PaymentRepository {
       .from(paymentCollections)
       .where(eq(paymentCollections.id, p.paymentCollectionId))
       .limit(1);
-    if (!col) return null;
+
+    if (!col) {
+      return null;
+    }
 
     const colCap = col.capturedAmount + amount;
     const status = computeCollectionStatus({
@@ -286,6 +322,7 @@ export class PostgresPaymentRepository implements PaymentRepository {
       .where(eq(paymentCollections.id, col.id));
 
     const [hydrated] = await this.findCollectionsByIds([col.id]);
+
     return hydrated ?? null;
   }
 
@@ -295,7 +332,10 @@ export class PostgresPaymentRepository implements PaymentRepository {
     reason?: string,
   ): Promise<{ collection: PaymentCollectionDTO; refund: PaymentRefundDTO } | null> {
     const [p] = await this.db.select().from(payments).where(eq(payments.id, paymentId)).limit(1);
-    if (!p) return null;
+
+    if (!p) {
+      return null;
+    }
 
     const nextRef = p.refundedAmount + amount;
     await this.db
@@ -322,7 +362,10 @@ export class PostgresPaymentRepository implements PaymentRepository {
       .from(paymentCollections)
       .where(eq(paymentCollections.id, p.paymentCollectionId))
       .limit(1);
-    if (!col) return null;
+
+    if (!col) {
+      return null;
+    }
 
     const colRef = col.refundedAmount + amount;
     const status = computeCollectionStatus({
@@ -337,7 +380,11 @@ export class PostgresPaymentRepository implements PaymentRepository {
       .where(eq(paymentCollections.id, col.id));
 
     const [hydrated] = await this.findCollectionsByIds([col.id]);
-    if (!hydrated) return null;
+
+    if (!hydrated) {
+      return null;
+    }
+
     return {
       collection: hydrated,
       refund: {
@@ -355,7 +402,10 @@ export class PostgresPaymentRepository implements PaymentRepository {
     status: "authorized" | "captured" | "canceled" | "error",
   ): Promise<PaymentCollectionDTO | null> {
     const [p] = await this.db.select().from(payments).where(eq(payments.id, paymentId)).limit(1);
-    if (!p) return null;
+
+    if (!p) {
+      return null;
+    }
 
     await this.db
       .update(payments)
@@ -367,7 +417,10 @@ export class PostgresPaymentRepository implements PaymentRepository {
       .from(paymentCollections)
       .where(eq(paymentCollections.id, p.paymentCollectionId))
       .limit(1);
-    if (!col) return null;
+
+    if (!col) {
+      return null;
+    }
 
     if (status === "canceled" || status === "error") {
       const nextAuth = Math.max(0, col.authorizedAmount - p.amount);
@@ -387,6 +440,7 @@ export class PostgresPaymentRepository implements PaymentRepository {
     }
 
     const [hydrated] = await this.findCollectionsByIds([col.id]);
+
     return hydrated ?? null;
   }
 

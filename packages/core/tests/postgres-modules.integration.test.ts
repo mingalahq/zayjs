@@ -60,6 +60,7 @@ describe.skipIf(!DATABASE_URL)("Real PostgreSQL (pg.Pool) Module System Integrat
     try {
       // 1. Advisory lock contention on a separate pool connection must fail closed
       const holder = await dbClient.pool.connect!();
+
       try {
         const lockRes = await holder.query(`SELECT pg_try_advisory_lock(74291834) AS acquired`);
         expect((lockRes.rows[0] as { acquired: boolean }).acquired).toBe(true);
@@ -109,7 +110,11 @@ describe.skipIf(!DATABASE_URL)("Real PostgreSQL (pg.Pool) Module System Integrat
       const dbAccess = kernel.moduleServices.get<{
         transaction: (fn: (tx: PgTestTx) => Promise<void>) => Promise<void>;
       }>("pgTest.db");
-      if (!dbAccess) throw new Error("Expected pgTest.db service to be registered");
+
+      if (!dbAccess) {
+        throw new Error("Expected pgTest.db service to be registered");
+      }
+
       await dbAccess.transaction(async (tx: PgTestTx) => {
         await tx.query(`INSERT INTO mod_pg_test_items (id, label) VALUES ($1, $2)`, [
           "ok_1",

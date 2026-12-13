@@ -26,6 +26,7 @@ import {
 describe("ZayUI Phase 4 Layout", () => {
   it("renders composable Card, PageHeader, Breadcrumb, StatCard, Sidebar, ScrollArea, and EmptyState", async () => {
     vi.useFakeTimers();
+
     try {
       await act(async () => {
         render(

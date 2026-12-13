@@ -61,6 +61,7 @@ export const respond = {
       data: items,
       metadata: buildPaginationMetadata(items.length, metadata),
     };
+
     return sendJson(c, payload, 200);
   },
 
@@ -77,6 +78,7 @@ export const respond = {
     const requestId = extractRequestId(c);
     const { status, body } = normalizeErrorResponse(error, requestId, statusOverride);
     const payload: ApiErrorResponse = { error: body };
+
     return sendJson(c, payload, status);
   },
 } as const;

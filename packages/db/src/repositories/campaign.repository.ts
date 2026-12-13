@@ -70,6 +70,7 @@ export class PostgresCampaignRepository implements CampaignRepository {
         })
         .returning(),
     );
+
     return this.toCampaignDTO(row!);
   }
 
@@ -81,6 +82,7 @@ export class PostgresCampaignRepository implements CampaignRepository {
       })
       .where(eq(campaigns.id, id))
       .returning();
+
     return row ? this.toCampaignDTO(row) : null;
   }
 
@@ -89,6 +91,7 @@ export class PostgresCampaignRepository implements CampaignRepository {
       .delete(campaigns)
       .where(eq(campaigns.id, id))
       .returning({ id: campaigns.id });
+
     return rows.length > 0;
   }
 
@@ -97,6 +100,7 @@ export class PostgresCampaignRepository implements CampaignRepository {
       .select()
       .from(promotionRules)
       .where(eq(promotionRules.promotionId, promotionId));
+
     return rows.map((r) => ({
       id: r.id,
       promotionId: r.promotionId,
@@ -117,6 +121,7 @@ export class PostgresCampaignRepository implements CampaignRepository {
         values: input.values,
       })
       .returning();
+
     return {
       id: row!.id,
       promotionId: row!.promotionId,
@@ -131,6 +136,7 @@ export class PostgresCampaignRepository implements CampaignRepository {
       .delete(promotionRules)
       .where(eq(promotionRules.id, ruleId))
       .returning({ id: promotionRules.id });
+
     return rows.length > 0;
   }
 }

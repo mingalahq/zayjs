@@ -19,6 +19,7 @@ export function useProductTypesAndTags() {
     queryKey: queryKeys.settings.productTags(),
     queryFn: catalogAndOperationsApi.listProductTags,
   });
+
   return { typesQuery, tagsQuery };
 }
 
@@ -162,6 +163,7 @@ export function useReturnAndRefundReasons() {
     queryKey: queryKeys.settings.refundReasons(),
     queryFn: catalogAndOperationsApi.listRefundReasons,
   });
+
   return { returnQuery, refundQuery };
 }
 

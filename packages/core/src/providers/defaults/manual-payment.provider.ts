@@ -42,10 +42,33 @@ export class ManualPaymentProvider implements PaymentProvider {
   }
 
   async capture(transactionId: string, amount?: number): Promise<PaymentOperationResult> {
-    const tx = this.transactions.get(transactionId);
-    if (!tx) {
-      throw new Error(`Manual payment transaction "${transactionId}" not found`);
+    if (!transactionId.trim()) {
+      throw new Error("Manual payment transaction ID is required");
     }
+
+    const tx = this.transactions.get(transactionId);
+
+    if (!tx) {
+      // Manual/COD payments are durably persisted in PostgreSQL by PaymentService.
+      // After a server restart or across replicas the in-memory map will not contain
+      // earlier transactions, so capture must remain stateless and restart-safe.
+      const capturedAmount = amount ?? 0;
+      this.transactions.set(transactionId, {
+        transactionId,
+        status: "captured",
+        amount: capturedAmount,
+        currencyCode: "",
+        refundedAmount: 0,
+      });
+
+      return {
+        transactionId,
+        status: "captured",
+        amount: capturedAmount,
+        currencyCode: "",
+      };
+    }
+
     tx.status = "captured";
     const capturedAmount = amount ?? tx.amount;
 
@@ -62,11 +85,32 @@ export class ManualPaymentProvider implements PaymentProvider {
     amount: number,
     reason?: string,
   ): Promise<PaymentOperationResult> {
-    const tx = this.transactions.get(transactionId);
-    if (!tx) {
-      throw new Error(`Manual payment transaction "${transactionId}" not found`);
+    if (!transactionId.trim()) {
+      throw new Error("Manual payment transaction ID is required");
     }
+
+    const tx = this.transactions.get(transactionId);
+
+    if (!tx) {
+      this.transactions.set(transactionId, {
+        transactionId,
+        status: "refunded",
+        amount,
+        currencyCode: "",
+        refundedAmount: amount,
+      });
+
+      return {
+        transactionId,
+        status: "refunded",
+        amount,
+        currencyCode: "",
+        raw: { refundedTotal: amount, reason },
+      };
+    }
+
     tx.refundedAmount += amount;
+
     if (tx.refundedAmount >= tx.amount) {
       tx.status = "refunded";
     }
@@ -81,11 +125,31 @@ export class ManualPaymentProvider implements PaymentProvider {
   }
 
   async cancel(transactionId: string): Promise<PaymentOperationResult> {
-    const tx = this.transactions.get(transactionId);
-    if (!tx) {
-      throw new Error(`Manual payment transaction "${transactionId}" not found`);
+    if (!transactionId.trim()) {
+      throw new Error("Manual payment transaction ID is required");
     }
+
+    const tx = this.transactions.get(transactionId);
+
+    if (!tx) {
+      this.transactions.set(transactionId, {
+        transactionId,
+        status: "canceled",
+        amount: 0,
+        currencyCode: "",
+        refundedAmount: 0,
+      });
+
+      return {
+        transactionId,
+        status: "canceled",
+        amount: 0,
+        currencyCode: "",
+      };
+    }
+
     tx.status = "canceled";
+
     return {
       transactionId: tx.transactionId,
       status: tx.status,

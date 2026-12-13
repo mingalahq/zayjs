@@ -11,6 +11,7 @@ export class ModuleRegistry {
     if (this.summaries.has(summary.name)) {
       throw new Error(`Duplicate module registration in ModuleRegistry: "${summary.name}"`);
     }
+
     this.summaries.set(summary.name, summary);
   }
 

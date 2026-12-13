@@ -66,15 +66,19 @@ export class FulfillmentService {
     id: string,
   ): Promise<{ committed: boolean; records: ShipmentStockCommitmentRecord[] }> {
     const existing = await this.repo.findById(id);
+
     if (!existing) {
       throw new Error(`Fulfillment "${id}" not found`);
     }
+
     if (existing.status === "canceled") {
       throw new Error(`Fulfillment "${id}" is canceled and cannot commit stock`);
     }
+
     if (existing.metadata?.stockCommittedAt) {
       return { committed: false, records: [] };
     }
+
     if (!this.inventoryService || !this.linkRegistry) {
       return { committed: false, records: [] };
     }
@@ -89,6 +93,7 @@ export class FulfillmentService {
         : new Map<string, string[]>();
 
     const committedRecords: ShipmentStockCommitmentRecord[] = [];
+
     try {
       for (const item of existing.items) {
         let remaining = item.quantity;
@@ -104,7 +109,10 @@ export class FulfillmentService {
           : lineReservations;
 
         for (const res of preferredReservations) {
-          if (remaining <= 0) break;
+          if (remaining <= 0) {
+            break;
+          }
+
           const take = Math.min(res.quantity, remaining);
           const result = await this.inventoryService.commitShipmentStock({
             inventoryItemId: res.inventoryItemId,
@@ -124,6 +132,7 @@ export class FulfillmentService {
 
         if (remaining > 0 && item.variantId && existing.locationId) {
           const invItemId = variantInvMap.get(item.variantId)?.[0];
+
           if (invItemId) {
             const result = await this.inventoryService.commitShipmentStock({
               inventoryItemId: invItemId,
@@ -163,9 +172,11 @@ export class FulfillmentService {
       records ??
       (existing?.metadata?.stockCommitment as ShipmentStockCommitmentRecord[] | undefined) ??
       [];
+
     if (toRestore.length > 0) {
       await this.restoreCommittedRecords(toRestore);
     }
+
     if (existing) {
       await this.repo.updateMetadata(id, {
         stockCommittedAt: null,
@@ -175,7 +186,10 @@ export class FulfillmentService {
   }
 
   private async restoreCommittedRecords(records: ShipmentStockCommitmentRecord[]): Promise<void> {
-    if (!this.inventoryService) return;
+    if (!this.inventoryService) {
+      return;
+    }
+
     for (let i = records.length - 1; i >= 0; i--) {
       const rec = records[i]!;
       await this.inventoryService
@@ -196,10 +210,15 @@ export class FulfillmentService {
     orderId?: string,
   ): Promise<FulfillmentDTO | null> {
     const existing = await this.repo.findById(id);
-    if (!existing) return null;
+
+    if (!existing) {
+      return null;
+    }
+
     if (existing.status === "canceled") {
       throw new Error(`Fulfillment "${id}" is canceled and cannot be shipped`);
     }
+
     const alreadyShipped = existing.status === "shipped" || existing.status === "delivered";
     const updated = alreadyShipped ? existing : await this.repo.markShipped(id, trackingNumber);
 
@@ -210,6 +229,7 @@ export class FulfillmentService {
         trackingNumber: updated.trackingNumber,
       });
     }
+
     return updated;
   }
 
@@ -219,7 +239,11 @@ export class FulfillmentService {
     orderId?: string,
   ): Promise<FulfillmentDTO | null> {
     const existing = await this.repo.findById(id);
-    if (!existing) return null;
+
+    if (!existing) {
+      return null;
+    }
+
     if (existing.status === "canceled") {
       throw new Error(`Fulfillment "${id}" is canceled and cannot be shipped`);
     }
@@ -227,42 +251,60 @@ export class FulfillmentService {
     // Commit inventory BEFORE updating fulfillment status so failed commits keep
     // status `"created"` and retries never skip uncommitted inventory decrements.
     await this.commitStockForShipment(id);
+
     return this.transitionToShipped(id, trackingNumber, orderId);
   }
 
   async markDelivered(id: string, orderId?: string): Promise<FulfillmentDTO | null> {
     const existing = await this.repo.findById(id);
-    if (!existing) return null;
+
+    if (!existing) {
+      return null;
+    }
+
     if (existing.status === "canceled") {
       throw new Error(`Fulfillment "${id}" is canceled and cannot be delivered`);
     }
+
     const updated = await this.repo.markDelivered(id);
+
     if (updated) {
       await this.events?.emit("fulfillment.delivered", {
         shipmentId: updated.id,
         orderId: orderId ?? "",
       });
     }
+
     return updated;
   }
 
   async cancelFulfillment(id: string, orderId?: string): Promise<FulfillmentDTO | null> {
     const existing = await this.repo.findById(id);
-    if (!existing) return null;
-    if (existing.status === "canceled") return existing;
+
+    if (!existing) {
+      return null;
+    }
+
+    if (existing.status === "canceled") {
+      return existing;
+    }
+
     if (existing.externalShipmentId) {
       const provider = this.providers.get("fulfillment", existing.providerId);
       await provider
         .cancelShipment(existing.externalShipmentId)
         .catch((err) => logNonCriticalError("fulfillment", err));
     }
+
     const canceled = await this.repo.cancel(id);
+
     if (canceled) {
       await this.events?.emit("fulfillment.canceled", {
         shipmentId: canceled.id,
         orderId: orderId ?? "",
       });
     }
+
     return canceled;
   }
 }

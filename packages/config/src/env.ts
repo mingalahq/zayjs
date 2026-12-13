@@ -41,23 +41,44 @@ export interface EnvConfig {
 }
 
 function parsePort(value: string | undefined, fallback: number): number {
-  if (!value) return fallback;
+  if (!value) {
+    return fallback;
+  }
+
   const parsed = Number(value);
+
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 65535 ? parsed : fallback;
 }
 
 function parseBoolean(value: string | undefined, fallback: boolean): boolean {
-  if (value === undefined || value === "") return fallback;
+  if (value === undefined || value === "") {
+    return fallback;
+  }
+
   const normalized = value.trim().toLowerCase();
-  if (normalized === "true" || normalized === "1" || normalized === "yes") return true;
-  if (normalized === "false" || normalized === "0" || normalized === "no") return false;
+
+  if (normalized === "true" || normalized === "1" || normalized === "yes") {
+    return true;
+  }
+
+  if (normalized === "false" || normalized === "0" || normalized === "no") {
+    return false;
+  }
+
   return fallback;
 }
 
 function parseNodeEnv(value: string | undefined): NodeEnv {
   const normalized = value?.trim().toLowerCase();
-  if (!normalized || normalized === "development") return "development";
-  if (normalized === "production" || normalized === "test") return normalized;
+
+  if (!normalized || normalized === "development") {
+    return "development";
+  }
+
+  if (normalized === "production" || normalized === "test") {
+    return normalized;
+  }
+
   throw new ConfigValidationError(
     `[zay:config] Invalid NODE_ENV "${value}". Expected "development", "production", or "test".`,
     "NODE_ENV",
@@ -66,7 +87,11 @@ function parseNodeEnv(value: string | undefined): NodeEnv {
 
 function parseWorkerMode(value: string | undefined): WorkerMode {
   const normalized = value?.trim().toLowerCase();
-  if (normalized === "web" || normalized === "worker") return normalized;
+
+  if (normalized === "web" || normalized === "worker") {
+    return normalized;
+  }
+
   return "all";
 }
 
@@ -86,12 +111,14 @@ export function loadEnv(
   const storefrontPort = parsePort(rawEnv.STOREFRONT_PORT, DEFAULTS.storefrontPort);
 
   const databaseUrl = rawEnv.DATABASE_URL?.trim() || DEFAULTS.databaseUrl;
+
   if (isProduction && !rawEnv.DATABASE_URL?.trim()) {
     throw new ConfigValidationError(
       "[zay:config] DATABASE_URL must be explicitly set in production.",
       "DATABASE_URL",
     );
   }
+
   const redisUrl = rawEnv.REDIS_URL?.trim() || undefined;
   const workerMode = parseWorkerMode(rawEnv.WORKER_MODE);
   const persistence = "postgres" as const;
@@ -113,6 +140,7 @@ export function loadEnv(
 
   const extraOrigins = parseOriginList(rawEnv.CORS_ORIGINS);
   let corsOrigins: string[];
+
   if (extraOrigins.length > 0) {
     corsOrigins = extraOrigins;
   } else if (isProduction) {

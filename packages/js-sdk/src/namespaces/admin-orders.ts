@@ -10,6 +10,7 @@ import type {
   OrderDTO,
   OrderEventDTO,
   OrderExchangeDTO,
+  OrderReturnDTO,
   RefundReasonDTO,
   ReturnReasonDTO,
 } from "@zay/types";
@@ -122,6 +123,51 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
         return client.post<{ order: OrderDTO }>(
           `/admin/orders/${encodeURIComponent(id)}/cancel`,
           payload,
+          options,
+        );
+      },
+
+      createReturn(
+        orderId: string,
+        payload: { items: Array<{ orderItemId: string; quantity: number }>; reason?: string },
+        options?: ZayRequestOptions,
+      ) {
+        return client.post<{ return: OrderReturnDTO; order: OrderDTO | null }>(
+          `/admin/orders/${encodeURIComponent(orderId)}/returns`,
+          payload,
+          options,
+        );
+      },
+
+      receiveReturn(
+        orderId: string,
+        returnId: string,
+        payload: {
+          restock?: boolean;
+          locationId?: string;
+          items?: Array<{ orderItemId: string; quantity: number }>;
+        } = {},
+        options?: ZayRequestOptions,
+      ) {
+        return client.post<{
+          return: OrderReturnDTO;
+          restocked_items?: Array<{
+            orderItemId: string;
+            inventoryItemId: string;
+            locationId: string;
+            quantity: number;
+          }>;
+        }>(
+          `/admin/orders/${encodeURIComponent(orderId)}/returns/${encodeURIComponent(returnId)}/receive`,
+          payload,
+          options,
+        );
+      },
+
+      cancelReturn(orderId: string, returnId: string, options?: ZayRequestOptions) {
+        return client.post<{ return: OrderReturnDTO }>(
+          `/admin/orders/${encodeURIComponent(orderId)}/returns/${encodeURIComponent(returnId)}/cancel`,
+          undefined,
           options,
         );
       },

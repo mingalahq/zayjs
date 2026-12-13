@@ -6,12 +6,17 @@ import type { ControlSize } from "../input/input.js";
 
 function collectChildLabels(nodes: ReactNode, map: Map<string, ReactNode>): void {
   Children.forEach(nodes, (node) => {
-    if (!isValidElement(node)) return;
+    if (!isValidElement(node)) {
+      return;
+    }
+
     const props = node.props as { value?: unknown; children?: ReactNode };
+
     if (typeof props.value === "string" && props.children !== undefined) {
       map.set(props.value, props.children);
       return;
     }
+
     if (props.children !== undefined) {
       collectChildLabels(props.children, map);
     }
@@ -71,6 +76,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
   const selectedOption =
     value !== undefined ? options.find((opt) => opt.value === value) : undefined;
   const childLabels = new Map<string, ReactNode>();
+
   if (children) {
     collectChildLabels(children, childLabels);
   }
@@ -80,7 +86,9 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
       value={value}
       defaultValue={defaultValue}
       onValueChange={(next) => {
-        if (next !== null && next !== undefined) onValueChange?.(String(next));
+        if (next !== null && next !== undefined) {
+          onValueChange?.(String(next));
+        }
       }}
       disabled={disabled}
       required={required}
@@ -100,15 +108,27 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
       >
         <BaseSelect.Value className="truncate">
           {(val) => {
-            if (selectedOption) return selectedOption.label;
+            if (selectedOption) {
+              return selectedOption.label;
+            }
+
             if (val !== null && val !== undefined) {
               const key = String(val);
               const matched = options.find((o) => o.value === key);
-              if (matched) return matched.label;
+
+              if (matched) {
+                return matched.label;
+              }
+
               const childLabel = childLabels.get(key);
-              if (childLabel !== undefined) return childLabel;
+
+              if (childLabel !== undefined) {
+                return childLabel;
+              }
+
               return key;
             }
+
             return placeholder;
           }}
         </BaseSelect.Value>

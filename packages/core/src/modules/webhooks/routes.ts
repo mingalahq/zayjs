@@ -35,6 +35,7 @@ export function createWebhooksAdminRouter(
   router.post("/", requirePermission(rbac, "settings:manage"), async (c) => {
     const input = await parseJsonBody(c, createWebhookSchema);
     const webhook = await webhookRepo.create(input);
+
     // Secret is returned once on creation for HMAC-SHA256 verification setup
     return respond.created(c, { webhook });
   });
@@ -42,13 +43,21 @@ export function createWebhooksAdminRouter(
   router.patch("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const input = await parseJsonBody(c, updateWebhookSchema);
     const updated = await webhookRepo.update(c.req.param("id"), input);
-    if (!updated) throw new ZayHttpError(404, "NOT_FOUND", "Webhook not found");
+
+    if (!updated) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Webhook not found");
+    }
+
     return respond.ok(c, { webhook: sanitizeWebhook(updated) });
   });
 
   router.delete("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const deleted = await webhookRepo.delete(c.req.param("id"));
-    if (!deleted) throw new ZayHttpError(404, "NOT_FOUND", "Webhook not found");
+
+    if (!deleted) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Webhook not found");
+    }
+
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
   });
 
@@ -74,6 +83,7 @@ export function createOutboxAdminRouter(
         : undefined;
 
     const { events, count } = await outboxRepo.listPaginated({ limit, offset, status });
+
     return respond.ok(c, { events, count, limit, offset });
   });
 
@@ -109,6 +119,7 @@ export function createQueuesAdminRouter(
       eventBus.queue.listFailed(limit),
       eventBus.queue.getStats(),
     ]);
+
     return respond.ok(c, { mode: stats.mode, jobs, count: jobs.length });
   });
 
@@ -118,9 +129,11 @@ export function createQueuesAdminRouter(
     async (c) => {
       const jobId = c.req.param("jobId");
       const retried = await eventBus.queue.retryFailed(jobId);
+
       if (!retried) {
         throw new ZayHttpError(404, "NOT_FOUND", "Failed webhook job not found");
       }
+
       return respond.ok(c, { jobId, retried: true });
     },
   );
@@ -131,9 +144,11 @@ export function createQueuesAdminRouter(
     async (c) => {
       const jobId = c.req.param("jobId");
       const removed = await eventBus.queue.removeFailed(jobId);
+
       if (!removed) {
         throw new ZayHttpError(404, "NOT_FOUND", "Failed webhook job not found");
       }
+
       return respond.ok(c, { jobId, removed: true });
     },
   );

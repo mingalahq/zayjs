@@ -24,6 +24,7 @@ function RestaurantPage() {
 describe("Admin Extension Discovery & Module RBAC Rendering", () => {
   it("discovers local module src/admin.tsx and package ./admin exports from zay.config.ts", async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "zay-admin-disc-"));
+
     try {
       await writeFile(
         join(tempRoot, "package.json"),

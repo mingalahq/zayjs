@@ -44,6 +44,7 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
         trace.push(`step:order:${input.cartId}:${input.reservationId}`);
         const orderId = "ord_100";
         await ctx.emitHook("orderCreated", { orderId });
+
         return stepResponse({ orderId }, orderId);
       },
       async (orderId) => {
@@ -104,9 +105,11 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
       "flaky-external-call",
       async () => {
         flakyAttempts += 1;
+
         if (flakyAttempts < 3) {
           throw new Error("Temporary 503");
         }
+
         return stepResponse("ok", "undo-flaky");
       },
       async () => {},
@@ -128,12 +131,14 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
       async (_: null, helper) => {
         await helper.runStep(flakyStep, undefined);
         await helper.runStep(slowStep, undefined);
+
         return "unreachable";
       },
       [flakyStep, slowStep],
     );
 
     let caught: unknown;
+
     try {
       await engine.execute(wf, null);
     } catch (err) {
@@ -180,11 +185,13 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
           compensatedLog.push(`void:${txId}`);
         },
       );
+
       return createWorkflow(
         "crashedCheckout",
         async (_: null, helper) => {
           await helper.runStep(stepA, 2);
           await helper.runStep(stepB, 5000);
+
           return "done";
         },
         [stepA, stepB],
@@ -333,6 +340,7 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
     const wf = createWorkflow("strictPersistFlow", async (_: null, h) => h.runStep(s1, null), [s1]);
 
     let caught: unknown;
+
     try {
       await engine.execute(wf, null);
     } catch (err) {
@@ -355,6 +363,7 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
           failNextFinish = false;
           throw new Error("DB connection lost on finish");
         }
+
         return baseRepo.recordFinish(id, input);
       },
     });
@@ -379,6 +388,7 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
           signalAborted = true;
         });
         await new Promise((r) => setTimeout(r, 80));
+
         return stepResponse("late");
       },
       undefined,
@@ -389,6 +399,7 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
     ]);
 
     let caught: unknown;
+
     try {
       await engine.execute(wf, null);
     } catch (err) {
@@ -415,6 +426,7 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
       async () => {
         compCalls += 1;
         await new Promise((r) => setTimeout(r, 25));
+
         if (shouldFailComp) {
           shouldFailComp = false;
           throw new Error("Transient inventory lock error");

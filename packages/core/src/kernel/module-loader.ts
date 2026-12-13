@@ -133,23 +133,41 @@ export class ModuleLoader {
     bridge.onError(handleKernelError);
     bridge.use("*", async (subC, subNext) => {
       const vars = this.forwardedVars.get(subC.req.raw);
+
       if (vars) {
-        if (vars.principal !== undefined) subC.set("principal", vars.principal);
-        if (vars.authUser !== undefined) subC.set("authUser", vars.authUser);
-        if (vars.apiKey !== undefined) subC.set("apiKey", vars.apiKey);
-        if (vars.requestId !== undefined) subC.set("requestId", vars.requestId);
+        if (vars.principal !== undefined) {
+          subC.set("principal", vars.principal);
+        }
+
+        if (vars.authUser !== undefined) {
+          subC.set("authUser", vars.authUser);
+        }
+
+        if (vars.apiKey !== undefined) {
+          subC.set("apiKey", vars.apiKey);
+        }
+
+        if (vars.requestId !== undefined) {
+          subC.set("requestId", vars.requestId);
+        }
+
         if (vars.scopedSalesChannelIds !== undefined) {
           subC.set("scopedSalesChannelIds", vars.scopedSalesChannelIds);
         }
       }
+
       await subNext();
     });
     bridge.route("/", router);
+
     return bridge;
   }
 
   private attachRouteDispatchers(): void {
-    if (this.dispatchersAttached) return;
+    if (this.dispatchersAttached) {
+      return;
+    }
+
     this.dispatchersAttached = true;
 
     const attachDispatcher = (
@@ -163,6 +181,7 @@ export class ModuleLoader {
           rawPath === mountPrefix || rawPath.startsWith(`${mountPrefix}/`)
             ? rawPath.slice(mountPrefix.length) || "/"
             : rawPath;
+
         for (const [basePath, bridge] of routerMap.entries()) {
           if (reqPath === basePath || reqPath.startsWith(`${basePath}/`)) {
             const subPath = reqPath.slice(basePath.length) || "/";
@@ -181,6 +200,7 @@ export class ModuleLoader {
             return bridge.fetch(subReq, c.env);
           }
         }
+
         return next();
       });
     };
@@ -212,6 +232,7 @@ export class ModuleLoader {
           `Module "${moduleName}" attempted database access, but no dbClient is configured`,
         );
       }
+
       return dbClient;
     };
 
@@ -223,6 +244,7 @@ export class ModuleLoader {
         validateModuleSqlScope(sql, scope);
         const client = assertClient();
         const res = await client.pool.query(sql, params);
+
         return { rows: (res.rows ?? []) as TRow[] };
       },
     };
@@ -240,6 +262,7 @@ export class ModuleLoader {
         const client = assertClient();
         return withDedicatedConnection(client.pool, async (conn) => {
           await conn.query("BEGIN");
+
           try {
             const txExecutor = {
               async query<TRow = Record<string, unknown>>(
@@ -248,6 +271,7 @@ export class ModuleLoader {
               ): Promise<{ rows: TRow[] }> {
                 validateModuleSqlScope(sql, scope);
                 const res = await conn.query(sql, params);
+
                 return { rows: (res.rows ?? []) as TRow[] };
               },
             };
@@ -259,11 +283,13 @@ export class ModuleLoader {
             };
             const result = await fn(tx);
             await conn.query("COMMIT");
+
             return result;
           } catch (err) {
             await conn.query("ROLLBACK").catch((rollbackErr) => {
               logger.warn(`[zay:module:${moduleName}] Transaction rollback failed:`, rollbackErr);
             });
+
             throw err;
           }
         });
@@ -273,6 +299,7 @@ export class ModuleLoader {
 
   private validateCompatibility(mod: ZayModule<Hono<ZayHonoEnv>, Record<string, unknown>>): void {
     const coreVersion = this.deps.coreVersion ?? DEFAULT_CORE_VERSION;
+
     if (
       mod.manifest.compatibility?.core &&
       !satisfiesSemverRange(coreVersion, mod.manifest.compatibility.core)
@@ -283,6 +310,7 @@ export class ModuleLoader {
     }
 
     const sdkVersion = this.deps.sdkVersion ?? ZAY_MODULE_SDK_VERSION;
+
     if (
       mod.manifest.compatibility?.sdk &&
       !satisfiesSemverRange(sdkVersion, mod.manifest.compatibility.sdk)
@@ -327,12 +355,15 @@ export class ModuleLoader {
   }
 
   async loadAll(entries: ZayModuleEntry[]): Promise<LoadedModuleSummary[]> {
-    if (entries.length === 0) return this.list();
+    if (entries.length === 0) {
+      return this.list();
+    }
 
     this.attachRouteDispatchers();
 
     const resolved = await this.resolveEntries(entries);
     const alreadyLoadedVersions = new Map<string, string>();
+
     for (const [name, rec] of this.loaded.entries()) {
       alreadyLoadedVersions.set(name, rec.module.manifest.version);
     }
@@ -348,23 +379,29 @@ export class ModuleLoader {
     });
 
     const batchLoadedNames: string[] = [];
+
     try {
       for (const item of ordered) {
         await this.registerOne(item);
         batchLoadedNames.push(item.module.manifest.name);
       }
+
       return this.list();
     } catch (err) {
       for (const name of batchLoadedNames.reverse()) {
         await this.rollbackRecord(name);
       }
+
       throw err;
     }
   }
 
   private async rollbackRecord(name: string): Promise<void> {
     const rec = this.loaded.get(name);
-    if (!rec) return;
+
+    if (!rec) {
+      return;
+    }
 
     try {
       await rec.module.onShutdown?.(rec.ctx);
@@ -379,17 +416,21 @@ export class ModuleLoader {
         this.logger.warn(`[zay:module:${name}] Event unsubscribe failed during rollback:`, err);
       }
     }
+
     for (const jobName of rec.scheduledCronJobs) {
       this.deps.cron.unschedule?.(jobName);
     }
+
     for (const storePath of rec.registeredStorePaths) {
       this.storeRouters.delete(storePath);
       this.deps.lifecycleTracker?.releaseRoute("store", storePath, name);
     }
+
     for (const adminPath of rec.registeredAdminPaths) {
       this.adminRouters.delete(adminPath);
       this.deps.lifecycleTracker?.releaseRoute("admin", adminPath, name);
     }
+
     for (const snap of rec.registeredPublicConfigSnapshots.reverse()) {
       if (snap.previous !== undefined) {
         this.deps.publicPluginConfig[snap.namespace] = snap.previous;
@@ -397,6 +438,7 @@ export class ModuleLoader {
         delete this.deps.publicPluginConfig[snap.namespace];
       }
     }
+
     for (const permSnap of rec.registeredPermissionSnapshots.reverse()) {
       if (permSnap.previous !== undefined) {
         this.deps.rbac.registerPermissions([permSnap.previous]);
@@ -404,6 +446,7 @@ export class ModuleLoader {
         this.deps.rbac.unregisterPermission(permSnap.key);
       }
     }
+
     for (const roleSnap of rec.registeredRoleSnapshots.reverse()) {
       if (roleSnap.previous !== undefined) {
         this.deps.rbac.registerRole(roleSnap.previous);
@@ -411,21 +454,26 @@ export class ModuleLoader {
         this.deps.rbac.deleteRole(roleSnap.id);
       }
     }
+
     for (const linkName of rec.registeredLinkNames) {
       this.deps.linkRegistry.unregister(linkName);
     }
+
     for (const tableKey of rec.registeredTableKeys) {
       delete this.deps.mergedTables[tableKey];
     }
+
     for (const svcKey of rec.registeredServiceKeys) {
       this.deps.moduleServices.unregister(svcKey);
     }
+
     if (rec.registeredAdminCount > 0) {
       this.deps.adminExtensions.splice(
         this.deps.adminExtensions.length - rec.registeredAdminCount,
         rec.registeredAdminCount,
       );
     }
+
     this.deps.moduleRegistry.unregister(name);
     this.loaded.delete(name);
   }
@@ -467,12 +515,14 @@ export class ModuleLoader {
 
     const registerTables = (tables: Record<string, unknown>): void => {
       validateModuleTableOwnership(manifest.name, migrationPlan.tablePrefix, Object.keys(tables));
+
       for (const [key, table] of Object.entries(tables)) {
         if (key in this.deps.mergedTables) {
           throw new Error(
             `Module "${manifest.name}" attempted to register colliding table "${key}"`,
           );
         }
+
         this.deps.mergedTables[key] = table;
         registeredTableKeys.push(key);
         summary.tableNames.push(key);
@@ -485,12 +535,14 @@ export class ModuleLoader {
         migrationPlan.tablePrefix,
         links.map((l) => l.tableName),
       );
+
       for (const link of links) {
         if (link.tableName in this.deps.mergedTables) {
           throw new Error(
             `Module "${manifest.name}" attempted to register colliding link table "${link.tableName}"`,
           );
         }
+
         this.deps.linkRegistry.register(link);
         this.deps.mergedTables[link.tableName] = link.table;
         registeredLinkNames.push(link.tableName);
@@ -513,6 +565,7 @@ export class ModuleLoader {
       subscribe: (event, handler) => {
         const unsub = this.deps.events.subscribe(event, handler);
         eventUnsubscribers.push(unsub);
+
         return unsub;
       },
       emit: (event, payload) => this.deps.events.emit(event, payload),
@@ -559,11 +612,13 @@ export class ModuleLoader {
       remoteQuery: this.deps.remoteQuery,
       mountStoreRouter: (basePath, router) => {
         const normalized = normalizeRoutePath(basePath);
+
         if (this.storeRouters.has(normalized)) {
           throw new Error(
             `Module "${manifest.name}" attempted to mount colliding store route "${normalized}"`,
           );
         }
+
         this.deps.lifecycleTracker?.claimRoute("store", normalized, manifest.name);
         this.storeRouters.set(normalized, this.wrapSubRouter(router));
         registeredStorePaths.push(normalized);
@@ -571,11 +626,13 @@ export class ModuleLoader {
       },
       mountAdminRouter: (basePath, router) => {
         const normalized = normalizeRoutePath(basePath);
+
         if (this.adminRouters.has(normalized)) {
           throw new Error(
             `Module "${manifest.name}" attempted to mount colliding admin route "${normalized}"`,
           );
         }
+
         this.deps.lifecycleTracker?.claimRoute("admin", normalized, manifest.name);
         this.adminRouters.set(normalized, this.wrapSubRouter(router));
         registeredAdminPaths.push(normalized);
@@ -585,7 +642,11 @@ export class ModuleLoader {
       registerLinks,
       registerPublicConfig: (namespace, data) => {
         const key = namespace.trim();
-        if (!key) return;
+
+        if (!key) {
+          return;
+        }
+
         const previous = this.deps.publicPluginConfig[key]
           ? { ...this.deps.publicPluginConfig[key] }
           : undefined;
@@ -622,22 +683,30 @@ export class ModuleLoader {
     this.loaded.set(manifest.name, activeRecord);
 
     try {
-      if (mod.database?.tables) registerTables(mod.database.tables);
-      if (mod.links) registerLinks(mod.links);
+      if (mod.database?.tables) {
+        registerTables(mod.database.tables);
+      }
+
+      if (mod.links) {
+        registerLinks(mod.links);
+      }
 
       if (mod.permissions) {
         const existingPerms = new Map(this.deps.rbac.listPermissions().map((p) => [p.key, p]));
+
         for (const p of mod.permissions) {
           registeredPermissionSnapshots.push({
             key: p.key,
             previous: existingPerms.get(p.key),
           });
         }
+
         this.deps.rbac.registerPermissions(mod.permissions);
       }
 
       if (mod.roles) {
         const existingRoles = new Map(this.deps.rbac.listRoles().map((r) => [r.id, r]));
+
         for (const role of mod.roles) {
           registeredRoleSnapshots.push({
             id: role.id,
@@ -647,10 +716,13 @@ export class ModuleLoader {
         }
       }
 
-      if (mod.admin) registerAdminExtension(mod.admin);
+      if (mod.admin) {
+        registerAdminExtension(mod.admin);
+      }
 
       await mod.register?.(ctx);
       this.deps.moduleRegistry.register(summary);
+
       return summary;
     } catch (err) {
       await this.rollbackRecord(manifest.name);
@@ -659,8 +731,12 @@ export class ModuleLoader {
   }
 
   async startAll(): Promise<void> {
-    if (this.started) return;
+    if (this.started) {
+      return;
+    }
+
     const startedRecords: ActiveModuleRecord[] = [];
+
     for (const rec of this.loaded.values()) {
       try {
         await rec.module.onStart?.(rec.ctx);
@@ -674,6 +750,7 @@ export class ModuleLoader {
             shutdownErr,
           );
         }
+
         for (const prior of startedRecords.reverse()) {
           try {
             await prior.module.onShutdown?.(prior.ctx);
@@ -684,9 +761,11 @@ export class ModuleLoader {
             );
           }
         }
+
         throw err;
       }
     }
+
     this.started = true;
   }
 
@@ -698,9 +777,11 @@ export class ModuleLoader {
 
   async teardownAll(): Promise<void> {
     const names = Array.from(this.loaded.keys()).reverse();
+
     for (const name of names) {
       await this.rollbackRecord(name);
     }
+
     this.started = false;
   }
 

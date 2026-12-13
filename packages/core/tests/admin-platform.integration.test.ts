@@ -23,7 +23,11 @@ function createTestKernel(storageDir?: string) {
       silentNotifications: true,
       authMiddleware: async (c, next) => {
         const role = c.req.header("x-zay-role");
-        if (role) c.set("principal", { id: "usr_admin", email: "admin@zay.local", roles: [role] });
+
+        if (role) {
+          c.set("principal", { id: "usr_admin", email: "admin@zay.local", roles: [role] });
+        }
+
         await next();
       },
     },
@@ -150,6 +154,7 @@ describe("Admin Platform APIs (Store, API Keys, Collections, Categories, Uploads
 
   it("manages Store Settings, API Keys, File Uploads via StorageProvider, and Custom RBAC Roles", async () => {
     const tempUploads = await mkdtemp(join(tmpdir(), "zay-r1-uploads-"));
+
     try {
       const kernel = await createTestKernel(tempUploads);
       const headers = { "Content-Type": "application/json", "x-zay-role": "super_admin" };

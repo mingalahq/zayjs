@@ -99,21 +99,35 @@ function extractResponsePayload(parsed: unknown): unknown {
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
     return parsed;
   }
+
   if ("data" in parsed && Object.keys(parsed).length === 1) {
     return (parsed as { data: unknown }).data;
   }
+
   return parsed;
 }
 
 export function buildQueryString(params?: QueryParams): string {
-  if (!params) return "";
+  if (!params) {
+    return "";
+  }
+
   const qs = new URLSearchParams();
+
   for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null || value === "") continue;
-    if (typeof value === "number" && !Number.isFinite(value)) continue;
+    if (value === undefined || value === null || value === "") {
+      continue;
+    }
+
+    if (typeof value === "number" && !Number.isFinite(value)) {
+      continue;
+    }
+
     qs.set(key, String(value));
   }
+
   const str = qs.toString();
+
   return str ? `?${str}` : "";
 }
 
@@ -168,11 +182,13 @@ export class ZayHttpClient {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`;
     const queryString = buildQueryString(options.query);
     let url = `${this.baseUrl}${normalizedPath}`;
+
     if (queryString) {
       url += normalizedPath.includes("?") ? `&${queryString.slice(1)}` : queryString;
     }
 
     const headers = new Headers(this.defaultHeaders);
+
     if (options.headers) {
       for (const [key, value] of Object.entries(options.headers)) {
         headers.set(key, value);
@@ -180,13 +196,16 @@ export class ZayHttpClient {
     }
 
     const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+
     if (body !== undefined && !isFormData && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
 
     const upperMethod = method.toUpperCase();
+
     if (MUTATING_METHODS.has(upperMethod)) {
       const explicitKey = options.idempotencyKey?.trim();
+
       if (explicitKey) {
         headers.set(IDEMPOTENCY_HEADER, explicitKey);
       } else if (this.idempotencyConfig.autoGenerate && !headers.has(IDEMPOTENCY_HEADER)) {
@@ -205,6 +224,7 @@ export class ZayHttpClient {
     if (typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0) {
       combinedController = new AbortController();
       requestSignal = combinedController.signal;
+
       if (options.signal) {
         if (options.signal.aborted) {
           combinedController.abort(options.signal.reason);
@@ -213,6 +233,7 @@ export class ZayHttpClient {
           options.signal.addEventListener("abort", onExternalAbort, { once: true });
         }
       }
+
       timeoutId = setTimeout(() => {
         combinedController?.abort(new Error(`Request timed out after ${timeoutMs}ms`));
       }, timeoutMs);
@@ -230,10 +251,14 @@ export class ZayHttpClient {
     };
 
     let res: Response;
+
     try {
       res = await this.fetchImpl(url, init);
     } finally {
-      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
+
       if (options.signal && onExternalAbort) {
         options.signal.removeEventListener("abort", onExternalAbort);
       }
@@ -273,6 +298,7 @@ export class ZayHttpClient {
         errBody.message ??
         (typeof errBody.error === "string" ? errBody.error : undefined) ??
         getErrorMessage(errBody, res.statusText || `Request failed (${res.status})`);
+
       throw new ZayApiError({
         status: res.status,
         code,
@@ -297,6 +323,7 @@ export class ZayHttpClient {
 
     const text = await res.text();
     let parsed: unknown;
+
     if (text) {
       try {
         parsed = JSON.parse(text) as unknown;
@@ -310,7 +337,9 @@ export class ZayHttpClient {
         });
       }
     }
+
     const extractedPayload = extractResponsePayload(parsed);
+
     return { data: extractedPayload as T, meta };
   }
 

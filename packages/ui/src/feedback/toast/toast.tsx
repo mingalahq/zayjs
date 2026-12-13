@@ -77,14 +77,19 @@ function normalizePromiseMessage<TArg>(
   arg: TArg,
 ): { title: string; description?: string } {
   const resolved = typeof spec === "function" ? spec(arg) : spec;
+
   if (typeof resolved === "string") {
     return { title: resolved };
   }
+
   return resolved;
 }
 
 function buildDedupeKey(opts: ToastOptions): string {
-  if (opts.dedupeKey) return opts.dedupeKey;
+  if (opts.dedupeKey) {
+    return opts.dedupeKey;
+  }
+
   return `${opts.type}::${opts.title}::${opts.description ?? ""}`;
 }
 
@@ -103,6 +108,7 @@ function ToastViewportRenderer({ position }: { position: ToastPosition }) {
         {toasts.map((t) => {
           const toastType = (t.type as ToastType | undefined) ?? "info";
           const isAlert = toastType === "error";
+
           return (
             <BaseToast.Root
               key={t.id}
@@ -187,6 +193,7 @@ export function useToast(): { toast: ToastController } {
     const emit = (opts: ToastOptions): string => {
       const dedupeKey = buildDedupeKey(opts);
       const existingId = activeDedupeMap?.get(dedupeKey);
+
       if (existingId) {
         return existingId;
       }
@@ -204,6 +211,7 @@ export function useToast(): { toast: ToastController } {
       });
 
       activeDedupeMap?.set(dedupeKey, id);
+
       return id;
     };
 
@@ -230,6 +238,7 @@ export function useToast(): { toast: ToastController } {
           }
         }
       }
+
       manager.close(id);
     };
 
@@ -252,6 +261,7 @@ export function useToast(): { toast: ToastController } {
           description: successSpec.description,
           timeout: TOAST_TIMEOUTS.success,
         });
+
         return result;
       } catch (err) {
         const errorSpec = normalizePromiseMessage(messages.error, err);
@@ -261,6 +271,7 @@ export function useToast(): { toast: ToastController } {
           description: errorSpec.description,
           timeout: TOAST_TIMEOUTS.error,
         });
+
         throw err;
       }
     };

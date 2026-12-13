@@ -14,13 +14,22 @@ import {
 } from "@zay/types";
 
 function matchesQuantityTier(price: PriceDTO, quantity: number): boolean {
-  if (price.minQuantity !== null && quantity < price.minQuantity) return false;
-  if (price.maxQuantity !== null && quantity > price.maxQuantity) return false;
+  if (price.minQuantity !== null && quantity < price.minQuantity) {
+    return false;
+  }
+
+  if (price.maxQuantity !== null && quantity > price.maxQuantity) {
+    return false;
+  }
+
   return true;
 }
 
 function pickLowest(candidates: PriceDTO[]): PriceDTO | null {
-  if (candidates.length === 0) return null;
+  if (candidates.length === 0) {
+    return null;
+  }
+
   return candidates.reduce((best, curr) => (curr.amount < best.amount ? curr : best));
 }
 
@@ -77,6 +86,7 @@ export class PricingService {
       ...priceInputSchema.parse(e),
       priceSetId: e.priceSetId,
     }));
+
     return this.repo.addPricesToPriceList(priceListId, parsed);
   }
 
@@ -89,7 +99,10 @@ export class PricingService {
     context: PriceContext,
   ): Promise<Map<string, CalculatedPriceDTO>> {
     const result = new Map<string, CalculatedPriceDTO>();
-    if (priceSetIds.length === 0) return result;
+
+    if (priceSetIds.length === 0) {
+      return result;
+    }
 
     const currencyCode = context.currencyCode.toLowerCase();
     const quantity = context.quantity ?? 1;
@@ -101,6 +114,7 @@ export class PricingService {
     ]);
 
     const activeListMap = new Map<string, PriceListDTO>();
+
     for (const pl of activeLists) {
       activeListMap.set(pl.id, pl);
     }
@@ -117,9 +131,16 @@ export class PricingService {
       const activeSaleCandidates: Array<{ price: PriceDTO; list: PriceListDTO }> = [];
 
       for (const p of currencyPrices) {
-        if (!p.priceListId) continue;
+        if (!p.priceListId) {
+          continue;
+        }
+
         const list = activeListMap.get(p.priceListId);
-        if (!list) continue;
+
+        if (!list) {
+          continue;
+        }
+
         if (list.type === "override") {
           activeOverrideCandidates.push({ price: p, list });
         } else {

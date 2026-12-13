@@ -76,6 +76,7 @@ describe("@zay/db RemoteQueryEngine filters, sorting, pagination, and limits", (
       maxLinkBranches: 3,
     });
     engine.registerAdapter(adapter);
+
     return engine;
   }
 

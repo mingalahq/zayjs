@@ -47,7 +47,10 @@ describe("DatePicker value helpers", () => {
   it("serializes back to the mode-specific value format", () => {
     const parsed = parseDateValue("2026-01-09T05:07");
     expect(parsed).not.toBeNull();
-    if (!parsed) return;
+
+    if (!parsed) {
+      return;
+    }
 
     expect(formatDateValue(parsed, "date")).toBe("2026-01-09");
     expect(formatDateValue(parsed, "datetime")).toBe("2026-01-09T05:07");
@@ -71,7 +74,10 @@ describe("buildCalendarDays", () => {
     expect(inMonth[0]).toMatchObject({ year: 2026, month: 11, day: 1 });
 
     const firstCell = days[0];
-    if (!firstCell) throw new Error("calendar grid must not be empty");
+
+    if (!firstCell) {
+      throw new Error("calendar grid must not be empty");
+    }
 
     const firstCellDow = new Date(firstCell.year, firstCell.month, firstCell.day).getDay();
     expect(firstCellDow).toBe(0);

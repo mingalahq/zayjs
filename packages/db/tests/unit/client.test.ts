@@ -17,15 +17,24 @@ vi.mock("pg", () => ({
     on(): void {}
 
     async query(): Promise<{ rows: unknown[] }> {
-      if (poolState.queryError) throw poolState.queryError;
+      if (poolState.queryError) {
+        throw poolState.queryError;
+      }
+
       return { rows: [] };
     }
 
     async connect() {
-      if (poolState.connectError) throw poolState.connectError;
+      if (poolState.connectError) {
+        throw poolState.connectError;
+      }
+
       return {
         query: async () => {
-          if (poolState.clientQueryError) throw poolState.clientQueryError;
+          if (poolState.clientQueryError) {
+            throw poolState.clientQueryError;
+          }
+
           return { rows: [] };
         },
         release: () => {},
@@ -75,7 +84,10 @@ describe("createDbClient pool error normalisation", () => {
     poolState.connectError = undefined;
     poolState.clientQueryError = driverError("08006", "server closed the connection unexpectedly");
     const checkedOut = await client.pool.connect?.();
-    if (!checkedOut) throw new Error("expected a checked-out client");
+
+    if (!checkedOut) {
+      throw new Error("expected a checked-out client");
+    }
 
     await expect(checkedOut.query("SELECT 1")).rejects.toBeInstanceOf(ConnectionError);
     checkedOut.release();

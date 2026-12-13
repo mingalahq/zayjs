@@ -30,6 +30,7 @@ function normalizeQueryString(rawUrl: string): string {
     const entries = Array.from(parsed.searchParams.entries()).sort(([aKey, aVal], [bKey, bVal]) =>
       aKey === bKey ? aVal.localeCompare(bVal) : aKey.localeCompare(bKey),
     );
+
     return new URLSearchParams(entries).toString();
   } catch {
     return "";
@@ -45,6 +46,7 @@ function resolveScopedIdempotencyKey(
   const apiKey = c.get("apiKey") as { id?: string } | null | undefined;
 
   let actorPrefix: string | null = null;
+
   if (principal?.id) {
     actorPrefix = `admin:${principal.id}`;
   } else if (authUser?.id) {
@@ -58,10 +60,13 @@ function resolveScopedIdempotencyKey(
   }
 
   const scoped = `${actorPrefix}:${rawKey}`;
+
   if (scoped.length <= 255) {
     return scoped;
   }
+
   const digest = createHash("sha256").update(scoped).digest("hex");
+
   return `${actorPrefix.slice(0, 64)}:${digest}`;
 }
 
@@ -85,6 +90,7 @@ export function createIdempotencyMiddleware(
     }
 
     const rawKey = c.req.header("idempotency-key")?.trim();
+
     if (!rawKey) {
       await next();
       return;
@@ -99,6 +105,7 @@ export function createIdempotencyMiddleware(
     }
 
     let bodyText = "";
+
     try {
       bodyText = await c.req.raw.clone().text();
     } catch {
@@ -143,6 +150,7 @@ export function createIdempotencyMiddleware(
 
       let replayBody: unknown = rawStored;
       let replayHeaders: Record<string, string> = {};
+
       if (isStoredEnvelope(rawStored)) {
         replayBody = rawStored.body;
         replayHeaders = rawStored.headers ?? {};
@@ -164,14 +172,17 @@ export function createIdempotencyMiddleware(
     try {
       await next();
       const status = c.res.status;
+
       if (status >= 500) {
         await repo.release(storageKey);
         return;
       }
 
       const capturedHeaders: Record<string, string> = {};
+
       for (const name of PRESERVED_RESPONSE_HEADERS) {
         const val = c.res.headers.get(name);
+
         if (val) {
           capturedHeaders[name] = val;
         }
@@ -179,6 +190,7 @@ export function createIdempotencyMiddleware(
 
       let responseBody: unknown = null;
       const contentType = c.res.headers.get("content-type") ?? "";
+
       if (!EMPTY_BODY_STATUSES.has(status) && contentType.includes("application/json")) {
         responseBody = await c.res
           .clone()

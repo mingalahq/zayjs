@@ -12,6 +12,7 @@ import { DuplicateProviderRegistrationError, ProviderRegistry } from "#providers
 describe("ProviderRegistry & 5 Built-In Default Providers", () => {
   it("handles payment, fulfillment, tax, local disk storage, and notifications with zero plugins", async () => {
     const tempDir = await mkdtemp(join(tmpdir(), "zay-storage-test-"));
+
     try {
       const registry = new ProviderRegistry();
       const payment = new ManualPaymentProvider();
@@ -158,5 +159,26 @@ describe("ProviderRegistry & 5 Built-In Default Providers", () => {
     const previous = registry.replace("payment", duplicate);
     expect(previous).toBe(first);
     expect(registry.get("payment", "manual")).toBe(duplicate);
+  });
+
+  it("supports restart-safe capture, refund, and cancel on ManualPaymentProvider for persisted transactions", async () => {
+    // Simulate a fresh server instance whose in-memory map does not contain prior authorizations
+    const restartedProvider = new ManualPaymentProvider();
+
+    const captured = await restartedProvider.capture("pay_01M9DBNSJREDYZNF24WG", 15000);
+    expect(captured.status).toBe("captured");
+    expect(captured.amount).toBe(15000);
+
+    const refunded = await restartedProvider.refund(
+      "pay_01M9DBNSJREDYZNF24WG",
+      5000,
+      "Partial refund after restart",
+    );
+    expect(refunded.amount).toBe(5000);
+
+    const canceled = await restartedProvider.cancel("pay_01M9DBNSJREDYZNF9999");
+    expect(canceled.status).toBe("canceled");
+
+    await expect(restartedProvider.capture("   ")).rejects.toThrow(/required/i);
   });
 });

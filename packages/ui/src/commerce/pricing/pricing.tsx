@@ -22,6 +22,12 @@ export interface PriceDisplayProps {
   className?: string;
 }
 
+const PRICE_SIZE_CLASSES = {
+  sm: "text-xs",
+  md: "text-sm",
+  lg: "text-lg",
+} as const;
+
 export function PriceDisplay({
   amount,
   currencyCode,
@@ -32,7 +38,7 @@ export function PriceDisplay({
   className,
 }: PriceDisplayProps) {
   const hasDiscount = typeof originalAmount === "number" && originalAmount > amount;
-  const sizeClass = size === "sm" ? "text-xs" : size === "lg" ? "text-lg" : "text-sm";
+  const sizeClass = PRICE_SIZE_CLASSES[size];
   const formatOptions = { decimalDigits, locale };
 
   return (

@@ -33,6 +33,7 @@ describe("@zay/types currency price validation", () => {
       expect(parsed.currencyCode).toBe("usd");
       expect(parsed.amount).toBe(amount);
     }
+
     expect(priceInputSchema.safeParse({ currencyCode: "mmk", amount: 45000 }).success).toBe(true);
     expect(priceInputSchema.safeParse({ currencyCode: "sgd", amount: 3500 }).success).toBe(true);
   });

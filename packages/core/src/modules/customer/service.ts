@@ -48,9 +48,13 @@ export class CustomerService {
     name?: string;
   }): Promise<CustomerDTO> {
     const existingByAuth = await this.repo.findByAuthUserId(authUser.id);
-    if (existingByAuth) return existingByAuth;
+
+    if (existingByAuth) {
+      return existingByAuth;
+    }
 
     const existingByEmail = await this.repo.findByEmail(authUser.email);
+
     if (existingByEmail) {
       return (
         (await this.repo.update(existingByEmail.id, {
@@ -61,6 +65,7 @@ export class CustomerService {
     }
 
     const parts = (authUser.name ?? "").trim().split(/\s+/);
+
     return this.create({
       email: authUser.email,
       firstName: parts[0] || null,
@@ -77,6 +82,7 @@ export class CustomerService {
       customerId: customer.id,
       email: customer.email,
     });
+
     return customer;
   }
 

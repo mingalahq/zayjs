@@ -38,13 +38,14 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
           value={displayHour12}
           onChange={(event) => {
             const hour12 = Number(event.target.value);
-            const nextHours = isPm
-              ? hour12 === 12
-                ? 12
-                : hour12 + 12
-              : hour12 === 12
-                ? 0
-                : hour12;
+            let nextHours = hour12;
+
+            if (isPm) {
+              nextHours = hour12 === 12 ? 12 : hour12 + 12;
+            } else if (hour12 === 12) {
+              nextHours = 0;
+            }
+
             onChange(nextHours, minutes);
           }}
           className={SELECT_CLASSES}
@@ -73,7 +74,9 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
             type="button"
             aria-pressed={!isPm}
             onClick={() => {
-              if (isPm) onChange(normalizeHours(hours - 12), minutes);
+              if (isPm) {
+                onChange(normalizeHours(hours - 12), minutes);
+              }
             }}
             className={cn(
               "cursor-pointer rounded-md px-1.5 py-0.5 transition",
@@ -88,7 +91,9 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
             type="button"
             aria-pressed={isPm}
             onClick={() => {
-              if (!isPm) onChange(normalizeHours(hours + 12), minutes);
+              if (!isPm) {
+                onChange(normalizeHours(hours + 12), minutes);
+              }
             }}
             className={cn(
               "cursor-pointer rounded-md px-1.5 py-0.5 transition",

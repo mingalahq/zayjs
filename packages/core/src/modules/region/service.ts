@@ -42,6 +42,7 @@ export class RegionService {
       regionId: region.id,
       currencyCode: region.currencyCode,
     });
+
     return region;
   }
 

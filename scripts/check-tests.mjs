@@ -31,16 +31,24 @@ const SPLIT_SUITE_PACKAGES = new Set(["@zay/core", "@zay/db"]);
 const errors = [];
 
 function walk(dir, files = []) {
-  if (!fs.existsSync(dir)) return files;
+  if (!fs.existsSync(dir)) {
+    return files;
+  }
+
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (IGNORED_DIRS.has(entry.name)) continue;
+    if (IGNORED_DIRS.has(entry.name)) {
+      continue;
+    }
+
     const full = path.join(dir, entry.name);
+
     if (entry.isDirectory()) {
       walk(full, files);
     } else {
       files.push(full);
     }
   }
+
   return files;
 }
 
@@ -56,19 +64,30 @@ let checkedPackagesWithTests = 0;
 
 for (const wsRoot of WORKSPACE_ROOTS) {
   const wsDir = path.join(ROOT, wsRoot);
-  if (!fs.existsSync(wsDir)) continue;
+
+  if (!fs.existsSync(wsDir)) {
+    continue;
+  }
 
   for (const entryName of fs.readdirSync(wsDir)) {
     const pkgDir = path.join(wsDir, entryName);
-    if (!fs.statSync(pkgDir).isDirectory()) continue;
+
+    if (!fs.statSync(pkgDir).isDirectory()) {
+      continue;
+    }
 
     const pkgJsonPath = path.join(pkgDir, "package.json");
-    if (!fs.existsSync(pkgJsonPath)) continue;
+
+    if (!fs.existsSync(pkgJsonPath)) {
+      continue;
+    }
+
     const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, "utf8"));
     const pkgName = pkgJson.name ?? `${wsRoot}/${entryName}`;
 
     const allFiles = walk(pkgDir);
     const specFiles = allFiles.filter((f) => /\.spec\.(ts|tsx)$/.test(f));
+
     for (const spec of specFiles) {
       errors.push(
         `[naming] ${path.relative(ROOT, spec)}: use *.test.ts(x) instead of *.spec.ts(x)`,
@@ -76,7 +95,10 @@ for (const wsRoot of WORKSPACE_ROOTS) {
     }
 
     const testFiles = allFiles.filter((f) => /\.test\.(ts|tsx)$/.test(f));
-    if (testFiles.length === 0) continue;
+
+    if (testFiles.length === 0) {
+      continue;
+    }
 
     checkedPackagesWithTests++;
     totalTestFiles += testFiles.length;
@@ -91,12 +113,17 @@ for (const wsRoot of WORKSPACE_ROOTS) {
     // 2. Verify split-suite test classification
     if (SPLIT_SUITE_PACKAGES.has(pkgName)) {
       const testsDir = path.join(pkgDir, "tests");
+
       for (const file of testFiles) {
-        if (!file.startsWith(testsDir + path.sep)) continue;
+        if (!file.startsWith(testsDir + path.sep)) {
+          continue;
+        }
+
         const relFromTests = path.relative(testsDir, file).split(path.sep).join("/");
         const isUnit = relFromTests.startsWith("unit/");
         const isIntegration = /\.integration\.test\.(ts|tsx)$/.test(relFromTests);
         const isWorkflow = /\.workflow\.test\.(ts|tsx)$/.test(relFromTests);
+
         if (!isUnit && !isIntegration && !isWorkflow) {
           errors.push(
             `[unclassified] ${path.relative(ROOT, file)}: place under tests/unit/ or suffix with .integration.test.ts / .workflow.test.ts`,
@@ -109,9 +136,11 @@ for (const wsRoot of WORKSPACE_ROOTS) {
 
 if (errors.length > 0) {
   console.error(`[check:tests] FAILED with ${errors.length} violation(s):\n`);
+
   for (const err of errors) {
     console.error(`  - ${err}`);
   }
+
   process.exit(1);
 }
 

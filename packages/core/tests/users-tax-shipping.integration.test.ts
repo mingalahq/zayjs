@@ -5,6 +5,7 @@ import { createTestZayKernel } from "./helpers/test-db.js";
 
 const adminTestAuth: MiddlewareHandler<ZayHonoEnv> = async (c, next) => {
   const role = c.req.header("x-test-role");
+
   if (role && !c.get("principal")) {
     c.set("principal", {
       id: `usr_${role}`,
@@ -12,6 +13,7 @@ const adminTestAuth: MiddlewareHandler<ZayHonoEnv> = async (c, next) => {
       roles: [role],
     });
   }
+
   await next();
 };
 

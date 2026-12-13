@@ -180,16 +180,21 @@ function RequireAuth() {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
-  if (isLoading) return <AuthSplash />;
+  if (isLoading) {
+    return <AuthSplash />;
+  }
+
   if (!isAuthenticated) {
     const returnTo = `${location.pathname}${location.search}${location.hash}`;
     return <Navigate to="/login" state={{ from: returnTo }} replace />;
   }
+
   return <Outlet />;
 }
 
 function RequirePermission({ permission }: { permission: PermissionString }) {
   const allowed = useCanPermission(permission);
+
   if (!allowed) {
     return (
       <Card className="mx-auto my-8 max-w-md text-center">
@@ -210,6 +215,7 @@ function RequirePermission({ permission }: { permission: PermissionString }) {
       </Card>
     );
   }
+
   return <Outlet />;
 }
 
@@ -218,6 +224,7 @@ function SettingsIndexRedirect() {
   const firstAllowed = SETTINGS_NAV_ITEMS.find(
     (item) => !item.permission || hasPermissionMatch(permissions, item.permission),
   );
+
   return <Navigate to={firstAllowed?.to ?? "/"} replace />;
 }
 
@@ -225,25 +232,38 @@ function RequireOnboarding() {
   const canReadSettings = useCanPermission("settings:read");
   const storeQuery = useStoreSettings({ enabled: canReadSettings });
 
-  if (!canReadSettings) return <Outlet />;
-  if (storeQuery.isLoading) return <AuthSplash />;
+  if (!canReadSettings) {
+    return <Outlet />;
+  }
+
+  if (storeQuery.isLoading) {
+    return <AuthSplash />;
+  }
+
   if (storeQuery.error) {
     return <Outlet />;
   }
+
   if (!isStoreOnboardingCompleted(storeQuery.data?.store)) {
     return <Navigate to="/onboarding" replace />;
   }
+
   return <Outlet />;
 }
 
 function PublicOnly() {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
-  if (isLoading) return <AuthSplash />;
+
+  if (isLoading) {
+    return <AuthSplash />;
+  }
+
   if (isAuthenticated) {
     const target = sanitizeRedirectPath((location.state as { from?: unknown } | null)?.from);
     return <Navigate to={target} replace />;
   }
+
   return <Outlet />;
 }
 

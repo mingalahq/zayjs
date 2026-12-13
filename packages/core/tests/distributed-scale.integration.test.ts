@@ -49,11 +49,17 @@ function createFakeOutboxQueue() {
     },
     async retryFailed(jobId) {
       const entry = failed.get(jobId);
-      if (!entry) return false;
+
+      if (!entry) {
+        return false;
+      }
+
       failed.delete(jobId);
+
       if (processor) {
         await processor(entry.data, entry.attemptsMade + 1);
       }
+
       return true;
     },
     async removeFailed(jobId) {
@@ -66,7 +72,11 @@ function createFakeOutboxQueue() {
 
   async function processNext(attempt = 1) {
     const job = enqueued.shift();
-    if (!job || !processor) return;
+
+    if (!job || !processor) {
+      return;
+    }
+
     try {
       await processor(job, attempt);
     } catch (err) {
@@ -103,7 +113,9 @@ function createFakeCronAdapter() {
       schedulers.set(jobName, pattern);
     },
     async enqueueNow(jobName) {
-      if (processor) await processor(jobName);
+      if (processor) {
+        await processor(jobName);
+      }
     },
     startWorker(fn) {
       processor = fn;
@@ -130,7 +142,10 @@ function createFakeCronAdapter() {
     isWorkerStarted: () => Boolean(processor),
     isClosed: () => closed,
     fire: async (jobName: string) => {
-      if (!processor) throw new Error("Worker not started");
+      if (!processor) {
+        throw new Error("Worker not started");
+      }
+
       await processor(jobName);
     },
   };
@@ -239,11 +254,13 @@ describe("Pluggable queues, cron, and rate limiting", () => {
           if (shouldFail) {
             return { ok: false, status: 503 };
           }
+
           deliveries.push({
             url,
             sig: init.headers["X-Zay-Signature"] ?? "",
             body: init.body,
           });
+
           return { ok: true, status: 200 };
         },
       },
