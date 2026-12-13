@@ -153,6 +153,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
           reason: input.reason,
         },
         input.actor,
+        { requireFulfilled: false },
       );
 
       return stepResponse(orderReturn, {

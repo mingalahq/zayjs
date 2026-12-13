@@ -108,7 +108,9 @@ export class OrderService {
     orderId: string,
     input: { items: Array<{ orderItemId: string; quantity: number }>; reason?: string },
     actor?: string | null,
+    options: { requireFulfilled?: boolean } = {},
   ): Promise<OrderReturnDTO> {
+    const requireFulfilled = options.requireFulfilled ?? true;
     const order = await this.repo.findById(orderId);
 
     if (!order) {
@@ -144,11 +146,13 @@ export class OrderService {
       }
 
       const returnedSoFar = alreadyReturned.get(line.id) ?? 0;
-      const returnable = line.fulfilledQuantity - returnedSoFar;
+      const eligibleBase = requireFulfilled ? line.fulfilledQuantity : line.quantity;
+      const returnable = eligibleBase - returnedSoFar;
 
       if (reqItem.quantity > returnable) {
+        const unitLabel = requireFulfilled ? "fulfilled unit(s)" : "unit(s)";
         throw new Error(
-          `Cannot return ${reqItem.quantity} of "${line.title}" — only ${Math.max(0, returnable)} fulfilled unit(s) remain returnable`,
+          `Cannot return ${reqItem.quantity} of "${line.title}" — only ${Math.max(0, returnable)} ${unitLabel} remain returnable`,
         );
       }
 
