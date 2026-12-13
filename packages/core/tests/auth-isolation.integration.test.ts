@@ -115,12 +115,14 @@ describe("Better Auth & Admin/Store isolation integration", () => {
       authSecret: process.env.AUTH_SECRET,
       authUrl: process.env.AUTH_URL,
       corsOrigins: process.env.CORS_ORIGINS,
+      databaseUrl: process.env.DATABASE_URL,
     };
 
     process.env.NODE_ENV = "production";
     process.env.AUTH_SECRET = "integration-test-auth-secret-at-least-32-characters";
     process.env.AUTH_URL = "https://api.example.com";
     process.env.CORS_ORIGINS = "https://admin.example.com";
+    process.env.DATABASE_URL = "postgres://zay:zay@localhost:5432/zay_prod_test";
 
     let kernel: Awaited<ReturnType<typeof createTestZayKernel>>;
     try {
@@ -135,6 +137,8 @@ describe("Better Auth & Admin/Store isolation integration", () => {
       else process.env.AUTH_URL = originalEnv.authUrl;
       if (originalEnv.corsOrigins === undefined) delete process.env.CORS_ORIGINS;
       else process.env.CORS_ORIGINS = originalEnv.corsOrigins;
+      if (originalEnv.databaseUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = originalEnv.databaseUrl;
     }
 
     const setupRes = await kernel.app.request("/auth/admin/setup", {
