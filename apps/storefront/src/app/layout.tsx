@@ -16,10 +16,16 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: STOREFRONT_DEFAULTS.storefrontTitle,
-  description: "Minimalist online storefront",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await resolveStoreContext();
+  return {
+    title: {
+      default: ctx.storeName || STOREFRONT_DEFAULTS.storefrontTitle,
+      template: `%s | ${ctx.storeName || STOREFRONT_DEFAULTS.storeName}`,
+    },
+    description: "Minimalist online storefront",
+  };
+}
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const ctx = await resolveStoreContext();

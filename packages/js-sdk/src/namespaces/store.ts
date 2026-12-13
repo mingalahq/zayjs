@@ -225,6 +225,13 @@ export function createStoreNamespace(client: ZayHttpClient) {
         );
       },
 
+      removePromotion(cartId: string, code: string, options?: ZayRequestOptions) {
+        return client.delete<{ cart: CartDTO }>(
+          `/store/carts/${encodeURIComponent(cartId)}/promotions/${encodeURIComponent(code)}`,
+          options,
+        );
+      },
+
       addShippingMethod(
         cartId: string,
         payload: { shippingOptionId?: string; providerId?: string; name?: string } = {},
@@ -259,11 +266,22 @@ export function createStoreNamespace(client: ZayHttpClient) {
         );
       },
 
-      complete(cartId: string, options?: ZayRequestOptions) {
+      complete(
+        cartId: string,
+        payloadOrOptions?: { paymentProviderId?: string } | ZayRequestOptions,
+        maybeOptions?: ZayRequestOptions,
+      ) {
+        const isPayload = payloadOrOptions !== undefined && "paymentProviderId" in payloadOrOptions;
+        const body = isPayload
+          ? { paymentProviderId: payloadOrOptions.paymentProviderId }
+          : undefined;
+        const requestOptions = isPayload
+          ? maybeOptions
+          : (payloadOrOptions as ZayRequestOptions | undefined);
         return client.post<{ order: OrderDTO }>(
           `/store/carts/${encodeURIComponent(cartId)}/complete`,
-          undefined,
-          options,
+          body,
+          requestOptions,
         );
       },
     },

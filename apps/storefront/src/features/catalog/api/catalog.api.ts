@@ -1,7 +1,7 @@
 import { STOREFRONT_DEFAULTS } from "@zay/config/client";
 import type { PublicStoreConfigDTO, StoreShippingOptionDTO } from "@zay/js-sdk";
 import type { ProductCategoryDTO, ProductCollectionDTO, ProductDTO, RegionDTO } from "@zay/types";
-import { getStoreSdk, STORE_API_URL } from "@/shared/api/client";
+import { getStoreSdk, STORE_API_URL, ZayApiError } from "@/shared/api/client";
 
 export type PublicStoreConfig = PublicStoreConfigDTO;
 export type ShippingOptionDTO = StoreShippingOptionDTO;
@@ -89,8 +89,11 @@ export const catalogApi = {
         { cache: "no-store" },
       );
       return data.product ?? null;
-    } catch {
-      return null;
+    } catch (err) {
+      if (err instanceof ZayApiError && err.status === 404) {
+        return null;
+      }
+      throw err;
     }
   },
 };

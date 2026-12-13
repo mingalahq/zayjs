@@ -6,6 +6,7 @@ import { useToast } from "@zay/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { storeQueryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { accountApi } from "../api/account.api";
 import {
@@ -17,9 +18,10 @@ import {
 
 export type AuthMode = "signin" | "signup" | "forgot";
 
-export function useCustomerAuth(mode: AuthMode) {
+export function useCustomerAuth(mode: AuthMode, options: { onSuccess?: () => void } = {}) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { onSuccess } = options;
 
   return useMutation({
     mutationFn: async (vals: AuthFormValues) => {
@@ -35,12 +37,14 @@ export function useCustomerAuth(mode: AuthMode) {
       await accountApi.signIn({ email: vals.email, password: vals.password });
     },
     onSuccess: () => {
+      onSuccess?.();
       toast.success(
         mode === "signup" ? "Account created successfully." : "Signed in successfully.",
       );
-      void queryClient.invalidateQueries({ queryKey: ["storefront", "session"] });
-      void queryClient.invalidateQueries({ queryKey: ["storefront", "orders"] });
-      void queryClient.invalidateQueries({ queryKey: ["storefront", "customer"] });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.session() });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.ordersAll() });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.customerAll() });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.checkout.customer() });
     },
     onError: (err) =>
       toast.error(mode === "signup" ? "Unable to create account." : "Unable to sign in.", {
@@ -89,7 +93,11 @@ export function useAuthPanel() {
     defaultValues: { email: "" },
   });
 
-  const authMutation = useCustomerAuth(mode);
+  const authMutation = useCustomerAuth(mode, {
+    onSuccess: () => {
+      authForm.reset({ name: "", email: "", password: "" });
+    },
+  });
   const forgotMutation = useForgotPassword({ onSent: setForgotSentEmail });
 
   return {
@@ -116,10 +124,15 @@ export function useSignOut(options: { onSuccess?: () => void } = {}) {
     onSuccess: () => {
       onSuccess?.();
       toast.info("You have been signed out.");
-      void queryClient.invalidateQueries({ queryKey: ["storefront", "session"] });
-      void queryClient.removeQueries({ queryKey: ["storefront", "orders"] });
-      void queryClient.removeQueries({ queryKey: ["storefront", "customer"] });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.session() });
+      void queryClient.removeQueries({ queryKey: storeQueryKeys.account.ordersAll() });
+      void queryClient.removeQueries({ queryKey: storeQueryKeys.account.customerAll() });
+      void queryClient.removeQueries({ queryKey: storeQueryKeys.checkout.customer() });
     },
+    onError: (err) =>
+      toast.error("Unable to sign out.", {
+        description: getErrorMessage(err),
+      }),
   });
 }
 

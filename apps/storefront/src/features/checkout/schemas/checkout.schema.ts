@@ -13,3 +13,25 @@ export const promoCodeFormSchema = z.object({
 
 export type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;
 export type PromoCodeFormValues = z.infer<typeof promoCodeFormSchema>;
+
+export function buildCheckoutFingerprint(params: {
+  cartId: string;
+  updatedAt?: string;
+  email: string;
+  address1: string;
+  city: string;
+  countryCode: string;
+  shippingOptionId?: string | null;
+  paymentProviderId?: string | null;
+}): string {
+  return JSON.stringify([
+    params.cartId,
+    params.updatedAt ?? "",
+    params.email.trim().toLowerCase(),
+    params.address1.trim(),
+    params.city.trim(),
+    params.countryCode.trim().toLowerCase(),
+    params.shippingOptionId ?? "",
+    params.paymentProviderId ?? "",
+  ]);
+}

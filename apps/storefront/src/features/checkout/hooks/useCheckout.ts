@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createIdempotencyKey } from "@zay/js-sdk";
 import { useToast } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
@@ -8,10 +8,11 @@ import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { accountApi } from "@/features/account/api/account.api";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { ZayApiError } from "@/shared/api/client";
 import { storeQueryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { checkoutApi, type StoreShippingOptionDTO } from "../api/checkout.api";
-import type { CheckoutFormValues } from "../schemas/checkout.schema";
+import { buildCheckoutFingerprint, type CheckoutFormValues } from "../schemas/checkout.schema";
 
 export function useCheckoutCustomer() {
   return useQuery({
@@ -72,26 +73,49 @@ export function useSelectShippingOption() {
 
 export function usePlaceOrder() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const { cart, clearCart } = useCart();
-  const pendingKeyRef = useRef<{ cartId: string; key: string } | null>(null);
+  const pendingKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   return useMutation({
     mutationFn: async (vars: {
       values: CheckoutFormValues;
+      customerId?: string | null;
+      shippingAddressExtras?: {
+        firstName?: string | null;
+        lastName?: string | null;
+        address2?: string | null;
+        province?: string | null;
+        postalCode?: string | null;
+        phone?: string | null;
+      };
       shippingOption?: StoreShippingOptionDTO | null;
+      paymentProviderId?: string | null;
     }) => {
       if (!cart) throw new Error("Your cart is empty");
-      const { values, shippingOption } = vars;
-      if (!pendingKeyRef.current || pendingKeyRef.current.cartId !== cart.id) {
+      const { values, customerId, shippingAddressExtras, shippingOption, paymentProviderId } = vars;
+      const fingerprint = buildCheckoutFingerprint({
+        cartId: cart.id,
+        updatedAt: cart.updatedAt,
+        email: values.email,
+        address1: values.address1,
+        city: values.city,
+        countryCode: values.countryCode,
+        shippingOptionId: shippingOption?.id,
+        paymentProviderId,
+      });
+      if (!pendingKeyRef.current || pendingKeyRef.current.fingerprint !== fingerprint) {
         pendingKeyRef.current = {
-          cartId: cart.id,
+          fingerprint,
           key: createIdempotencyKey(`checkout_${cart.id}_`),
         };
       }
       await checkoutApi.updateCart(cart.id, {
         email: values.email,
+        ...(customerId ? { customerId } : {}),
         shippingAddress: {
+          ...shippingAddressExtras,
           address1: values.address1,
           city: values.city,
           countryCode: values.countryCode.toLowerCase(),
@@ -106,15 +130,22 @@ export function usePlaceOrder() {
       } else if (cart.shippingMethods.length === 0) {
         await checkoutApi.addShippingMethod(cart.id);
       }
-      return checkoutApi.completeCart(cart.id, pendingKeyRef.current.key);
+      return checkoutApi.completeCart(cart.id, {
+        idempotencyKey: pendingKeyRef.current.key,
+        paymentProviderId: paymentProviderId ?? undefined,
+      });
     },
     onSuccess: (completed) => {
       pendingKeyRef.current = null;
       clearCart();
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.ordersAll() });
       toast.success(`Order ${formatOrderNumber(completed.order.displayId)} placed successfully.`);
       router.push(`/orders/${completed.order.id}`);
     },
     onError: (err) => {
+      if (err instanceof ZayApiError && err.status >= 400 && err.status < 500) {
+        pendingKeyRef.current = null;
+      }
       toast.error("Unable to complete checkout.", {
         description: getErrorMessage(err),
       });

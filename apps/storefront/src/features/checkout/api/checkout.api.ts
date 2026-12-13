@@ -8,7 +8,18 @@ export const checkoutApi = {
     cartId: string,
     payload: {
       email: string;
-      shippingAddress: { address1: string; city: string; countryCode: string };
+      customerId?: string | null;
+      shippingAddress: {
+        firstName?: string | null;
+        lastName?: string | null;
+        address1: string;
+        address2?: string | null;
+        city: string;
+        province?: string | null;
+        postalCode?: string | null;
+        countryCode: string;
+        phone?: string | null;
+      };
     },
   ) {
     return getStoreSdk().store.carts.update(cartId, payload, { cache: "no-store" });
@@ -39,10 +50,21 @@ export const checkoutApi = {
     );
   },
 
-  completeCart(cartId: string, idempotencyKey?: string) {
-    return getStoreSdk().store.carts.complete(cartId, {
-      cache: "no-store",
-      idempotencyKey,
-    });
+  completeCart(
+    cartId: string,
+    options: { idempotencyKey?: string; paymentProviderId?: string } = {},
+  ) {
+    const requestOptions = {
+      cache: "no-store" as const,
+      idempotencyKey: options.idempotencyKey,
+    };
+    if (options.paymentProviderId) {
+      return getStoreSdk().store.carts.complete(
+        cartId,
+        { paymentProviderId: options.paymentProviderId },
+        requestOptions,
+      );
+    }
+    return getStoreSdk().store.carts.complete(cartId, requestOptions);
   },
 };

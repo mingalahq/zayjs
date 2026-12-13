@@ -28,7 +28,10 @@ interface CartContextValue {
   addToCart: (vars: { variantId: string; regionId: string; quantity?: number }) => Promise<void>;
   isAdding: boolean;
   updateQuantity: (lineId: string, quantity: number) => Promise<void>;
+  isUpdatingQuantity: boolean;
   applyPromo: (code: string) => Promise<void>;
+  removePromo: (code: string) => Promise<void>;
+  isApplyingPromo: boolean;
   syncCart: (nextCart: CartDTO) => void;
   clearCart: () => void;
 }
@@ -39,10 +42,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [cartId, setCartId] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     setCartId(window.localStorage.getItem(CART_STORAGE_KEY));
+    setHydrated(true);
   }, []);
 
   const cartQuery = useQuery({
@@ -51,6 +56,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!cartId) return null;
       try {
         const res = await cartApi.retrieve(cartId);
+        if (res.cart.completedAt) {
+          window.localStorage.removeItem(CART_STORAGE_KEY);
+          setCartId(null);
+          return null;
+        }
         return res.cart;
       } catch (err) {
         if (err instanceof ZayApiError && (err.status === 404 || err.status === 410)) {
@@ -79,12 +89,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!activeCartId || savedRegion !== vars.regionId) {
         const created = await cartApi.create(vars.regionId);
         activeCartId = created.cart.id;
-        window.localStorage.setItem(CART_STORAGE_KEY, activeCartId);
-        window.localStorage.setItem(REGION_STORAGE_KEY, vars.regionId);
-        setCartId(activeCartId);
       }
 
       const res = await cartApi.addLineItem(activeCartId, vars.variantId, vars.quantity ?? 1);
+      window.localStorage.setItem(CART_STORAGE_KEY, res.cart.id);
+      window.localStorage.setItem(REGION_STORAGE_KEY, vars.regionId);
       return res.cart;
     },
     onSuccess: (nextCart) => {
@@ -132,6 +141,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }),
   });
 
+  const removePromoMutation = useMutation({
+    mutationFn: async (code: string) => {
+      if (!cartId) throw new Error("No active cart");
+      const res = await cartApi.removePromo(cartId, code);
+      return res.cart;
+    },
+    onSuccess: (nextCart) => {
+      setCartCache(nextCart);
+      toast.info("Promo code removed.");
+    },
+    onError: (err) =>
+      toast.error("Unable to remove promo code.", {
+        description: getErrorMessage(err),
+      }),
+  });
+
   const clearCart = useCallback(() => {
     window.localStorage.removeItem(CART_STORAGE_KEY);
     setCartId(null);
@@ -148,7 +173,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => ({
       cart,
       cartId,
-      isLoading: Boolean(cartId) && cartQuery.isLoading,
+      isLoading: !hydrated || (Boolean(cartId) && cartQuery.isLoading),
       drawerOpen,
       openDrawer: () => setDrawerOpen(true),
       closeDrawer: () => setDrawerOpen(false),
@@ -160,9 +185,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       updateQuantity: async (lineId, quantity) => {
         await qtyMutation.mutateAsync({ lineId, quantity });
       },
+      isUpdatingQuantity: qtyMutation.isPending,
       applyPromo: async (code) => {
         await promoMutation.mutateAsync(code);
       },
+      removePromo: async (code) => {
+        await removePromoMutation.mutateAsync(code);
+      },
+      isApplyingPromo: promoMutation.isPending || removePromoMutation.isPending,
       syncCart: setCartCache,
       clearCart,
     }),
@@ -173,9 +203,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       cartQuery.isLoading,
       clearCart,
       drawerOpen,
+      hydrated,
       itemCount,
       promoMutation,
       qtyMutation,
+      removePromoMutation,
       setCartCache,
     ],
   );

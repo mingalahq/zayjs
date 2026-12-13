@@ -6,6 +6,7 @@ import type { CustomerDTO } from "@zay/types";
 import { useToast } from "@zay/ui";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { storeQueryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { accountApi } from "../api/account.api";
 import { type ProfileFormValues, profileSchema } from "../schemas/account.schema";
@@ -18,7 +19,7 @@ export function useProfileForm(customer: CustomerDTO | null) {
   });
 
   useEffect(() => {
-    if (!customer) return;
+    if (!customer || profileForm.formState.isDirty) return;
     profileForm.reset({
       firstName: customer.firstName ?? "",
       lastName: customer.lastName ?? "",
@@ -44,7 +45,8 @@ export function useUpdateProfile() {
       }),
     onSuccess: () => {
       toast.success("Profile updated successfully.");
-      void queryClient.invalidateQueries({ queryKey: ["storefront", "customer"] });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.customerAll() });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.checkout.customer() });
     },
     onError: (err) =>
       toast.error("Unable to update profile.", {

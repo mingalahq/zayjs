@@ -18,8 +18,9 @@ export function StorefrontFooter({
   const router = useRouter();
 
   function handleRegionChange(nextRegionId: string) {
+    const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
     // biome-ignore lint/suspicious/noDocumentCookie: synchronous region cookie update before router.refresh() is required across all browsers
-    document.cookie = `${STOREFRONT_DEFAULTS.regionCookieName}=${encodeURIComponent(nextRegionId)}; path=/; max-age=31536000; SameSite=Lax`;
+    document.cookie = `${STOREFRONT_DEFAULTS.regionCookieName}=${encodeURIComponent(nextRegionId)}; path=/; max-age=31536000; SameSite=Lax${secureFlag}`;
     router.refresh();
   }
 

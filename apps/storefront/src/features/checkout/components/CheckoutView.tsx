@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { CustomerAddressDTO } from "@zay/types";
 import { Badge, Button, Card, EmptyState, Field, Input, Skeleton } from "@zay/ui";
-import { ArrowLeft, Check, CreditCard, MapPin, Minus, Plus, Tag, Truck } from "lucide-react";
+import { ArrowLeft, Check, CreditCard, MapPin, Minus, Plus, Tag, Truck, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -25,9 +25,18 @@ import {
 } from "../schemas/checkout.schema";
 
 export function CheckoutView() {
-  const { cart, isLoading, updateQuantity, applyPromo } = useCart();
+  const {
+    cart,
+    isLoading,
+    updateQuantity,
+    isUpdatingQuantity,
+    applyPromo,
+    removePromo,
+    isApplyingPromo,
+  } = useCart();
   const placeOrderMutation = usePlaceOrder();
   const selectShippingMutation = useSelectShippingOption();
+  const { mutate: selectShipping } = selectShippingMutation;
 
   const [selectedOptionId, setSelectedOptionId] = useState<string>("");
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
@@ -45,10 +54,10 @@ export function CheckoutView() {
   const checkoutForm = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),
     defaultValues: {
-      email: "buyer@zay.local",
-      address1: "100 Commerce Way",
-      city: "Yangon",
-      countryCode: "mm",
+      email: "",
+      address1: "",
+      city: "",
+      countryCode: "",
     },
   });
 
@@ -94,11 +103,11 @@ export function CheckoutView() {
       shippingOptions[0];
     if (matched && matched.id !== selectedOptionId) {
       setSelectedOptionId(matched.id);
-      if (!cart?.shippingMethods.length) {
-        selectShippingMutation.mutate(matched);
+      if (!existingName || existingName !== matched.name) {
+        selectShipping(matched);
       }
     }
-  }, [cart?.shippingMethods, selectedOptionId, selectShippingMutation, shippingOptions]);
+  }, [cart?.shippingMethods, selectedOptionId, selectShipping, shippingOptions]);
 
   const activeShippingOption: StoreShippingOptionDTO | null =
     shippingOptions.find((o) => o.id === selectedOptionId) ?? shippingOptions[0] ?? null;
@@ -117,8 +126,12 @@ export function CheckoutView() {
   }
 
   async function onApplyPromo(vals: PromoCodeFormValues) {
-    await applyPromo(vals.code);
-    promoForm.reset({ code: "" });
+    try {
+      await applyPromo(vals.code);
+      promoForm.reset({ code: "" });
+    } catch {
+      // Handled by cart mutation onError toast
+    }
   }
 
   if (isLoading) {
@@ -178,12 +191,25 @@ export function CheckoutView() {
 
       <div className="mt-6 grid items-start gap-6 sm:mt-8 lg:grid-cols-12 lg:gap-10">
         <form
-          onSubmit={checkoutForm.handleSubmit((values) =>
+          onSubmit={checkoutForm.handleSubmit((values) => {
+            const matchedAddress = savedAddresses.find((a) => a.id === selectedAddressId);
             placeOrderMutation.mutate({
               values,
+              customerId: customer?.id ?? null,
+              shippingAddressExtras: matchedAddress
+                ? {
+                    firstName: matchedAddress.firstName,
+                    lastName: matchedAddress.lastName,
+                    address2: matchedAddress.address2,
+                    province: matchedAddress.province,
+                    postalCode: matchedAddress.postalCode,
+                    phone: matchedAddress.phone,
+                  }
+                : undefined,
               shippingOption: activeShippingOption,
-            }),
-          )}
+              paymentProviderId: activePaymentProviderId,
+            });
+          })}
           className="space-y-6 lg:col-span-7"
           noValidate
         >
@@ -439,6 +465,7 @@ export function CheckoutView() {
             <div className="flex-1">
               <Input
                 {...promoForm.register("code")}
+                aria-label="Promo code"
                 placeholder="Promo code (e.g. WELCOME10)"
                 className="py-2 text-xs uppercase"
               />
@@ -448,7 +475,13 @@ export function CheckoutView() {
                 </p>
               )}
             </div>
-            <Button type="submit" size="sm" variant="secondary" className="h-9 px-4">
+            <Button
+              type="submit"
+              size="sm"
+              variant="secondary"
+              disabled={isApplyingPromo || isUpdatingQuantity}
+              className="h-9 px-4"
+            >
               Apply
             </Button>
           </form>
@@ -456,9 +489,20 @@ export function CheckoutView() {
           {cart.promoCodes.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {cart.promoCodes.map((code) => (
-                <Badge key={code} variant="success">
-                  <Tag className="h-3 w-3" />
-                  {code}
+                <Badge key={code} variant="success" className="gap-1.5">
+                  <Tag className="h-3 w-3" aria-hidden="true" />
+                  <span>{code}</span>
+                  <button
+                    type="button"
+                    disabled={isApplyingPromo}
+                    aria-label={`Remove promo code ${code}`}
+                    onClick={() => {
+                      void removePromo(code).catch(() => {});
+                    }}
+                    className="ml-0.5 cursor-pointer rounded-full p-0.5 transition hover:bg-emerald-200/70 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
                 </Badge>
               ))}
             </div>

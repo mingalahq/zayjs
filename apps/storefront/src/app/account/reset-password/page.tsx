@@ -1,6 +1,12 @@
 import { Card, Skeleton } from "@zay/ui";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ResetPasswordForm } from "@/features/account/components/ResetPasswordForm";
+
+export const metadata: Metadata = {
+  title: "Reset Password",
+  robots: { index: false, follow: false },
+};
 
 export default function StorefrontResetPasswordPage() {
   return (

@@ -26,7 +26,12 @@ export function AccountView() {
 
   const profileForm = useProfileForm(customer);
 
-  const signOutMutation = useSignOut({ onSuccess: () => setSignOutConfirmOpen(false) });
+  const signOutMutation = useSignOut({
+    onSuccess: () => {
+      setSignOutConfirmOpen(false);
+      auth.authForm.reset({ name: "", email: "", password: "" });
+    },
+  });
 
   if (sessionQuery.isLoading) {
     return (

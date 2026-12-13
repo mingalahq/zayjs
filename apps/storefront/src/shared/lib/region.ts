@@ -1,6 +1,7 @@
 import { STOREFRONT_DEFAULTS } from "@zay/config/client";
 import type { RegionDTO } from "@zay/types";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { catalogApi, type PublicStoreConfig } from "@/features/catalog/api/catalog.api";
 
 export const REGION_COOKIE_NAME = STOREFRONT_DEFAULTS.regionCookieName;
@@ -21,7 +22,7 @@ export interface ResolvedStoreContext {
  * 3. Region matching Admin's `store.defaultCurrencyCode`
  * 4. First configured region or fallback `usd`
  */
-export async function resolveStoreContext(): Promise<ResolvedStoreContext> {
+export const resolveStoreContext = cache(async (): Promise<ResolvedStoreContext> => {
   const [store, regions, cookieStore] = await Promise.all([
     catalogApi.fetchStoreConfig(),
     catalogApi.fetchRegions(),
@@ -52,4 +53,4 @@ export async function resolveStoreContext(): Promise<ResolvedStoreContext> {
     activeRegion,
     activeCurrency,
   };
-}
+});

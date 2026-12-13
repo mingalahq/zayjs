@@ -6,6 +6,7 @@ import type { CustomerAddressDTO, CustomerDTO } from "@zay/types";
 import { useToast } from "@zay/ui";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { storeQueryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { accountApi } from "../api/account.api";
 import { type AddressFormValues, addressSchema } from "../schemas/account.schema";
@@ -43,7 +44,8 @@ export function useSaveAddress(options: {
       toast.success(
         editingAddress ? "Address updated successfully." : "Address saved successfully.",
       );
-      void queryClient.invalidateQueries({ queryKey: ["storefront", "customer"] });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.customerAll() });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.checkout.customer() });
     },
     onError: (err) =>
       toast.error("Unable to save address.", {
@@ -60,7 +62,8 @@ export function useDeleteAddress() {
     mutationFn: (addressId: string) => accountApi.deleteAddress(addressId),
     onSuccess: () => {
       toast.success("Address removed successfully.");
-      void queryClient.invalidateQueries({ queryKey: ["storefront", "customer"] });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.customerAll() });
+      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.checkout.customer() });
     },
     onError: (err) =>
       toast.error("Unable to remove address.", {
