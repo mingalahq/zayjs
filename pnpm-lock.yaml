@@ -256,6 +256,12 @@ importers:
       react-dom:
         specifier: ^19.0.0
         version: 19.3.1(react@19.3.1)
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(jsdom@26.1.0)(tsx@4.23.15)
@@ -265,6 +271,12 @@ importers:
       '@types/node':
         specifier: ^22.10.5
         version: 22.20.7
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
@@ -305,6 +317,12 @@ importers:
       drizzle-orm:
         specifier: ^0.38.4
         version: 0.38.4(@electric-sql/pglite@0.6.1)(kysely@0.29.9)
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
@@ -314,6 +332,12 @@ importers:
       '@types/node':
         specifier: ^22.10.5
         version: 22.20.7
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
@@ -323,6 +347,12 @@ importers:
       '@types/node':
         specifier: ^22.10.5
         version: 22.20.7
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
@@ -357,6 +387,12 @@ importers:
       drizzle-kit:
         specifier: ^0.30.1
         version: 0.30.6
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
@@ -370,6 +406,12 @@ importers:
         specifier: workspace:*
         version: link:../utils
     devDependencies:
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(jsdom@26.1.0)(tsx@4.23.15)
@@ -404,6 +446,16 @@ importers:
       zod:
         specifier: ^3.24.2
         version: 3.25.76
+    devDependencies:
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.5
+        version: 3.2.7(jsdom@26.1.0)(tsx@4.23.15)
 
   packages/ui:
     dependencies:
@@ -444,12 +496,24 @@ importers:
       react-dom:
         specifier: ^19.0.0
         version: 19.3.1(react@19.3.1)
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(jsdom@26.1.0)(tsx@4.23.15)
 
   packages/utils:
     devDependencies:
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(jsdom@26.1.0)(tsx@4.23.15)
@@ -469,6 +533,12 @@ importers:
       '@types/node':
         specifier: ^22.10.5
         version: 22.20.7
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
