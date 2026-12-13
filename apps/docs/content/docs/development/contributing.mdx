@@ -3,7 +3,7 @@ title: Contributing
 description: "Architecture rules, common contributor workflows, and the Definition of Done for changes to the ZayJS framework."
 ---
 
-All contributors and AI coding agents must follow the repository's `AGENTS.md` (Engineering Constitution) and `docs/CODING_STANDARDS.md`.
+All contributors and AI coding agents must follow the repository's `AGENTS.md` (Engineering Constitution), `docs/CODING_STANDARDS.md`, and `CODE_OF_CONDUCT.md`.
 
 ## Architecture Rules
 
@@ -38,6 +38,7 @@ All contributors and AI coding agents must follow the repository's `AGENTS.md` (
 ## Definition of Done
 
 - [ ] Architecture, import paths (`#...` subpaths), and package boundaries are respected (`pnpm check:imports`).
+- [ ] Control-flow blocks use `{}` braces (`style/useBlockStatements`), nested ternaries are avoided (`style/noNestedTernary`), and logically distinct operations are separated by a single blank line.
 - [ ] Unit, integration, and workflow tests are added or updated (`pnpm test:all`).
 - [ ] `pnpm format:check`, `pnpm lint`, `pnpm check:tests`, `pnpm build`, and `pnpm typecheck` exit `0`.
 - [ ] Relevant `apps/docs` pages and `README.md` files are updated in the same change.

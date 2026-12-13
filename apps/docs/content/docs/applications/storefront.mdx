@@ -8,12 +8,12 @@ description: "The @zay/storefront Next.js app: server-rendered catalog pages, br
 ## Server and Browser Data Fetching
 
 - Server Components: catalog pages (`/` and `/products/[id]`) fetch products, collections, and categories on the server through `@zay/js-sdk`, so the HTML arrives fully rendered for SEO.
-- Client Components: cart changes, promo codes, payment sessions, checkout, and `/account` forms run in the browser through `getStoreSdk()`. It uses cookie mode (`credentials: "include"`), so the HTTP-only `zay_store` session cookie is sent automatically.
+- Client Components: cart changes, promo codes, payment sessions, checkout, and `/account` forms run in the browser through `getStoreSdk()`, which targets the same-origin Next.js proxy at `/api/zay/[...path]`. The proxy forwards `Origin`/`Referer` for Better Auth CSRF checks, injects `ZAY_PUBLISHABLE_KEY` server-side, and rewrites `Set-Cookie` so the HTTP-only `zay_store` session cookie stays first-party.
 - No raw `fetch()`: feature modules under `src/features/<domain>/` call `getStoreSdk()` instead of `fetch()`.
 
 ## Features and Styling
 
-- Catalog, cart, and account: prices are formatted per region currency with `@zay/utils`. The app includes a slide-over cart drawer, idempotent checkout (`Idempotency-Key`), and customer address and order history pages.
+- Catalog, cart, and account: prices are formatted per region currency with `@zay/utils`. The app includes a slide-over cart drawer, idempotent checkout (`Idempotency-Key`), signed guest order confirmation links (`/orders/[id]?token=...`) with Refunded and Net Total summaries, and customer address and order history pages.
 - Styling: Tailwind CSS v4 with `@zay/ui`. `src/app/globals.css` uses `@source "../../../../packages/ui/src"` so Tailwind picks up the `@zay/ui` classes.
 
 ## Local Development

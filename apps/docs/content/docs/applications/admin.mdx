@@ -16,6 +16,8 @@ Custom modules and plugins can add UI to Admin without changing files in `apps/a
 ## Stack and Structure
 
 - Stack: Vite 6, React 19, React Router 7, TanStack Query, React Hook Form, and Zod, styled with `@zay/ui`.
+- Shell & shared UI hooks: collapsible desktop sidebar (`AppSidebar.tsx`, toggleable via `Cmd/Ctrl+B` with portal flyout submenus when collapsed), `useDisclosure()` for drawer/modal state, and `ConfirmProvider` + `useConfirm()` for confirmation dialogs.
+- Commerce operations: product thumbnail upload on create, edit, and detail views; multi-currency dashboard totals; sequential fulfillment actions (`Create Shipment` → `Mark Shipped` → `Mark Delivered`); returns & restocking drawers; and Refunded / Net Total order summaries.
 - Feature structure: each domain under `src/features/<domain>/` has `api/`, `schemas/`, `hooks/`, and `components/` or `pages/` folders. All HTTP calls go through `@zay/js-sdk`.
 
 ## Local Development

@@ -56,9 +56,9 @@ if (jobs[0]) {
 
 Outbox `status` accepts `"pending"`, `"delivered"` or `"failed"`. To delete a failed job instead of retrying it, call `zay.admin.queues.removeFailedWebhook(jobId)`.
 
-## Workflows, Warehouses and Exchanges
+## Workflows, Warehouses, Returns and Exchanges
 
-<Tabs items={["Workflows", "Warehouses", "Exchanges"]}>
+<Tabs items={["Workflows", "Warehouses", "Returns", "Exchanges"]}>
   <Tab value="Workflows">
     List recent workflow executions, inspect one, and run its compensation:
 
@@ -78,6 +78,25 @@ Outbox `status` accepts `"pending"`, `"delivered"` or `"failed"`. To delete a fa
     await zay.admin.inventory.updateLocationSalesChannels(locationId, {
       add: [{ salesChannelId: webChannelId, priority: 1 }],
     });
+    ```
+  </Tab>
+  <Tab value="Returns">
+    Request a return on a fulfilled order, receive it (optionally restocking inventory into a specific stock location), or cancel a pending return:
+
+    ```ts
+    const { return: ret } = await zay.admin.orders.createReturn(orderId, {
+      items: [{ orderItemId, quantity: 1 }],
+      reason: "Wrong size",
+    });
+
+    await zay.admin.orders.receiveReturn(orderId, ret.id, {
+      restock: true,
+      locationId: stockLocationId,
+      refundAmount: 45000,
+    });
+
+    // Or cancel a requested return before receipt
+    await zay.admin.orders.cancelReturn(orderId, ret.id);
     ```
   </Tab>
   <Tab value="Exchanges">

@@ -7,7 +7,7 @@ description: "Reference for @zay/core: kernel bootstrap, Saga workflows, Hono ro
 
 ## Responsibilities
 
-- Kernel bootstrap: `createZayKernel(config, options)` builds the kernel container and wires repositories, domain services, providers, plugins, and custom business modules.
+- Kernel bootstrap & lifecycle: `createZayKernel(config, options)` builds the kernel container and coordinates `start()` and `shutdown()` safely (preventing concurrent startup/shutdown races, rolling back partially started modules transactionally, and guaranteeing at-most-once `onShutdown()` per module via `ModuleLifecycleStatus` and `ExtensionResourceLedger` under `kernel/modules/`).
 - Saga workflows: runs multi-step commerce mutations (`completeCart`, `createProducts`, `createFulfillment`, `shipFulfillment`, `refundPayment`, `createOrderExchange`, `createOrderClaim`) with durable checkpoints and reverse-order compensation.
 - Auth and RBAC: keeps separate Better Auth instances for `/auth/admin/*` and `/auth/store/*`, and protects every Admin endpoint with `requirePermission(...)`.
 - Single-node defaults: ships Redis-free adapters (`LocalOutboxQueue`, `LocalCronAdapter`, `InMemoryRateLimitStore`, `InMemoryCacheStore`) backed by PostgreSQL or memory, so local and small deployments run without Redis.

@@ -147,7 +147,7 @@ All cart routes accept anonymous or signed-in customers.
 | `DELETE` | `/store/carts/:id/promotions/:code` | Remove a promotion code. |
 | `POST` | `/store/carts/:id/shipping-methods` | Select a shipping option. |
 | `POST` | `/store/carts/:id/payment-sessions` | Start a payment session with a payment provider. |
-| `POST` | `/store/carts/:id/complete` | Run the `complete-cart` workflow and return the created order. |
+| `POST` | `/store/carts/:id/complete` | Run the `complete-cart` workflow and return the created `order` plus a signed `guest_token` for guest order lookup. |
 
 ### Payment Webhooks
 
@@ -155,14 +155,14 @@ All cart routes accept anonymous or signed-in customers.
 | --- | --- | --- | --- |
 | `POST` | `/store/webhooks/payments/:providerId` | Verified by the payment provider | Reconcile an external payment provider webhook. |
 
-### Customer Account
+### Customer Account & Orders
 
-All routes require a customer session and return `401` without one.
+Customer profile and address routes require a customer session (`401` without one). `GET /store/orders/:id` accepts either the owning customer session, an Admin session, or a signed `guest_token` (`?token=...` query parameter or `x-zay-order-token` header).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/store/orders` | List the current customer's orders. |
-| `GET` | `/store/orders/:id` | Get one of the current customer's orders (`404` otherwise). |
+| `GET` | `/store/orders/:id` | Get an order by customer session, Admin session, or signed `guest_token` (`404` otherwise). |
 | `GET` | `/store/customers/me` | Get the customer profile. |
 | `PATCH` | `/store/customers/me` | Update the customer profile. |
 | `POST` | `/store/customers/me/addresses` | Add a saved address. |
@@ -258,6 +258,7 @@ Every `/admin/*` route requires an Admin session (`zay_admin` cookie or Bearer t
 | `POST` | `/admin/orders/:id/cancel` | `orders:write` |
 | `POST` | `/admin/orders/:id/returns` | `orders:write` |
 | `POST` | `/admin/orders/:id/returns/:returnId/receive` | `orders:write` |
+| `POST` | `/admin/orders/:id/returns/:returnId/cancel` | `orders:write` |
 | `GET` | `/admin/orders/:id/changes` | `orders:read` |
 | `POST` | `/admin/orders/:id/edits` | `orders:write` |
 | `GET` | `/admin/orders/:id/exchanges` | `orders:read` |
