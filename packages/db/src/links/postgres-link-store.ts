@@ -14,23 +14,35 @@ type LinkPivotTable = PgTable & {
   deletedAt: PgColumn;
 };
 
-interface LinkPivotRow {
-  id: string;
-  leftId: string;
-  rightId: string;
-  metadata: Record<string, unknown> | null;
-  createdAt: Date;
-  deletedAt: Date | null;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function toLinkRecord(row: LinkPivotRow): LinkRecord {
+function toLinkRecord(row: Record<string, unknown>): LinkRecord {
+  const { id, leftId, rightId, metadata, createdAt, deletedAt } = row;
+
+  if (typeof id !== "string" || typeof leftId !== "string" || typeof rightId !== "string") {
+    throw new Error("Invalid link pivot row returned from PostgreSQL");
+  }
+
   return {
-    id: row.id,
-    leftId: row.leftId,
-    rightId: row.rightId,
-    metadata: row.metadata ?? undefined,
-    createdAt: row.createdAt,
-    deletedAt: row.deletedAt,
+    id,
+    leftId,
+    rightId,
+    metadata: isRecord(metadata) ? metadata : undefined,
+    createdAt: createdAt instanceof Date ? createdAt : new Date(String(createdAt)),
+    deletedAt: deletedAt instanceof Date ? deletedAt : null,
+  };
+}
+
+function pivotColumns(tbl: LinkPivotTable) {
+  return {
+    id: tbl.id,
+    leftId: tbl.leftId,
+    rightId: tbl.rightId,
+    metadata: tbl.metadata,
+    createdAt: tbl.createdAt,
+    deletedAt: tbl.deletedAt,
   };
 }
 
@@ -79,9 +91,9 @@ export class PostgresLinkStore<TSchema extends Record<string, unknown> = Record<
           target: [tbl.leftId, tbl.rightId],
           set: conflictSet,
         })
-        .returning();
+        .returning(pivotColumns(tbl));
 
-      return toLinkRecord(row as unknown as LinkPivotRow);
+      return toLinkRecord(row ?? {});
     };
 
     if (!link.isList) {
@@ -120,11 +132,11 @@ export class PostgresLinkStore<TSchema extends Record<string, unknown> = Record<
 
     const tbl = this.asPivotTable(link);
     const rows = await this.db
-      .select()
+      .select(pivotColumns(tbl))
       .from(tbl)
       .where(and(inArray(tbl.leftId, leftIds), isNull(tbl.deletedAt)));
 
-    return rows.map((r) => toLinkRecord(r as unknown as LinkPivotRow));
+    return rows.map((r) => toLinkRecord(r));
   }
 
   async findByRightIds(link: ModuleLinkDefinition, rightIds: string[]): Promise<LinkRecord[]> {
@@ -134,10 +146,10 @@ export class PostgresLinkStore<TSchema extends Record<string, unknown> = Record<
 
     const tbl = this.asPivotTable(link);
     const rows = await this.db
-      .select()
+      .select(pivotColumns(tbl))
       .from(tbl)
       .where(and(inArray(tbl.rightId, rightIds), isNull(tbl.deletedAt)));
 
-    return rows.map((r) => toLinkRecord(r as unknown as LinkPivotRow));
+    return rows.map((r) => toLinkRecord(r));
   }
 }

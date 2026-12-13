@@ -2,6 +2,7 @@ import { createReadStream } from "node:fs";
 import { realpath, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
+import { respond } from "@zay/core";
 import { ZAY_ERROR_CODES } from "@zay/types";
 import { type Context, Hono } from "hono";
 
@@ -31,7 +32,7 @@ function errorResponse(
   code: string,
   message: string,
 ): Response {
-  return c.json({ error: { code, message } }, status);
+  return respond.error(c, { status, code, message });
 }
 
 function hasHiddenSegment(relativePath: string): boolean {

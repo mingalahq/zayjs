@@ -2,8 +2,9 @@ import type { LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZayHttpError } from "#http/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { z } from "zod";
+import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { defaultLogger, logNonCriticalError } from "#kernel/logger";
 import type { CartService } from "#modules/cart/service";
 import type { InventoryService } from "#modules/inventory/service";
 import type { OrderService } from "#modules/order/service";
@@ -19,6 +20,11 @@ export interface PaymentStoreRouterDeps {
   linkRegistry: LinkRegistry;
   events: EventBusLike;
 }
+
+const initiatePaymentSessionSchema = z.object({
+  providerId: z.string().trim().min(1).optional(),
+  metadata: z.record(z.unknown()).optional(),
+});
 
 /**
  * Mounts storefront payment endpoints:
@@ -60,10 +66,7 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
       throw new ZayHttpError(404, "CART_NOT_FOUND", `Cart "${cartId}" not found`);
     }
 
-    const body = (await c.req.json().catch(() => ({}))) as {
-      providerId?: string;
-      metadata?: Record<string, unknown>;
-    };
+    const body = await parseJsonBody(c, initiatePaymentSessionSchema, { allowEmpty: true });
     const provider = providers.get("payment", body.providerId);
 
     if (provider.initiateSession) {
@@ -131,7 +134,7 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
 
             for (const resId of resIds) {
               await inventoryService.deleteReservation(resId).catch((err) => {
-                console.error(
+                defaultLogger.error(
                   `[zay:payment] Failed to release reservation "${resId}" after webhook ${result.event}:`,
                   err instanceof Error ? err.message : String(err),
                 );

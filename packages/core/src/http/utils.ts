@@ -92,12 +92,13 @@ export function applyPagination<T>(
 }
 
 function getRequestId(c: Context): string | undefined {
-  try {
-    const val = (c as { get: (k: string) => unknown }).get("requestId");
-    return typeof val === "string" ? val : undefined;
-  } catch {
+  if (typeof c.get !== "function") {
     return undefined;
   }
+
+  const val: unknown = c.get("requestId");
+
+  return typeof val === "string" ? val : undefined;
 }
 
 export function handleKernelError(err: Error, c: Context): Response {

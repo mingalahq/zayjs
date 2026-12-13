@@ -76,11 +76,15 @@ describe("createLocalUploadsRouter", () => {
     expect(await res.text()).not.toContain("outside the uploads root");
   });
 
-  it("returns a JSON error envelope for missing files and directories", async () => {
+  it("returns the standard Zay error envelope for missing files and directories", async () => {
     const missing = await app.request("/uploads/products/nope.png");
     expect(missing.status).toBe(404);
     expect(await missing.json()).toEqual({
-      error: { code: "NOT_FOUND", message: "File not found." },
+      error: {
+        code: "NOT_FOUND",
+        message: "File not found.",
+        details: null,
+      },
     });
 
     const directory = await app.request("/uploads/products");

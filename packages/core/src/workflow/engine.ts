@@ -33,13 +33,32 @@ export function stepResponse<TOutput, TCompensate = TOutput>(
   };
 }
 
-function isStepResponse(value: unknown): value is StepResponse<unknown, unknown> {
+function isStepResponse<TOutput, TCompensate>(
+  value: StepResponse<TOutput, TCompensate> | TOutput,
+): value is StepResponse<TOutput, TCompensate> {
   return (
     typeof value === "object" &&
     value !== null &&
     "__brand" in value &&
     (value as { __brand?: unknown }).__brand === "ZayStepResponse"
   );
+}
+
+function unwrapStepResult<TOutput, TCompensate>(
+  raw: StepResponse<TOutput, TCompensate> | TOutput,
+): { output: TOutput; compensateInput: TCompensate } {
+  if (isStepResponse(raw)) {
+    return {
+      output: raw.output,
+      compensateInput: raw.compensateInput,
+    };
+  }
+
+  return {
+    output: raw,
+    // When a step returns a bare TOutput instead of stepResponse(), TCompensate defaults to TOutput.
+    compensateInput: raw as TOutput & TCompensate,
+  };
 }
 
 export function createStep<TInput, TOutput, TCompensate = TOutput>(
@@ -270,10 +289,9 @@ export class WorkflowEngine implements WorkflowEngineLike {
           step.options?.timeoutMs,
           step.compensate
             ? async (lateValue) => {
-                const lateCompInput = isStepResponse(lateValue)
-                  ? lateValue.compensateInput
-                  : (lateValue as unknown as TComp);
-                await step.compensate?.(lateCompInput, stepCtx);
+                const { compensateInput } = unwrapStepResult(lateValue);
+
+                await step.compensate?.(compensateInput, stepCtx);
               }
             : undefined,
         );
@@ -410,8 +428,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
           stepInput,
           stepCtx,
         );
-        const output = isStepResponse(raw) ? (raw.output as TStepOut) : raw;
-        const compensateInput = isStepResponse(raw) ? raw.compensateInput : raw;
+        const { output, compensateInput } = unwrapStepResult(raw);
 
         // Register in completedStack BEFORE checkpointing so a checkpoint failure still compensates this step
         completedStack.push({
