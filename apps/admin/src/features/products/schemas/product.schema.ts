@@ -24,20 +24,22 @@ const optionalMinorUnitAmount = z
     { message: "Must be a whole number 0 or more" },
   );
 
+const optionalThumbnailUrl = z
+  .string()
+  .trim()
+  .refine(
+    (v) => v === "" || v.startsWith("/") || /^https?:\/\//i.test(v),
+    "Enter a valid http(s):// URL or /uploads/... path",
+  )
+  .optional();
+
 export const currencyPriceMapSchema = z.record(z.string(), optionalMinorUnitAmount);
 
 export const createProductFormSchema = z.object({
   title: z.string().trim().min(1, "Product title is required"),
   subtitle: z.string().trim().optional(),
   description: z.string().trim().optional(),
-  thumbnail: z
-    .string()
-    .trim()
-    .refine(
-      (v) => v === "" || v.startsWith("/") || /^https?:\/\//i.test(v),
-      "Enter a valid http(s):// URL or /uploads/... path",
-    )
-    .optional(),
+  thumbnail: optionalThumbnailUrl,
   status: z.enum(["published", "draft"]),
   collectionId: z.string().optional(),
   salesChannelIds: z.array(z.string()),
@@ -50,6 +52,7 @@ export const editProductFormSchema = z.object({
   title: z.string().trim().min(1, "Title is required"),
   subtitle: z.string().trim().optional(),
   description: z.string().trim().optional(),
+  thumbnail: optionalThumbnailUrl,
   status: z.enum(["draft", "proposed", "published", "rejected"]),
 });
 

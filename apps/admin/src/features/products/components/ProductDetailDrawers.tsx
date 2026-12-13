@@ -14,6 +14,7 @@ import {
   variantPricesFormSchema,
 } from "../schemas/product.schema";
 import { CurrencyPriceFields } from "./CurrencyPriceFields";
+import { ProductThumbnailField } from "./ProductThumbnailField";
 
 const PRODUCT_STATUS_OPTIONS = [
   { value: "published", label: "Published" },
@@ -37,6 +38,7 @@ export function EditProductDrawer({
     title: string;
     subtitle: string | null;
     description: string | null;
+    thumbnail: string | null;
     status: ProductStatus;
   }) => Promise<void>;
 }) {
@@ -52,6 +54,7 @@ export function EditProductDrawer({
       title: product.title,
       subtitle: product.subtitle ?? "",
       description: product.description ?? "",
+      thumbnail: product.thumbnail ?? "",
       status: product.status,
     },
   });
@@ -62,6 +65,7 @@ export function EditProductDrawer({
         title: product.title,
         subtitle: product.subtitle ?? "",
         description: product.description ?? "",
+        thumbnail: product.thumbnail ?? "",
         status: product.status,
       });
     }
@@ -72,6 +76,7 @@ export function EditProductDrawer({
       title: values.title,
       subtitle: values.subtitle || null,
       description: values.description || null,
+      thumbnail: values.thumbnail || null,
       status: values.status,
     });
     onClose();
@@ -121,6 +126,18 @@ export function EditProductDrawer({
         <Field label="Description">
           <Textarea rows={4} {...register("description")} />
         </Field>
+        <Controller
+          control={control}
+          name="thumbnail"
+          render={({ field }) => (
+            <ProductThumbnailField
+              value={field.value ?? ""}
+              onChange={field.onChange}
+              error={errors.thumbnail?.message}
+              disabled={isPending}
+            />
+          )}
+        />
       </form>
     </Drawer>
   );

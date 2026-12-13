@@ -1,14 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Checkbox, Drawer, Field, Input, Select, Textarea, useToast } from "@zay/ui";
-import { Upload } from "lucide-react";
+import { Button, Checkbox, Drawer, Field, Input, Select, Textarea } from "@zay/ui";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { uploadAdminFile } from "@/shared/api/client";
-import { getErrorMessage } from "@/shared/lib/format";
 import { buildPricesPayload, useActiveCurrencies } from "../hooks/useActiveCurrencies";
 import { useCreateProduct, useProductFormOptions } from "../hooks/useProducts";
 import { type CreateProductFormValues, createProductFormSchema } from "../schemas/product.schema";
 import { CurrencyPriceFields } from "./CurrencyPriceFields";
+import { ProductThumbnailField } from "./ProductThumbnailField";
 
 const STATUS_OPTIONS = [
   { value: "published", label: "Published" },
@@ -24,9 +22,7 @@ export function CreateProductDrawer({
   onClose: () => void;
   onCreated: (productId: string) => void;
 }) {
-  const { toast } = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [uploading, setUploading] = useState(false);
   const createMutation = useCreateProduct();
 
   const { collectionsQuery, channelsQuery } = useProductFormOptions(open);
@@ -65,26 +61,6 @@ export function CreateProductDrawer({
       reset();
     }
   }, [open, reset]);
-
-  async function handleFileUpload(file: File | undefined) {
-    if (!file) {
-      return;
-    }
-
-    setUploading(true);
-
-    try {
-      const uploaded = await uploadAdminFile(file, "products");
-      setValue("thumbnail", uploaded.url, { shouldDirty: true });
-      toast.success("Image uploaded successfully.");
-    } catch (err) {
-      toast.error("Unable to upload image.", {
-        description: getErrorMessage(err),
-      });
-    } finally {
-      setUploading(false);
-    }
-  }
 
   async function handleNextStep() {
     if (step === 1) {
@@ -207,21 +183,18 @@ export function CreateProductDrawer({
                 placeholder="Write product details..."
               />
             </Field>
-            <Field label="Thumbnail Image">
-              <div className="flex items-center gap-3">
-                <Input {...register("thumbnail")} placeholder="/uploads/... or https://..." />
-                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-200">
-                  <Upload className="h-3.5 w-3.5" />
-                  {uploading ? "..." : "Upload"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => void handleFileUpload(e.target.files?.[0])}
-                  />
-                </label>
-              </div>
-            </Field>
+            <Controller
+              control={control}
+              name="thumbnail"
+              render={({ field }) => (
+                <ProductThumbnailField
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  error={errors.thumbnail?.message}
+                  disabled={createMutation.isPending}
+                />
+              )}
+            />
           </>
         )}
 

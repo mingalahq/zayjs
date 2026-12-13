@@ -1,15 +1,16 @@
 import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { ProductVariantDTO } from "@zay/types";
-import { Badge, Button, Card, StatusBadge } from "@zay/ui";
-import { ArrowLeft, DollarSign, Plus, Trash2 } from "lucide-react";
+import { Badge, Button, Card, StatusBadge, useToast } from "@zay/ui";
+import { ArrowLeft, DollarSign, Image as ImageIcon, Plus, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { uploadAdminFile } from "@/shared/api/client";
 import {
   DetailLoadingSkeleton,
   NotFoundCard,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
-import { formatMinorAmount } from "@/shared/lib/format";
+import { formatMinorAmount, getErrorMessage } from "@/shared/lib/format";
 import { extractVariantPrices } from "../api/products.api";
 import {
   AddVariantDrawer,
@@ -21,11 +22,13 @@ import { useProductDetail, useProductDetailActions } from "../hooks/useProducts"
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const canWrite = useCanPermission("products:write");
 
   const [editOpen, setEditOpen] = useState(false);
   const [variantOpen, setVariantOpen] = useState(false);
   const [priceVariant, setPriceVariant] = useState<ProductVariantDTO | null>(null);
+  const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
 
   const { data, isLoading, error, refetch } = useProductDetail(id);
   const { updateMutation, deleteMutation, addVariantMutation, replacePricesMutation } =
@@ -49,9 +52,37 @@ export function ProductDetailPage() {
 
   const salesChannels = product.salesChannels ?? [];
 
+  let thumbnailUploadLabel = "Upload";
+
+  if (uploadingThumbnail) {
+    thumbnailUploadLabel = "Uploading...";
+  } else if (product.thumbnail) {
+    thumbnailUploadLabel = "Replace";
+  }
+
   async function handleDelete() {
     await deleteMutation.mutateAsync();
     navigate("/products");
+  }
+
+  async function handleQuickThumbnailUpload(file: File | undefined) {
+    if (!file) {
+      return;
+    }
+
+    setUploadingThumbnail(true);
+
+    try {
+      const uploaded = await uploadAdminFile(file, "products");
+
+      await updateMutation.mutateAsync({ thumbnail: uploaded.url });
+    } catch (err) {
+      toast.error("Unable to upload image.", {
+        description: getErrorMessage(err),
+      });
+    } finally {
+      setUploadingThumbnail(false);
+    }
   }
 
   return (
@@ -170,15 +201,49 @@ export function ProductDetailPage() {
             context={{ productId: product.id, product }}
           />
 
-          {product.thumbnail && (
-            <Card className="overflow-hidden p-3">
-              <img
-                src={product.thumbnail}
-                alt={product.title}
-                className="h-48 w-full rounded-xl object-cover"
-              />
-            </Card>
-          )}
+          <Card className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-slate-900">Thumbnail</h2>
+              {canWrite && (
+                <label
+                  className={`inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-200 ${
+                    uploadingThumbnail || updateMutation.isPending
+                      ? "pointer-events-none opacity-60"
+                      : "cursor-pointer"
+                  }`}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {thumbnailUploadLabel}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingThumbnail || updateMutation.isPending}
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      void handleQuickThumbnailUpload(file);
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+
+            {product.thumbnail ? (
+              <div className="relative overflow-hidden rounded-xl border border-slate-100">
+                <img
+                  src={product.thumbnail}
+                  alt={product.title}
+                  className="h-48 w-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="flex h-36 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400">
+                <ImageIcon className="h-5 w-5" />
+                <span>No product image yet</span>
+              </div>
+            )}
+          </Card>
 
           <Card className="space-y-3">
             <h2 className="text-sm font-semibold text-slate-900">Sales Channels</h2>

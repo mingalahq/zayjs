@@ -63,10 +63,11 @@ export const productsApi = {
   update(
     id: string,
     payload: {
-      title: string;
-      subtitle: string | null;
-      description: string | null;
-      status: ProductStatus;
+      title?: string;
+      subtitle?: string | null;
+      description?: string | null;
+      thumbnail?: string | null;
+      status?: ProductStatus;
     },
   ) {
     return adminSdk.admin.products.update(id, payload);
