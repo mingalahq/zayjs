@@ -36,7 +36,9 @@ pnpm --filter @zay/storefront typecheck
 
 ### Environment Variables
 
-- `NEXT_PUBLIC_ZAY_SERVER_URL` (optional explicit API base URL; defaults to `@zay/config` resolution)
+- `NEXT_PUBLIC_ZAY_SERVER_URL` (optional explicit public API base URL; defaults to `@zay/config` resolution)
+- `ZAY_SERVER_URL` (optional SSR-only internal API base URL override; falls back to `NEXT_PUBLIC_ZAY_SERVER_URL`)
+- `NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY` (optional storefront publishable API key `pk_zay_*`, required when `server.requirePublishableKey` is enabled)
 - `STOREFRONT_PORT` (optional, default `3000`)
 
 ### Vercel Deployment

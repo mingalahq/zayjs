@@ -7,7 +7,7 @@ Short checklist for releasing `mingalahq/zayjs` and `mingalahq/zayjs-cli`.
 Keep these in sync before tagging:
 - Root `package.json` version
 - `ZAY_KERNEL_VERSION` in `packages/core`
-- `zayVersion` ranges in plugins and scaffold templates
+- `compatibility` (`core` / `sdk`) ranges in plugins, modules, and scaffold templates
 - Default `--ref` tag in `zayjs-cli`
 
 ## Pre-Release Checks

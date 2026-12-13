@@ -38,16 +38,16 @@ flowchart LR
 
 ## Public vs. Internal
 
-- `@zay/core` exports `createZayKernel`, `ZayKernel`, `ZayKernelConfig`, and `ZAY_KERNEL_VERSION`. Internals live under `@zay/core/internal`.
-- `@zay/db` exports `createDb`, `runMigrations`, and public types. Schemas and repositories live under `@zay/db/internal`.
+- `@zay/core` exports `createZayKernel`, `ZayKernel`, and `ZayKernelOptions`. Internals live under `@zay/core/internal`.
+- `@zay/db` exports `createDbClient`, `ZayDbClient`, `ZayDbPoolOptions`, and persistence error classes. Schemas and repositories live under `@zay/db/internal`.
 - Plugins and custom modules must never import `@zay/core`, `@zay/db`, or any `/internal` subpath.
 
 ## Kernel Lifecycle
 
-1. `createZayKernel(config)` initializes the database, event bus, queue adapter, workflows, and RBAC.
-2. `ModuleLoader` reads `zay.config.ts`, validates manifests and `zayVersion`, and registers module services, routes, workflows, and permissions.
+1. `createZayKernel(config, options)` initializes the database, event bus, queue adapter, workflows, and RBAC.
+2. `ModuleLoader` reads `zay.config.ts`, validates manifests and `manifest.compatibility` (`core` / `sdk`), and registers module services, routes, workflows, and permissions.
 3. `@zay/server` mounts `/admin/*`, `/store/*`, `/auth/*`, `/health`, and module routes using `respond.*` envelopes.
-4. `kernel.close()` drains queues and closes database connections.
+4. `kernel.shutdown()` drains workers, stops cron jobs, and runs module/plugin teardown hooks.
 
 ## Boundary Enforcement
 

@@ -18,8 +18,8 @@ AUTH_SECRET=<32-byte-random-hex>
 CORS_ORIGINS=https://yourstore.com,https://admin.yourstore.com
 ```
 
-- Generate `AUTH_SECRET` with `openssl rand -hex 32`. In production, the server refuses to start unless the secret is at least 16 characters and not the development default.
-- `ALLOW_LAN_ORIGINS` defaults to `false` when `NODE_ENV=production`.
+- Generate `AUTH_SECRET` with `openssl rand -hex 32`. In production, `loadEnv()` refuses to start unless `DATABASE_URL` is explicitly set and `AUTH_SECRET` is at least 32 characters and not the development default.
+- `ALLOW_LAN_ORIGINS` defaults to `false` and unset `CORS_ORIGINS` defaults to `[]` when `NODE_ENV=production`.
 
 ## 2. Migrations, Backup and Restore
 

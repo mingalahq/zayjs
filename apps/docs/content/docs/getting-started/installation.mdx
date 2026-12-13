@@ -148,7 +148,7 @@ curl http://localhost:9000/health
 | `[zay] Node.js >=22.0.0 is required`              | Active Node runtime is `< 22`                           | Switch to Node 22+ (`nvm use 22`) and re-run `zay doctor`                     |
 | `Both pnpm-lock.yaml and package-lock.json exist` | Mixed package managers inside one project               | Delete the unused lockfile or pass `--pm npm` / `--pm pnpm` on `zay new`      |
 | `DATABASE_URL is not set` or `ECONNREFUSED 5432`  | PostgreSQL not started or `.env` missing                | Start PostgreSQL, run `createdb zay_dev`, and verify `DATABASE_URL` in `.env` |
-| `ConfigValidationError: AUTH_SECRET`              | `NODE_ENV=production` with default or `<16` char secret | Set a random 32+ character `AUTH_SECRET` in `.env`                            |
+| `ConfigValidationError: AUTH_SECRET`              | `NODE_ENV=production` with default or `<32` char secret | Set a random 32+ character `AUTH_SECRET` in `.env`                            |
 
 <Callout type="info" title="Testing on a physical phone over Wi-Fi">
   Open Admin or Storefront through your machine's LAN IP (for example

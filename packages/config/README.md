@@ -8,9 +8,9 @@ Centralized environment configuration, default ports, CORS, and origin resolutio
 
 ## Responsibilities
 
-- Parse and validate server environment variables (`NODE_ENV`, `PORT`, `DATABASE_URL`, `REDIS_URL`, `WORKER_MODE`, `AUTH_URL`, `AUTH_SECRET`, `CORS_ORIGINS`, `ALLOW_LAN_ORIGINS`), throwing `ConfigValidationError` on invalid production secrets.
+- Parse and validate server environment variables (`NODE_ENV`, `PORT`, `DATABASE_URL`, `REDIS_URL`, `WORKER_MODE`, `AUTH_URL`, `AUTH_SECRET`, `CORS_ORIGINS`, `ALLOW_LAN_ORIGINS`), throwing `ConfigValidationError` on invalid `NODE_ENV`, missing production `DATABASE_URL`, or missing/weak (`< 32` chars) production `AUTH_SECRET`.
 - Resolve client API URLs for browser, LAN, and SSR contexts via the browser-safe `@zay/config/client` entry point.
-- Enforce production origin lockdown (private LAN origins are only auto-allowed outside production).
+- Enforce production origin lockdown (private LAN origins are only auto-allowed outside production, and unset `CORS_ORIGINS` defaults to `[]` in production).
 
 ## Usage
 

@@ -24,14 +24,14 @@ pnpm test:all        # Unit + integration + workflow suites
 
 ## Kernel Test Handle
 
-Integration tests use `createTestZayKernel()` from `@zay/core/internal`, returning a `ZayKernelTestHandle` that keeps internal test helpers off the public `ZayKernel` type:
+Integration tests use `createTestZayKernel()` from `packages/core/tests/helpers/test-db.ts`, returning a `ZayKernelTestHandle` (which extends `ZayKernel` and exposes `internals` for test assertions without widening the public `ZayKernel` type):
 
 ```typescript
-const handle = await createTestZayKernel({ databaseUrl });
+const kernel = await createTestZayKernel();
 try {
-  // Exercise routes or services via handle.kernel
+  // Exercise routes via kernel.app.request(...) or services via kernel.internals
 } finally {
-  await handle.close();
+  await kernel.shutdown();
 }
 ```
 

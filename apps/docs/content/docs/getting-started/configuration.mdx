@@ -23,8 +23,8 @@ Copy `.env.example` to `.env` to start from the defaults below.
 | `WORKER_MODE` | `all` | No | Process role: `all`, `web`, or `worker` |
 | `STORAGE_DIR` | `./uploads` | No | Upload directory for the `local-disk` storage provider |
 | `AUTH_URL` | `http://localhost:<PORT>` | Yes | Public server base URL for Better Auth callbacks |
-| `AUTH_SECRET` | Development fallback | Yes | Session signing secret; at least 16 characters in production |
-| `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Yes | Comma-separated browser origins allowed to call the API |
+| `AUTH_SECRET` | Development fallback | Yes | Session signing secret; at least 32 characters in production |
+| `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` (empty in production) | Yes | Comma-separated browser origins allowed to call the API |
 | `ALLOW_LAN_ORIGINS` | `true` outside production, `false` in production | No | Also allow `localhost`, `.local`, and private LAN IPs (`10.*`, `172.16–31.*`, `192.168.*`) |
 | `ADMIN_PORT` | `5173` | No | Used to build the default `CORS_ORIGINS` and trusted origins |
 | `STOREFRONT_PORT` | `3000` | No | Used to build the default `CORS_ORIGINS` and trusted origins |
@@ -42,15 +42,18 @@ The default `CORS_ORIGINS` value is derived from `ADMIN_PORT` and `STOREFRONT_PO
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_ZAY_SERVER_URL` | Resolved by `resolveClientApiUrl()` | Server base URL for server-rendered and browser `@zay/js-sdk` calls |
+| `NEXT_PUBLIC_ZAY_SERVER_URL` | Resolved by `resolveClientApiUrl()` | Public server base URL for browser and server-rendered `@zay/js-sdk` calls |
+| `ZAY_SERVER_URL` | Falls back to `NEXT_PUBLIC_ZAY_SERVER_URL` | Optional SSR-only internal server base URL override |
+| `NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY` | _(unset)_ | Optional storefront publishable API key (`pk_zay_*`) sent on `/store/*` routes |
 
 The Storefront port is set in its `dev` and `start` scripts (`next dev -p 3000`), not by an environment variable. If you run it on another port, set `STOREFRONT_PORT` or `CORS_ORIGINS` on the server so the new origin is allowed.
 
 <Callout type="warn" title="Production boot guards">
-  When `NODE_ENV=production`, `loadEnv()` fails fast if `AUTH_SECRET` is unset,
-  equals the dev fallback, or is shorter than `16` characters. When
-  `@zay/queue-bullmq` is active, `@zay/server` also checks Redis reachability
-  before serving traffic.
+  When `NODE_ENV=production`, `loadEnv()` fails fast if `DATABASE_URL` is unset,
+  or if `AUTH_SECRET` is unset, equals the dev fallback, or is shorter than `32`
+  characters. Unset `CORS_ORIGINS` defaults to `[]` in production (never
+  `localhost`). When `@zay/queue-bullmq` is active, `@zay/server` also checks
+  Redis reachability before serving traffic.
 </Callout>
 
 ## Config File (`zay.config.ts`)

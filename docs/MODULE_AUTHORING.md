@@ -36,17 +36,26 @@ zay generate admin-page loyalty
 Modules import only `@zay/module-sdk`, `@zay/types`, and `@zay/admin-sdk`:
 
 ```typescript
-import { defineModule, respond } from "@zay/module-sdk";
+import { Hono } from "hono";
+import { defineModule, requireModulePermission, respond } from "@zay/module-sdk";
 
-export default defineModule({
+export default defineModule<Hono>({
   manifest: {
     name: "loyalty",
     version: "0.1.0",
-    zayVersion: ">=0.1.0 <1.0.0",
-    permissions: ["loyalty.read", "loyalty.write"],
+    distribution: "private",
+    compatibility: { core: ">=0.1.0 <1.0.0", sdk: "^0.1.0" },
   },
+  permissions: [
+    { key: "loyalty:read", description: "Read loyalty records", module: "loyalty" },
+    { key: "loyalty:write", description: "Write loyalty records", module: "loyalty" },
+  ],
   register(ctx) {
-    ctx.routes.admin.get("/loyalty", (c) => respond.ok(c, { items: [] }));
+    const admin = new Hono();
+    admin.get("/", requireModulePermission(ctx.rbac, "loyalty:read"), (c) =>
+      respond.ok(c, { items: [] }),
+    );
+    ctx.mountAdminRouter("loyalty", admin);
   },
 });
 ```

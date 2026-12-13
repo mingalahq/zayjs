@@ -14,7 +14,7 @@ description: "Fixes for common ZayJS setup and runtime errors: Redis, AUTH_SECRE
   </Accordion>
 
   <Accordion title="Production boot error on AUTH_SECRET">
-    With `NODE_ENV=production`, `@zay/config` throws unless `AUTH_SECRET` is set, is at least 16 characters long, and is not the development default. Generate a strong secret:
+    With `NODE_ENV=production`, `@zay/config` throws unless `AUTH_SECRET` is set, is at least 32 characters long, and is not the development default. Generate a strong secret:
 
     ```bash
     openssl rand -hex 32

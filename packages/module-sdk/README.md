@@ -12,7 +12,7 @@ Private and public modules share the exact same runtime contract and lifecycle.
 ## Public API
 
 - **Module Definition**: `defineModule`, `validateModuleManifest`, `validateModuleConfig`, `ModuleConfigValidationError`, `deriveModuleTablePrefix`.
-- **HTTP Envelopes**: `respond` (`respond.ok`, `respond.created`, `respond.list`, `respond.noContent`, `respond.error`), `buildPaginationMetadata`, `normalizeErrorResponse`, `extractRequestId`.
+- **HTTP Envelopes**: `respond` (`respond.ok`, `respond.created`, `respond.accepted`, `respond.list`, `respond.noContent`, `respond.error`), `buildPaginationMetadata`, `normalizeErrorResponse`, `extractRequestId`.
 - **RBAC Guard**: `requireModulePermission(rbac, permission)` enforcing `401`/`403` using standardized `respond.error` envelopes.
 - **Contracts**: Re-exports shared DTOs, error codes (`ZAY_ERROR_CODES`), and module interfaces from `@zay/types`.
 

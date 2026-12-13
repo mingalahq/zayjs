@@ -35,7 +35,7 @@ pnpm add @zay/config
 
 | Symbol | Purpose |
 | --- | --- |
-| `loadEnv(env?)` | Parses server environment variables with defaults. Throws `ConfigValidationError` in production when `AUTH_SECRET` is missing, the default, or shorter than 16 characters. |
+| `loadEnv(env?)` | Parses server environment variables with defaults. Throws `ConfigValidationError` on unrecognized `NODE_ENV`, or in production when `DATABASE_URL` is missing or `AUTH_SECRET` is missing, the default, or shorter than 32 characters. |
 | `PORTS` / `DEFAULTS` | Default ports (`server: 9000`, `admin: 5173`, `storefront: 3000`) plus default host, database, Redis, and storage values. |
 | `resolveCorsOrigin(origin, allowedOrigins, allowLan)` / `createTrustedOriginsResolver(configuredOrigins, allowLan)` | Match explicit origins and, when enabled, private RFC1918 LAN origins (`ALLOW_LAN_ORIGINS`, on by default outside production). |
 | `resolveClientApiUrl(explicitUrl?, defaultPort?)` | Returns the explicit URL when set. Otherwise uses the browser's current hostname (so LAN devices work without config), or `http://localhost:<port>` during SSR. |

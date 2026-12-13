@@ -32,7 +32,10 @@ Pick the setup that matches your runtime:
     export async function getServerStoreSdk() {
       const cookieHeader = (await cookies()).toString();
       return createZaySDK({
-        baseUrl: process.env.NEXT_PUBLIC_ZAY_SERVER_URL ?? "http://localhost:9000",
+        baseUrl:
+          process.env.ZAY_SERVER_URL ??
+          process.env.NEXT_PUBLIC_ZAY_SERVER_URL ??
+          "http://localhost:9000",
         publishableKey: process.env.NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY,
         auth: { mode: "cookie" },
         headers: cookieHeader ? { cookie: cookieHeader } : undefined,

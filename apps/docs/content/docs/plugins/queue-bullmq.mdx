@@ -73,6 +73,11 @@ Add the plugin to `zay.config.ts` and set `REDIS_URL`:
       default: "10",
       description: "Parallel webhook jobs processed per worker pod",
     },
+    cronConcurrency: {
+      type: "number",
+      default: "5",
+      description: "Parallel scheduled cron jobs processed per worker pod",
+    },
   }}
 />
 

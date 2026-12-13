@@ -24,6 +24,8 @@ pnpm --filter @zay/storefront dev
 
 The app listens on port `3000`, set in its `dev` and `start` scripts.
 
-Optional environment variable:
+Optional environment variables:
 
-- `NEXT_PUBLIC_ZAY_SERVER_URL`: `@zay/server` base URL. When unset, the browser calls port `9000` on the current hostname, and server rendering calls `http://localhost:9000`.
+- `NEXT_PUBLIC_ZAY_SERVER_URL`: public `@zay/server` base URL. When unset, the browser calls port `9000` on the current hostname, and server rendering calls `http://localhost:9000`.
+- `ZAY_SERVER_URL`: optional SSR-only internal `@zay/server` base URL override (falls back to `NEXT_PUBLIC_ZAY_SERVER_URL`).
+- `NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY`: optional storefront publishable API key (`pk_zay_*`) sent on `/store/*` routes.

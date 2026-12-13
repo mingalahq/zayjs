@@ -158,7 +158,7 @@ Forbidden in `apps/*`, `plugins/*`, and external modules. Only `@zay/core` and i
 
 - Kernel: `createKernelContainer`, `getKernelInternals`
 - Extension loading: `ModuleLoader`, `ModuleRegistry`, `PluginLoader`, `ExtensionLifecycleTracker`
-- Module database scope: `ModuleDbGuard`, `validateModuleSqlScope`, `createScopedTableAccess`, `prepareModuleMigrationPlan`, `applyModuleMigrations`
+- Module database scope: `ModuleDatabaseScope`, `validateModuleSqlScope`, `createScopedTableAccess`, `prepareModuleMigrationPlan`, `applyModuleMigrations`
 - Auth and RBAC: `RbacService`, `createZayAuth`, `createAdminAuth`, `createCustomerAuth`
 - Runtime defaults: `DurableEventBus`, `LocalOutboxQueue`, `LocalCronAdapter`, `InMemoryCacheStore`, `InMemoryRateLimitStore`
 - HTTP: `buildOpenApiSpec`, route factories

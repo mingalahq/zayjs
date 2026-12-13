@@ -74,9 +74,7 @@ export function createLoyaltyModule(rawOptions?: Record<string, unknown>) {
       { key: "loyalty:read", description: "Read loyalty balances", module: "loyalty" },
     ],
     register(ctx) {
-      const admin = new Hono<
-        ModuleRouteContextLike & { Variables: { principal?: RbacPrincipal | null } }
-      >();
+      const admin = new Hono<{ Variables: { principal?: RbacPrincipal | null } }>();
       admin.get("/", requireModulePermission(ctx.rbac, "loyalty:read"), (c) =>
         respond.list(c, [], { count: 0, limit: 20, offset: 0 }),
       );

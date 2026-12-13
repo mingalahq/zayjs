@@ -11,7 +11,7 @@ Shared TypeScript contracts, DTOs, Zod validation schemas, error codes, provider
 - **Canonical Error Codes**: `ZAY_ERROR_CODES` and `ZayErrorCode` for standardized API error envelopes across server, SDK, and UI.
 - **Commerce DTOs & Zod Schemas**: Products, variants, price sets (`priceInputSchema`, `replaceVariantPricesSchema`), carts, orders, fulfillments, payments, promotions, inventory, regions, taxes, and RBAC.
 - **Provider Interfaces**: `PaymentProvider`, `FulfillmentProvider`, `TaxProvider`, `StorageProvider`, `NotificationProvider`, and `SearchProvider`.
-- **Extension Contracts**: Infrastructure plugins (`definePlugin`, `ZayPlugin`, `PluginCompatibility`), custom business modules (`ZayModule`, `ModuleManifest`, `moduleManifestSchema`, `ModuleContext`), and `defineConfig`.
+- **Extension Contracts**: Infrastructure plugins (`definePlugin`, `ZayPlugin`, `ZayPluginCompatibility`), custom business modules (`ZayModule`, `ModuleManifest`, `moduleManifestSchema`, `ModuleContext`), and `defineConfig`.
 
 ## Usage
 
