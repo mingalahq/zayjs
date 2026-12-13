@@ -1,5 +1,6 @@
 import type { CronJobInfo, CronQueueAdapter, CronSchedulerLike, QueueStatsDTO } from "@zay/types";
 import { getErrorMessage } from "@zay/utils";
+import { defaultLogger, type ZayLogger } from "#kernel/logger";
 
 export const LOCAL_CRON_QUEUE_NAME = "zay-cron";
 
@@ -112,7 +113,7 @@ export class LocalCronAdapter implements CronQueueAdapter {
     } catch (err) {
       this.failed += 1;
       const errorMessage = getErrorMessage(err);
-      console.error(`[zay:cron] Scheduled job "${jobName}" failed:`, errorMessage);
+      defaultLogger.error(`[zay:cron] Scheduled job "${jobName}" failed:`, errorMessage);
     }
   }
 
@@ -141,6 +142,7 @@ export interface CronSchedulerOptions {
   adapter?: CronQueueAdapter;
   /** Whether this replica should execute scheduled jobs (false in `WORKER_MODE=web`). */
   runWorker?: boolean;
+  logger?: ZayLogger;
 }
 
 /**
@@ -151,11 +153,13 @@ export class CronScheduler implements CronSchedulerLike {
   private readonly jobs = new Map<string, RegisteredCronJob>();
   private adapter: CronQueueAdapter;
   private readonly runWorker: boolean;
+  private readonly logger: ZayLogger;
   private started = false;
 
   constructor(options: CronSchedulerOptions = {}) {
     this.adapter = options.adapter ?? new LocalCronAdapter();
     this.runWorker = options.runWorker ?? true;
+    this.logger = options.logger ?? defaultLogger;
   }
 
   setAdapter(adapter: CronQueueAdapter): void {
@@ -169,7 +173,7 @@ export class CronScheduler implements CronSchedulerLike {
 
     if (this.started) {
       void this.adapter.upsertScheduler(name, pattern).catch((err) => {
-        console.error(`[zay:cron] Failed to register scheduler "${name}":`, err);
+        this.logger.error(`[zay:cron] Failed to register scheduler "${name}":`, err);
       });
     }
   }
@@ -183,7 +187,7 @@ export class CronScheduler implements CronSchedulerLike {
           await removeScheduler(name);
         } catch (err) {
           const errorMessage = getErrorMessage(err);
-          console.error(
+          this.logger.error(
             `[zay:cron] Failed to remove scheduler "${name}" from adapter:`,
             errorMessage,
           );

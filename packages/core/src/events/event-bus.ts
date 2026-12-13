@@ -1,7 +1,13 @@
 import type { EventBusLike, EventSubscriber, ZayEventMap } from "@zay/types";
+import { defaultLogger, type ZayLogger } from "#kernel/logger";
 
 export class InMemoryEventBus implements EventBusLike {
   private readonly listeners = new Map<string, Set<EventSubscriber<unknown>>>();
+  protected readonly logger: ZayLogger;
+
+  constructor(logger: ZayLogger = defaultLogger) {
+    this.logger = logger;
+  }
 
   subscribe<K extends keyof ZayEventMap>(
     event: K,
@@ -35,7 +41,7 @@ export class InMemoryEventBus implements EventBusLike {
 
     for (const result of settled) {
       if (result.status === "rejected") {
-        console.error(`[zay:events] Subscriber failed for "${key}":`, result.reason);
+        this.logger.error(`[zay:events] Subscriber failed for "${key}":`, result.reason);
       }
     }
   }

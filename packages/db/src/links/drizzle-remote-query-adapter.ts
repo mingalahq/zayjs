@@ -9,6 +9,7 @@ import {
   gte,
   ilike,
   inArray,
+  isNull,
   lt,
   lte,
   ne,
@@ -28,6 +29,8 @@ export interface DrizzleRemoteQueryAdapterOptions<
   entity: string;
   idColumn: PgColumn;
   columns: Record<string, PgColumn>;
+  /** Optional soft-delete column; when set, every query automatically filters `deletedAt IS NULL`. */
+  deletedAtColumn?: PgColumn;
   embeddedRelations?: Record<string, string>;
   mapRow?: (row: Record<string, unknown>) => TRecord;
 }
@@ -108,9 +111,23 @@ function buildWhereConditions(
 export function createDrizzleRemoteQueryAdapter<
   TRecord extends Record<string, unknown> = Record<string, unknown>,
 >(options: DrizzleRemoteQueryAdapterOptions<TRecord>): RemoteQueryAdapter<TRecord> {
-  const { db, table, module, entity, idColumn, columns, embeddedRelations, mapRow } = options;
+  const {
+    db,
+    table,
+    module,
+    entity,
+    idColumn,
+    columns,
+    deletedAtColumn,
+    embeddedRelations,
+    mapRow,
+  } = options;
   const toRecord = (row: Record<string, unknown>): TRecord =>
     mapRow ? mapRow(row) : (row as TRecord);
+
+  function withSoftDelete(clauses: SQL[]): SQL[] {
+    return deletedAtColumn ? [isNull(deletedAtColumn), ...clauses] : clauses;
+  }
 
   return {
     module,
@@ -119,12 +136,16 @@ export function createDrizzleRemoteQueryAdapter<
 
     async findByIds(ids: string[]): Promise<TRecord[]> {
       if (ids.length === 0) return [];
-      const rows = await db.select().from(table).where(inArray(idColumn, ids));
+      const clauses = withSoftDelete([inArray(idColumn, ids)]);
+      const rows = await db
+        .select()
+        .from(table)
+        .where(and(...clauses));
       return rows.map((r) => toRecord(r as Record<string, unknown>));
     },
 
     async findAll(filters?: Record<string, unknown>): Promise<TRecord[]> {
-      const clauses = buildWhereConditions(filters, columns);
+      const clauses = withSoftDelete(buildWhereConditions(filters, columns));
       const rows =
         clauses.length > 0
           ? await db
@@ -136,7 +157,7 @@ export function createDrizzleRemoteQueryAdapter<
     },
 
     async query(queryOptions: RemoteQueryAdapterQueryOptions = {}): Promise<TRecord[]> {
-      const clauses = buildWhereConditions(queryOptions.filters, columns);
+      const clauses = withSoftDelete(buildWhereConditions(queryOptions.filters, columns));
       const orderByClauses: SQL[] = [];
       if (queryOptions.sort) {
         for (const [field, direction] of Object.entries(queryOptions.sort)) {
@@ -167,7 +188,7 @@ export function createDrizzleRemoteQueryAdapter<
     },
 
     async count(filters?: Record<string, unknown>): Promise<number> {
-      const clauses = buildWhereConditions(filters, columns);
+      const clauses = withSoftDelete(buildWhereConditions(filters, columns));
       const res =
         clauses.length > 0
           ? await db

@@ -92,7 +92,7 @@ describe("Enterprise Server (Idempotency, Rate Limiting, Webhooks, Outbox, OpenA
     expect(limitedRes.status).toBe(429);
     expect(limitedRes.headers.get("Retry-After")).toBeTruthy();
     const limitedBody = (await limitedRes.json()) as { error: { code: string } };
-    expect(limitedBody.error.code).toBe("RATE_LIMIT_EXCEEDED");
+    expect(limitedBody.error.code).toBe("RATE_LIMITED");
   });
 
   it("B2: persists custom RBAC roles across boots, enforces Publishable/Secret API keys, and guarantees Idempotency-Key replays", async () => {

@@ -24,6 +24,7 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   CONFLICT: "This record conflicts with an existing item.",
   ADMIN_EXISTS: "An admin account already exists. Please sign in.",
   RATE_LIMITED: "Too many requests. Please wait a moment and try again.",
+  RATE_LIMIT_EXCEEDED: "Too many requests. Please wait a moment and try again.",
   IDEMPOTENCY_CONFLICT: "A conflicting request was already processed. Please retry with a new key.",
   IDEMPOTENCY_KEY_MISMATCH: "This request key was already used with different parameters.",
   IDEMPOTENCY_IN_PROGRESS: "A matching request is already in progress. Please wait a moment.",

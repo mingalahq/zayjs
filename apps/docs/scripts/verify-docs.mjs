@@ -139,6 +139,12 @@ if (fs.existsSync(stabilityPath)) {
     { label: "@zay/db", file: path.join(repoRoot, "packages/db/src/index.ts") },
     { label: "@zay/config", file: path.join(repoRoot, "packages/config/src/index.ts") },
     { label: "@zay/utils", file: path.join(repoRoot, "packages/utils/src/index.ts") },
+    {
+      label: "@zay/module-sdk",
+      file: path.join(repoRoot, "packages/module-sdk/src/index.ts"),
+      excludeFile: path.join(repoRoot, "packages/types/src/index.ts"),
+    },
+    { label: "@zay/js-sdk", file: path.join(repoRoot, "packages/js-sdk/src/index.ts") },
     { label: "@zay/admin-sdk", file: path.join(repoRoot, "packages/admin-sdk/src/index.ts") },
     { label: "@zay/queue-bullmq", file: path.join(repoRoot, "plugins/queue-bullmq/src/index.ts") },
     {
@@ -159,8 +165,10 @@ if (fs.existsSync(stabilityPath)) {
   ];
 
   for (const spec of checkedEntryPoints) {
+    const excluded = spec.excludeFile ? new Set(getModuleExportNames(spec.excludeFile)) : null;
     const exportsList = getModuleExportNames(spec.file);
     for (const expName of exportsList) {
+      if (excluded?.has(expName)) continue;
       if (spec.onlyRegex && !spec.onlyRegex.test(expName)) continue;
       // Ignore pure internal DTO/type helper names if not matched; check backticked or plain symbol mention
       const symbolRegex = new RegExp(`\\b${expName}\\b`);

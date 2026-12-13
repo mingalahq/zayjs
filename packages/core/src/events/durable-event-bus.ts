@@ -183,7 +183,7 @@ export class DurableEventBus extends InMemoryEventBus {
     } catch (err) {
       // The outbox row is already durably committed in PostgreSQL; sweeper will retry.
       this.onOutboxError?.(record.eventName, err);
-      console.error(
+      this.logger.error(
         `[zay:outbox] Failed to push committed event "${record.eventName}" to queue adapter:`,
         err,
       );
@@ -202,7 +202,7 @@ export class DurableEventBus extends InMemoryEventBus {
         record = await this.outboxRepo.enqueue(eventName, payload);
       } catch (err) {
         this.onOutboxError?.(eventName, err);
-        console.error(`[zay:outbox] Failed to persist "${eventName}":`, err);
+        this.logger.error(`[zay:outbox] Failed to persist "${eventName}":`, err);
         if (this.isStrictEvent(eventName)) {
           throw err;
         }
@@ -226,7 +226,7 @@ export class DurableEventBus extends InMemoryEventBus {
         });
       } catch (err) {
         this.onOutboxError?.(eventName, err);
-        console.error(`[zay:outbox] Failed to dispatch "${eventName}" to queue:`, err);
+        this.logger.error(`[zay:outbox] Failed to dispatch "${eventName}" to queue:`, err);
       }
     }
   }

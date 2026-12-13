@@ -7,9 +7,10 @@ import {
   SerializationFailureError,
   UniqueConstraintViolationError,
 } from "@zay/db";
-import { type PaginationParams, WorkflowExecutionError } from "@zay/types";
+import { type PaginationParams, WorkflowExecutionError, ZAY_ERROR_CODES } from "@zay/types";
 import type { Context } from "hono";
 import { ZodError, type ZodType, type ZodTypeDef } from "zod";
+import { defaultLogger } from "#kernel/logger";
 import { respond } from "./response/index.js";
 
 export type ZayHttpStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 422 | 429 | 500 | 503;
@@ -177,10 +178,10 @@ export function handleKernelError(err: Error, c: Context): Response {
     });
   }
 
-  console.error("[zay:http] Unhandled error:", { requestId, err });
+  defaultLogger.error("[zay:http] Unhandled error:", { requestId, err });
   return respond.error(c, {
     status: 500,
-    code: "INTERNAL_ERROR",
+    code: ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR,
     message: "An unexpected error occurred.",
   });
 }

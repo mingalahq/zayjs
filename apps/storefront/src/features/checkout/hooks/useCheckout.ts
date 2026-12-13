@@ -140,7 +140,10 @@ export function usePlaceOrder() {
       clearCart();
       void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.ordersAll() });
       toast.success(`Order ${formatOrderNumber(completed.order.displayId)} placed successfully.`);
-      router.push(`/orders/${completed.order.id}`);
+      const tokenQuery = completed.guest_token
+        ? `?token=${encodeURIComponent(completed.guest_token)}`
+        : "";
+      router.push(`/orders/${completed.order.id}${tokenQuery}`);
     },
     onError: (err) => {
       if (err instanceof ZayApiError && err.status >= 400 && err.status < 500) {

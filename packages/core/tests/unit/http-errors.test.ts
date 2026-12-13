@@ -181,3 +181,61 @@ describe("parsePagination", () => {
     expect(body.offset).toBe(0);
   });
 });
+
+describe("security and rate-limit middleware", () => {
+  it("rejects both oversized Content-Length and chunked bodies without Content-Length with 413", async () => {
+    const { createBodyLimitMiddleware } = await import("#http/middleware/security");
+    const app = new Hono();
+    app.use("*", createBodyLimitMiddleware(32));
+    app.post("/echo", async (c) => c.json({ text: await c.req.text() }));
+
+    // 1. Explicit Content-Length header over limit
+    const headerRes = await app.request("/echo", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: "x".repeat(64),
+    });
+    expect(headerRes.status).toBe(413);
+    const headerBody = (await headerRes.json()) as { error: { code: string } };
+    expect(headerBody.error.code).toBe("PAYLOAD_TOO_LARGE");
+
+    // 2. Streamed / chunked body with no Content-Length header
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("a".repeat(20)));
+        controller.enqueue(new TextEncoder().encode("b".repeat(20)));
+        controller.close();
+      },
+    });
+    const chunkedReq = new Request("http://localhost/echo", {
+      method: "POST",
+      body: stream,
+      duplex: "half",
+    });
+    const chunkedRes = await app.request(chunkedReq);
+    expect(chunkedRes.status).toBe(413);
+    const chunkedBody = (await chunkedRes.json()) as { error: { code: string } };
+    expect(chunkedBody.error.code).toBe("PAYLOAD_TOO_LARGE");
+  });
+
+  it("returns canonical RATE_LIMITED code when rate limit is exceeded", async () => {
+    const { createRateLimitMiddleware } = await import("#http/middleware/rate-limit");
+    const app = new Hono();
+    app.use("*", createRateLimitMiddleware({ maxRequests: 1, windowMs: 60_000 }));
+    app.post("/limited", (c) => c.json({ ok: true }));
+
+    const first = await app.request("/limited", {
+      method: "POST",
+      headers: { "x-forwarded-for": "198.51.100.42" },
+    });
+    expect(first.status).toBe(200);
+
+    const second = await app.request("/limited", {
+      method: "POST",
+      headers: { "x-forwarded-for": "198.51.100.42" },
+    });
+    expect(second.status).toBe(429);
+    const body = (await second.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("RATE_LIMITED");
+  });
+});

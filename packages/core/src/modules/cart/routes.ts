@@ -13,6 +13,7 @@ import type { ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type { CompleteCartInput, CompleteCartResult } from "#workflows/complete-cart.workflow";
 import type { ShippingService } from "../fulfillment/shipping-service.js";
+import { createGuestOrderToken } from "../order/order-token.js";
 import type { PaymentService } from "../payment/service.js";
 import type { RegionService } from "../region/service.js";
 import type { CartService } from "./service.js";
@@ -23,6 +24,8 @@ export interface CartStoreRouteDeps {
   linkRegistry?: LinkRegistry;
   workflows: WorkflowEngine;
   completeCartWorkflow: WorkflowDefinition<CompleteCartInput, CompleteCartResult>;
+  /** Secret used to sign guest order confirmation tokens returned on cart completion. */
+  orderTokenSecret?: string;
 }
 
 export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv> {
@@ -157,12 +160,16 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
         cartId: c.req.param("id"),
         paymentProviderId: body.paymentProviderId,
       });
+      const guestToken = deps.orderTokenSecret
+        ? createGuestOrderToken(result.output.order.id, deps.orderTokenSecret)
+        : undefined;
       return respond.created(c, {
         type: "order",
         order: result.output.order,
         payment_collection: result.output.paymentCollection,
         reservation_ids: result.output.reservationIds,
         workflow_run_id: result.runId,
+        ...(guestToken ? { guest_token: guestToken } : {}),
       });
     } catch (err) {
       if (err instanceof WorkflowExecutionError) {

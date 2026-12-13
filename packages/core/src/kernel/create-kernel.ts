@@ -171,7 +171,7 @@ export async function createZayKernel(
     cacheStore: options.cacheStore,
   });
 
-  registerRemoteQueryAdapters(container.remoteQuery, container.modules);
+  registerRemoteQueryAdapters(container.remoteQuery, container.modules, options.dbClient.db);
 
   const adminAuth = createAdminAuth({
     dbClient: options.dbClient,

@@ -4,7 +4,8 @@ import type {
   CustomerAddressDTO,
   CustomerDTO,
   OrderDTO,
-  PaymentSessionResult,
+  PaymentCollectionDTO,
+  PaymentRecordDTO,
   ProductCategoryDTO,
   ProductCollectionDTO,
   ProductDTO,
@@ -259,11 +260,11 @@ export function createStoreNamespace(client: ZayHttpClient) {
         payload: { providerId?: string; metadata?: Record<string, unknown> } = {},
         options?: ZayRequestOptions,
       ) {
-        return client.post<{ payment_session: PaymentSessionResult }>(
-          `/store/carts/${encodeURIComponent(cartId)}/payment-sessions`,
-          payload,
-          options,
-        );
+        return client.post<{
+          payment_collection: PaymentCollectionDTO;
+          payment: PaymentRecordDTO;
+          cart: CartDTO;
+        }>(`/store/carts/${encodeURIComponent(cartId)}/payment-sessions`, payload, options);
       },
 
       complete(
@@ -278,7 +279,7 @@ export function createStoreNamespace(client: ZayHttpClient) {
         const requestOptions = isPayload
           ? maybeOptions
           : (payloadOrOptions as ZayRequestOptions | undefined);
-        return client.post<{ order: OrderDTO }>(
+        return client.post<{ order: OrderDTO; guest_token?: string }>(
           `/store/carts/${encodeURIComponent(cartId)}/complete`,
           body,
           requestOptions,
@@ -291,8 +292,21 @@ export function createStoreNamespace(client: ZayHttpClient) {
         return client.get<{ orders: OrderDTO[]; count: number }>("/store/orders", options);
       },
 
-      retrieve(id: string, options?: ZayRequestOptions) {
-        return client.get<{ order: OrderDTO }>(`/store/orders/${encodeURIComponent(id)}`, options);
+      retrieve(id: string, options?: ZayRequestOptions & { token?: string }) {
+        const { token, ...requestOptions } = options ?? {};
+        const mergedOptions: ZayRequestOptions | undefined = token
+          ? {
+              ...requestOptions,
+              headers: {
+                ...requestOptions.headers,
+                "x-order-token": token,
+              },
+            }
+          : options;
+        return client.get<{ order: OrderDTO }>(
+          `/store/orders/${encodeURIComponent(id)}`,
+          mergedOptions,
+        );
       },
     },
 

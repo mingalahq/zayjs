@@ -77,8 +77,8 @@ Core routes and custom modules return `{ data }` or `{ data, metadata }` on succ
 | `409` | `IDEMPOTENCY_IN_PROGRESS` | A request with the same key is still running. |
 | `413` | `PAYLOAD_TOO_LARGE` | The body exceeds `server.maxBodyBytes`. |
 | `422` | `INVALID_REFERENCE` | Foreign key violation: a referenced record is missing or still in use. |
-| `429` | `RATE_LIMIT_EXCEEDED` | Rate limit exceeded on `/auth/*` or `/store/carts/:id/complete`. |
-| `500` | `INTERNAL_ERROR` | Unhandled server error. |
+| `429` | `RATE_LIMITED` | Rate limit exceeded on `/auth/*` or `/store/carts/:id/complete`. |
+| `500` | `INTERNAL_SERVER_ERROR` | Unhandled server error. |
 | `503` | `SERVICE_UNAVAILABLE` | The `/health/ready` database check failed. |
 
 ## Auth API (`/auth/*`)

@@ -1,3 +1,4 @@
+import { loadEnv } from "@zay/config";
 import type { ZayDbClient } from "@zay/db";
 import { respond } from "@zay/module-sdk";
 import type { ZayConfig } from "@zay/types";
@@ -266,6 +267,8 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     rbac,
   };
 
+  const orderTokenSecret = loadEnv().authSecret;
+
   const orderRouteDeps = {
     orderService: modules.order,
     paymentService: modules.payment,
@@ -276,6 +279,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     shipFulfillmentWorkflow: coreWorkflows.shipFulfillment,
     refundPaymentWorkflow: coreWorkflows.refundPayment,
     rbac,
+    orderTokenSecret,
   };
 
   storeApp.route(
@@ -312,6 +316,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
       linkRegistry,
       workflows,
       completeCartWorkflow: coreWorkflows.completeCart,
+      orderTokenSecret,
     }),
   );
   storeApp.route("/orders", createOrderStoreRouter(orderRouteDeps));

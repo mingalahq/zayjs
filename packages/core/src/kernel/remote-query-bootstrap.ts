@@ -1,4 +1,12 @@
-import type { RemoteQueryEngine } from "@zay/db/internal";
+import type { ZayDbClient } from "@zay/db";
+import {
+  createDrizzleRemoteQueryAdapter,
+  inventoryItems,
+  productVariants,
+  type RemoteQueryEngine,
+  salesChannels,
+  stockLocations,
+} from "@zay/db/internal";
 import type { ZayCoreModules } from "./container.js";
 
 /**
@@ -12,6 +20,7 @@ function toRemoteRecords<T extends object>(items: readonly T[]): Record<string, 
 export function registerRemoteQueryAdapters(
   remoteQuery: RemoteQueryEngine,
   modules: ZayCoreModules,
+  db?: ZayDbClient["db"],
 ): void {
   remoteQuery.registerAdapter({
     module: "product",
@@ -37,22 +46,67 @@ export function registerRemoteQueryAdapters(
     },
   });
 
-  remoteQuery.registerAdapter({
-    module: "product",
-    entity: "product_variant",
-    findByIds: async (ids) => toRemoteRecords(await modules.product.findVariantsByIds(ids)),
-    findAll: async () => {
-      const allProducts = await modules.product.list();
-      return toRemoteRecords(allProducts.flatMap((product) => product.variants));
-    },
-  });
+  if (db) {
+    remoteQuery.registerAdapter(
+      createDrizzleRemoteQueryAdapter({
+        db,
+        table: productVariants,
+        module: "product",
+        entity: "product_variant",
+        idColumn: productVariants.id,
+        deletedAtColumn: productVariants.deletedAt,
+        columns: {
+          id: productVariants.id,
+          productId: productVariants.productId,
+          title: productVariants.title,
+          sku: productVariants.sku,
+          barcode: productVariants.barcode,
+          manageInventory: productVariants.manageInventory,
+          allowBackorder: productVariants.allowBackorder,
+          variantRank: productVariants.variantRank,
+          createdAt: productVariants.createdAt,
+          updatedAt: productVariants.updatedAt,
+        },
+      }),
+    );
 
-  remoteQuery.registerAdapter({
-    module: "sales_channel",
-    entity: "sales_channel",
-    findByIds: async (ids) => toRemoteRecords(await modules.salesChannel.findByIds(ids)),
-    findAll: async () => toRemoteRecords(await modules.salesChannel.list()),
-  });
+    remoteQuery.registerAdapter(
+      createDrizzleRemoteQueryAdapter({
+        db,
+        table: salesChannels,
+        module: "sales_channel",
+        entity: "sales_channel",
+        idColumn: salesChannels.id,
+        deletedAtColumn: salesChannels.deletedAt,
+        columns: {
+          id: salesChannels.id,
+          name: salesChannels.name,
+          description: salesChannels.description,
+          isDisabled: salesChannels.isDisabled,
+          isDefault: salesChannels.isDefault,
+          createdAt: salesChannels.createdAt,
+          updatedAt: salesChannels.updatedAt,
+        },
+      }),
+    );
+  } else {
+    remoteQuery.registerAdapter({
+      module: "product",
+      entity: "product_variant",
+      findByIds: async (ids) => toRemoteRecords(await modules.product.findVariantsByIds(ids)),
+      findAll: async () => {
+        const allProducts = await modules.product.list();
+        return toRemoteRecords(allProducts.flatMap((product) => product.variants));
+      },
+    });
+
+    remoteQuery.registerAdapter({
+      module: "sales_channel",
+      entity: "sales_channel",
+      findByIds: async (ids) => toRemoteRecords(await modules.salesChannel.findByIds(ids)),
+      findAll: async () => toRemoteRecords(await modules.salesChannel.list()),
+    });
+  }
 
   remoteQuery.registerAdapter({
     module: "pricing",
@@ -61,19 +115,61 @@ export function registerRemoteQueryAdapters(
     findAll: async () => [],
   });
 
-  remoteQuery.registerAdapter({
-    module: "stock_location",
-    entity: "stock_location",
-    findByIds: async (ids) => toRemoteRecords(await modules.stockLocation.findByIds(ids)),
-    findAll: async () => toRemoteRecords(await modules.stockLocation.list()),
-  });
+  if (db) {
+    remoteQuery.registerAdapter(
+      createDrizzleRemoteQueryAdapter({
+        db,
+        table: stockLocations,
+        module: "stock_location",
+        entity: "stock_location",
+        idColumn: stockLocations.id,
+        deletedAtColumn: stockLocations.deletedAt,
+        columns: {
+          id: stockLocations.id,
+          name: stockLocations.name,
+          createdAt: stockLocations.createdAt,
+          updatedAt: stockLocations.updatedAt,
+        },
+      }),
+    );
 
-  remoteQuery.registerAdapter({
-    module: "inventory",
-    entity: "inventory_item",
-    findByIds: async (ids) => toRemoteRecords(await modules.inventory.findItemsByIds(ids)),
-    findAll: async () => toRemoteRecords(await modules.inventory.listItems()),
-  });
+    remoteQuery.registerAdapter(
+      createDrizzleRemoteQueryAdapter({
+        db,
+        table: inventoryItems,
+        module: "inventory",
+        entity: "inventory_item",
+        idColumn: inventoryItems.id,
+        deletedAtColumn: inventoryItems.deletedAt,
+        columns: {
+          id: inventoryItems.id,
+          sku: inventoryItems.sku,
+          title: inventoryItems.title,
+          description: inventoryItems.description,
+          requiresShipping: inventoryItems.requiresShipping,
+          weight: inventoryItems.weight,
+          hsCode: inventoryItems.hsCode,
+          originCountry: inventoryItems.originCountry,
+          createdAt: inventoryItems.createdAt,
+          updatedAt: inventoryItems.updatedAt,
+        },
+      }),
+    );
+  } else {
+    remoteQuery.registerAdapter({
+      module: "stock_location",
+      entity: "stock_location",
+      findByIds: async (ids) => toRemoteRecords(await modules.stockLocation.findByIds(ids)),
+      findAll: async () => toRemoteRecords(await modules.stockLocation.list()),
+    });
+
+    remoteQuery.registerAdapter({
+      module: "inventory",
+      entity: "inventory_item",
+      findByIds: async (ids) => toRemoteRecords(await modules.inventory.findItemsByIds(ids)),
+      findAll: async () => toRemoteRecords(await modules.inventory.listItems()),
+    });
+  }
 
   remoteQuery.registerAdapter({
     module: "customer",

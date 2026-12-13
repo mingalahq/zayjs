@@ -20,7 +20,7 @@ import {
   type WorkflowStepOptions,
   WorkflowStepTimeoutError,
 } from "@zay/types";
-import { logNonCriticalError } from "#kernel/logger";
+import { defaultLogger, logNonCriticalError } from "#kernel/logger";
 
 export function stepResponse<TOutput, TCompensate = TOutput>(
   output: TOutput,
@@ -113,7 +113,7 @@ async function invokeWithTimeout<T>(
           try {
             await onLateResolution(value);
           } catch (err) {
-            console.error(
+            defaultLogger.error(
               `[zay:workflow] Late-resolution compensation failed for timed-out step "${stepName}":`,
               err,
             );
@@ -281,7 +281,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
     }
 
     await this.executionRepo?.recordStepFailed(stepId, formatError(lastError)).catch((err) => {
-      console.error(
+      defaultLogger.error(
         `[zay:workflow:${workflowName}] Failed to record step failure for "${step.name}":`,
         err,
       );
@@ -466,7 +466,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
           durationMs: Date.now() - startedAt,
         })
         .catch((err) => {
-          console.error("[zay:workflow] Failed to record workflow failure:", err);
+          defaultLogger.error("[zay:workflow] Failed to record workflow failure:", err);
         });
 
       throw new WorkflowExecutionError({

@@ -92,7 +92,7 @@ import { createIdempotencyKey, withIdempotency } from "@zay/js-sdk";
 
 // 1. Discover active payment providers & initiate a session
 const { payment_providers } = await zay.store.payments.listProviders();
-const { payment_session } = await zay.store.carts.initiatePaymentSession(cart.id, {
+const { payment_collection, payment } = await zay.store.carts.initiatePaymentSession(cart.id, {
   providerId: payment_providers[0].id,
 });
 

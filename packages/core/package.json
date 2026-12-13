@@ -53,6 +53,8 @@
     "@electric-sql/pglite": "^0.6.1",
     "@types/node": "^22.10.5",
     "drizzle-orm": "^0.38.4",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.3",
     "vitest": "^3.0.5"
   }
 }

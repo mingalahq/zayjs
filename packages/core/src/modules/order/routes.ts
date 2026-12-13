@@ -26,6 +26,7 @@ import type {
 } from "#workflows/fulfill-and-refund.workflows";
 import type { FulfillmentService } from "../fulfillment/service.js";
 import type { PaymentService } from "../payment/service.js";
+import { verifyGuestOrderToken } from "./order-token.js";
 import type { OrderService } from "./service.js";
 
 export interface OrderRouteDeps {
@@ -44,6 +45,8 @@ export interface OrderRouteDeps {
     { order: OrderDTO; collection: PaymentCollectionDTO; refund: PaymentRefundDTO }
   >;
   rbac: RbacServiceLike;
+  /** Secret used to verify signed guest order confirmation tokens on `GET /store/orders/:id`. */
+  orderTokenSecret?: string;
 }
 
 /**
@@ -478,6 +481,22 @@ export function createOrderStoreRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
   router.get("/:id", async (c) => {
     const order = await deps.orderService.retrieve(c.req.param("id"));
     if (!order) throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+
+    const authUser = c.get("authUser");
+    const principal = c.get("principal");
+    const isAdmin = Boolean(principal);
+    const isOwnerByEmail =
+      Boolean(authUser?.email && order.email) &&
+      authUser?.email.toLowerCase() === order.email?.toLowerCase();
+    const guestToken = c.req.header("x-order-token") ?? c.req.query("token");
+    const hasValidGuestToken = Boolean(
+      deps.orderTokenSecret && verifyGuestOrderToken(order.id, guestToken, deps.orderTokenSecret),
+    );
+
+    if (!isAdmin && !isOwnerByEmail && !hasValidGuestToken) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
     return respond.ok(c, { order: await hydrateOrder(order, deps) });
   });
 

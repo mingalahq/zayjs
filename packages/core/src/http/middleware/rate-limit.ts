@@ -1,7 +1,8 @@
 import { respond } from "@zay/module-sdk";
-import type { RateLimitConsumeResult, RateLimitStore } from "@zay/types";
+import { type RateLimitConsumeResult, type RateLimitStore, ZAY_ERROR_CODES } from "@zay/types";
 import { getErrorMessage } from "@zay/utils";
 import type { MiddlewareHandler } from "hono";
+import { defaultLogger, type ZayLogger } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 export type { RateLimitConsumeResult, RateLimitStore };
@@ -12,6 +13,7 @@ export interface RateLimitOptions {
   keyPrefix?: string;
   /** Active rate-limit store or lazy resolver (allows plugins to swap in Redis). */
   store?: RateLimitStore | (() => RateLimitStore);
+  logger?: ZayLogger;
 }
 
 /**
@@ -47,6 +49,7 @@ export function createRateLimitMiddleware(
   const maxRequests = options.maxRequests ?? 120;
   const keyPrefix = options.keyPrefix ?? "rl";
   const defaultStore = new InMemoryRateLimitStore();
+  const logger = options.logger ?? defaultLogger;
 
   return async (c, next) => {
     const now = Date.now();
@@ -62,7 +65,7 @@ export function createRateLimitMiddleware(
       result = await activeStore.consume(key, windowMs, maxRequests);
     } catch (err) {
       const errorMessage = getErrorMessage(err);
-      console.warn("[zay:rate-limit] Store error (failing open):", errorMessage);
+      logger.warn("[zay:rate-limit] Store error (failing open):", errorMessage);
       await next();
       return;
     }
@@ -78,7 +81,7 @@ export function createRateLimitMiddleware(
       c.header("Retry-After", String(resetSeconds));
       return respond.error(c, {
         status: 429,
-        code: "RATE_LIMIT_EXCEEDED",
+        code: ZAY_ERROR_CODES.RATE_LIMITED,
         message: "Too many requests, please retry later.",
         details: { retryAfterSeconds: resetSeconds },
       });

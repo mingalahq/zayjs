@@ -13,12 +13,20 @@ export const metadata: Metadata = {
 
 export default async function OrderConfirmationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ token?: string | string[] }>;
 }) {
-  const [{ id }, requestHeaders] = await Promise.all([params, headers()]);
+  const [{ id }, resolvedSearchParams, requestHeaders] = await Promise.all([
+    params,
+    searchParams,
+    headers(),
+  ]);
   const cookie = requestHeaders.get("cookie") ?? undefined;
-  const order = await storeOrdersApi.fetchOrder(id, { cookie });
+  const rawToken = resolvedSearchParams.token;
+  const token = typeof rawToken === "string" && rawToken.length > 0 ? rawToken : undefined;
+  const order = await storeOrdersApi.fetchOrder(id, { cookie, token });
   if (!order) {
     notFound();
   }
