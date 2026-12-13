@@ -13,6 +13,8 @@ const FORWARDED_REQUEST_HEADERS = [
   "content-type",
   "cookie",
   "idempotency-key",
+  "origin",
+  "referer",
   "x-order-token",
   "x-request-id",
 ] as const;
@@ -59,6 +61,10 @@ async function handleProxy(
     if (value) {
       upstreamHeaders.set(headerName, value);
     }
+  }
+
+  if (!upstreamHeaders.has("origin")) {
+    upstreamHeaders.set("origin", req.nextUrl.origin);
   }
 
   const forwardedFor = req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip");
