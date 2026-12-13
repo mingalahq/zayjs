@@ -2,13 +2,22 @@ import { networkInterfaces } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import { buildOriginUrl, loadEnv, resolveCorsOrigin } from "@zay/config";
+import { buildOriginUrl, type EnvConfig, loadEnv, resolveCorsOrigin } from "@zay/config";
 import { createZayKernel } from "@zay/core";
-import { createDbClient, type ZayDbClient } from "@zay/db";
+import { createDbClient } from "@zay/db";
+import { ZAY_ERROR_CODES } from "@zay/types";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import zayConfig from "../../../zay.config.js";
+import { createShutdownHandler } from "./shutdown.js";
 import { createLocalUploadsRouter } from "./uploads.js";
+
+type Kernel = Awaited<ReturnType<typeof createZayKernel>>;
+
+/** Keep-alive must outlast common proxy idle timeouts (60s) to avoid sporadic 502s. */
+const KEEP_ALIVE_TIMEOUT_MS = 65_000;
+const HEADERS_TIMEOUT_MS = 66_000;
+const CORS_PREFLIGHT_MAX_AGE_SECONDS = 600;
 
 function getLanIpv4Addresses(): string[] {
   const nets = networkInterfaces();
@@ -23,37 +32,41 @@ function getLanIpv4Addresses(): string[] {
   return addresses;
 }
 
-async function bootstrap(): Promise<void> {
-  const env = loadEnv();
-  const dbUrl = zayConfig.database?.url ?? env.databaseUrl;
-  const port = zayConfig.server?.port ?? env.port;
-  const authBaseUrl = env.authBaseUrl;
+/** Derives the auth base URL from the final listening port unless `AUTH_URL` is explicit. */
+function resolveAuthBaseUrl(env: EnvConfig, port: number): string {
+  if (port === env.port) return env.authBaseUrl;
+  if (process.env.AUTH_URL?.trim()) return env.authBaseUrl;
+  return buildOriginUrl(port);
+}
 
-  if (!dbUrl) {
-    throw new Error(
-      "[zay:server] DATABASE_URL (or zayConfig.database.url) is required for PostgreSQL persistence.",
+function createRootApp(options: {
+  kernel: Kernel;
+  allowedOrigins: readonly string[];
+  allowLanOrigins: boolean;
+  uploadsDir: string;
+}): Hono {
+  const rootApp = new Hono();
+
+  rootApp.onError((err, c) => {
+    console.error("[zay:server] Unhandled error outside the kernel:", err);
+    return c.json(
+      {
+        error: {
+          code: ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR,
+          message: "An unexpected error occurred.",
+        },
+      },
+      500,
     );
-  }
-
-  const dbClient = createDbClient(dbUrl) as unknown as ZayDbClient<Record<string, unknown>>;
-
-  const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-
-  const kernel = await createZayKernel(zayConfig, {
-    dbClient,
-    authBaseUrl,
-    workerMode: env.workerMode,
-    moduleBaseDir: workspaceRoot,
   });
 
-  const allowedOrigins = zayConfig.server?.corsOrigins ?? env.corsOrigins;
-
-  const rootApp = new Hono();
   rootApp.use(
     "*",
     cors({
-      origin: (origin) => resolveCorsOrigin(origin, allowedOrigins, env.allowLanOrigins),
+      origin: (origin) =>
+        resolveCorsOrigin(origin, options.allowedOrigins, options.allowLanOrigins),
       credentials: true,
+      maxAge: CORS_PREFLIGHT_MAX_AGE_SECONDS,
       allowHeaders: [
         "Content-Type",
         "Authorization",
@@ -72,51 +85,113 @@ async function bootstrap(): Promise<void> {
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     }),
   );
-  rootApp.route(
-    "/uploads",
-    createLocalUploadsRouter(zayConfig.providerOptions?.localStorageDir ?? env.storageDir),
-  );
-  rootApp.route("/", kernel.app);
+  rootApp.route("/uploads", createLocalUploadsRouter(options.uploadsDir));
+  rootApp.route("/", options.kernel.app);
+  return rootApp;
+}
 
-  // Run runtime health checks registered by active plugins (e.g. Redis ping for @zay/queue-bullmq)
-  await kernel.healthCheck();
-  await kernel.start();
+async function bootstrap(): Promise<void> {
+  const env = loadEnv();
+  const dbUrl = zayConfig.database?.url ?? env.databaseUrl;
+  const port = zayConfig.server?.port ?? env.port;
 
-  const server = serve({ fetch: rootApp.fetch, port }, () => {
-    console.info(`[zay:server] Listening on ${buildOriginUrl(port)}`);
-    if (env.allowLanOrigins) {
-      for (const ip of getLanIpv4Addresses()) {
-        console.info(`[zay:server] LAN access:   ${buildOriginUrl(port, ip)}`);
+  if (!dbUrl) {
+    throw new Error(
+      "[zay:server] DATABASE_URL (or zayConfig.database.url) is required for PostgreSQL persistence.",
+    );
+  }
+
+  const allowedOrigins = zayConfig.server?.corsOrigins ?? env.corsOrigins;
+  if (env.isProduction && allowedOrigins.length === 0) {
+    console.warn(
+      "[zay:server] CORS_ORIGINS is empty in production; browser clients on other origins will be rejected.",
+    );
+  }
+
+  const dbClient = createDbClient<Record<string, unknown>>(dbUrl);
+  const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+
+  let kernel: Kernel | undefined;
+  try {
+    kernel = await createZayKernel(zayConfig, {
+      dbClient,
+      authBaseUrl: resolveAuthBaseUrl(env, port),
+      workerMode: env.workerMode,
+      moduleBaseDir: workspaceRoot,
+    });
+
+    const rootApp = createRootApp({
+      kernel,
+      allowedOrigins,
+      allowLanOrigins: env.allowLanOrigins,
+      uploadsDir: zayConfig.providerOptions?.localStorageDir ?? env.storageDir,
+    });
+
+    // Run runtime health checks registered by active plugins (e.g. Redis ping for @zay/queue-bullmq)
+    await kernel.healthCheck();
+    await kernel.start();
+
+    const activeKernel = kernel;
+    const server = serve({ fetch: rootApp.fetch, port }, () => {
+      console.info(`[zay:server] Listening on ${buildOriginUrl(port)}`);
+      if (env.allowLanOrigins) {
+        for (const ip of getLanIpv4Addresses()) {
+          console.info(`[zay:server] LAN access:   ${buildOriginUrl(port, ip)}`);
+        }
       }
+      console.info("[zay:server] Persistence: postgres");
+      console.info(
+        `[zay:server] Queue/Scale: ${activeKernel.queueMode} (role=${activeKernel.workerMode})`,
+      );
+      console.info("[zay:server] Auth:        enabled (/auth/*)");
+      console.info(`[zay:server] Loaded plugins: ${activeKernel.plugins.length}`);
+      console.info(`[zay:server] Loaded modules: ${activeKernel.customModules.length}`);
+    });
+    if ("keepAliveTimeout" in server) {
+      server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
     }
-    console.info("[zay:server] Persistence: postgres");
-    console.info(`[zay:server] Queue/Scale: ${kernel.queueMode} (role=${kernel.workerMode})`);
-    console.info("[zay:server] Auth:        enabled (/auth/*)");
-    console.info(`[zay:server] Loaded plugins: ${kernel.plugins.length}`);
-    console.info(`[zay:server] Loaded modules: ${kernel.customModules.length}`);
-  });
+    if ("headersTimeout" in server) {
+      server.headersTimeout = HEADERS_TIMEOUT_MS;
+    }
 
-  let shuttingDown = false;
-  const shutdown = async () => {
-    if (shuttingDown) return;
-    shuttingDown = true;
+    const shutdown = createShutdownHandler({
+      server,
+      stopKernel: () => activeKernel.shutdown(),
+      closeDatabase: () => dbClient.close(),
+      exit: (exitCode) => process.exit(exitCode),
+    });
 
-    console.info("[zay:server] Shutting down...");
-    let exitCode = 0;
+    server.on("error", (err) => {
+      console.error("[zay:server] HTTP server error:", err);
+      void shutdown("server error", 1);
+    });
+    process.on("SIGINT", () => void shutdown("SIGINT"));
+    process.on("SIGTERM", () => void shutdown("SIGTERM"));
+    process.on("unhandledRejection", (reason) => {
+      console.error("[zay:server] Unhandled promise rejection:", reason);
+      void shutdown("unhandledRejection", 1);
+    });
+    process.on("uncaughtException", (err) => {
+      console.error("[zay:server] Uncaught exception:", err);
+      void shutdown("uncaughtException", 1);
+    });
+  } catch (err) {
+    // Boot failed before the HTTP server took ownership of these resources.
     try {
-      server.close();
-      await kernel.shutdown();
-      await dbClient.close();
-    } catch (err) {
-      exitCode = 1;
-      console.error("[zay:server] Error during shutdown:", err);
-    } finally {
-      process.exit(exitCode);
+      await kernel?.shutdown();
+    } catch (shutdownErr) {
+      console.error(
+        "[zay:server] Error while stopping the kernel after boot failure:",
+        shutdownErr,
+      );
     }
-  };
-
-  process.on("SIGINT", () => void shutdown());
-  process.on("SIGTERM", () => void shutdown());
+    try {
+      await dbClient.close();
+    } catch (closeErr) {
+      console.error("[zay:server] Error while closing the database after boot failure:", closeErr);
+    }
+    throw err;
+  }
 }
 
 bootstrap().catch((err) => {

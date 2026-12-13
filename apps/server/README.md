@@ -52,14 +52,24 @@ Render's filesystem is ephemeral by default. Configure persistent storage or an 
 
 ### Environment Variables
 
-- `DATABASE_URL` (required PostgreSQL connection string)
-- `AUTH_SECRET` (required in production)
-- `AUTH_URL` (default `http://localhost:9000`)
+- `DATABASE_URL` (required PostgreSQL connection string; must be set explicitly in production)
+- `AUTH_SECRET` (required in production, at least 32 characters)
+- `AUTH_URL` (default `http://localhost:<PORT>`)
 - `PORT` (default `9000`)
 - `REDIS_URL` (optional, for `@zay/queue-bullmq`)
-- `WORKER_MODE` (`all | web | worker`, default `all`)
+- `WORKER_MODE` (`all | web | worker`, default `all`; controls background workers only, every role still serves the HTTP API)
 - `STORAGE_DIR` (default `./uploads`)
-- `CORS_ORIGINS` / `ALLOW_LAN_ORIGINS`
+- `CORS_ORIGINS` / `ALLOW_LAN_ORIGINS` (in production an empty `CORS_ORIGINS` allows no cross-origin browser clients; the server logs a warning)
+
+The server reads the repository-root `.env` in development (`pnpm --filter @zay/server dev`). The production `start` script does not load any `.env` file, so provide variables through the environment.
+
+### Shutdown
+
+On `SIGINT`/`SIGTERM` the server stops accepting connections, drains in-flight requests (10s), stops the kernel, then closes the database pool. A second signal, or exceeding 25s, force-exits. Server errors, unhandled rejections, and uncaught exceptions use the same path with exit code 1.
+
+### Uploads
+
+`/uploads/*` serves files from `STORAGE_DIR` with path-traversal, symlink-escape, and hidden-file protection, `nosniff`, a sandboxing CSP, `ETag`/conditional GET, and streamed responses.
 
 ## Related Modules
 

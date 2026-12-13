@@ -1,57 +1,117 @@
-import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { realpath, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
-import { Hono } from "hono";
+import { Readable } from "node:stream";
+import { ZAY_ERROR_CODES } from "@zay/types";
+import { type Context, Hono } from "hono";
 
 const MIME_BY_EXT: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".avif": "image/avif",
   ".gif": "image/gif",
+  ".ico": "image/x-icon",
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
+  ".csv": "text/csv; charset=utf-8",
   ".json": "application/json",
 };
 
+const SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy": "default-src 'none'; sandbox",
+  "Cache-Control": "public, max-age=3600",
+};
+
+function errorResponse(
+  c: Context,
+  status: 400 | 403 | 404,
+  code: string,
+  message: string,
+): Response {
+  return c.json({ error: { code, message } }, status);
+}
+
+function hasHiddenSegment(relativePath: string): boolean {
+  return relativePath.split(/[\\/]/).some((segment) => segment.startsWith("."));
+}
+
+function isInsideDirectory(candidate: string, directory: string): boolean {
+  const prefix = directory.endsWith(sep) ? directory : `${directory}${sep}`;
+  return candidate.startsWith(prefix);
+}
+
 /**
- * Serves locally uploaded assets under `/uploads/*` with path-traversal protection
- * and sandboxed response headers when using the default `LocalDiskStorageProvider`.
+ * Serves locally uploaded assets under `/uploads/*` when using the default
+ * `LocalDiskStorageProvider`.
+ *
+ * Protections: path-traversal and symlink-escape checks, hidden-file rejection,
+ * `nosniff` plus a sandboxing CSP, streamed responses, and conditional GET support.
  */
 export function createLocalUploadsRouter(uploadsDir: string): Hono {
   const uploadsRoot = resolve(uploadsDir);
-  const uploadsPrefix = uploadsRoot.endsWith(sep) ? uploadsRoot : `${uploadsRoot}${sep}`;
   const router = new Hono();
 
   router.get("/*", async (c) => {
-    const rawRel = c.req.path.replace(/^\/uploads\/+/, "");
-    let rel: string;
+    const rawRelativePath = c.req.path.replace(/^\/uploads\/+/, "");
+    let relativePath: string;
     try {
-      rel = decodeURIComponent(rawRel);
+      relativePath = decodeURIComponent(rawRelativePath);
     } catch {
-      return c.text("Bad Request", 400);
-    }
-    if (!rel || rel.includes("\0")) {
-      return c.text("Forbidden", 403);
+      return errorResponse(c, 400, ZAY_ERROR_CODES.BAD_REQUEST, "Malformed upload path.");
     }
 
-    const abs = resolve(uploadsRoot, rel);
-    if (!abs.startsWith(uploadsPrefix)) {
-      return c.text("Forbidden", 403);
+    if (!relativePath || relativePath.includes("\0") || hasHiddenSegment(relativePath)) {
+      return errorResponse(c, 403, ZAY_ERROR_CODES.FORBIDDEN, "Forbidden.");
     }
+
+    const requestedPath = resolve(uploadsRoot, relativePath);
+    if (!isInsideDirectory(requestedPath, uploadsRoot)) {
+      return errorResponse(c, 403, ZAY_ERROR_CODES.FORBIDDEN, "Forbidden.");
+    }
+
+    let realFilePath: string;
+    let realRoot: string;
     try {
-      const data = await readFile(abs);
-      const mime = MIME_BY_EXT[extname(abs).toLowerCase()] ?? "application/octet-stream";
-      return new Response(data, {
-        headers: {
-          "Content-Type": mime,
-          "X-Content-Type-Options": "nosniff",
-          "Content-Security-Policy": "default-src 'none'; sandbox",
-          "Cache-Control": "public, max-age=3600",
-        },
-      });
+      realRoot = await realpath(uploadsRoot);
+      realFilePath = await realpath(requestedPath);
     } catch {
-      return c.text("Not Found", 404);
+      return errorResponse(c, 404, ZAY_ERROR_CODES.NOT_FOUND, "File not found.");
     }
+
+    // A symlink inside the uploads directory must not lead outside of it.
+    if (!isInsideDirectory(realFilePath, realRoot)) {
+      return errorResponse(c, 403, ZAY_ERROR_CODES.FORBIDDEN, "Forbidden.");
+    }
+
+    const fileStat = await stat(realFilePath).catch(() => null);
+    if (!fileStat?.isFile()) {
+      return errorResponse(c, 404, ZAY_ERROR_CODES.NOT_FOUND, "File not found.");
+    }
+
+    const etag = `W/"${fileStat.size.toString(16)}-${Math.floor(fileStat.mtimeMs).toString(16)}"`;
+    const cacheHeaders = {
+      ...SECURITY_HEADERS,
+      ETag: etag,
+      "Last-Modified": fileStat.mtime.toUTCString(),
+    };
+
+    if (c.req.header("if-none-match") === etag) {
+      return new Response(null, { status: 304, headers: cacheHeaders });
+    }
+
+    const contentType =
+      MIME_BY_EXT[extname(realFilePath).toLowerCase()] ?? "application/octet-stream";
+    const body = Readable.toWeb(createReadStream(realFilePath)) as ReadableStream;
+    return new Response(body, {
+      headers: {
+        ...cacheHeaders,
+        "Content-Type": contentType,
+        "Content-Length": String(fileStat.size),
+      },
+    });
   });
 
   return router;
