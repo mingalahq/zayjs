@@ -45,7 +45,7 @@ interface GlobalWithWindow {
 
 /**
  * Resolves the ZayJS server base URL for frontend apps:
- * 1. Explicit env override (`ZAY_SERVER_URL` / `NEXT_PUBLIC_ZAY_SERVER_URL`) when set.
+ * 1. Explicit env override (`ZAY_SERVER_URL`) when set.
  * 2. In a browser without an override: derives `<protocol>//<window.location.hostname>:<port>`
  *    so both `localhost` and same-Wi-Fi LAN IPs work automatically with zero config.
  * 3. In SSR / Node without an override: falls back to `http://localhost:<port>`.

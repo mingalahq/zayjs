@@ -19,7 +19,7 @@ import { ConfigValidationError, loadEnv, resolveCorsOrigin } from "@zay/config";
 import { resolveClientApiUrl } from "@zay/config/client";
 
 const env = loadEnv();
-const apiUrl = resolveClientApiUrl(process.env.NEXT_PUBLIC_ZAY_SERVER_URL);
+const apiUrl = resolveClientApiUrl(process.env.ZAY_SERVER_URL);
 ```
 
 ## Development

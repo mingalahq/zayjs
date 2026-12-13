@@ -36,14 +36,13 @@ pnpm --filter @zay/storefront typecheck
 
 ### Environment Variables
 
-- `NEXT_PUBLIC_ZAY_SERVER_URL` (optional explicit public API base URL; defaults to `@zay/config` resolution)
-- `ZAY_SERVER_URL` (optional SSR-only internal API base URL override; falls back to `NEXT_PUBLIC_ZAY_SERVER_URL`)
-- `NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY` (optional storefront publishable API key `pk_zay_*`, required when `server.requirePublishableKey` is enabled)
+- `ZAY_SERVER_URL` (server-only `@zay/server` base URL used by SSR and the `/api/zay/[...path]` Next.js proxy; defaults to `http://localhost:9000`)
+- `ZAY_PUBLISHABLE_KEY` (optional server-only storefront publishable API key `pk_zay_*`, injected by SSR and `/api/zay/[...path]` when `server.requirePublishableKey` is enabled)
 - `STOREFRONT_PORT` (optional, default `3000`)
 
 ### Vercel Deployment
 
-Create a Vercel project with the Root Directory set to `apps/storefront`. The [`vercel.json`](./vercel.json) builds the app and its workspace dependencies from the monorepo root. Set `NEXT_PUBLIC_ZAY_SERVER_URL` to the public Render server URL in the Vercel project's Production environment.
+Create a Vercel project with the Root Directory set to `apps/storefront`. The [`vercel.json`](./vercel.json) builds the app and its workspace dependencies from the monorepo root. Set `ZAY_SERVER_URL` (server-only) to your Render server URL in the Vercel project's Production environment.
 
 After deployment, add the Storefront site's production origin to the server's `CORS_ORIGINS` on Render. Preview deployments require their origins to be allowed separately if they need to call the production API.
 

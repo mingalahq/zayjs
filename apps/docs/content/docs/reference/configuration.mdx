@@ -87,8 +87,7 @@ Read by `loadEnv()` in `@zay/config`.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_ZAY_SERVER_URL` | Derived from the browser hostname and port `9000` | Public Zay Server base URL. |
-| `ZAY_SERVER_URL` | Falls back to `NEXT_PUBLIC_ZAY_SERVER_URL` | Optional SSR-only internal Zay Server base URL override. |
-| `NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY` | Unset | Optional publishable API key (`pk_zay_*`) sent on `/store/*` routes. |
+| `ZAY_SERVER_URL` | `http://localhost:9000` | Server-only Zay Server base URL used by SSR and the `/api/zay/[...path]` Storefront proxy. |
+| `ZAY_PUBLISHABLE_KEY` | Unset | Optional server-only publishable API key (`pk_zay_*`) injected on `/store/*` routes. |
 
 The Storefront `dev` and `start` scripts listen on port `3000`.

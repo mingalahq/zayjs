@@ -42,9 +42,8 @@ The default `CORS_ORIGINS` value is derived from `ADMIN_PORT` and `STOREFRONT_PO
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_ZAY_SERVER_URL` | Resolved by `resolveClientApiUrl()` | Public server base URL for browser and server-rendered `@zay/js-sdk` calls |
-| `ZAY_SERVER_URL` | Falls back to `NEXT_PUBLIC_ZAY_SERVER_URL` | Optional SSR-only internal server base URL override |
-| `NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY` | _(unset)_ | Optional storefront publishable API key (`pk_zay_*`) sent on `/store/*` routes |
+| `ZAY_SERVER_URL` | `http://localhost:9000` | Server-only `@zay/server` base URL used by SSR and the `/api/zay/[...path]` Storefront proxy (browser calls stay same-origin on `/api/zay`) |
+| `ZAY_PUBLISHABLE_KEY` | _(unset)_ | Optional server-only storefront publishable API key (`pk_zay_*`) injected on `/store/*` routes |
 
 The Storefront port is set in its `dev` and `start` scripts (`next dev -p 3000`), not by an environment variable. If you run it on another port, set `STOREFRONT_PORT` or `CORS_ORIGINS` on the server so the new origin is allowed.
 

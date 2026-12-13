@@ -12,14 +12,14 @@ Every request unwraps the server's `{ data }` envelope automatically. Failed req
 Pick the setup that matches your runtime:
 
 <Tabs items={["Browser / Admin", "Next.js SSR", "React Native", "Node Server Script"]}>
-  <Tab value="Browser / Admin">
+  <Tab value="Browser / Storefront Proxy">
     ```ts
-    import { resolveClientApiUrl } from "@zay/config/client";
     import { createZaySDK } from "@zay/js-sdk";
 
     export const zay = createZaySDK({
-      baseUrl: resolveClientApiUrl(process.env.NEXT_PUBLIC_ZAY_SERVER_URL),
-      publishableKey: process.env.NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY,
+      // Uses the same-origin Next.js proxy (/api/zay) so the upstream server URL
+      // stays hidden and session cookies remain first-party.
+      baseUrl: "/api/zay",
       auth: { mode: "cookie" },
     });
     ```
@@ -32,11 +32,8 @@ Pick the setup that matches your runtime:
     export async function getServerStoreSdk() {
       const cookieHeader = (await cookies()).toString();
       return createZaySDK({
-        baseUrl:
-          process.env.ZAY_SERVER_URL ??
-          process.env.NEXT_PUBLIC_ZAY_SERVER_URL ??
-          "http://localhost:9000",
-        publishableKey: process.env.NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY,
+        baseUrl: process.env.ZAY_SERVER_URL ?? "http://localhost:9000",
+        publishableKey: process.env.ZAY_PUBLISHABLE_KEY,
         auth: { mode: "cookie" },
         headers: cookieHeader ? { cookie: cookieHeader } : undefined,
       });

@@ -154,7 +154,7 @@ curl http://localhost:9000/health
   Open Admin or Storefront through your machine's LAN IP (for example
   `http://192.168.x.x:5173`). Without an explicit server URL, the apps call port
   `9000` on that same host. For this to work, leave `ZAY_SERVER_URL` and
-  `NEXT_PUBLIC_ZAY_SERVER_URL` unset, and make sure the server allows LAN
+  `ZAY_SERVER_URL` unset, and make sure the server allows LAN
   origins: `ALLOW_LAN_ORIGINS` defaults to `true` outside production, but
   `.env.example` sets it to `false`.
 </Callout>

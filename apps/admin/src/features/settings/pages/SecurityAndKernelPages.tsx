@@ -548,16 +548,16 @@ export function ApiKeysSettingsPage() {
         open={Boolean(createdKey)}
         onClose={() => setCreatedKey(null)}
         ariaLabel="API key created"
+        className="max-w-lg"
       >
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold text-[var(--zay-fg,#0f172a)]">
-              API Key Created
-            </h3>
-            <p className="text-xs text-[var(--zay-fg-muted,#64748b)]">
-              Copy the token for &ldquo;{createdKey?.title}&rdquo; now and store it securely.
-            </p>
-          </div>
+        <div className="border-b border-slate-100 px-6 py-5">
+          <h3 className="text-base font-semibold text-[var(--zay-fg,#0f172a)]">API Key Created</h3>
+          <p className="mt-0.5 text-xs text-[var(--zay-fg-muted,#64748b)]">
+            Copy the token for &ldquo;{createdKey?.title}&rdquo; now and store it securely.
+          </p>
+        </div>
+
+        <div className="px-6 py-5">
           <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
             <code className="min-w-0 flex-1 break-all font-mono text-xs text-slate-900">
               {createdKey?.token}
@@ -578,9 +578,10 @@ export function ApiKeysSettingsPage() {
               Copy
             </Button>
           </div>
-          <div className="flex justify-end">
-            <Button onClick={() => setCreatedKey(null)}>Done</Button>
-          </div>
+        </div>
+
+        <div className="flex items-center justify-end border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+          <Button onClick={() => setCreatedKey(null)}>Done</Button>
         </div>
       </DialogModal>
     </div>

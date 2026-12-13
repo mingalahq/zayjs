@@ -26,6 +26,5 @@ The app listens on port `3000`, set in its `dev` and `start` scripts.
 
 Optional environment variables:
 
-- `NEXT_PUBLIC_ZAY_SERVER_URL`: public `@zay/server` base URL. When unset, the browser calls port `9000` on the current hostname, and server rendering calls `http://localhost:9000`.
-- `ZAY_SERVER_URL`: optional SSR-only internal `@zay/server` base URL override (falls back to `NEXT_PUBLIC_ZAY_SERVER_URL`).
-- `NEXT_PUBLIC_ZAY_PUBLISHABLE_KEY`: optional storefront publishable API key (`pk_zay_*`) sent on `/store/*` routes.
+- `ZAY_SERVER_URL`: server-only `@zay/server` base URL used by SSR and the same-origin `/api/zay/[...path]` proxy (defaults to `http://localhost:9000`). Browser calls stay on `/api/zay` so the upstream URL is never exposed and session cookies stay first-party.
+- `ZAY_PUBLISHABLE_KEY`: optional server-only storefront publishable API key (`pk_zay_*`) injected on `/store/*` requests by SSR and `/api/zay/[...path]`.
