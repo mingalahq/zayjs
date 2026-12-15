@@ -1,17 +1,22 @@
-import { resolveClientApiUrl } from "@zay/config/client";
 import { buildQueryString, createZaySDK, type UploadedFileDTO, ZayApiError } from "@zay/js-sdk";
 
-export function getAdminApiUrl(): string {
-  return resolveClientApiUrl(import.meta.env.ZAY_SERVER_URL as string | undefined);
-}
+/**
+ * Same-origin proxy base path (`/api/zay`).
+ * - In development, Vite proxies `/api/zay/*` to `ZAY_SERVER_URL` (`http://localhost:9000`).
+ * - In production on Vercel, `api/zay/[...path].ts` proxies to `process.env.ZAY_SERVER_URL`
+ *   and rewrites `Set-Cookie` to first-party cookies so Safari ITP never blocks admin sessions.
+ */
+export const ADMIN_API_URL = "/api/zay";
 
-export const ADMIN_API_URL = getAdminApiUrl();
+export function getAdminApiUrl(): string {
+  return ADMIN_API_URL;
+}
 
 export type { UploadedFileDTO };
 export { buildQueryString, ZayApiError };
 
 /**
- * Shared `@zay/js-sdk` instance for Admin Console cookie sessions.
+ * Shared `@zay/js-sdk` instance for Admin Console first-party cookie sessions.
  */
 export const adminSdk = createZaySDK({
   baseUrl: ADMIN_API_URL,
