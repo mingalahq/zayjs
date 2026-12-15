@@ -198,13 +198,14 @@ describe("Admin Platform APIs (Store, API Keys, Collections, Categories, Uploads
       ).not.toBeNull();
 
       // Upload via StorageProvider (base64 JSON)
+      const validPngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
       const upRes = await kernel.app.request("/admin/uploads", {
         method: "POST",
         headers,
         body: JSON.stringify({
-          filename: "banner.txt",
-          mimeType: "text/plain",
-          contentBase64: Buffer.from("hello-zay").toString("base64"),
+          filename: "banner.png",
+          mimeType: "image/png",
+          contentBase64: validPngBytes.toString("base64"),
         }),
       });
       expect(upRes.status).toBe(201);

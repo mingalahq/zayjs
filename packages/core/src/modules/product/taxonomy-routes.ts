@@ -27,19 +27,30 @@ const linkInventorySchema = z.object({
   inventoryItemId: z.string().min(1),
 });
 
+export const MAX_CSV_IMPORT_ROWS = 500;
+
 const importCsvSchema = z.object({
-  csv: z.string().min(1, "CSV content is required"),
+  csv: z
+    .string()
+    .min(1, "CSV content is required")
+    .max(512_000, "CSV payload exceeds maximum allowed size"),
   currencyCode: z.string().length(3).optional().default("usd"),
 });
 
-function escapeCsvCell(val: string | number | null | undefined): string {
-  const str = val === null || val === undefined ? "" : String(val);
+export function escapeCsvCell(val: string | number | null | undefined): string {
+  const raw = val === null || val === undefined ? "" : String(val);
+  const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
 
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-    return `"${str.replace(/"/g, '""')}"`;
+  if (
+    neutralized.includes(",") ||
+    neutralized.includes('"') ||
+    neutralized.includes("\n") ||
+    neutralized.includes("\r")
+  ) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
   }
 
-  return str;
+  return neutralized;
 }
 
 export function createProductTypesAdminRouter(
@@ -156,6 +167,14 @@ export function createProductExtensionsRouter(deps: {
         400,
         "INVALID_CSV",
         "CSV must contain a header row and at least one product row",
+      );
+    }
+
+    if (lines.length - 1 > MAX_CSV_IMPORT_ROWS) {
+      throw new ZayHttpError(
+        400,
+        "CSV_TOO_MANY_ROWS",
+        `CSV import exceeds maximum of ${MAX_CSV_IMPORT_ROWS} rows`,
       );
     }
 

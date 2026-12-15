@@ -162,9 +162,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
       });
     },
     async (comp) => {
-      await deps.orderService
-        .cancelReturn(comp.orderId, comp.returnId)
-        .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+      await deps.orderService.cancelReturn(comp.orderId, comp.returnId);
     },
   );
 
@@ -200,9 +198,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
       await deps.linkRegistry
         .dismissLink(orderFulfillmentLink, comp.orderId, comp.fulfillmentId)
         .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
-      await deps.fulfillmentService
-        .cancelFulfillment(comp.fulfillmentId, comp.orderId)
-        .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+      await deps.fulfillmentService.cancelFulfillment(comp.fulfillmentId, comp.orderId);
     },
   );
 
@@ -215,7 +211,6 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
       paymentProviderId?: string;
     }) => {
       let paymentCollection: PaymentCollectionDTO | null = null;
-      let refundId: string | null = null;
       let paymentProviderUsed = input.paymentProviderId ?? "manual";
       let externalTxId = "";
 
@@ -230,32 +225,28 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         paymentProviderUsed = auth.payment.providerId;
         externalTxId = auth.payment.externalTransactionId;
 
-        await deps.linkRegistry.createLink(
-          orderPaymentCollectionLink,
-          input.order.id,
-          auth.collection.id,
-        );
-      } else if (input.differenceAmount < 0 && input.autoSettlePayment) {
-        const targetPaymentId = await resolveRefundTargetPaymentId(
-          input.order.id,
-          deps.linkRegistry,
-          deps.paymentService,
-        );
-
-        if (targetPaymentId) {
-          const refundRes = await deps.paymentService.refundPayment(
-            targetPaymentId,
-            Math.abs(input.differenceAmount),
-            "Order exchange price difference refund",
+        try {
+          await deps.linkRegistry.createLink(
+            orderPaymentCollectionLink,
+            input.order.id,
+            auth.collection.id,
           );
-          refundId = refundRes.refund.id;
+        } catch (err) {
+          await deps.paymentService
+            .cancelCollection(
+              auth.collection.id,
+              auth.payment.providerId,
+              auth.payment.externalTransactionId,
+            )
+            .catch((cleanupErr) => logNonCriticalError("workflow:exchange-claim", cleanupErr));
+
+          throw err;
         }
       }
 
       return stepResponse(
         {
           paymentCollectionId: paymentCollection?.id ?? null,
-          refundId,
         },
         {
           orderId: input.order.id,
@@ -270,9 +261,11 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         await deps.linkRegistry
           .dismissLink(orderPaymentCollectionLink, comp.orderId, comp.collectionId)
           .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
-        await deps.paymentService
-          .cancelCollection(comp.collectionId, comp.providerId, comp.externalTxId)
-          .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+        await deps.paymentService.cancelCollection(
+          comp.collectionId,
+          comp.providerId,
+          comp.externalTxId,
+        );
       }
     },
   );
@@ -311,9 +304,34 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
       return stepResponse(exchange, { exchangeId: exchange.id });
     },
     async (comp) => {
-      await deps.orderLifecycleRepo
-        .updateExchange(comp.exchangeId, { status: "canceled" })
-        .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+      await deps.orderLifecycleRepo.updateExchange(comp.exchangeId, { status: "canceled" });
+    },
+  );
+
+  const refundDifferenceStep = createStep(
+    "exchange-refund-difference-step",
+    async (input: { orderId: string; exchangeId: string; refundAmount: number }) => {
+      const targetPaymentId = await resolveRefundTargetPaymentId(
+        input.orderId,
+        deps.linkRegistry,
+        deps.paymentService,
+      );
+
+      if (!targetPaymentId) {
+        return stepResponse<{ refundId: string | null }>({ refundId: null });
+      }
+
+      const refundRes = await deps.paymentService.refundPayment(
+        targetPaymentId,
+        input.refundAmount,
+        "Order exchange price difference refund",
+      );
+
+      await deps.orderLifecycleRepo.updateExchange(input.exchangeId, {
+        refundId: refundRes.refund.id,
+      });
+
+      return stepResponse({ refundId: refundRes.refund.id });
     },
   );
 
@@ -409,7 +427,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         paymentProviderId: input.paymentProviderId,
       });
 
-      const exchange = await helper.runStep(persistExchangeStep, {
+      let exchange = await helper.runStep(persistExchangeStep, {
         orderId: order.id,
         status: fulfillment ? "shipped" : "awaiting_return",
         returnId: orderReturn.id,
@@ -418,10 +436,22 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         additionalItems: resolvedNewItems,
         differenceAmount,
         paymentCollectionId: settlement.paymentCollectionId,
-        refundId: settlement.refundId,
+        refundId: null,
         note: input.note ?? null,
         reservationIds: reservations.map((r) => r.id),
       });
+
+      if (differenceAmount < 0 && (input.autoSettlePayment ?? true)) {
+        const refundResult = await helper.runStep(refundDifferenceStep, {
+          orderId: order.id,
+          exchangeId: exchange.id,
+          refundAmount: Math.abs(differenceAmount),
+        });
+
+        if (refundResult.refundId) {
+          exchange = { ...exchange, refundId: refundResult.refundId };
+        }
+      }
 
       await deps.orderService
         .addEvent(order.id, {
@@ -445,7 +475,14 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
 
       return exchange;
     },
-    [reserveStep, createReturnStep, fulfillmentStep, settleDifferenceStep, persistExchangeStep],
+    [
+      reserveStep,
+      createReturnStep,
+      fulfillmentStep,
+      settleDifferenceStep,
+      persistExchangeStep,
+      refundDifferenceStep,
+    ],
   );
 }
 
@@ -489,9 +526,88 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
       await deps.linkRegistry
         .dismissLink(orderFulfillmentLink, comp.orderId, comp.fulfillmentId)
         .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
-      await deps.fulfillmentService
-        .cancelFulfillment(comp.fulfillmentId, comp.orderId)
-        .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+      await deps.fulfillmentService.cancelFulfillment(comp.fulfillmentId, comp.orderId);
+    },
+  );
+
+  const persistClaimStep = createStep(
+    "claim-persist-step",
+    async (input: {
+      orderId: string;
+      type: CreateOrderClaimInput["type"];
+      status: OrderClaimDTO["status"];
+      claimItems: Array<{
+        orderItemId: string;
+        quantity: number;
+        reason: CreateOrderClaimInput["claimItems"][number]["reason"];
+        note: string | null;
+        images: string[];
+      }>;
+      additionalItems: OrderExchangeAdditionalItemDTO[];
+      refundAmount: number;
+      refundId: string | null;
+      fulfillmentId: string | null;
+      note: string | null;
+      reservationIds: string[];
+    }) => {
+      const claim = await deps.orderLifecycleRepo.createClaim({
+        orderId: input.orderId,
+        type: input.type,
+        status: input.status,
+        claimItems: input.claimItems,
+        additionalItems: input.additionalItems,
+        refundAmount: input.refundAmount,
+        refundId: input.refundId,
+        fulfillmentId: input.fulfillmentId,
+        note: input.note,
+        metadata: { reservationIds: input.reservationIds },
+      });
+
+      return stepResponse(claim, { claimId: claim.id });
+    },
+    async (comp) => {
+      await deps.orderLifecycleRepo.updateClaim(comp.claimId, { status: "canceled" });
+    },
+  );
+
+  const refundClaimStep = createStep(
+    "claim-refund-step",
+    async (input: {
+      orderId: string;
+      claimId: string;
+      refundAmount: number;
+      paymentId?: string;
+      reason: string;
+    }) => {
+      const targetPaymentId = await resolveRefundTargetPaymentId(
+        input.orderId,
+        deps.linkRegistry,
+        deps.paymentService,
+        input.paymentId,
+      );
+
+      if (!targetPaymentId) {
+        return stepResponse<{ refundId: string | null; claim: OrderClaimDTO | null }>({
+          refundId: null,
+          claim: null,
+        });
+      }
+
+      const refunded = await deps.paymentService.refundPayment(
+        targetPaymentId,
+        input.refundAmount,
+        input.reason,
+      );
+
+      const updated = await deps.orderLifecycleRepo.updateClaim(input.claimId, {
+        status: "resolved",
+        refundId: refunded.refund.id,
+      });
+
+      return stepResponse({
+        refundId: refunded.refund.id,
+        claim: updated,
+      });
     },
   );
 
@@ -544,7 +660,6 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
       }
 
       let refundAmount = 0;
-      let refundId: string | null = null;
       let replacementItems: OrderExchangeAdditionalItemDTO[] = [];
       let fulfillment: FulfillmentDTO | null = null;
       let reservationIds: string[] = [];
@@ -554,24 +669,6 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
           input.refundAmount !== undefined
             ? Math.min(input.refundAmount, order.total)
             : Math.min(computedValue, order.total);
-
-        if (refundAmount > 0) {
-          const targetPaymentId = await resolveRefundTargetPaymentId(
-            order.id,
-            deps.linkRegistry,
-            deps.paymentService,
-            input.paymentId,
-          );
-
-          if (targetPaymentId) {
-            const refunded = await deps.paymentService.refundPayment(
-              targetPaymentId,
-              refundAmount,
-              input.note ?? `Order claim (${input.claimItems[0]?.reason ?? "refund"})`,
-            );
-            refundId = refunded.refund.id;
-          }
-        }
       } else {
         replacementItems =
           input.additionalItems && input.additionalItems.length > 0
@@ -613,16 +710,12 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
         }
       }
 
-      const status =
-        (input.type === "refund" && refundId !== null) ||
-        (input.type === "replace" && fulfillment !== null)
-          ? "resolved"
-          : "open";
+      const initialStatus = input.type === "replace" && fulfillment !== null ? "resolved" : "open";
 
-      const claim = await deps.orderLifecycleRepo.createClaim({
+      let claim = await helper.runStep(persistClaimStep, {
         orderId: order.id,
         type: input.type,
-        status,
+        status: initialStatus,
         claimItems: input.claimItems.map((ci) => ({
           orderItemId: ci.orderItemId,
           quantity: ci.quantity,
@@ -632,11 +725,27 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
         })),
         additionalItems: replacementItems,
         refundAmount,
-        refundId,
+        refundId: null,
         fulfillmentId: fulfillment?.id ?? null,
         note: input.note ?? null,
-        metadata: { reservationIds },
+        reservationIds,
       });
+
+      if (input.type === "refund" && refundAmount > 0) {
+        const refundResult = await helper.runStep(refundClaimStep, {
+          orderId: order.id,
+          claimId: claim.id,
+          refundAmount,
+          paymentId: input.paymentId,
+          reason: input.note ?? `Order claim (${input.claimItems[0]?.reason ?? "refund"})`,
+        });
+
+        if (refundResult.claim) {
+          claim = refundResult.claim;
+        } else if (refundResult.refundId) {
+          claim = { ...claim, status: "resolved", refundId: refundResult.refundId };
+        }
+      }
 
       await deps.orderService
         .addEvent(order.id, {
@@ -661,6 +770,6 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
 
       return claim;
     },
-    [reserveStep, replacementFulfillmentStep],
+    [reserveStep, replacementFulfillmentStep, persistClaimStep, refundClaimStep],
   );
 }

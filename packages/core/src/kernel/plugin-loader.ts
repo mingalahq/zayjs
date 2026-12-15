@@ -3,13 +3,11 @@ import {
   type CronSchedulerLike,
   type EventSubscriber,
   type ModuleLinkDefinition,
-  type PermissionDefinition,
-  type PermissionString,
   type ProviderKind,
   type ProviderMap,
   type ProviderRegistryLike,
-  type RoleDefinition,
   type RuntimeAdaptersRegistration,
+  type WorkflowEngineLike,
   type ZayEventMap,
   type ZayPlugin,
   type ZayPluginContext,
@@ -25,7 +23,7 @@ import type { ProviderRegistry } from "../providers/registry.js";
 import type { ZayHonoEnv, ZayHonoVariables } from "../rbac/middleware.js";
 import type { RbacService } from "../rbac/rbac-service.js";
 import type { WorkflowEngine } from "../workflow/engine.js";
-import type { ExtensionLifecycleTracker } from "./lifecycle.js";
+import { type ExtensionLifecycleTracker, ExtensionResourceLedger } from "./lifecycle.js";
 import {
   importPackageFromWorkspace,
   normalizeDependencies,
@@ -122,27 +120,16 @@ async function resolvePluginDeclaration(
   );
 }
 
-interface PluginRollbackRecord {
-  tables: Array<{ key: string; existed: boolean; previous: unknown }>;
-  links: string[];
-  permissions: Array<{ key: PermissionString; previous?: PermissionDefinition }>;
-  roles: Array<{ id: string; previous?: RoleDefinition }>;
-  storePaths: string[];
-  adminPaths: string[];
-  providers: Array<() => void>;
-  eventUnsubscribers: Array<() => void>;
-  cronJobs: string[];
-  publicConfig: Array<{
-    namespace: string;
-    existed: boolean;
-    previous?: Record<string, unknown>;
-  }>;
+interface ActivePluginRecord {
+  plugin: ZayPlugin<Hono<ZayHonoEnv>>;
+  summary: LoadedPluginSummary;
+  ledger: ExtensionResourceLedger;
+  teardownInvoked: boolean;
 }
 
 export class PluginLoader {
-  private readonly loaded = new Map<string, ZayPlugin<Hono<ZayHonoEnv>>>();
+  private readonly loaded = new Map<string, ActivePluginRecord>();
   private readonly summaries: LoadedPluginSummary[] = [];
-  private readonly rollbackRecords = new Map<string, PluginRollbackRecord>();
   private readonly storeRouters = new Map<string, Hono<ZayHonoEnv>>();
   private readonly adminRouters = new Map<string, Hono<ZayHonoEnv>>();
   private readonly forwardedVars = new WeakMap<Request, Partial<ZayHonoVariables>>();
@@ -270,8 +257,8 @@ export class PluginLoader {
 
     const alreadyLoadedVersions = new Map<string, string>();
 
-    for (const [name, plugin] of this.loaded.entries()) {
-      alreadyLoadedVersions.set(name, plugin.version);
+    for (const [name, record] of this.loaded.entries()) {
+      alreadyLoadedVersions.set(name, record.plugin.version);
     }
 
     const ordered = sortByManifestDependencies({
@@ -294,20 +281,15 @@ export class PluginLoader {
       // Roll back any plugins loaded earlier in this batch in reverse order
       for (let i = batchLoaded.length - 1; i >= 0; i--) {
         const name = batchLoaded[i]!;
-        const loadedPlugin = this.loaded.get(name);
+        const record = this.loaded.get(name);
 
-        if (loadedPlugin?.teardown) {
-          try {
-            await loadedPlugin.teardown();
-          } catch (teardownErr) {
-            this.logger.warn(`[zay:plugin] Failed to tear down plugin "${name}" during rollback`, {
-              error: getErrorMessage(teardownErr),
-            });
-          }
+        if (record) {
+          await this.invokePluginTeardownOnce(record, "rollback");
+          await this.rollbackPluginLedger(name, record.ledger);
+          this.deps.lifecycleTracker?.setPhase(name, "plugin", "shutdown");
+          this.loaded.delete(name);
         }
 
-        this.rollbackPluginResources(name);
-        this.loaded.delete(name);
         const summaryIndex = this.summaries.findIndex((s) => s.name === name);
 
         if (summaryIndex >= 0) {
@@ -321,88 +303,48 @@ export class PluginLoader {
     return this.list();
   }
 
-  private rollbackPluginResources(pluginName: string): void {
-    const record = this.rollbackRecords.get(pluginName);
-
-    if (!record) {
-      return;
+  private async invokePluginTeardownOnce(
+    record: ActivePluginRecord,
+    context: "rollback" | "teardown",
+  ): Promise<string | undefined> {
+    if (record.teardownInvoked) {
+      return undefined;
     }
 
-    this.rollbackRecords.delete(pluginName);
+    record.teardownInvoked = true;
 
-    for (let i = record.cronJobs.length - 1; i >= 0; i--) {
-      this.deps.cron.unschedule?.(record.cronJobs[i]!);
+    if (!record.plugin.teardown) {
+      return undefined;
     }
 
-    for (let i = record.eventUnsubscribers.length - 1; i >= 0; i--) {
-      try {
-        record.eventUnsubscribers[i]!();
-      } catch (err) {
+    try {
+      await record.plugin.teardown();
+
+      return undefined;
+    } catch (err) {
+      const errorMessage = getErrorMessage(err);
+
+      if (context === "rollback") {
         this.logger.warn(
-          `[zay:plugin] Event unsubscribe failed during rollback for "${pluginName}"`,
-          { error: getErrorMessage(err) },
+          `[zay:plugin] Failed to tear down plugin "${record.plugin.name}" during rollback`,
+          { error: errorMessage },
         );
       }
+
+      return `${record.plugin.name}: ${errorMessage}`;
     }
+  }
 
-    for (let i = record.publicConfig.length - 1; i >= 0; i--) {
-      const configRecord = record.publicConfig[i]!;
+  private async rollbackPluginLedger(
+    pluginName: string,
+    ledger: ExtensionResourceLedger,
+  ): Promise<void> {
+    const failures = await ledger.rollbackAll();
 
-      if (configRecord.existed && configRecord.previous !== undefined) {
-        this.deps.publicPluginConfig[configRecord.namespace] = configRecord.previous;
-      } else {
-        delete this.deps.publicPluginConfig[configRecord.namespace];
-      }
-    }
-
-    for (let i = record.providers.length - 1; i >= 0; i--) {
-      record.providers[i]!();
-    }
-
-    for (let i = record.storePaths.length - 1; i >= 0; i--) {
-      const storePath = record.storePaths[i]!;
-      this.storeRouters.delete(storePath);
-      this.deps.lifecycleTracker?.releaseRoute("store", storePath, pluginName);
-    }
-
-    for (let i = record.adminPaths.length - 1; i >= 0; i--) {
-      const adminPath = record.adminPaths[i]!;
-      this.adminRouters.delete(adminPath);
-      this.deps.lifecycleTracker?.releaseRoute("admin", adminPath, pluginName);
-    }
-
-    for (let i = record.roles.length - 1; i >= 0; i--) {
-      const roleSnap = record.roles[i]!;
-
-      if (roleSnap.previous !== undefined) {
-        this.deps.rbac.registerRole(roleSnap.previous);
-      } else {
-        this.deps.rbac.deleteRole(roleSnap.id);
-      }
-    }
-
-    for (let i = record.permissions.length - 1; i >= 0; i--) {
-      const permSnap = record.permissions[i]!;
-
-      if (permSnap.previous !== undefined) {
-        this.deps.rbac.registerPermissions([permSnap.previous]);
-      } else {
-        this.deps.rbac.unregisterPermission(permSnap.key);
-      }
-    }
-
-    for (let i = record.links.length - 1; i >= 0; i--) {
-      this.deps.linkRegistry.unregister(record.links[i]!);
-    }
-
-    for (let i = record.tables.length - 1; i >= 0; i--) {
-      const tableRecord = record.tables[i]!;
-
-      if (tableRecord.existed) {
-        this.deps.mergedTables[tableRecord.key] = tableRecord.previous;
-      } else {
-        delete this.deps.mergedTables[tableRecord.key];
-      }
+    for (const failure of failures) {
+      this.logger.warn(`[zay:plugin] Rollback failed for "${pluginName}" (${failure.label})`, {
+        error: getErrorMessage(failure.error),
+      });
     }
   }
 
@@ -424,9 +366,9 @@ export class PluginLoader {
         );
       }
 
-      if (range !== "*" && !satisfiesSemverRange(loadedDep.version, range)) {
+      if (range !== "*" && !satisfiesSemverRange(loadedDep.plugin.version, range)) {
         throw new Error(
-          `Plugin "${plugin.name}" requires dependency "${depName}" (${range}), loaded "${loadedDep.version}"`,
+          `Plugin "${plugin.name}" requires dependency "${depName}" (${range}), loaded "${loadedDep.plugin.version}"`,
         );
       }
     }
@@ -443,51 +385,59 @@ export class PluginLoader {
       linkNames: [],
     };
 
-    const rollback: PluginRollbackRecord = {
-      tables: [],
-      links: [],
-      permissions: [],
-      roles: [],
-      storePaths: [],
-      adminPaths: [],
-      providers: [],
-      eventUnsubscribers: [],
-      cronJobs: [],
-      publicConfig: [],
+    const ledger = new ExtensionResourceLedger(plugin.name);
+    const record: ActivePluginRecord = {
+      plugin,
+      summary,
+      ledger,
+      teardownInvoked: false,
     };
-    this.rollbackRecords.set(plugin.name, rollback);
+
+    this.deps.lifecycleTracker?.setPhase(plugin.name, "plugin", "register");
 
     const registerTables = (tables: Record<string, unknown>): void => {
       for (const [key, table] of Object.entries(tables)) {
-        rollback.tables.push({
-          key,
-          existed: Object.hasOwn(this.deps.mergedTables, key),
-          previous: this.deps.mergedTables[key],
-        });
+        const existed = Object.hasOwn(this.deps.mergedTables, key);
+        const previous = this.deps.mergedTables[key];
+
         this.deps.mergedTables[key] = table;
         summary.tableNames.push(key);
+        ledger.track(`table:${key}`, () => {
+          if (existed) {
+            this.deps.mergedTables[key] = previous;
+          } else {
+            delete this.deps.mergedTables[key];
+          }
+        });
       }
     };
 
     const registerLinks = (links: ModuleLinkDefinition[]): void => {
       for (const link of links) {
+        const existed = Object.hasOwn(this.deps.mergedTables, link.tableName);
+        const previous = this.deps.mergedTables[link.tableName];
+
         this.deps.linkRegistry.register(link);
-        rollback.links.push(link.tableName);
-        rollback.tables.push({
-          key: link.tableName,
-          existed: Object.hasOwn(this.deps.mergedTables, link.tableName),
-          previous: this.deps.mergedTables[link.tableName],
-        });
         this.deps.mergedTables[link.tableName] = link.table;
         summary.linkNames.push(link.tableName);
+        ledger.track(`link:${link.tableName}`, () => {
+          if (existed) {
+            this.deps.mergedTables[link.tableName] = previous;
+          } else {
+            delete this.deps.mergedTables[link.tableName];
+          }
+
+          this.deps.linkRegistry.unregister(link.tableName);
+        });
       }
     };
 
     const trackedProviders: ProviderRegistryLike = {
       register: <K extends ProviderKind>(kind: K, provider: ProviderMap[K]) => {
         const previousDefault = this.deps.providers.getDefaultId(kind);
+
         this.deps.providers.register(kind, provider);
-        rollback.providers.push(() => {
+        ledger.track(`provider:${kind}:${provider.id}`, () => {
           this.deps.providers.unregister(kind, provider.id);
 
           if (previousDefault && this.deps.providers.has(kind, previousDefault)) {
@@ -499,7 +449,8 @@ export class PluginLoader {
         const existed = this.deps.providers.has(kind, provider.id);
         const previousDefault = this.deps.providers.getDefaultId(kind);
         const previous = this.deps.providers.replace(kind, provider);
-        rollback.providers.push(() => {
+
+        ledger.track(`provider:${kind}:${provider.id}`, () => {
           if (existed && previous) {
             this.deps.providers.replace(kind, previous);
           } else {
@@ -527,6 +478,23 @@ export class PluginLoader {
       shutdownAll: () => this.deps.providers.shutdownAll(),
     };
 
+    const trackedWorkflows: WorkflowEngineLike = {
+      registerWorkflow: (workflow) => this.deps.workflows.registerWorkflow(workflow),
+      onHook: (hookName, handler) => {
+        const unsub = this.deps.workflows.onHook(hookName, handler);
+
+        ledger.track(`workflowHook:${hookName}`, () => {
+          unsub();
+        });
+
+        return unsub;
+      },
+      execute: (workflow, input, metadata, options) =>
+        this.deps.workflows.execute(workflow, input, metadata, options),
+      recoverStaleRuns: (staleThresholdMs) =>
+        this.deps.workflows.recoverStaleRuns(staleThresholdMs),
+    };
+
     const trackedEvents = {
       emit: this.deps.events.emit.bind(this.deps.events),
       subscribe: <K extends keyof ZayEventMap>(
@@ -534,7 +502,10 @@ export class PluginLoader {
         subscriber: EventSubscriber<ZayEventMap[K]>,
       ) => {
         const unsub = this.deps.events.subscribe(event, subscriber);
-        rollback.eventUnsubscribers.push(unsub);
+
+        ledger.track(`event:${String(event)}`, () => {
+          unsub();
+        });
 
         return unsub;
       },
@@ -543,7 +514,9 @@ export class PluginLoader {
     const trackedCron: CronSchedulerLike = {
       schedule: (name, pattern, handler) => {
         this.deps.cron.schedule(name, pattern, handler);
-        rollback.cronJobs.push(name);
+        ledger.track(`cron:${name}`, () => {
+          this.deps.cron.unschedule?.(name);
+        });
       },
       unschedule: (name) => this.deps.cron.unschedule?.(name) ?? false,
       trigger: (name) => this.deps.cron.trigger(name),
@@ -551,6 +524,8 @@ export class PluginLoader {
       start: () => this.deps.cron.start(),
       stopAll: () => this.deps.cron.stopAll(),
     };
+
+    let setupStarted = false;
 
     try {
       if (plugin.tables) {
@@ -565,7 +540,15 @@ export class PluginLoader {
         const existingPerms = new Map(this.deps.rbac.listPermissions().map((p) => [p.key, p]));
 
         for (const perm of plugin.permissions) {
-          rollback.permissions.push({ key: perm.key, previous: existingPerms.get(perm.key) });
+          const previous = existingPerms.get(perm.key);
+
+          ledger.track(`permission:${perm.key}`, () => {
+            if (previous !== undefined) {
+              this.deps.rbac.registerPermissions([previous]);
+            } else {
+              this.deps.rbac.unregisterPermission(perm.key);
+            }
+          });
         }
 
         this.deps.rbac.registerPermissions(plugin.permissions);
@@ -575,34 +558,64 @@ export class PluginLoader {
         const existingRoles = new Map(this.deps.rbac.listRoles().map((r) => [r.id, r]));
 
         for (const role of plugin.roles) {
-          rollback.roles.push({ id: role.id, previous: existingRoles.get(role.id) });
+          const previous = existingRoles.get(role.id);
+
           this.deps.rbac.registerRole(role);
+          ledger.track(`role:${role.id}`, () => {
+            if (previous !== undefined) {
+              this.deps.rbac.registerRole(previous);
+            } else {
+              this.deps.rbac.deleteRole(role.id);
+            }
+          });
         }
       }
 
       const ctx: ZayPluginContext<Hono<ZayHonoEnv>> = {
         pluginName: plugin.name,
         providers: trackedProviders,
-        workflows: this.deps.workflows,
+        workflows: trackedWorkflows,
         events: trackedEvents,
         cron: trackedCron,
         rbac: this.deps.rbac,
         remoteQuery: this.deps.remoteQuery,
         mountStoreRouter: (basePath, router) => {
           this.attachRouteDispatchers();
+
           const normalized = normalizeRoutePath(basePath);
+
+          if (this.storeRouters.has(normalized)) {
+            throw new Error(
+              `Plugin "${plugin.name}" attempted to mount colliding store route "${normalized}"`,
+            );
+          }
+
           this.deps.lifecycleTracker?.claimRoute("store", normalized, plugin.name);
           this.storeRouters.set(normalized, this.wrapSubRouter(router));
-          rollback.storePaths.push(normalized);
           summary.mountedStorePaths.push(`/store${normalized}`);
+          ledger.track(`route:store:${normalized}`, () => {
+            this.storeRouters.delete(normalized);
+            this.deps.lifecycleTracker?.releaseRoute("store", normalized, plugin.name);
+          });
         },
         mountAdminRouter: (basePath, router) => {
           this.attachRouteDispatchers();
+
           const normalized = normalizeRoutePath(basePath);
+
+          if (this.adminRouters.has(normalized)) {
+            throw new Error(
+              `Plugin "${plugin.name}" attempted to mount colliding admin route "${normalized}"`,
+            );
+          }
+
           this.deps.lifecycleTracker?.claimRoute("admin", normalized, plugin.name);
           this.adminRouters.set(normalized, this.wrapSubRouter(router));
-          rollback.adminPaths.push(normalized);
           summary.mountedAdminPaths.push(`/admin${normalized}`);
+          ledger.track(`route:admin:${normalized}`, () => {
+            this.adminRouters.delete(normalized);
+            this.deps.lifecycleTracker?.releaseRoute("admin", normalized, plugin.name);
+          });
         },
         registerTables,
         registerLinks,
@@ -614,28 +627,39 @@ export class PluginLoader {
           }
 
           const existed = Object.hasOwn(this.deps.publicPluginConfig, key);
-          rollback.publicConfig.push({
-            namespace: key,
-            existed,
-            previous: existed ? { ...this.deps.publicPluginConfig[key] } : undefined,
-          });
+          const previous = existed ? { ...this.deps.publicPluginConfig[key] } : undefined;
+
           this.deps.publicPluginConfig[key] = {
             ...(this.deps.publicPluginConfig[key] ?? {}),
             ...data,
           };
+          ledger.track(`publicConfig:${key}`, () => {
+            if (existed && previous !== undefined) {
+              this.deps.publicPluginConfig[key] = previous;
+            } else {
+              delete this.deps.publicPluginConfig[key];
+            }
+          });
         },
         registerRuntimeAdapters: (adapters) => {
           this.deps.registerRuntimeAdapters?.(adapters);
         },
       };
 
+      setupStarted = true;
       await plugin.setup(ctx);
-      this.loaded.set(plugin.name, plugin);
+      this.loaded.set(plugin.name, record);
       this.summaries.push(summary);
+      this.deps.lifecycleTracker?.setPhase(plugin.name, "plugin", "ready");
 
       return summary;
     } catch (err) {
-      this.rollbackPluginResources(plugin.name);
+      if (setupStarted) {
+        await this.invokePluginTeardownOnce(record, "rollback");
+      }
+
+      await this.rollbackPluginLedger(plugin.name, ledger);
+      this.deps.lifecycleTracker?.setPhase(plugin.name, "plugin", "shutdown");
       throw err;
     }
   }
@@ -645,20 +669,19 @@ export class PluginLoader {
   }
 
   async teardownAll(): Promise<void> {
-    const plugins = Array.from(this.loaded.values()).reverse();
+    const records = Array.from(this.loaded.values()).reverse();
     const errors: string[] = [];
 
-    for (const plugin of plugins) {
-      if (plugin.teardown) {
-        try {
-          await plugin.teardown();
-        } catch (err) {
-          errors.push(`${plugin.name}: ${getErrorMessage(err)}`);
-        }
+    for (const record of records) {
+      const teardownError = await this.invokePluginTeardownOnce(record, "teardown");
+
+      if (teardownError) {
+        errors.push(teardownError);
       }
 
-      this.rollbackPluginResources(plugin.name);
-      this.loaded.delete(plugin.name);
+      await this.rollbackPluginLedger(record.plugin.name, record.ledger);
+      this.deps.lifecycleTracker?.setPhase(record.plugin.name, "plugin", "shutdown");
+      this.loaded.delete(record.plugin.name);
     }
 
     this.summaries.length = 0;

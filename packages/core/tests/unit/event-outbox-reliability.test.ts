@@ -115,4 +115,45 @@ describe("Event Outbox Claiming, Deduplication & Critical-Event Policy", () => {
     await expect(bus.emit("product.updated", { productId: "prod_soft" })).resolves.toBeUndefined();
     expect(onOutboxError).toHaveBeenCalledWith("product.updated", expect.any(Error));
   });
+
+  it("never overwrites an already-delivered outbox row when a late markRetryOrFailed arrives", async () => {
+    const dbClient = await createTestDbClient();
+    const outboxRepo = new PostgresOutboxRepository(dbClient.db);
+
+    const record = await outboxRepo.enqueue("order.placed", { orderId: "ord_delivered" });
+    await outboxRepo.markDelivered(record.id);
+
+    // Simulate a slow/stale worker attempting to mark the same row for retry or failed
+    await outboxRepo.markRetryOrFailed(record.id, 5, "stale worker timeout", 5);
+
+    const rows = await outboxRepo.list(10);
+    const updated = rows.find((e) => e.id === record.id);
+
+    expect(updated).toBeDefined();
+    expect(updated?.status).toBe("delivered");
+    expect(updated?.deliveredAt).not.toBeNull();
+    expect(updated?.lastError).toBeNull();
+  });
+
+  it("grants an initial lease on emit and claims atomically via claimById to prevent dual delivery", async () => {
+    const dbClient = await createTestDbClient();
+    const outboxRepo = new PostgresOutboxRepository(dbClient.db);
+    const webhookRepo = new PostgresWebhookRepository(dbClient.db);
+
+    const bus = new DurableEventBus({ outboxRepo, webhookRepo, runWorker: false });
+    await bus.emit("order.placed", { orderId: "ord_lease" });
+
+    // Cron sweeper must not immediately dual-claim a freshly emitted row leased to queueAdapter
+    const dueImmediately = await outboxRepo.claimDue(10, 30_000);
+    expect(dueImmediately).toHaveLength(0);
+
+    // Direct claimById succeeds once and rejects concurrent duplicate claims
+    const committed = await outboxRepo.enqueue("order.placed", { orderId: "ord_claim_by_id" });
+    const [firstClaim, secondClaim] = await Promise.all([
+      outboxRepo.claimById(committed.id, 30_000),
+      outboxRepo.claimById(committed.id, 30_000),
+    ]);
+
+    expect([firstClaim, secondClaim].filter(Boolean)).toHaveLength(1);
+  });
 });

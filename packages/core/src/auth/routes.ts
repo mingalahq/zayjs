@@ -1,3 +1,4 @@
+import type { ZayQueryExecutor } from "@zay/db";
 import type { RbacRepository } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import { Hono, type MiddlewareHandler } from "hono";
@@ -114,13 +115,61 @@ function mapSignUpErrorStatus(status: number): 400 | 409 | 422 | 500 {
   return 400;
 }
 
+const ADMIN_SETUP_ADVISORY_LOCK_NS = 202607;
+const ADMIN_SETUP_ADVISORY_LOCK_KEY = 1;
+
+async function withSetupLock<T>(
+  dbPool: ZayQueryExecutor | undefined,
+  operation: () => Promise<T>,
+): Promise<T> {
+  if (!dbPool?.connect) {
+    return operation();
+  }
+
+  const client = await dbPool.connect();
+  let lockAcquired = false;
+
+  try {
+    const lockRes = await client.query("SELECT pg_try_advisory_lock($1, $2) AS acquired", [
+      ADMIN_SETUP_ADVISORY_LOCK_NS,
+      ADMIN_SETUP_ADVISORY_LOCK_KEY,
+    ]);
+    const firstRow = lockRes.rows[0] as { acquired?: boolean } | undefined;
+    lockAcquired = Boolean(firstRow?.acquired);
+
+    if (!lockAcquired) {
+      throw new ZayHttpError(
+        409,
+        "SETUP_IN_PROGRESS",
+        "Initial admin setup is already in progress.",
+      );
+    }
+
+    return await operation();
+  } finally {
+    if (lockAcquired) {
+      await client
+        .query("SELECT pg_advisory_unlock($1, $2)", [
+          ADMIN_SETUP_ADVISORY_LOCK_NS,
+          ADMIN_SETUP_ADVISORY_LOCK_KEY,
+        ])
+        .catch((err) => {
+          logNonCriticalError("auth:setup-lock", err);
+        });
+    }
+
+    client.release();
+  }
+}
+
 /**
  * Mounts `/auth/*` routes: staff invite inspection/acceptance, first-admin setup,
  * live RBAC session inspection (`/auth/admin/me`), and Better Auth handlers.
  */
 export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
-  const { adminAuth, customerAuth, usersService, rbac, rbacRepo } = deps;
+  const { adminAuth, customerAuth, usersService, rbac, rbacRepo, dbPool } = deps;
   const router = new Hono<ZayHonoEnv>();
+  let setupInFlight = false;
 
   router.get("/admin/invite/:token", async (c) => {
     const token = c.req.param("token").trim();
@@ -260,64 +309,80 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
   });
 
   router.post("/admin/setup", async (c) => {
-    const existingStaff = await usersService.listUsers();
-
-    if (existingStaff.length > 0) {
+    if (setupInFlight) {
       throw new ZayHttpError(
-        403,
-        "ADMIN_EXISTS",
-        "An admin account already exists. Please sign in.",
+        409,
+        "SETUP_IN_PROGRESS",
+        "Initial admin setup is already in progress.",
       );
     }
 
-    const input = await parseJsonBody(c, adminSetupSchema);
-    await rbac.hydrateFromStore();
-    const reqUrl = new URL(c.req.url);
+    setupInFlight = true;
 
-    const signUpReq = new Request(`${reqUrl.origin}/auth/admin/sign-up/email`, {
-      method: "POST",
-      headers: copyForwardHeaders(c),
-      body: JSON.stringify({
-        name: input.name,
-        email: input.email,
-        password: input.password,
-      }),
-    });
+    try {
+      return await withSetupLock(dbPool, async () => {
+        const existingStaff = await usersService.listUsers();
 
-    const signUpRes = await adminAuth.handler(signUpReq);
-    const signUpBody = (await signUpRes.json().catch(() => ({}))) as {
-      user?: { id: string; email: string; name?: string };
-      message?: string;
-    };
+        if (existingStaff.length > 0) {
+          throw new ZayHttpError(
+            403,
+            "ADMIN_EXISTS",
+            "An admin account already exists. Please sign in.",
+          );
+        }
 
-    if (!signUpRes.ok || !signUpBody.user?.id) {
-      throw new ZayHttpError(
-        mapSignUpErrorStatus(signUpRes.status),
-        "SETUP_FAILED",
-        signUpBody.message ?? "Could not create initial admin account.",
-      );
+        const input = await parseJsonBody(c, adminSetupSchema);
+        await rbac.hydrateFromStore();
+        const reqUrl = new URL(c.req.url);
+
+        const signUpReq = new Request(`${reqUrl.origin}/auth/admin/sign-up/email`, {
+          method: "POST",
+          headers: copyForwardHeaders(c),
+          body: JSON.stringify({
+            name: input.name,
+            email: input.email,
+            password: input.password,
+          }),
+        });
+
+        const signUpRes = await adminAuth.handler(signUpReq);
+        const signUpBody = (await signUpRes.json().catch(() => ({}))) as {
+          user?: { id: string; email: string; name?: string };
+          message?: string;
+        };
+
+        if (!signUpRes.ok || !signUpBody.user?.id) {
+          throw new ZayHttpError(
+            mapSignUpErrorStatus(signUpRes.status),
+            "SETUP_FAILED",
+            signUpBody.message ?? "Could not create initial admin account.",
+          );
+        }
+
+        await usersService.updateUserRoles(signUpBody.user.id, {
+          roleIds: ["super_admin"],
+        });
+
+        const roles = ["super_admin"];
+        const permissions = rbac.resolvePermissions({
+          id: signUpBody.user.id,
+          email: signUpBody.user.email,
+          roles,
+        });
+
+        return new Response(
+          JSON.stringify({
+            user: { ...signUpBody.user, role: "super_admin", roles },
+            roles,
+            roleLabel: resolveRoleLabel(rbac, roles),
+            permissions,
+          }),
+          { status: 201, headers: copySetCookies(signUpRes.headers) },
+        );
+      });
+    } finally {
+      setupInFlight = false;
     }
-
-    await usersService.updateUserRoles(signUpBody.user.id, {
-      roleIds: ["super_admin"],
-    });
-
-    const roles = ["super_admin"];
-    const permissions = rbac.resolvePermissions({
-      id: signUpBody.user.id,
-      email: signUpBody.user.email,
-      roles,
-    });
-
-    return new Response(
-      JSON.stringify({
-        user: { ...signUpBody.user, role: "super_admin", roles },
-        roles,
-        roleLabel: resolveRoleLabel(rbac, roles),
-        permissions,
-      }),
-      { status: 201, headers: copySetCookies(signUpRes.headers) },
-    );
   });
 
   router.on(["GET", "POST"], "/admin/*", (c) => adminAuth.handler(c.req.raw));

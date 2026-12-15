@@ -6,7 +6,7 @@ import type {
   ReservationItemDTO,
   UpsertInventoryLevelInput,
 } from "@zay/types";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -39,6 +39,11 @@ export interface AllocateReservationItemInput {
 
 export interface InventoryRepository {
   listItems(): Promise<InventoryItemDTO[]>;
+  listItemsPaginated(params: {
+    q?: string;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: InventoryItemDTO[]; count: number }>;
   findItemById(id: string): Promise<InventoryItemDTO | null>;
   findItemsByIds(ids: string[]): Promise<InventoryItemDTO[]>;
   createItem(input: CreateInventoryItemInput): Promise<InventoryItemDTO>;
@@ -269,6 +274,45 @@ export class PostgresInventoryRepository implements InventoryRepository {
       .where(isNull(inventoryItems.deletedAt));
 
     return this.hydrateItems(rows);
+  }
+
+  async listItemsPaginated(params: {
+    q?: string;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: InventoryItemDTO[]; count: number }> {
+    const conditions: SQL[] = [isNull(inventoryItems.deletedAt)];
+    const trimmedQuery = params.q?.trim();
+
+    if (trimmedQuery) {
+      const pattern = `%${trimmedQuery}%`;
+      const searchCond = or(
+        ilike(inventoryItems.sku, pattern),
+        ilike(inventoryItems.title, pattern),
+      );
+
+      if (searchCond) {
+        conditions.push(searchCond);
+      }
+    }
+
+    const whereClause = and(...conditions);
+
+    const [totalRows, pageRows] = await Promise.all([
+      this.db.select({ value: count() }).from(inventoryItems).where(whereClause),
+      this.db
+        .select()
+        .from(inventoryItems)
+        .where(whereClause)
+        .orderBy(desc(inventoryItems.createdAt), asc(inventoryItems.id))
+        .limit(params.limit)
+        .offset(params.offset),
+    ]);
+
+    return {
+      items: await this.hydrateItems(pageRows),
+      count: Number(totalRows[0]?.value ?? 0),
+    };
   }
 
   async findItemById(id: string): Promise<InventoryItemDTO | null> {

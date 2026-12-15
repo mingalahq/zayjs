@@ -8,6 +8,7 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
+import { z } from "zod";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
@@ -27,6 +28,10 @@ export interface CartStoreRouteDeps {
   /** Secret used to sign guest order confirmation tokens returned on cart completion. */
   orderTokenSecret?: string;
 }
+
+const completeCartSchema = z.object({
+  paymentProviderId: z.string().trim().min(1).optional(),
+});
 
 export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
@@ -192,7 +197,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
 
   router.post("/:id/complete", async (c) => {
     try {
-      const body = await parseJsonBody<{ paymentProviderId?: string }>(c, undefined, {
+      const body = await parseJsonBody(c, completeCartSchema, {
         allowEmpty: true,
       });
       const result = await deps.workflows.execute(deps.completeCartWorkflow, {

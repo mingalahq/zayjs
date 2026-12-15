@@ -4,6 +4,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
+import { parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { InventoryService } from "./service.js";
 
@@ -15,29 +16,19 @@ export function createInventoryAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "inventory:read"), async (c) => {
-    const allItems = await inventoryService.listItems();
-    const query = c.req.query("q")?.trim().toLowerCase();
-    const limitParam = c.req.query("limit");
-    const parsedLimit = limitParam ? Number(limitParam) : undefined;
+    const pagination = parsePagination(c);
+    const page = await inventoryService.listItemsPaginated({
+      q: pagination.q,
+      limit: pagination.limit,
+      offset: pagination.offset,
+    });
 
-    let filtered = allItems;
-
-    if (query) {
-      filtered = allItems.filter(
-        (item) =>
-          (item.sku ?? "").toLowerCase().includes(query) ||
-          (item.title ?? "").toLowerCase().includes(query) ||
-          item.id.toLowerCase().includes(query),
-      );
-    }
-
-    const total = filtered.length;
-    const inventory_items =
-      parsedLimit && Number.isFinite(parsedLimit) && parsedLimit > 0
-        ? filtered.slice(0, Math.min(Math.floor(parsedLimit), 200))
-        : filtered;
-
-    return respond.ok(c, { inventory_items, count: total });
+    return respond.ok(c, {
+      inventory_items: page.items,
+      count: page.count,
+      limit: pagination.limit,
+      offset: pagination.offset,
+    });
   });
 
   router.get("/:id", requirePermission(rbac, "inventory:read"), async (c) => {
@@ -56,12 +47,17 @@ export function createInventoryAdminRouter(
 
   router.post("/", requirePermission(rbac, "inventory:write"), async (c) => {
     try {
-      const body = (await c.req.json()) as Record<string, unknown>;
+      const body = await parseJsonBody<Record<string, unknown>>(c);
       const variantId =
-        typeof body.variantId === "string" && body.variantId.trim().length > 0
+        typeof body === "object" &&
+        body !== null &&
+        typeof body.variantId === "string" &&
+        body.variantId.trim().length > 0
           ? body.variantId.trim()
           : undefined;
-      const inventory_item = await inventoryService.createItem(body);
+      const inventory_item = await inventoryService.createItem(
+        body as Parameters<InventoryService["createItem"]>[0],
+      );
 
       if (variantId && linkRegistry) {
         await linkRegistry.createLink(variantInventoryItemLink, variantId, inventory_item.id);
@@ -82,7 +78,7 @@ export function createInventoryAdminRouter(
 
   router.post("/:id/location-levels", requirePermission(rbac, "inventory:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<InventoryService["upsertLevel"]>[1]>(c);
       const inventory_level = await inventoryService.upsertLevel(c.req.param("id"), body);
 
       return respond.created(c, { inventory_level });
@@ -100,7 +96,7 @@ export function createInventoryAdminRouter(
     requirePermission(rbac, "inventory:write"),
     async (c) => {
       try {
-        const body = await c.req.json();
+        const body = await parseJsonBody<Parameters<InventoryService["adjustLevel"]>[2]>(c);
         const inventory_level = await inventoryService.adjustLevel(
           c.req.param("id"),
           c.req.param("locationId"),
@@ -162,7 +158,7 @@ export function createReservationAdminRouter(
 
   router.post("/", requirePermission(rbac, "inventory:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<InventoryService["createReservation"]>[0]>(c);
       const reservation = await inventoryService.createReservation(body);
 
       return respond.created(c, { reservation });

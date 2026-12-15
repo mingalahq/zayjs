@@ -31,6 +31,10 @@ export function isAllowedStoreProxyPath(segments: readonly string[]): boolean {
 
   const [first, second] = segments;
 
+  if (first === "store" && second === "health") {
+    return false;
+  }
+
   if (first && ALLOWED_SINGLE_ROOTS.has(first)) {
     return true;
   }

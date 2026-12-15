@@ -18,6 +18,11 @@ describe("createLocalUploadsRouter", () => {
       join(uploadsDir, "products", "logo.png"),
       Buffer.from([0x89, 0x50, 0x4e, 0x47]),
     );
+    await writeFile(
+      join(uploadsDir, "products", "vector.svg"),
+      '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    );
+    await writeFile(join(uploadsDir, "products", "notes.txt"), "hello world");
     await writeFile(join(uploadsDir, "products", ".secret"), "hidden");
     await writeFile(join(sandbox, "outside.txt"), "outside the uploads root");
     await symlink(join(sandbox, "outside.txt"), join(uploadsDir, "products", "link.txt"));
@@ -30,14 +35,35 @@ describe("createLocalUploadsRouter", () => {
     await rm(sandbox, { recursive: true, force: true });
   });
 
-  it("serves files with sandboxing headers, content type, and length", async () => {
+  it("serves raster files inline with sandboxing headers, content type, and length", async () => {
     const res = await app.request("/uploads/products/logo.png");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
     expect(res.headers.get("content-length")).toBe("4");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(res.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+    expect(res.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; frame-ancestors 'none'; sandbox",
+    );
+    expect(res.headers.get("content-disposition")).toBeNull();
     expect(Buffer.from(await res.arrayBuffer())).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  });
+
+  it("forces Content-Disposition attachment for non-raster files like svg and txt", async () => {
+    const svgRes = await app.request("/uploads/products/vector.svg");
+    expect(svgRes.status).toBe(200);
+    expect(svgRes.headers.get("content-type")).toBe("image/svg+xml");
+    expect(svgRes.headers.get("x-frame-options")).toBe("DENY");
+    expect(svgRes.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; frame-ancestors 'none'; sandbox",
+    );
+    expect(svgRes.headers.get("content-disposition")).toBe("attachment");
+
+    const txtRes = await app.request("/uploads/products/notes.txt");
+    expect(txtRes.status).toBe(200);
+    expect(txtRes.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(txtRes.headers.get("x-frame-options")).toBe("DENY");
+    expect(txtRes.headers.get("content-disposition")).toBe("attachment");
   });
 
   it("answers conditional requests with 304 when the ETag matches", async () => {

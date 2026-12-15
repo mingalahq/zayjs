@@ -6,6 +6,7 @@ import type {
   OutboxWebhookJobData,
   ZayEventMap,
 } from "@zay/types";
+import { ZayHttpError } from "#http/utils";
 import { InMemoryEventBus } from "./event-bus.js";
 import { LocalOutboxQueue } from "./local-outbox-queue.js";
 import type {
@@ -13,6 +14,7 @@ import type {
   VerifyWebhookSignatureOptions,
   WebhookFetchFn,
 } from "./types.js";
+import { assertSafeWebhookDestination } from "./webhook-url-guard.js";
 
 export const DEFAULT_CRITICAL_EVENT_PREFIXES = [
   "order.",
@@ -72,6 +74,19 @@ export function verifyWebhookSignature(
 }
 
 const MAX_TRACKED_DELIVERED_EVENTS = 5_000;
+const OUTBOX_INITIAL_LEASE_MS = 30_000;
+
+function formatWebhookDeliveryError(hookId: string, err: unknown): string {
+  if (err instanceof ZayHttpError) {
+    return `Webhook ${hookId}: ${err.message}`;
+  }
+
+  if (err instanceof Error && err.name === "AbortError") {
+    return `Webhook ${hookId}: delivery timed out`;
+  }
+
+  return `Webhook ${hookId}: delivery failed`;
+}
 
 /**
  * Durable Event Bus extending InMemoryEventBus:
@@ -83,6 +98,7 @@ export class DurableEventBus extends InMemoryEventBus {
   private readonly outboxRepo: OutboxRepository;
   private readonly webhookRepo: WebhookRepository;
   private readonly fetcher: WebhookFetchFn;
+  private readonly hasCustomFetcher: boolean;
   private readonly deliveryTimeoutMs: number;
   private queueAdapter: OutboxQueueAdapter;
   private readonly runWorker: boolean;
@@ -97,10 +113,11 @@ export class DurableEventBus extends InMemoryEventBus {
     super();
     this.outboxRepo = options.outboxRepo;
     this.webhookRepo = options.webhookRepo;
+    this.hasCustomFetcher = options.fetcher !== undefined;
     this.fetcher =
       options.fetcher ??
       (async (url, init) => {
-        const res = await fetch(url, init);
+        const res = await fetch(url, { ...init, redirect: "error" });
         return { ok: res.ok, status: res.status };
       });
     this.deliveryTimeoutMs = options.deliveryTimeoutMs ?? 10_000;
@@ -156,6 +173,14 @@ export class DurableEventBus extends InMemoryEventBus {
     await super.emit(event, payload);
 
     try {
+      if (this.queueAdapter && this.outboxRepo.claimById) {
+        const claimed = await this.outboxRepo.claimById(record.id, OUTBOX_INITIAL_LEASE_MS);
+
+        if (!claimed) {
+          return;
+        }
+      }
+
       await this.queueAdapter.enqueue({
         eventId: record.id,
         eventName: record.eventName,
@@ -181,7 +206,10 @@ export class DurableEventBus extends InMemoryEventBus {
 
     if (eventName !== "kernel.booted") {
       try {
-        record = await this.outboxRepo.enqueue(eventName, payload);
+        const initialLease = this.queueAdapter
+          ? new Date(Date.now() + OUTBOX_INITIAL_LEASE_MS)
+          : undefined;
+        record = await this.outboxRepo.enqueue(eventName, payload, undefined, initialLease);
       } catch (err) {
         this.onOutboxError?.(eventName, err);
         this.logger.error(`[zay:outbox] Failed to persist "${eventName}":`, err);
@@ -249,6 +277,10 @@ export class DurableEventBus extends InMemoryEventBus {
       const timeout = setTimeout(() => controller.abort(), this.deliveryTimeoutMs);
 
       try {
+        if (!this.hasCustomFetcher) {
+          await assertSafeWebhookDestination(hook.url);
+        }
+
         const signature = signWebhookPayload(hook.secret, timestamp, rawBody);
         const res = await this.fetcher(hook.url, {
           method: "POST",
@@ -261,15 +293,16 @@ export class DurableEventBus extends InMemoryEventBus {
           },
           body: rawBody,
           signal: controller.signal,
+          redirect: "error",
         });
 
         if (!res.ok) {
-          errors.push(`${hook.url} returned HTTP ${res.status}`);
+          errors.push(`Webhook ${hook.id} returned HTTP ${res.status}`);
         } else {
           alreadyDelivered.add(hook.id);
         }
       } catch (err) {
-        errors.push(`${hook.url}: ${err instanceof Error ? err.message : String(err)}`);
+        errors.push(formatWebhookDeliveryError(hook.id, err));
       } finally {
         clearTimeout(timeout);
       }

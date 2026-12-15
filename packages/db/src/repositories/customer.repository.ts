@@ -8,7 +8,7 @@ import type {
   UpdateCustomerAddressInput,
   UpdateCustomerInput,
 } from "@zay/types";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -26,6 +26,11 @@ import {
  */
 export interface CustomerRepository {
   list(): Promise<CustomerDTO[]>;
+  listPaginated(params: {
+    q?: string;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: CustomerDTO[]; count: number }>;
   findById(id: string): Promise<CustomerDTO | null>;
   findByIds(ids: string[]): Promise<CustomerDTO[]>;
   findByAuthUserId(authUserId: string): Promise<CustomerDTO | null>;
@@ -151,6 +156,46 @@ export class PostgresCustomerRepository implements CustomerRepository {
   async list(): Promise<CustomerDTO[]> {
     const rows = await this.db.select().from(customers).where(isNull(customers.deletedAt));
     return this.hydrate(rows);
+  }
+
+  async listPaginated(params: {
+    q?: string;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: CustomerDTO[]; count: number }> {
+    const conditions: SQL[] = [isNull(customers.deletedAt)];
+    const trimmedQuery = params.q?.trim();
+
+    if (trimmedQuery) {
+      const pattern = `%${trimmedQuery}%`;
+      const searchCond = or(
+        ilike(customers.email, pattern),
+        ilike(customers.firstName, pattern),
+        ilike(customers.lastName, pattern),
+      );
+
+      if (searchCond) {
+        conditions.push(searchCond);
+      }
+    }
+
+    const whereClause = and(...conditions);
+
+    const [totalRows, pageRows] = await Promise.all([
+      this.db.select({ value: count() }).from(customers).where(whereClause),
+      this.db
+        .select()
+        .from(customers)
+        .where(whereClause)
+        .orderBy(desc(customers.createdAt), asc(customers.id))
+        .limit(params.limit)
+        .offset(params.offset),
+    ]);
+
+    return {
+      items: await this.hydrate(pageRows),
+      count: Number(totalRows[0]?.value ?? 0),
+    };
   }
 
   async findById(id: string): Promise<CustomerDTO | null> {

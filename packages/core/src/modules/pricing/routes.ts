@@ -1,9 +1,24 @@
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError } from "zod";
+import { ZodError, z } from "zod";
+import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { PricingService } from "./service.js";
+
+const addPriceListPricesSchema = z.object({
+  prices: z
+    .array(
+      z.object({
+        priceSetId: z.string().min(1),
+        currencyCode: z.string().min(1),
+        amount: z.number().int().min(0),
+        minQuantity: z.number().int().positive().nullable().optional(),
+        maxQuantity: z.number().int().positive().nullable().optional(),
+      }),
+    )
+    .min(1),
+});
 
 export function createPriceListAdminRouter(
   pricingService: PricingService,
@@ -32,7 +47,7 @@ export function createPriceListAdminRouter(
 
   router.post("/", requirePermission(rbac, "products:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<PricingService["createPriceList"]>[0]>(c);
       const price_list = await pricingService.createPriceList(body);
 
       return respond.created(c, { price_list });
@@ -47,7 +62,7 @@ export function createPriceListAdminRouter(
 
   router.patch("/:id", requirePermission(rbac, "products:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<PricingService["updatePriceList"]>[1]>(c);
       const price_list = await pricingService.updatePriceList(c.req.param("id"), body);
 
       if (!price_list) {
@@ -69,13 +84,8 @@ export function createPriceListAdminRouter(
   });
 
   router.post("/:id/prices", requirePermission(rbac, "products:write"), async (c) => {
-    const body = (await c.req.json()) as {
-      prices: Array<{ priceSetId: string; currencyCode: string; amount: number }>;
-    };
-    const price_list = await pricingService.addPricesToPriceList(
-      c.req.param("id"),
-      body.prices ?? [],
-    );
+    const body = await parseJsonBody(c, addPriceListPricesSchema);
+    const price_list = await pricingService.addPricesToPriceList(c.req.param("id"), body.prices);
 
     if (!price_list) {
       return respond.error(c, {

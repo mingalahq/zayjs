@@ -6,6 +6,7 @@ import type {
   PaymentCollectionDTO,
   PaymentRefundDTO,
 } from "@zay/types";
+import { logNonCriticalError } from "#kernel/logger";
 import type { FulfillmentService } from "#modules/fulfillment/service";
 import { resolvePrioritizedLocationIds } from "#modules/inventory/allocator";
 import { createStep, createWorkflow, stepResponse } from "#workflow/engine";
@@ -36,7 +37,16 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
         items: input.snapshots,
         shippingAddress: input.order.shippingAddress,
       });
-      await deps.linkRegistry.createLink(orderFulfillmentLink, input.order.id, fulfillment.id);
+
+      try {
+        await deps.linkRegistry.createLink(orderFulfillmentLink, input.order.id, fulfillment.id);
+      } catch (err) {
+        await deps.fulfillmentService
+          .cancelFulfillment(fulfillment.id, input.order.id)
+          .catch((cleanupErr) => logNonCriticalError("workflow:fulfill-and-refund", cleanupErr));
+
+        throw err;
+      }
 
       return stepResponse(fulfillment, {
         orderId: input.order.id,
@@ -45,7 +55,28 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
     },
     async (comp) => {
       await deps.linkRegistry.dismissLink(orderFulfillmentLink, comp.orderId, comp.fulfillmentId);
-      await deps.fulfillmentService.cancelFulfillment(comp.fulfillmentId);
+      await deps.fulfillmentService.cancelFulfillment(comp.fulfillmentId, comp.orderId);
+    },
+  );
+
+  const incrementFulfilledQuantitiesStep = createStep(
+    "increment-fulfilled-quantities-step",
+    async (input: {
+      orderId: string;
+      updates: Array<{ orderItemId: string; quantity: number }>;
+    }) => {
+      const updatedOrder = await deps.orderService.incrementFulfilledQuantities(
+        input.orderId,
+        input.updates,
+      );
+
+      return stepResponse(updatedOrder, {
+        orderId: input.orderId,
+        updates: input.updates,
+      });
+    },
+    async (comp) => {
+      await deps.orderService.decrementFulfilledQuantities(comp.orderId, comp.updates);
     },
   );
 
@@ -121,7 +152,10 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
       });
 
       const updatedOrder =
-        (await deps.orderService.incrementFulfilledQuantities(order.id, requested)) ?? order;
+        (await helper.runStep(incrementFulfilledQuantitiesStep, {
+          orderId: order.id,
+          updates: requested,
+        })) ?? order;
 
       await deps.events.emit("fulfillment.created", {
         shipmentId: fulfillment.id,
@@ -130,7 +164,7 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
 
       return { order: updatedOrder, fulfillment };
     },
-    [createShipmentStep],
+    [createShipmentStep, incrementFulfilledQuantitiesStep],
   );
 }
 

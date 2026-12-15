@@ -3,6 +3,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError, z } from "zod";
+import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { StockLocationService } from "./service.js";
 
@@ -71,7 +72,7 @@ export function createStockLocationAdminRouter(
 
   router.post("/", requirePermission(rbac, "inventory:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<StockLocationService["create"]>[0]>(c);
       const stock_location = await stockLocationService.create(body);
 
       return respond.created(c, { stock_location });
@@ -86,7 +87,7 @@ export function createStockLocationAdminRouter(
 
   router.patch("/:id", requirePermission(rbac, "inventory:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<StockLocationService["update"]>[1]>(c);
       const stock_location = await stockLocationService.update(c.req.param("id"), body);
 
       if (!stock_location) {
@@ -120,7 +121,7 @@ export function createStockLocationAdminRouter(
         });
       }
 
-      const body = batchSalesChannelsSchema.parse(await c.req.json());
+      const body = await parseJsonBody(c, batchSalesChannelsSchema);
 
       for (const entry of body.add) {
         const scId = typeof entry === "string" ? entry : entry.salesChannelId;

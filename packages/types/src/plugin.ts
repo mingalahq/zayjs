@@ -106,6 +106,7 @@ export interface ZayConfig {
     rateLimit?: {
       windowMs?: number;
       maxRequests?: number;
+      authMax?: number;
     };
     maxBodyBytes?: number;
     logRequests?: boolean;

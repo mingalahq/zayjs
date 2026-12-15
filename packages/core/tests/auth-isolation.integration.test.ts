@@ -188,4 +188,43 @@ describe("Better Auth & Admin/Store isolation integration", () => {
       expect(cookie).toMatch(/;\s*Secure(?:;|$)/i);
     }
   });
+
+  it("serializes concurrent POST /auth/admin/setup requests so only one super_admin is created", async () => {
+    const kernel = await createTestZayKernel();
+    kernels.push(kernel);
+
+    const [firstRes, secondRes] = await Promise.all([
+      kernel.app.request("/auth/admin/setup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({
+          name: "First Admin",
+          email: "first-admin@example.com",
+          password: "SuperSecurePassword123!",
+        }),
+      }),
+      kernel.app.request("/auth/admin/setup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({
+          name: "Second Admin",
+          email: "second-admin@example.com",
+          password: "SuperSecurePassword123!",
+        }),
+      }),
+    ]);
+
+    const statuses = [firstRes.status, secondRes.status].sort((a, b) => a - b);
+    expect(statuses[0]).toBe(201);
+    expect([403, 409]).toContain(statuses[1]);
+
+    const staff = await kernel.modules.users.listUsers();
+    expect(staff.length).toBe(1);
+  });
 });

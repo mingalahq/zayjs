@@ -11,7 +11,9 @@ import {
   createOrderExchangeSchema,
   createRefundReasonSchema,
   createReturnReasonSchema,
+  type DraftOrderDTO,
   type EventBusLike,
+  type OrderDTO,
   type RbacServiceLike,
   receiveReturnSchema,
   resolveOrderClaimSchema,
@@ -136,48 +138,92 @@ export function createDraftOrdersAdminRouter(deps: {
       throw new ZayHttpError(400, "INVALID_DRAFT_STATUS", `Draft order is already ${draft.status}`);
     }
 
-    const { collection } = await deps.paymentService.authorizeCollection({
+    const { collection, payment } = await deps.paymentService.authorizeCollection({
       amount: draft.total,
       currencyCode: draft.currencyCode,
       referenceId: draft.id,
     });
 
-    const order = await deps.orderService.create({
-      regionId: draft.regionId,
-      salesChannelId: draft.salesChannelId,
-      customerId: draft.customerId,
-      email: draft.email,
-      currencyCode: draft.currencyCode,
-      subtotal: draft.subtotal,
-      discountTotal: 0,
-      shippingTotal: draft.shippingTotal,
-      taxTotal: draft.taxTotal,
-      total: draft.total,
-      shippingAddress: draft.shippingAddress,
-      paymentStatus: "authorized",
-      items: draft.items.map((item) => ({
-        productId: item.productId ?? "draft",
-        variantId: item.variantId ?? "draft",
-        title: item.title,
-        variantTitle: item.variantTitle,
-        sku: item.sku,
-        unitPrice: item.unitPrice,
-        quantity: item.quantity,
-        subtotal: item.subtotal,
-      })),
-      metadata: { draftOrderId: draft.id, note: draft.note },
-    });
+    let createdOrder: OrderDTO | null = null;
+    let updatedDraft: DraftOrderDTO | null = null;
+    let linkCreated = false;
 
-    await deps.linkRegistry.createLink(orderPaymentCollectionLink, order.id, collection.id);
-    const updatedDraft = await deps.orderLifecycleRepo.markDraftOrderCompleted(draft.id, order.id);
+    try {
+      createdOrder = await deps.orderService.create({
+        regionId: draft.regionId,
+        salesChannelId: draft.salesChannelId,
+        customerId: draft.customerId,
+        email: draft.email,
+        currencyCode: draft.currencyCode,
+        subtotal: draft.subtotal,
+        discountTotal: 0,
+        shippingTotal: draft.shippingTotal,
+        taxTotal: draft.taxTotal,
+        total: draft.total,
+        shippingAddress: draft.shippingAddress,
+        paymentStatus: "authorized",
+        items: draft.items.map((item) => ({
+          productId: item.productId ?? "draft",
+          variantId: item.variantId ?? "draft",
+          title: item.title,
+          variantTitle: item.variantTitle,
+          sku: item.sku,
+          unitPrice: item.unitPrice,
+          quantity: item.quantity,
+          subtotal: item.subtotal,
+        })),
+        metadata: { draftOrderId: draft.id, note: draft.note },
+      });
+
+      await deps.linkRegistry.createLink(
+        orderPaymentCollectionLink,
+        createdOrder.id,
+        collection.id,
+      );
+      linkCreated = true;
+
+      updatedDraft = await deps.orderLifecycleRepo.markDraftOrderCompleted(
+        draft.id,
+        createdOrder.id,
+      );
+
+      if (!updatedDraft) {
+        throw new ZayHttpError(
+          409,
+          "DRAFT_ORDER_ALREADY_CONVERTED",
+          "Draft order has already been converted or canceled.",
+        );
+      }
+    } catch (err) {
+      if (linkCreated && createdOrder) {
+        await deps.linkRegistry
+          .dismissLink(orderPaymentCollectionLink, createdOrder.id, collection.id)
+          .catch((cleanupErr) => logNonCriticalError("order:lifecycle-routes", cleanupErr));
+      }
+
+      await deps.paymentService
+        .cancelCollection(collection.id, payment.providerId, payment.externalTransactionId)
+        .catch((cleanupErr) => logNonCriticalError("order:lifecycle-routes", cleanupErr));
+
+      if (createdOrder) {
+        await deps.orderService
+          .updateStatuses(createdOrder.id, {
+            status: "canceled",
+            paymentStatus: "canceled",
+          })
+          .catch((cleanupErr) => logNonCriticalError("order:lifecycle-routes", cleanupErr));
+      }
+
+      throw err;
+    }
 
     await deps.events.emit("order.placed", {
-      orderId: order.id,
-      total: order.total,
-      currencyCode: order.currencyCode,
+      orderId: createdOrder.id,
+      total: createdOrder.total,
+      currencyCode: createdOrder.currencyCode,
     });
 
-    return respond.created(c, { draft_order: updatedDraft, order });
+    return respond.created(c, { draft_order: updatedDraft, order: createdOrder });
   });
 
   router.post("/:id/cancel", requirePermission(deps.rbac, "orders:write"), async (c) => {
@@ -256,6 +302,20 @@ export function createOrderAdvancedRouter(deps: {
       }
 
       const itemsToReceive = body.items && body.items.length > 0 ? body.items : targetReturn.items;
+
+      const received = await deps.orderLifecycleRepo.markReturnReceived(returnId, {
+        locationId: body.locationId ?? null,
+        items: itemsToReceive,
+      });
+
+      if (!received) {
+        throw new ZayHttpError(
+          409,
+          "RETURN_ALREADY_PROCESSED",
+          "Return has already been received or canceled.",
+        );
+      }
+
       const restockedItems: Array<{
         orderItemId: string;
         inventoryItemId: string;
@@ -291,11 +351,6 @@ export function createOrderAdvancedRouter(deps: {
           }
         }
       }
-
-      const received = await deps.orderLifecycleRepo.markReturnReceived(returnId, {
-        locationId: body.locationId ?? null,
-        items: itemsToReceive,
-      });
 
       const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
 

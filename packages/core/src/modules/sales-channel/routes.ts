@@ -3,6 +3,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError, z } from "zod";
+import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { SalesChannelService } from "./service.js";
 
@@ -39,7 +40,7 @@ export function createSalesChannelAdminRouter(
 
   router.post("/", requirePermission(rbac, "products:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<SalesChannelService["create"]>[0]>(c);
       const sales_channel = await salesChannelService.create(body);
 
       return respond.created(c, { sales_channel });
@@ -54,7 +55,7 @@ export function createSalesChannelAdminRouter(
 
   router.patch("/:id", requirePermission(rbac, "products:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<SalesChannelService["update"]>[1]>(c);
       const sales_channel = await salesChannelService.update(c.req.param("id"), body);
 
       if (!sales_channel) {
@@ -88,7 +89,7 @@ export function createSalesChannelAdminRouter(
         });
       }
 
-      const body = batchProductsSchema.parse(await c.req.json());
+      const body = await parseJsonBody(c, batchProductsSchema);
 
       for (const productId of body.add) {
         await linkRegistry.createLink(productSalesChannelLink, productId, channelId);

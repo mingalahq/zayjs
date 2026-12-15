@@ -47,7 +47,9 @@ const kernelInternalsMap = new WeakMap<ZayKernel, ZayKernelInternals>();
  * module registry, table map). Exported only from `@zay/core/internal` for framework tests.
  */
 export function getKernelInternals(kernel: ZayKernel): ZayKernelInternals {
-  const internals = kernelInternalsMap.get(kernel);
+  const proto = Object.getPrototypeOf(kernel) as ZayKernel | null;
+  const internals =
+    kernelInternalsMap.get(kernel) ?? (proto ? kernelInternalsMap.get(proto) : undefined);
 
   if (!internals) {
     throw new Error("[zay:kernel] Internal handles are not attached to this kernel instance.");

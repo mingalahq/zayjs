@@ -490,4 +490,67 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
       engine.execute(wfV2, null, {}, { resumeExecutionId: "wfr_ver_1" }),
     ).rejects.toThrow(/version "1\.0\.0" does not match current version "2\.0\.0"/);
   });
+
+  it("rejects resuming a workflow execution that is already completed", async () => {
+    const dbClient = await createTestDbClient();
+    const repo = new PostgresWorkflowExecutionRepository(dbClient.db);
+    const engine = new WorkflowEngine(repo);
+
+    const s1 = createStep("done-step", async () => stepResponse("ok"));
+    const wf = createWorkflow("completedFlow", async (_: null, h) => h.runStep(s1, null), [s1]);
+
+    const result = await engine.execute(wf, null);
+
+    await expect(engine.execute(wf, null, {}, { resumeExecutionId: result.runId })).rejects.toThrow(
+      /already in "completed" status/,
+    );
+  });
+
+  it("refuses to hijack an actively executing workflow during compensateExecution", async () => {
+    const dbClient = await createTestDbClient();
+    const repo = new PostgresWorkflowExecutionRepository(dbClient.db);
+    const engine = new WorkflowEngine(repo);
+
+    let releaseStep!: () => void;
+    let stepStarted!: () => void;
+    const startedPromise = new Promise<void>((resolve) => {
+      stepStarted = resolve;
+    });
+    const gatePromise = new Promise<void>((resolve) => {
+      releaseStep = resolve;
+    });
+    let compCalls = 0;
+    let activeRunId = "";
+
+    const slowStep = createStep(
+      "live-step",
+      async (_: null, ctx) => {
+        activeRunId = ctx.runId;
+        stepStarted();
+        await gatePromise;
+        return stepResponse("finished", "undo-live");
+      },
+      async () => {
+        compCalls += 1;
+      },
+    );
+    const wf = createWorkflow("liveFlow", async (_: null, h) => h.runStep(slowStep, null), [
+      slowStep,
+    ]);
+
+    const executionPromise = engine.execute(wf, null);
+    await startedPromise;
+
+    const hijackAttempt = await engine.compensateExecution(activeRunId);
+    expect(hijackAttempt?.status).toBe("running");
+    expect(compCalls).toBe(0);
+
+    releaseStep();
+    const result = await executionPromise;
+    expect(result.output).toBe("finished");
+    expect(compCalls).toBe(0);
+
+    const finalRun = await repo.findById(activeRunId);
+    expect(finalRun?.status).toBe("completed");
+  });
 });

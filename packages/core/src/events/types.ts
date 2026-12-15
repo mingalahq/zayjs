@@ -8,6 +8,7 @@ export type WebhookFetchFn = (
     headers: Record<string, string>;
     body: string;
     signal?: AbortSignal;
+    redirect?: "error" | "follow" | "manual";
   },
 ) => Promise<{ ok: boolean; status: number }>;
 

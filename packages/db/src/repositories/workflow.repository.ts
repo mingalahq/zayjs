@@ -161,9 +161,9 @@ export class PostgresWorkflowExecutionRepository implements WorkflowExecutionRep
     const staleCutoff = options?.allowStaleCompensatingBefore;
     const statusPredicate = staleCutoff
       ? or(
-          inArray(workflowExecutions.status, ["running", "failed"]),
+          eq(workflowExecutions.status, "failed"),
           and(
-            eq(workflowExecutions.status, "compensating"),
+            inArray(workflowExecutions.status, ["running", "compensating"]),
             or(
               lte(workflowExecutions.lastHeartbeatAt, staleCutoff),
               sql`${workflowExecutions.lastHeartbeatAt} IS NULL`,

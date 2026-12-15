@@ -17,7 +17,7 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 import { projectFields } from "#http/cache";
-import { applyPagination, parsePagination, ZayHttpError } from "#http/utils";
+import { applyPagination, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type { CreateProductWorkflowResult } from "#workflows/create-products.workflow";
@@ -46,6 +46,19 @@ const syncSalesChannelsSchema = z.object({
   add: z.array(z.string().min(1)).optional().default([]),
   remove: z.array(z.string().min(1)).optional().default([]),
 });
+
+const createProductBodySchema = z
+  .object({
+    autoCreateInventory: z.boolean().optional(),
+  })
+  .passthrough();
+
+const createVariantBodySchema = z
+  .object({
+    prices: z.array(priceInputSchema).optional(),
+    autoCreateInventory: z.boolean().optional(),
+  })
+  .passthrough();
 
 async function hydrateProducts(
   products: ProductDTO[],
@@ -137,25 +150,39 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     const currencyCode = c.req.query("currency_code") ?? "usd";
     const salesChannelId = c.req.query("sales_channel_id")?.trim() || undefined;
     const pagination = parsePagination(c);
-    const items = await deps.productService.list({
+    let productIdsFilter: string[] | undefined;
+
+    if (salesChannelId) {
+      const { map } = await deps.linkRegistry.findLinkedIds("sales_channel", "product", [
+        salesChannelId,
+      ]);
+      productIdsFilter = Array.from(new Set(map.get(salesChannelId) ?? []));
+
+      if (productIdsFilter.length === 0) {
+        return respond.ok(c, {
+          products: [],
+          count: 0,
+          limit: pagination.limit,
+          offset: pagination.offset,
+        });
+      }
+    }
+
+    const page = await deps.productService.listPaginated({
       status: pagination.status as ProductStatus | undefined,
+      ids: productIdsFilter,
+      q: pagination.q,
+      limit: pagination.limit,
+      offset: pagination.offset,
     });
-    const hydrated = await hydrateProducts(items, deps, { currencyCode });
-    const scoped = salesChannelId
-      ? hydrated.filter((p) => (p.salesChannels ?? []).some((sc) => sc.id === salesChannelId))
-      : hydrated;
-    const page = applyPagination(
-      scoped,
-      pagination,
-      (p) => `${p.title} ${p.handle} ${p.variants.map((v) => v.sku ?? "").join(" ")}`,
-    );
+    const hydrated = await hydrateProducts(page.items, deps, { currencyCode });
     const fields = c.req.query("fields");
 
     return respond.ok(c, {
-      products: fields ? projectFields(page.items, fields) : page.items,
+      products: fields ? projectFields(hydrated, fields) : hydrated,
       count: page.count,
-      limit: page.limit,
-      offset: page.offset,
+      limit: pagination.limit,
+      offset: pagination.offset,
     });
   });
 
@@ -176,11 +203,11 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
   });
 
   router.post("/", requirePermission(deps.rbac, "products:write"), async (c) => {
-    const body = (await c.req.json()) as Record<string, unknown>;
+    const body = await parseJsonBody(c, createProductBodySchema);
     const shouldAutoCreateInventory = body.autoCreateInventory === true;
     const result = await deps.workflows.execute(
       deps.createProductsWorkflow,
-      body as Parameters<ProductService["create"]>[0],
+      body as unknown as Parameters<ProductService["create"]>[0],
     );
 
     if (shouldAutoCreateInventory && deps.inventoryService) {
@@ -211,7 +238,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
   });
 
   router.patch("/:id", requirePermission(deps.rbac, "products:write"), async (c) => {
-    const body = await c.req.json();
+    const body = await parseJsonBody<Parameters<ProductService["update"]>[1]>(c);
     const product = await deps.productService.update(c.req.param("id"), body);
 
     if (!product) {
@@ -234,7 +261,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
       throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
     }
 
-    const body = syncSalesChannelsSchema.parse(await c.req.json());
+    const body = await parseJsonBody(c, syncSalesChannelsSchema);
 
     for (const scId of body.add) {
       await deps.linkRegistry.createLink(productSalesChannelLink, productId, scId);
@@ -255,19 +282,20 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
   // Variant CRUD & Price Set updates
   router.post("/:id/variants", requirePermission(deps.rbac, "products:write"), async (c) => {
     const productId = c.req.param("id");
-    const body = (await c.req.json()) as {
-      title: string;
-      sku?: string | null;
-      options?: Record<string, string>;
-      prices?: Array<{ currencyCode: string; amount: number }>;
-      autoCreateInventory?: boolean;
-    };
-    const variant = await deps.productService.addVariant(productId, body);
-    const initialPrices = (body.prices ?? []).map((p) => priceInputSchema.parse(p));
+    const body = await parseJsonBody(c, createVariantBodySchema);
+    const variant = await deps.productService.addVariant(
+      productId,
+      body as unknown as Parameters<ProductService["addVariant"]>[1],
+    );
+    const initialPrices = body.prices ?? [];
     const priceSet = await deps.pricingService.createPriceSet(initialPrices);
     await deps.linkRegistry.createLink(variantPriceSetLink, variant.id, priceSet.id);
 
-    if (body.autoCreateInventory && deps.inventoryService && variant.manageInventory !== false) {
+    if (
+      body.autoCreateInventory === true &&
+      deps.inventoryService &&
+      variant.manageInventory !== false
+    ) {
       const product = await deps.productService.retrieve(productId);
       const invItem = await deps.inventoryService.createItem({
         sku: variant.sku ?? null,
@@ -284,7 +312,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     "/:id/variants/:variantId",
     requirePermission(deps.rbac, "products:write"),
     async (c) => {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<ProductService["updateVariant"]>[2]>(c);
       const variant = await deps.productService.updateVariant(
         c.req.param("id"),
         c.req.param("variantId"),
@@ -304,7 +332,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     requirePermission(deps.rbac, "products:write"),
     async (c) => {
       const variantId = c.req.param("variantId");
-      const { prices } = replaceVariantPricesSchema.parse(await c.req.json());
+      const { prices } = await parseJsonBody(c, replaceVariantPricesSchema);
       const { map } = await deps.linkRegistry.findLinkedIds("product_variant", "price_set", [
         variantId,
       ]);
@@ -373,12 +401,15 @@ export function createCollectionsAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "products:write"), async (c) => {
-    const collection = await productService.createCollection(await c.req.json());
+    const body = await parseJsonBody<Parameters<ProductService["createCollection"]>[0]>(c);
+    const collection = await productService.createCollection(body);
+
     return respond.created(c, { collection });
   });
 
   router.patch("/:id", requirePermission(rbac, "products:write"), async (c) => {
-    const collection = await productService.updateCollection(c.req.param("id"), await c.req.json());
+    const body = await parseJsonBody<Parameters<ProductService["updateCollection"]>[1]>(c);
+    const collection = await productService.updateCollection(c.req.param("id"), body);
 
     if (!collection) {
       throw new ZayHttpError(404, "NOT_FOUND", "Collection not found");
@@ -420,15 +451,15 @@ export function createCategoriesAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "products:write"), async (c) => {
-    const product_category = await productService.createCategory(await c.req.json());
+    const body = await parseJsonBody<Parameters<ProductService["createCategory"]>[0]>(c);
+    const product_category = await productService.createCategory(body);
+
     return respond.created(c, { product_category });
   });
 
   router.patch("/:id", requirePermission(rbac, "products:write"), async (c) => {
-    const product_category = await productService.updateCategory(
-      c.req.param("id"),
-      await c.req.json(),
-    );
+    const body = await parseJsonBody<Parameters<ProductService["updateCategory"]>[1]>(c);
+    const product_category = await productService.updateCategory(c.req.param("id"), body);
 
     if (!product_category) {
       throw new ZayHttpError(404, "NOT_FOUND", "Category not found");
@@ -498,29 +529,36 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
       productIdsFilter = Array.from(
         new Set(effectiveChannelIds.flatMap((cid) => map.get(cid) ?? [])),
       );
+
+      if (productIdsFilter.length === 0) {
+        return respond.ok(c, {
+          products: [],
+          count: 0,
+          limit: pagination.limit,
+          offset: pagination.offset,
+        });
+      }
     }
 
-    const items = await deps.productService.list({
+    const page = await deps.productService.listPaginated({
       status: "published",
       ids: productIdsFilter,
+      q: pagination.q,
+      limit: pagination.limit,
+      offset: pagination.offset,
     });
-    const hydrated = await hydrateProducts(items, deps, {
+    const hydrated = await hydrateProducts(page.items, deps, {
       currencyCode,
       quantity,
     });
-    const page = applyPagination(
-      hydrated,
-      pagination,
-      (p) => `${p.title} ${p.handle} ${p.description ?? ""}`,
-    );
 
     const fields = c.req.query("fields");
 
     return respond.ok(c, {
-      products: fields ? projectFields(page.items, fields) : page.items,
+      products: fields ? projectFields(hydrated, fields) : hydrated,
       count: page.count,
-      limit: page.limit,
-      offset: page.offset,
+      limit: pagination.limit,
+      offset: pagination.offset,
     });
   });
 

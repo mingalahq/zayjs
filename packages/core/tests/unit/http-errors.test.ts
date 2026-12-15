@@ -9,7 +9,9 @@ import {
 } from "@zay/db";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { handleKernelError, parsePagination, ZayHttpError } from "#http/utils";
+import { handleKernelError, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { createOrderAdminRouter, type OrderRouteDeps } from "#modules/order/routes";
+import type { ZayHonoEnv } from "#rbac/middleware";
 
 type ErrorBody = {
   error: { code: string; message: string; details: unknown };
@@ -238,5 +240,97 @@ describe("security and rate-limit middleware", () => {
     expect(second.status).toBe(429);
     const body = (await second.json()) as { error: { code: string } };
     expect(body.error.code).toBe("RATE_LIMITED");
+  });
+});
+
+describe("parseJsonBody and order capture input validation", () => {
+  it("returns 400 INVALID_JSON for malformed or empty JSON bodies", async () => {
+    const app = new Hono();
+    app.onError(handleKernelError);
+    app.post("/strict", async (c) => {
+      const body = await parseJsonBody(c);
+      return c.json(body);
+    });
+
+    const malformedRes = await app.request("/strict", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{not-valid-json",
+    });
+
+    expect(malformedRes.status).toBe(400);
+    const malformedBody = (await malformedRes.json()) as ErrorBody;
+    expect(malformedBody.error.code).toBe("INVALID_JSON");
+
+    const emptyRes = await app.request("/strict", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "",
+    });
+
+    expect(emptyRes.status).toBe(400);
+    const emptyBody = (await emptyRes.json()) as ErrorBody;
+    expect(emptyBody.error.code).toBe("INVALID_JSON");
+  });
+
+  it("rejects malformed JSON and invalid capture amounts ('abc' and -5) with 400", async () => {
+    const app = new Hono<ZayHonoEnv>();
+    app.onError(handleKernelError);
+
+    app.use("*", async (c, next) => {
+      c.set("principal", {
+        id: "usr_admin",
+        email: "admin@zay.dev",
+        roles: ["admin"],
+      });
+      await next();
+    });
+
+    const stubDeps = {
+      orderService: {
+        retrieve: async (id: string) => ({
+          id,
+          status: "pending",
+          paymentStatus: "authorized",
+          fulfillmentStatus: "not_fulfilled",
+          items: [],
+        }),
+      },
+      rbac: {
+        hasPermission: () => true,
+      },
+    } as unknown as OrderRouteDeps;
+
+    app.route("/orders", createOrderAdminRouter(stubDeps));
+
+    const stringAmountRes = await app.request("/orders/ord_1/capture", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ amount: "abc" }),
+    });
+
+    expect(stringAmountRes.status).toBe(400);
+    const stringAmountBody = (await stringAmountRes.json()) as ErrorBody;
+    expect(stringAmountBody.error.code).toBe("VALIDATION_ERROR");
+
+    const negativeAmountRes = await app.request("/orders/ord_1/capture", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ amount: -5 }),
+    });
+
+    expect(negativeAmountRes.status).toBe(400);
+    const negativeAmountBody = (await negativeAmountRes.json()) as ErrorBody;
+    expect(negativeAmountBody.error.code).toBe("VALIDATION_ERROR");
+
+    const malformedCaptureRes = await app.request("/orders/ord_1/capture", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{bad-json",
+    });
+
+    expect(malformedCaptureRes.status).toBe(400);
+    const malformedCaptureBody = (await malformedCaptureRes.json()) as ErrorBody;
+    expect(malformedCaptureBody.error.code).toBe("INVALID_JSON");
   });
 });

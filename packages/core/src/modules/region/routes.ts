@@ -2,6 +2,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
+import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RegionService } from "./service.js";
 
@@ -37,7 +38,7 @@ export function createRegionAdminRouter(
 
   router.post("/", requirePermission(rbac, "settings:manage"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<RegionService["create"]>[0]>(c);
       const region = await regionService.create(body);
 
       return respond.created(c, { region });
@@ -52,7 +53,7 @@ export function createRegionAdminRouter(
 
   router.patch("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<RegionService["update"]>[1]>(c);
       const region = await regionService.update(c.req.param("id"), body);
 
       if (!region) {

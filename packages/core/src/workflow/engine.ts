@@ -183,6 +183,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
     Map<string, WorkflowStep<unknown, unknown, unknown>>
   >();
   private readonly activeCompensations = new Set<string>();
+  private readonly activeExecutions = new Set<string>();
 
   constructor(private readonly executionRepo?: WorkflowExecutionRepository) {}
 
@@ -351,9 +352,25 @@ export class WorkflowEngine implements WorkflowEngineLike {
     if (isResume && this.executionRepo) {
       const priorRun = await this.executionRepo.findById(runId);
 
+      if (!priorRun) {
+        throw new Error(
+          `Cannot resume workflow "${workflow.name}" (${runId}): execution not found`,
+        );
+      }
+
+      if (
+        priorRun.status === "completed" ||
+        priorRun.status === "compensated" ||
+        priorRun.status === "compensating"
+      ) {
+        throw new Error(
+          `Cannot resume workflow "${workflow.name}" (${runId}): execution is already in "${priorRun.status}" status`,
+        );
+      }
+
       if (
         workflow.version &&
-        priorRun?.metadata &&
+        priorRun.metadata &&
         typeof priorRun.metadata.__workflowVersion === "string" &&
         priorRun.metadata.__workflowVersion !== workflow.version
       ) {
@@ -390,6 +407,12 @@ export class WorkflowEngine implements WorkflowEngineLike {
         throw new WorkflowPersistenceError("recordStart", err);
       }
     }
+
+    if (this.activeExecutions.has(runId)) {
+      throw new Error(`Workflow execution "${runId}" is already running in this process`);
+    }
+
+    this.activeExecutions.add(runId);
 
     const stepCtx = this.buildContext(workflow.name, runId, metadata);
 
@@ -515,6 +538,8 @@ export class WorkflowEngine implements WorkflowEngineLike {
         causeError,
         compensations,
       });
+    } finally {
+      this.activeExecutions.delete(runId);
     }
   }
 
@@ -571,7 +596,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
       return null;
     }
 
-    if (this.activeCompensations.has(executionId)) {
+    if (this.activeCompensations.has(executionId) || this.activeExecutions.has(executionId)) {
       return await this.executionRepo.findById(executionId);
     }
 
@@ -612,6 +637,8 @@ export class WorkflowEngine implements WorkflowEngineLike {
         )
         .map((s) => s.stepName);
 
+      const missingSteps: string[] = [];
+
       for (const row of persistedSteps) {
         if (
           row.status !== "completed" &&
@@ -629,6 +656,8 @@ export class WorkflowEngine implements WorkflowEngineLike {
             step: stepDef,
             compensateInput: row.compensateInput,
           });
+        } else {
+          missingSteps.push(row.stepName);
         }
       }
 
@@ -639,7 +668,13 @@ export class WorkflowEngine implements WorkflowEngineLike {
       );
       const compensations = await this.runCompensations(stack, ctx);
 
-      const allOk = compensations.every((c) => c.status === "compensated");
+      const allOk =
+        missingSteps.length === 0 && compensations.every((c) => c.status === "compensated");
+      const errorMessage =
+        missingSteps.length > 0
+          ? `Missing step definitions for compensation: ${missingSteps.join(", ")}`
+          : (run.errorMessage ?? "Recovered from interrupted workflow execution");
+
       await this.executionRepo.recordFinish(run.id, {
         status: allOk ? "compensated" : "failed",
         executedSteps: run.executedSteps.length > 0 ? run.executedSteps : executedSteps,
@@ -648,7 +683,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
           status: c.status,
           error: c.error !== undefined ? formatError(c.error) : undefined,
         })),
-        errorMessage: run.errorMessage ?? "Recovered from interrupted workflow execution",
+        errorMessage,
         durationMs: Math.max(0, Date.now() - startedAt),
       });
 

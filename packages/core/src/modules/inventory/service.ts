@@ -29,6 +29,14 @@ export class InventoryService {
     return this.repo.listItems();
   }
 
+  listItemsPaginated(params: {
+    q?: string;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: InventoryItemDTO[]; count: number }> {
+    return this.repo.listItemsPaginated(params);
+  }
+
   retrieveItem(id: string): Promise<InventoryItemDTO | null> {
     return this.repo.findItemById(id);
   }

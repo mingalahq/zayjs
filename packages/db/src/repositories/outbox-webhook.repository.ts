@@ -6,7 +6,7 @@ import type {
   UpdateWebhookInput,
   WebhookEndpointDTO,
 } from "@zay/types";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -19,8 +19,14 @@ export interface OutboxListParams {
 }
 
 export interface OutboxRepository {
-  enqueue(eventName: string, payload: unknown, tx?: unknown): Promise<OutboxEventDTO>;
+  enqueue(
+    eventName: string,
+    payload: unknown,
+    tx?: unknown,
+    nextRetryAt?: Date,
+  ): Promise<OutboxEventDTO>;
   claimDue(limit?: number, leaseMs?: number): Promise<OutboxEventDTO[]>;
+  claimById?(id: string, leaseMs?: number): Promise<boolean>;
   markDelivered(id: string): Promise<void>;
   markRetryOrFailed(
     id: string,
@@ -69,7 +75,12 @@ export class PostgresOutboxRepository implements OutboxRepository {
     };
   }
 
-  async enqueue(eventName: string, payload: unknown, tx?: unknown): Promise<OutboxEventDTO> {
+  async enqueue(
+    eventName: string,
+    payload: unknown,
+    tx?: unknown,
+    nextRetryAt?: Date,
+  ): Promise<OutboxEventDTO> {
     return withPersistenceErrors(async () => {
       const executor = (tx as NodePgDatabase<Record<string, unknown>> | undefined) ?? this.db;
       const [row] = await executor
@@ -79,6 +90,7 @@ export class PostgresOutboxRepository implements OutboxRepository {
           eventName,
           payload,
           status: "pending",
+          ...(nextRetryAt ? { nextRetryAt } : {}),
         })
         .returning();
 
@@ -138,11 +150,25 @@ export class PostgresOutboxRepository implements OutboxRepository {
     }));
   }
 
+  async claimById(id: string, leaseMs = 30_000): Promise<boolean> {
+    const leaseUntil = new Date(Date.now() + Math.max(1000, leaseMs));
+    const res = await this.db.execute(sql`
+      UPDATE event_outbox
+      SET next_retry_at = ${leaseUntil}
+      WHERE id = ${id}
+        AND status = 'pending'
+        AND next_retry_at <= NOW()
+      RETURNING id
+    `);
+
+    return (res.rows?.length ?? 0) > 0;
+  }
+
   async markDelivered(id: string): Promise<void> {
     await this.db
       .update(eventOutbox)
       .set({ status: "delivered", deliveredAt: new Date() })
-      .where(eq(eventOutbox.id, id));
+      .where(and(eq(eventOutbox.id, id), eq(eventOutbox.status, "pending")));
   }
 
   async markRetryOrFailed(
@@ -161,7 +187,7 @@ export class PostgresOutboxRepository implements OutboxRepository {
         status: failed ? "failed" : "pending",
         nextRetryAt: new Date(Date.now() + backoffMs),
       })
-      .where(eq(eventOutbox.id, id));
+      .where(and(eq(eventOutbox.id, id), eq(eventOutbox.status, "pending")));
   }
 
   async list(limit = 50): Promise<OutboxEventDTO[]> {

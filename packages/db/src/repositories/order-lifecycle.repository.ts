@@ -19,7 +19,7 @@ import type {
   RefundReasonDTO,
   ReturnReasonDTO,
 } from "@zay/types";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -240,7 +240,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
         restockedLocationId: input.locationId,
         receivedItems: input.items,
       })
-      .where(eq(orderReturns.id, returnId))
+      .where(and(eq(orderReturns.id, returnId), eq(orderReturns.status, "requested")))
       .returning();
 
     if (!row) {
@@ -309,7 +309,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
     const [row] = await this.db
       .update(draftOrders)
       .set({ status: "completed", orderId, updatedAt: new Date() })
-      .where(eq(draftOrders.id, id))
+      .where(and(eq(draftOrders.id, id), eq(draftOrders.status, "open")))
       .returning();
 
     return row ? this.toDraftDTO(row) : null;
@@ -358,96 +358,98 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
     actions: OrderChangeActionDTO[],
     createdBy?: string | null,
   ): Promise<OrderChangeDTO> {
-    const [orderRow] = await this.db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+    return this.db.transaction(async (tx) => {
+      const [orderRow] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
 
-    if (!orderRow) {
-      throw new Error(`Order "${orderId}" not found`);
-    }
-
-    const prevSubtotal = orderRow.subtotal;
-
-    for (const action of actions) {
-      if (action.type === "item_add") {
-        const qty = action.quantity ?? 1;
-        const unitPrice = action.unitPrice ?? 0;
-        await this.db.insert(orderItems).values({
-          id: generateEntityId("ordi"),
-          orderId,
-          productId: action.productId ?? "custom",
-          variantId: action.variantId ?? "custom",
-          title: action.title ?? "Custom Item",
-          variantTitle: action.variantTitle ?? null,
-          sku: action.sku ?? null,
-          unitPrice,
-          quantity: qty,
-          subtotal: unitPrice * qty,
-        });
-      } else if (action.type === "item_update" && action.orderItemId) {
-        const [item] = await this.db
-          .select()
-          .from(orderItems)
-          .where(eq(orderItems.id, action.orderItemId))
-          .limit(1);
-
-        if (item && action.quantity !== undefined) {
-          if (action.quantity <= 0) {
-            await this.db.delete(orderItems).where(eq(orderItems.id, action.orderItemId));
-          } else {
-            await this.db
-              .update(orderItems)
-              .set({
-                quantity: action.quantity,
-                subtotal: item.unitPrice * action.quantity,
-              })
-              .where(eq(orderItems.id, action.orderItemId));
-          }
-        }
-      } else if (action.type === "item_remove" && action.orderItemId) {
-        await this.db.delete(orderItems).where(eq(orderItems.id, action.orderItemId));
+      if (!orderRow) {
+        throw new Error(`Order "${orderId}" not found`);
       }
-    }
 
-    const updatedItems = await this.db
-      .select()
-      .from(orderItems)
-      .where(eq(orderItems.orderId, orderId));
-    const nextSubtotal = updatedItems.reduce((sum, i) => sum + i.subtotal, 0);
-    const differenceAmount = nextSubtotal - prevSubtotal;
-    const nextTotal = Math.max(
-      0,
-      nextSubtotal - orderRow.discountTotal + orderRow.shippingTotal + orderRow.taxTotal,
-    );
+      const prevSubtotal = orderRow.subtotal;
 
-    await this.db
-      .update(orders)
-      .set({ subtotal: nextSubtotal, total: nextTotal, updatedAt: new Date() })
-      .where(eq(orders.id, orderId));
+      for (const action of actions) {
+        if (action.type === "item_add") {
+          const qty = action.quantity ?? 1;
+          const unitPrice = action.unitPrice ?? 0;
+          await tx.insert(orderItems).values({
+            id: generateEntityId("ordi"),
+            orderId,
+            productId: action.productId ?? "custom",
+            variantId: action.variantId ?? "custom",
+            title: action.title ?? "Custom Item",
+            variantTitle: action.variantTitle ?? null,
+            sku: action.sku ?? null,
+            unitPrice,
+            quantity: qty,
+            subtotal: unitPrice * qty,
+          });
+        } else if (action.type === "item_update" && action.orderItemId) {
+          const [item] = await tx
+            .select()
+            .from(orderItems)
+            .where(eq(orderItems.id, action.orderItemId))
+            .limit(1);
 
-    const now = new Date();
-    const [changeRow] = await this.db
-      .insert(orderChanges)
-      .values({
-        id: generateEntityId("ordchg"),
-        orderId,
+          if (item && action.quantity !== undefined) {
+            if (action.quantity <= 0) {
+              await tx.delete(orderItems).where(eq(orderItems.id, action.orderItemId));
+            } else {
+              await tx
+                .update(orderItems)
+                .set({
+                  quantity: action.quantity,
+                  subtotal: item.unitPrice * action.quantity,
+                })
+                .where(eq(orderItems.id, action.orderItemId));
+            }
+          }
+        } else if (action.type === "item_remove" && action.orderItemId) {
+          await tx.delete(orderItems).where(eq(orderItems.id, action.orderItemId));
+        }
+      }
+
+      const updatedItems = await tx
+        .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, orderId));
+      const nextSubtotal = updatedItems.reduce((sum, i) => sum + i.subtotal, 0);
+      const differenceAmount = nextSubtotal - prevSubtotal;
+      const nextTotal = Math.max(
+        0,
+        nextSubtotal - orderRow.discountTotal + orderRow.shippingTotal + orderRow.taxTotal,
+      );
+
+      await tx
+        .update(orders)
+        .set({ subtotal: nextSubtotal, total: nextTotal, updatedAt: new Date() })
+        .where(eq(orders.id, orderId));
+
+      const now = new Date();
+      const [changeRow] = await tx
+        .insert(orderChanges)
+        .values({
+          id: generateEntityId("ordchg"),
+          orderId,
+          status: "confirmed",
+          actions,
+          differenceAmount,
+          createdBy: createdBy ?? null,
+          confirmedAt: now,
+          createdAt: now,
+        })
+        .returning();
+
+      return {
+        id: changeRow!.id,
+        orderId: changeRow!.orderId,
         status: "confirmed",
-        actions,
-        differenceAmount,
-        createdBy: createdBy ?? null,
-        confirmedAt: now,
-        createdAt: now,
-      })
-      .returning();
-
-    return {
-      id: changeRow!.id,
-      orderId: changeRow!.orderId,
-      status: "confirmed",
-      actions: changeRow!.actions ?? [],
-      differenceAmount: changeRow!.differenceAmount,
-      createdBy: changeRow!.createdBy ?? null,
-      confirmedAt: now.toISOString(),
-      createdAt: changeRow!.createdAt.toISOString(),
-    };
+        actions: changeRow!.actions ?? [],
+        differenceAmount: changeRow!.differenceAmount,
+        createdBy: changeRow!.createdBy ?? null,
+        confirmedAt: now.toISOString(),
+        createdAt: changeRow!.createdAt.toISOString(),
+      };
+    });
   }
 
   private toExchangeDTO(row: typeof orderExchanges.$inferSelect): OrderExchangeDTO {

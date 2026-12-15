@@ -14,6 +14,8 @@ describe("Storefront /api/zay proxy security guards", () => {
     expect(isAllowedStoreProxyPath(["admin", "orders"])).toBe(false);
     expect(isAllowedStoreProxyPath(["auth", "admin", "me"])).toBe(false);
     expect(isAllowedStoreProxyPath(["health", "ready"])).toBe(false);
+    expect(isAllowedStoreProxyPath(["store", "health"])).toBe(false);
+    expect(isAllowedStoreProxyPath(["store", "health", "ready"])).toBe(false);
     expect(isAllowedStoreProxyPath(["store", "..", "admin", "orders"])).toBe(false);
     expect(isAllowedStoreProxyPath(["store", "%2e%2e", "admin"])).toBe(false);
   });

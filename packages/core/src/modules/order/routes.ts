@@ -16,6 +16,7 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
+import { z } from "zod";
 import { parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -51,6 +52,15 @@ export interface OrderRouteDeps {
   /** Secret used to verify signed guest order confirmation tokens on `GET /store/orders/:id`. */
   orderTokenSecret?: string;
 }
+
+const capturePaymentSchema = z.object({
+  paymentId: z.string().trim().min(1).optional(),
+  amount: z.number().int().positive().optional(),
+});
+
+const cancelOrderSchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
 
 /**
  * Batched order hydration: eliminates N+1 queries by performing 2 link lookups
@@ -279,7 +289,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
       throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
     }
 
-    const body = await parseJsonBody<{ paymentId?: string; amount?: number }>(c, undefined, {
+    const body = await parseJsonBody(c, capturePaymentSchema, {
       allowEmpty: true,
     });
     const hydrated = await hydrateOrder(order, deps);
@@ -589,7 +599,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
       throw new ZayHttpError(409, "CONFLICT", restriction);
     }
 
-    const body = await parseJsonBody<{ reason?: string }>(c, undefined, {
+    const body = await parseJsonBody(c, cancelOrderSchema, {
       allowEmpty: true,
     });
     const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;

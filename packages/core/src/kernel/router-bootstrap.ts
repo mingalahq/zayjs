@@ -75,6 +75,29 @@ import type { RouterBootstrapOptions } from "./types.js";
 
 export const ZAY_KERNEL_VERSION = "0.1.0";
 
+const TEST_ENV_DEFAULT_RATE_LIMIT_MAX = 1_000;
+
+function resolveRateLimitMax(
+  explicitMax: number | undefined,
+  fallbackMax: number | undefined,
+  prodDefault: number,
+  isTestEnv: boolean,
+): number {
+  if (explicitMax !== undefined) {
+    return explicitMax;
+  }
+
+  if (fallbackMax !== undefined) {
+    return fallbackMax;
+  }
+
+  if (isTestEnv) {
+    return TEST_ENV_DEFAULT_RATE_LIMIT_MAX;
+  }
+
+  return prodDefault;
+}
+
 export function createKernelApps(opts: RouterBootstrapOptions): {
   app: Hono<ZayHonoEnv>;
   storeApp: Hono<ZayHonoEnv>;
@@ -99,23 +122,66 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
   app.use("*", securityHeadersMiddleware);
   app.use("*", createBodyLimitMiddleware(config.server?.maxBodyBytes ?? 2 * 1024 * 1024));
 
-  // Rate limit authentication & checkout endpoints
+  // Rate limit authentication, checkout, order lookup, upload, and CSV import endpoints
   const rateLimitCfg = config.server?.rateLimit;
+  const rateLimitWindowMs = rateLimitCfg?.windowMs ?? 60_000;
+  const isTestEnv = process.env.NODE_ENV === "test";
+
   const authRateLimiter = createRateLimitMiddleware({
-    windowMs: rateLimitCfg?.windowMs ?? 60_000,
-    maxRequests: rateLimitCfg?.maxRequests ?? 120,
+    windowMs: rateLimitWindowMs,
+    maxRequests: resolveRateLimitMax(
+      rateLimitCfg?.authMax,
+      rateLimitCfg?.maxRequests,
+      30,
+      isTestEnv,
+    ),
     keyPrefix: "auth",
     store: () => container.rateLimitStore,
   });
   const checkoutRateLimiter = createRateLimitMiddleware({
-    windowMs: rateLimitCfg?.windowMs ?? 60_000,
-    maxRequests: rateLimitCfg?.maxRequests ?? 120,
+    windowMs: rateLimitWindowMs,
+    maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 120, isTestEnv),
     keyPrefix: "checkout",
+    store: () => container.rateLimitStore,
+  });
+  const promoApplyRateLimiter = createRateLimitMiddleware({
+    windowMs: rateLimitWindowMs,
+    maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 30, isTestEnv),
+    keyPrefix: "cart-promo",
+    store: () => container.rateLimitStore,
+  });
+  const paymentSessionRateLimiter = createRateLimitMiddleware({
+    windowMs: rateLimitWindowMs,
+    maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 30, isTestEnv),
+    keyPrefix: "payment-session",
+    store: () => container.rateLimitStore,
+  });
+  const orderLookupRateLimiter = createRateLimitMiddleware({
+    windowMs: rateLimitWindowMs,
+    maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 60, isTestEnv),
+    keyPrefix: "order-lookup",
+    store: () => container.rateLimitStore,
+  });
+  const adminUploadRateLimiter = createRateLimitMiddleware({
+    windowMs: rateLimitWindowMs,
+    maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 30, isTestEnv),
+    keyPrefix: "admin-upload",
+    store: () => container.rateLimitStore,
+  });
+  const adminCsvImportRateLimiter = createRateLimitMiddleware({
+    windowMs: rateLimitWindowMs,
+    maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 10, isTestEnv),
+    keyPrefix: "admin-csv-import",
     store: () => container.rateLimitStore,
   });
 
   app.use("/auth/*", authRateLimiter);
   storeApp.use("/carts/:id/complete", checkoutRateLimiter);
+  storeApp.on("POST", "/carts/:id/promotions", promoApplyRateLimiter);
+  storeApp.on("POST", "/carts/:id/payment-sessions", paymentSessionRateLimiter);
+  storeApp.on("GET", "/orders/:id", orderLookupRateLimiter);
+  adminApp.on("POST", "/uploads", adminUploadRateLimiter);
+  adminApp.on("POST", "/products/import/csv", adminCsvImportRateLimiter);
 
   // Isolated session resolution per actor surface:
   // - /admin/* resolves ONLY adminAuth (zay_admin cookie -> principal)
@@ -183,6 +249,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
       usersService: modules.users,
       rbac,
       rbacRepo: container.rbacRepo,
+      dbPool: dbClient.pool,
     }),
   );
 

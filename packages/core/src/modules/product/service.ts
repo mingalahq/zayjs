@@ -79,6 +79,12 @@ export class ProductService {
     return this.repo.list(filters);
   }
 
+  listPaginated(
+    filters: ProductListFilters & { ids?: string[]; q?: string; limit: number; offset: number },
+  ): Promise<{ items: ProductDTO[]; count: number }> {
+    return this.repo.listPaginated(filters);
+  }
+
   retrieve(id: string): Promise<ProductDTO | null> {
     return this.repo.findById(id);
   }

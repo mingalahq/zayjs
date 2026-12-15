@@ -105,24 +105,54 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         providerId: input.paymentProviderId,
       });
 
-      await deps.linkRegistry.createLink(cartPaymentCollectionLink, input.cart.id, collection.id);
-      await deps.linkRegistry.createLink(orderPaymentCollectionLink, input.order.id, collection.id);
+      let cartLinked = false;
+      let orderLinked = false;
 
-      const updatedOrder =
-        (await deps.orderService.updateStatuses(input.order.id, {
-          paymentStatus: collection.status,
-        })) ?? input.order;
+      try {
+        await deps.linkRegistry.createLink(cartPaymentCollectionLink, input.cart.id, collection.id);
+        cartLinked = true;
 
-      return stepResponse(
-        { collection, payment, order: updatedOrder },
-        {
-          orderId: input.order.id,
-          cartId: input.cart.id,
-          collectionId: collection.id,
-          providerId: payment.providerId,
-          externalTransactionId: payment.externalTransactionId,
-        },
-      );
+        await deps.linkRegistry.createLink(
+          orderPaymentCollectionLink,
+          input.order.id,
+          collection.id,
+        );
+        orderLinked = true;
+
+        const updatedOrder =
+          (await deps.orderService.updateStatuses(input.order.id, {
+            paymentStatus: collection.status,
+          })) ?? input.order;
+
+        return stepResponse(
+          { collection, payment, order: updatedOrder },
+          {
+            orderId: input.order.id,
+            cartId: input.cart.id,
+            collectionId: collection.id,
+            providerId: payment.providerId,
+            externalTransactionId: payment.externalTransactionId,
+          },
+        );
+      } catch (err) {
+        if (orderLinked) {
+          await deps.linkRegistry
+            .dismissLink(orderPaymentCollectionLink, input.order.id, collection.id)
+            .catch((cleanupErr) => logNonCriticalError("workflow:complete-cart", cleanupErr));
+        }
+
+        if (cartLinked) {
+          await deps.linkRegistry
+            .dismissLink(cartPaymentCollectionLink, input.cart.id, collection.id)
+            .catch((cleanupErr) => logNonCriticalError("workflow:complete-cart", cleanupErr));
+        }
+
+        await deps.paymentService
+          .cancelCollection(collection.id, payment.providerId, payment.externalTransactionId)
+          .catch((cleanupErr) => logNonCriticalError("workflow:complete-cart", cleanupErr));
+
+        throw err;
+      }
     },
     async (comp) => {
       await deps.linkRegistry

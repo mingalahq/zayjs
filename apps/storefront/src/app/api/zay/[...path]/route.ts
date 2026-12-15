@@ -7,6 +7,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const MAX_PROXY_BODY_BYTES = 2 * 1024 * 1024;
+
 const FORWARDED_REQUEST_HEADERS = [
   "accept",
   "authorization",
@@ -67,12 +69,6 @@ async function handleProxy(
     upstreamHeaders.set("origin", req.nextUrl.origin);
   }
 
-  const forwardedFor = req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip");
-
-  if (forwardedFor) {
-    upstreamHeaders.set("x-forwarded-for", forwardedFor);
-  }
-
   const publishableKey = process.env.ZAY_PUBLISHABLE_KEY?.trim();
 
   if (publishableKey) {
@@ -80,7 +76,43 @@ async function handleProxy(
   }
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
-  const body = hasBody ? await req.arrayBuffer() : undefined;
+  let body: ArrayBuffer | undefined;
+
+  if (hasBody) {
+    const contentLengthHeader = req.headers.get("content-length");
+
+    if (contentLengthHeader) {
+      const declaredLength = Number.parseInt(contentLengthHeader, 10);
+
+      if (Number.isFinite(declaredLength) && declaredLength > MAX_PROXY_BODY_BYTES) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: {
+              code: "PAYLOAD_TOO_LARGE",
+              message: "Request body exceeds maximum allowed size.",
+            },
+          },
+          { status: 413 },
+        );
+      }
+    }
+
+    body = await req.arrayBuffer();
+
+    if (body.byteLength > MAX_PROXY_BODY_BYTES) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: "PAYLOAD_TOO_LARGE",
+            message: "Request body exceeds maximum allowed size.",
+          },
+        },
+        { status: 413 },
+      );
+    }
+  }
 
   let upstreamRes: Response;
 
@@ -115,9 +147,8 @@ async function handleProxy(
     }
   }
 
-  const forwardedProto = req.headers.get("x-forwarded-proto");
-  const isHttps =
-    forwardedProto === "https" || (!forwardedProto && req.nextUrl.protocol === "https:");
+  const isProduction = process.env.NODE_ENV === "production";
+  const isHttps = isProduction || req.nextUrl.protocol === "https:";
   const setCookies = upstreamRes.headers.getSetCookie?.() ?? [];
 
   for (const cookie of setCookies) {

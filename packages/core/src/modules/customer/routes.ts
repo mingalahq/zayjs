@@ -1,8 +1,8 @@
 import { respond } from "@zay/module-sdk";
-import type { RbacServiceLike } from "@zay/types";
+import { type RbacServiceLike, updateSelfCustomerSchema } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError, z } from "zod";
-import { applyPagination, parsePagination } from "#http/utils";
+import { parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { CustomerService } from "./service.js";
 
@@ -18,18 +18,17 @@ export function createCustomerAdminRouter(
 
   router.get("/", requirePermission(rbac, "customers:read"), async (c) => {
     const pagination = parsePagination(c);
-    const items = await customerService.list();
-    const page = applyPagination(
-      items,
-      pagination,
-      (cus) => `${cus.email} ${cus.firstName ?? ""} ${cus.lastName ?? ""}`,
-    );
+    const page = await customerService.listPaginated({
+      q: pagination.q,
+      limit: pagination.limit,
+      offset: pagination.offset,
+    });
 
     return respond.ok(c, {
       customers: page.items,
       count: page.count,
-      limit: page.limit,
-      offset: page.offset,
+      limit: pagination.limit,
+      offset: pagination.offset,
     });
   });
 
@@ -40,7 +39,7 @@ export function createCustomerAdminRouter(
 
   router.post("/groups", requirePermission(rbac, "customers:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<CustomerService["createGroup"]>[0]>(c);
       const customer_group = await customerService.createGroup(body);
 
       return respond.created(c, { customer_group });
@@ -58,7 +57,7 @@ export function createCustomerAdminRouter(
     requirePermission(rbac, "customers:write"),
     async (c) => {
       const groupId = c.req.param("groupId");
-      const { add } = assignGroupCustomersSchema.parse(await c.req.json());
+      const { add } = await parseJsonBody(c, assignGroupCustomersSchema);
 
       for (const cusId of add) {
         await customerService.addCustomerToGroup(cusId, groupId);
@@ -84,7 +83,7 @@ export function createCustomerAdminRouter(
 
   router.post("/", requirePermission(rbac, "customers:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<CustomerService["create"]>[0]>(c);
       const customer = await customerService.create(body);
 
       return respond.created(c, { customer });
@@ -99,7 +98,7 @@ export function createCustomerAdminRouter(
 
   router.patch("/:id", requirePermission(rbac, "customers:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<CustomerService["update"]>[1]>(c);
       const customer = await customerService.update(c.req.param("id"), body);
 
       if (!customer) {
@@ -122,7 +121,7 @@ export function createCustomerAdminRouter(
 
   router.post("/:id/addresses", requirePermission(rbac, "customers:write"), async (c) => {
     try {
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<CustomerService["addAddress"]>[1]>(c);
       const address = await customerService.addAddress(c.req.param("id"), body);
 
       return respond.created(c, { address });
@@ -184,7 +183,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
 
     try {
       const customer = await customerService.ensureCustomerForAuthUser(authUser);
-      const body = await c.req.json();
+      const body = await parseJsonBody(c, updateSelfCustomerSchema);
       const updated = await customerService.update(customer.id, body);
 
       return respond.ok(c, { customer: updated });
@@ -210,7 +209,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
 
     try {
       const customer = await customerService.ensureCustomerForAuthUser(authUser);
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<CustomerService["addAddress"]>[1]>(c);
       const address = await customerService.addAddress(customer.id, body);
 
       return respond.created(c, { address });
@@ -236,7 +235,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
 
     try {
       const customer = await customerService.ensureCustomerForAuthUser(authUser);
-      const body = await c.req.json();
+      const body = await parseJsonBody<Parameters<CustomerService["updateAddress"]>[2]>(c);
       const address = await customerService.updateAddress(
         customer.id,
         c.req.param("addressId"),

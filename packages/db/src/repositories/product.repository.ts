@@ -13,7 +13,7 @@ import type {
   UpdateProductInput,
   UpdateProductVariantInput,
 } from "@zay/types";
-import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -50,6 +50,9 @@ export interface AddVariantRecordInput {
  */
 export interface ProductRepository {
   list(filters?: ProductListFilters): Promise<ProductDTO[]>;
+  listPaginated(
+    filters: ProductListFilters & { ids?: string[]; q?: string; limit: number; offset: number },
+  ): Promise<{ items: ProductDTO[]; count: number }>;
   findById(id: string): Promise<ProductDTO | null>;
   findByIds(ids: string[]): Promise<ProductDTO[]>;
   findVariantsByIds(variantIds: string[]): Promise<ProductVariantDTO[]>;
@@ -206,6 +209,61 @@ export class PostgresProductRepository implements ProductRepository {
       .where(and(...conditions));
 
     return this.hydrateProducts(rows);
+  }
+
+  async listPaginated(
+    filters: ProductListFilters & { ids?: string[]; q?: string; limit: number; offset: number },
+  ): Promise<{ items: ProductDTO[]; count: number }> {
+    const conditions: SQL[] = [isNull(products.deletedAt)];
+
+    if (filters.status) {
+      conditions.push(eq(products.status, filters.status));
+    }
+
+    if (filters.handle) {
+      conditions.push(eq(products.handle, filters.handle));
+    }
+
+    if (filters.collectionId) {
+      conditions.push(eq(products.collectionId, filters.collectionId));
+    }
+
+    if (filters.ids) {
+      if (filters.ids.length === 0) {
+        return { items: [], count: 0 };
+      }
+
+      conditions.push(inArray(products.id, filters.ids));
+    }
+
+    const trimmedQuery = filters.q?.trim();
+
+    if (trimmedQuery) {
+      const pattern = `%${trimmedQuery}%`;
+      const searchCond = or(ilike(products.title, pattern), ilike(products.handle, pattern));
+
+      if (searchCond) {
+        conditions.push(searchCond);
+      }
+    }
+
+    const whereClause = and(...conditions);
+
+    const [totalRows, pageRows] = await Promise.all([
+      this.db.select({ value: count() }).from(products).where(whereClause),
+      this.db
+        .select()
+        .from(products)
+        .where(whereClause)
+        .orderBy(desc(products.createdAt), asc(products.id))
+        .limit(filters.limit)
+        .offset(filters.offset),
+    ]);
+
+    return {
+      items: await this.hydrateProducts(pageRows),
+      count: Number(totalRows[0]?.value ?? 0),
+    };
   }
 
   async findById(id: string): Promise<ProductDTO | null> {

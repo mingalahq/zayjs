@@ -1,4 +1,4 @@
-import type { ZayDbClient } from "@zay/db";
+import type { ZayDbClient, ZayQueryExecutor } from "@zay/db";
 import type { RbacRepository } from "@zay/db/internal";
 import type { ZayLogger } from "#kernel/logger";
 import type { UserInviteService } from "#modules/users/service";
@@ -54,4 +54,5 @@ export interface AuthRouterDeps {
   usersService: UserInviteService;
   rbac: RbacService;
   rbacRepo: RbacRepository;
+  dbPool?: ZayQueryExecutor;
 }

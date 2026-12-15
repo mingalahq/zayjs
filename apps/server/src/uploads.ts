@@ -20,9 +20,20 @@ const MIME_BY_EXT: Record<string, string> = {
   ".json": "application/json",
 };
 
+const INLINE_RASTER_EXTENSIONS = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".webp",
+  ".avif",
+  ".gif",
+  ".ico",
+]);
+
 const SECURITY_HEADERS: Record<string, string> = {
+  "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
-  "Content-Security-Policy": "default-src 'none'; sandbox",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
   "Cache-Control": "public, max-age=3600",
 };
 
@@ -107,16 +118,22 @@ export function createLocalUploadsRouter(uploadsDir: string): Hono {
       return new Response(null, { status: 304, headers: cacheHeaders });
     }
 
-    const contentType =
-      MIME_BY_EXT[extname(realFilePath).toLowerCase()] ?? "application/octet-stream";
+    const extension = extname(realFilePath).toLowerCase();
+    const contentType = MIME_BY_EXT[extension] ?? "application/octet-stream";
+    const responseHeaders: Record<string, string> = {
+      ...cacheHeaders,
+      "Content-Type": contentType,
+      "Content-Length": String(fileStat.size),
+    };
+
+    if (!INLINE_RASTER_EXTENSIONS.has(extension)) {
+      responseHeaders["Content-Disposition"] = "attachment";
+    }
+
     const body = Readable.toWeb(createReadStream(realFilePath)) as ReadableStream;
 
     return new Response(body, {
-      headers: {
-        ...cacheHeaders,
-        "Content-Type": contentType,
-        "Content-Length": String(fileStat.size),
-      },
+      headers: responseHeaders,
     });
   });
 

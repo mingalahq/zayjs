@@ -26,6 +26,14 @@ export class CustomerService {
     return this.repo.list();
   }
 
+  listPaginated(params: {
+    q?: string;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: CustomerDTO[]; count: number }> {
+    return this.repo.listPaginated(params);
+  }
+
   retrieve(id: string): Promise<CustomerDTO | null> {
     return this.repo.findById(id);
   }

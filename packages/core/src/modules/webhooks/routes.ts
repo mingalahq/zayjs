@@ -10,6 +10,7 @@ import {
 import { Hono } from "hono";
 import type { CronScheduler } from "#cron/scheduler";
 import type { DurableEventBus } from "#events/durable-event-bus";
+import { assertSafeWebhookUrl } from "#events/webhook-url-guard";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 
@@ -34,6 +35,7 @@ export function createWebhooksAdminRouter(
 
   router.post("/", requirePermission(rbac, "settings:manage"), async (c) => {
     const input = await parseJsonBody(c, createWebhookSchema);
+    assertSafeWebhookUrl(input.url);
     const webhook = await webhookRepo.create(input);
 
     // Secret is returned once on creation for HMAC-SHA256 verification setup
@@ -42,6 +44,11 @@ export function createWebhooksAdminRouter(
 
   router.patch("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
     const input = await parseJsonBody(c, updateWebhookSchema);
+
+    if (input.url !== undefined) {
+      assertSafeWebhookUrl(input.url);
+    }
+
     const updated = await webhookRepo.update(c.req.param("id"), input);
 
     if (!updated) {

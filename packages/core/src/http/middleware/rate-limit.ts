@@ -1,7 +1,7 @@
 import { respond } from "@zay/module-sdk";
 import { type RateLimitConsumeResult, type RateLimitStore, ZAY_ERROR_CODES } from "@zay/types";
 import { getErrorMessage } from "@zay/utils";
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import { type ZayLogger, zayLogger } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
@@ -11,9 +11,62 @@ export interface RateLimitOptions {
   windowMs?: number;
   maxRequests?: number;
   keyPrefix?: string;
-  /** Active rate-limit store or lazy resolver (allows plugins to swap in Redis). */
   store?: RateLimitStore | (() => RateLimitStore);
   logger?: ZayLogger;
+  /**
+   * Controls whether proxy headers (`X-Forwarded-For`, `X-Real-IP`) are trusted.
+   * - `false` (default): never trusts forwarded headers; uses socket remote address or `"local"`.
+   * - `true`: trusts 1 proxy hop from the right of `X-Forwarded-For`.
+   * - positive integer `N`: trusts `N` proxy hops from the right of `X-Forwarded-For`.
+   */
+  trustProxy?: boolean | number;
+}
+
+function getSocketRemoteAddress(c: Context<ZayHonoEnv>): string | undefined {
+  const env = c.env as { incoming?: { socket?: { remoteAddress?: unknown } } } | undefined;
+  const remoteAddress = env?.incoming?.socket?.remoteAddress;
+
+  if (typeof remoteAddress === "string" && remoteAddress.trim().length > 0) {
+    return remoteAddress.trim();
+  }
+
+  return undefined;
+}
+
+export function resolveClientIp(
+  c: Context<ZayHonoEnv>,
+  trustProxy: boolean | number = false,
+): string {
+  if (trustProxy === false || (typeof trustProxy === "number" && trustProxy <= 0)) {
+    return getSocketRemoteAddress(c) ?? "local";
+  }
+
+  const hops = trustProxy === true ? 1 : Math.floor(trustProxy);
+  const forwardedHeader = c.req.header("x-forwarded-for");
+
+  if (forwardedHeader) {
+    const parts = forwardedHeader
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+
+    if (parts.length > 0) {
+      const index = Math.max(0, parts.length - hops);
+      const selected = parts[index];
+
+      if (selected) {
+        return selected;
+      }
+    }
+  }
+
+  const realIp = c.req.header("x-real-ip")?.trim();
+
+  if (realIp) {
+    return realIp;
+  }
+
+  return getSocketRemoteAddress(c) ?? "local";
 }
 
 /**
@@ -54,11 +107,11 @@ export function createRateLimitMiddleware(
   const keyPrefix = options.keyPrefix ?? "rl";
   const defaultStore = new InMemoryRateLimitStore();
   const logger = options.logger ?? zayLogger;
+  const trustProxy = options.trustProxy ?? false;
 
   return async (c, next) => {
     const now = Date.now();
-    const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
-    const clientIp = forwarded || c.req.header("x-real-ip")?.trim() || "local";
+    const clientIp = resolveClientIp(c, trustProxy);
     const key = `${keyPrefix}:${clientIp}`;
 
     const activeStore =

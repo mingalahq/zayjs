@@ -187,6 +187,15 @@ export const createCustomerSchema = z.object({
 
 export const updateCustomerSchema = createCustomerSchema.partial();
 
+export const updateSelfCustomerSchema = createCustomerSchema
+  .pick({
+    firstName: true,
+    lastName: true,
+    phone: true,
+    companyName: true,
+  })
+  .partial();
+
 export const createCustomerAddressSchema = z.object({
   addressName: z.string().nullable().optional(),
   isDefaultShipping: z.boolean().optional().default(false),
@@ -216,6 +225,7 @@ export const createCustomerGroupSchema = z.object({
 
 export type CreateCustomerInput = z.input<typeof createCustomerSchema>;
 export type UpdateCustomerInput = z.input<typeof updateCustomerSchema>;
+export type UpdateSelfCustomerInput = z.input<typeof updateSelfCustomerSchema>;
 export type CreateCustomerAddressInput = z.input<typeof createCustomerAddressSchema>;
 export type UpdateCustomerAddressInput = z.input<typeof updateCustomerAddressSchema>;
 export type CreateCustomerGroupInput = z.input<typeof createCustomerGroupSchema>;
