@@ -5,13 +5,14 @@ import {
   createCustomerAuth,
   createPasswordResetNotifier,
 } from "#auth/better-auth";
-import { createKernelMetaAdminRouter } from "#modules/platform/routes";
+import { createKernelMetaAdminRouter } from "#modules/platform/kernel-meta.routes";
 import { registerProductSearchSubscribers } from "#modules/product/search-sync";
 import { createKernelContainer } from "./container.js";
 import { ExtensionLifecycleTracker } from "./lifecycle.js";
 import { zayLogger } from "./logger.js";
 import { ModuleLoader } from "./module-loader.js";
-import { type LoadedPluginSummary, PluginLoader } from "./plugin-loader.js";
+import { PluginLoader } from "./plugins/plugin-loader.js";
+import type { LoadedPluginSummary } from "./plugins/types.js";
 import { registerRemoteQueryAdapters } from "./remote-query-bootstrap.js";
 import { createKernelApps, ZAY_KERNEL_VERSION } from "./router-bootstrap.js";
 import type { KernelState, ZayKernel, ZayKernelInternals, ZayKernelOptions } from "./types.js";

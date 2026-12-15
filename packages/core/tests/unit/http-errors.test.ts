@@ -10,7 +10,7 @@ import {
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { handleKernelError, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
-import { createOrderAdminRouter, type OrderRouteDeps } from "#modules/order/routes";
+import { createOrderAdminRouter, type OrderAdminRouteDeps } from "#modules/order/admin-routes";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 type ErrorBody = {
@@ -299,7 +299,7 @@ describe("parseJsonBody and order capture input validation", () => {
       rbac: {
         hasPermission: () => true,
       },
-    } as unknown as OrderRouteDeps;
+    } as unknown as OrderAdminRouteDeps;
 
     app.route("/orders", createOrderAdminRouter(stubDeps));
 

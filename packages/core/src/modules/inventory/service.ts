@@ -17,7 +17,7 @@ import {
   type UpsertInventoryLevelInput,
   upsertInventoryLevelSchema,
 } from "@zay/types";
-import { createStep, stepResponse } from "#workflow/engine";
+import { createStep, stepResponse } from "#workflow/builders";
 
 export class InventoryService {
   constructor(

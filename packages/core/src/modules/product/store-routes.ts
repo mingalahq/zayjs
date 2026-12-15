@@ -1,0 +1,149 @@
+import { respond } from "@zay/module-sdk";
+import type { ProviderRegistryLike } from "@zay/types";
+import { Hono } from "hono";
+import { projectFields } from "#http/cache";
+import { parsePagination, ZayHttpError } from "#http/utils";
+import type { ZayHonoEnv } from "#rbac/middleware";
+import { hydrateProducts, type ProductRouteDeps } from "./hydrator.js";
+
+export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEnv> {
+  const router = new Hono<ZayHonoEnv>();
+
+  async function resolveCurrencyCode(
+    regionId?: string,
+    currencyCodeParam?: string,
+  ): Promise<string | undefined> {
+    if (currencyCodeParam) {
+      return currencyCodeParam.toLowerCase();
+    }
+
+    if (regionId) {
+      const region = await deps.regionService.retrieve(regionId);
+
+      if (region) {
+        return region.currencyCode.toLowerCase();
+      }
+    }
+
+    return undefined;
+  }
+
+  router.get("/", async (c) => {
+    const salesChannelId = c.req.query("sales_channel_id");
+    const regionId = c.req.query("region_id");
+    const quantity = Number(c.req.query("quantity") ?? "1") || 1;
+    const pagination = parsePagination(c);
+    const currencyCode = await resolveCurrencyCode(regionId, c.req.query("currency_code"));
+
+    let productIdsFilter: string[] | undefined;
+    const scopedChannels = c.get("scopedSalesChannelIds");
+    let effectiveChannelIds: string[] | null = null;
+
+    if (salesChannelId) {
+      effectiveChannelIds = [salesChannelId];
+    } else if (scopedChannels && scopedChannels.length > 0) {
+      effectiveChannelIds = scopedChannels;
+    }
+
+    if (effectiveChannelIds) {
+      const { map } = await deps.linkRegistry.findLinkedIds(
+        "sales_channel",
+        "product",
+        effectiveChannelIds,
+      );
+      productIdsFilter = Array.from(
+        new Set(effectiveChannelIds.flatMap((cid) => map.get(cid) ?? [])),
+      );
+
+      if (productIdsFilter.length === 0) {
+        return respond.ok(c, {
+          products: [],
+          count: 0,
+          limit: pagination.limit,
+          offset: pagination.offset,
+        });
+      }
+    }
+
+    const page = await deps.productService.listPaginated({
+      status: "published",
+      ids: productIdsFilter,
+      q: pagination.q,
+      limit: pagination.limit,
+      offset: pagination.offset,
+    });
+    const hydrated = await hydrateProducts(page.items, deps, {
+      currencyCode,
+      quantity,
+    });
+
+    const fields = c.req.query("fields");
+
+    return respond.ok(c, {
+      products: fields ? projectFields(hydrated, fields) : hydrated,
+      count: page.count,
+      limit: pagination.limit,
+      offset: pagination.offset,
+    });
+  });
+
+  router.get("/:id", async (c) => {
+    const regionId = c.req.query("region_id");
+    const quantity = Number(c.req.query("quantity") ?? "1") || 1;
+    const currencyCode = await resolveCurrencyCode(regionId, c.req.query("currency_code"));
+
+    const product = await deps.productService.retrieve(c.req.param("id"));
+
+    if (product?.status !== "published") {
+      throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
+    }
+
+    const [hydrated] = await hydrateProducts([product], deps, {
+      currencyCode,
+      quantity,
+    });
+
+    return respond.ok(c, { product: hydrated });
+  });
+
+  return router;
+}
+
+export function createSearchStoreRouter(providers: ProviderRegistryLike): Hono<ZayHonoEnv> {
+  const router = new Hono<ZayHonoEnv>();
+
+  router.get("/", async (c) => {
+    const q = c.req.query("q")?.trim() ?? "";
+    const categoryId = c.req.query("category_id")?.trim() || undefined;
+    const collectionId = c.req.query("collection_id")?.trim() || undefined;
+    const rawLimit = Number(c.req.query("limit") ?? "20");
+    const rawOffset = Number(c.req.query("offset") ?? "0");
+    const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 20;
+    const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0;
+
+    const searchProvider = providers.get("search");
+    const filters: Record<string, unknown> = {};
+
+    if (collectionId) {
+      filters.collectionId = collectionId;
+    }
+
+    if (categoryId) {
+      filters.categoryIds = categoryId;
+    }
+
+    const result = await searchProvider.search("products", {
+      q,
+      filters,
+      limit,
+      offset,
+    });
+
+    return respond.ok(c, {
+      provider: searchProvider.id,
+      ...result,
+    });
+  });
+
+  return router;
+}

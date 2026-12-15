@@ -7,7 +7,7 @@ import {
   resolvePrioritizedLocationIds,
 } from "#modules/inventory/allocator";
 import { createAllocateAndReserveStep } from "#modules/inventory/service";
-import { createStep, createWorkflow, stepResponse } from "#workflow/engine";
+import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 import type { CompleteCartInput, CompleteCartResult, CompleteCartWorkflowDeps } from "./types.js";
 
 /**

@@ -17,155 +17,16 @@ import {
   type WorkflowResult,
   type WorkflowRunHelper,
   type WorkflowStep,
-  type WorkflowStepOptions,
   WorkflowStepTimeoutError,
 } from "@zay/types";
 import { logNonCriticalError, zayLogger } from "#kernel/logger";
-
-export function stepResponse<TOutput, TCompensate = TOutput>(
-  output: TOutput,
-  compensateInput?: TCompensate,
-): StepResponse<TOutput, TCompensate> {
-  return {
-    __brand: "ZayStepResponse",
-    output,
-    compensateInput: (compensateInput === undefined ? output : compensateInput) as TCompensate,
-  };
-}
-
-function isStepResponse<TOutput, TCompensate>(
-  value: StepResponse<TOutput, TCompensate> | TOutput,
-): value is StepResponse<TOutput, TCompensate> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "__brand" in value &&
-    (value as { __brand?: unknown }).__brand === "ZayStepResponse"
-  );
-}
-
-function unwrapStepResult<TOutput, TCompensate>(
-  raw: StepResponse<TOutput, TCompensate> | TOutput,
-): { output: TOutput; compensateInput: TCompensate } {
-  if (isStepResponse(raw)) {
-    return {
-      output: raw.output,
-      compensateInput: raw.compensateInput,
-    };
-  }
-
-  return {
-    output: raw,
-    // When a step returns a bare TOutput instead of stepResponse(), TCompensate defaults to TOutput.
-    compensateInput: raw as TOutput & TCompensate,
-  };
-}
-
-export function createStep<TInput, TOutput, TCompensate = TOutput>(
-  name: string,
-  invoke: (
-    input: TInput,
-    ctx: StepContext,
-  ) =>
-    | Promise<StepResponse<TOutput, TCompensate> | TOutput>
-    | StepResponse<TOutput, TCompensate>
-    | TOutput,
-  compensate?: (compensateInput: TCompensate, ctx: StepContext) => Promise<void> | void,
-  options?: WorkflowStepOptions,
-): WorkflowStep<TInput, TOutput, TCompensate> {
-  return {
-    name,
-    ...(options ? { options } : {}),
-    async invoke(input, ctx) {
-      return await invoke(input, ctx);
-    },
-    compensate,
-  };
-}
-
-export function createWorkflow<TInput, TOutput>(
-  name: string,
-  handler: (input: TInput, helper: WorkflowRunHelper) => Promise<TOutput>,
-  steps?: ReadonlyArray<AnyWorkflowStep>,
-): WorkflowDefinition<TInput, TOutput> {
-  return {
-    name,
-    ...(steps ? { steps } : {}),
-    handler,
-  };
-}
+import { unwrapStepResult } from "./builders.js";
+import { formatError, invokeWithTimeout, sleep } from "./step-runner.js";
 
 interface CompletedStepRecord {
   stepId: string;
   step: WorkflowStep<unknown, unknown, unknown>;
   compensateInput: unknown;
-}
-
-function formatError(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
-function sleep(ms: number): Promise<void> {
-  if (ms <= 0) {
-    return Promise.resolve();
-  }
-
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function invokeWithTimeout<T>(
-  fn: (signal: AbortSignal) => Promise<T>,
-  stepName: string,
-  timeoutMs?: number,
-  onLateResolution?: (value: T) => void | Promise<void>,
-): Promise<T> {
-  const controller = new AbortController();
-
-  if (!timeoutMs || timeoutMs <= 0) {
-    return await fn(controller.signal);
-  }
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let timedOut = false;
-
-  const stepPromise = fn(controller.signal);
-  stepPromise.then(
-    (value) => {
-      if (timedOut && onLateResolution) {
-        void (async () => {
-          try {
-            await onLateResolution(value);
-          } catch (err) {
-            zayLogger.error(
-              `[zay:workflow] Late-resolution compensation failed for timed-out step "${stepName}":`,
-              err,
-            );
-          }
-        })();
-      }
-    },
-    () => {
-      // Rejection after timeout is expected when the operation honors AbortSignal.
-    },
-  );
-
-  try {
-    return await Promise.race([
-      stepPromise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          timedOut = true;
-          controller.abort();
-          reject(new WorkflowStepTimeoutError(stepName, timeoutMs));
-        }, timeoutMs);
-        timer.unref?.();
-      }),
-    ]);
-  } finally {
-    if (timer) {
-      clearTimeout(timer);
-    }
-  }
 }
 
 /**

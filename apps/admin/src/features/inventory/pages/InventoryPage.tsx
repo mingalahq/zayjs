@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PermissionGate } from "@zay/admin-sdk";
-import type { InventoryItemDTO, ReservationItemDTO } from "@zay/types";
+import type { InventoryItemDTO } from "@zay/types";
 import {
   Badge,
   Button,
@@ -20,19 +20,14 @@ import { Link } from "react-router-dom";
 import { useProductsList } from "@/features/products/hooks/useProducts";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { formatDateTime } from "@/shared/lib/format";
 import {
   useInventoryItems,
   useInventoryLocations,
   useInventoryMutations,
-  useReservationMutations,
-  useReservationsList,
 } from "../hooks/useInventory";
 import {
   type CreateInventoryItemFormValues,
   createInventoryItemFormSchema,
-  type ReservationFormValues,
-  reservationFormSchema,
   type StockLevelFormValues,
   stockLevelFormSchema,
 } from "../schemas/inventory.schema";
@@ -455,234 +450,6 @@ export function InventoryPage() {
           >
             <Input type="number" min={0} {...levelForm.register("incomingQuantity")} />
           </Field>
-        </form>
-      </Drawer>
-    </div>
-  );
-}
-
-export function ReservationsPage() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [itemSearch, setItemSearch] = useState("");
-  const debouncedItemSearch = useDebouncedValue(itemSearch.trim(), 250);
-  const [selectedItemOption, setSelectedItemOption] = useState<ComboboxOption | null>(null);
-
-  const resQuery = useReservationsList();
-  const itemsQuery = useInventoryItems();
-  const pickerItemsQuery = useInventoryItems(
-    { q: debouncedItemSearch || undefined, limit: 20 },
-    drawerOpen,
-  );
-  const locationsQuery = useInventoryLocations();
-  const { createMutation, releaseMutation } = useReservationMutations();
-
-  const items = itemsQuery.data?.inventory_items ?? [];
-  const pickerItemOptions: ComboboxOption[] = (pickerItemsQuery.data?.inventory_items ?? []).map(
-    (it) => ({
-      value: it.id,
-      label: it.sku ? `${it.title ?? it.sku} — ${it.sku}` : (it.title ?? it.id),
-    }),
-  );
-  const locations = locationsQuery.data?.stock_locations ?? [];
-  const itemMap = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const locMap = useMemo(() => new Map(locations.map((l) => [l.id, l.name])), [locations]);
-
-  const form = useForm<ReservationFormValues>({
-    resolver: zodResolver(reservationFormSchema),
-    defaultValues: {
-      inventoryItemId: "",
-      locationId: "",
-      quantity: 1,
-      description: "",
-      allowBackorder: false,
-    },
-  });
-
-  useEffect(() => {
-    if (drawerOpen) {
-      setItemSearch("");
-      setSelectedItemOption(null);
-      form.reset({
-        inventoryItemId: "",
-        locationId: locations[0]?.id ?? "",
-        quantity: 1,
-        description: "",
-        allowBackorder: false,
-      });
-    }
-  }, [drawerOpen, form, locations]);
-
-  async function onCreate(vals: ReservationFormValues) {
-    await createMutation.mutateAsync({
-      ...vals,
-      description: vals.description || null,
-    });
-    setDrawerOpen(false);
-  }
-
-  const columns: DataTableColumn<ReservationItemDTO>[] = [
-    {
-      key: "item",
-      header: "Inventory Item",
-      render: (r) => {
-        const it = itemMap.get(r.inventoryItemId);
-        return (
-          <div>
-            <p className="font-medium text-slate-900">
-              {it?.title ?? it?.sku ?? r.inventoryItemId}
-            </p>
-            {r.description && <p className="text-xs text-slate-500">{r.description}</p>}
-          </div>
-        );
-      },
-    },
-    {
-      key: "location",
-      header: "Location",
-      render: (r) => (
-        <span className="text-slate-700">{locMap.get(r.locationId) ?? r.locationId}</span>
-      ),
-    },
-    {
-      key: "quantity",
-      header: "Reserved Qty",
-      align: "right",
-      render: (r) => <Badge variant="warning">{r.quantity} units</Badge>,
-    },
-    {
-      key: "createdAt",
-      header: "Created",
-      render: (r) => <span className="text-xs text-slate-500">{formatDateTime(r.createdAt)}</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (r) => (
-        <PermissionGate permission="inventory:write">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={releaseMutation.isPending}
-            onClick={() => releaseMutation.mutate(r.id)}
-          >
-            Release
-          </Button>
-        </PermissionGate>
-      ),
-    },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Reservations"
-        description="View and manage reserved stock."
-        actions={
-          <PermissionGate permission="inventory:write">
-            <Button onClick={() => setDrawerOpen(true)}>
-              <Plus className="h-4 w-4" />
-              Create Reservation
-            </Button>
-          </PermissionGate>
-        }
-      />
-
-      <DataTable
-        rows={resQuery.data?.reservations ?? []}
-        columns={columns}
-        rowKey={(r) => r.id}
-        loading={resQuery.isLoading}
-        error={resQuery.error}
-        onRetry={() => void resQuery.refetch()}
-        emptyTitle="No active reservations"
-        emptyDescription="Reserved stock for active orders appears here."
-      />
-
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title="Create Stock Reservation"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" form="reservation-form" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Reserving..." : "Reserve Stock"}
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="reservation-form"
-          onSubmit={form.handleSubmit(onCreate)}
-          className="space-y-4"
-          noValidate
-        >
-          <Field
-            label="Inventory Item"
-            required
-            error={form.formState.errors.inventoryItemId?.message}
-          >
-            <Controller
-              control={form.control}
-              name="inventoryItemId"
-              render={({ field }) => (
-                <Combobox
-                  aria-label="Inventory Item"
-                  filterMode="server"
-                  value={field.value || null}
-                  selectedOption={selectedItemOption}
-                  loading={pickerItemsQuery.isFetching}
-                  onInputValueChange={setItemSearch}
-                  onValueChange={(nextId) => {
-                    field.onChange(nextId ?? "");
-                    setSelectedItemOption(
-                      nextId ? (pickerItemOptions.find((o) => o.value === nextId) ?? null) : null,
-                    );
-                  }}
-                  options={pickerItemOptions}
-                  placeholder="Search inventory items by title or SKU..."
-                  emptyMessage="No matching inventory items."
-                />
-              )}
-            />
-          </Field>
-          <Field label="Stock Location" required error={form.formState.errors.locationId?.message}>
-            <Controller
-              control={form.control}
-              name="locationId"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={locations.map((l) => ({ value: l.id, label: l.name }))}
-                  placeholder="Select warehouse..."
-                />
-              )}
-            />
-          </Field>
-          <Field label="Quantity" required error={form.formState.errors.quantity?.message}>
-            <Input type="number" min={1} {...form.register("quantity")} />
-          </Field>
-          <Field label="Note / Description">
-            <Input
-              {...form.register("description")}
-              placeholder="e.g. Reserved for VIP B2B order"
-            />
-          </Field>
-          <Controller
-            control={form.control}
-            name="allowBackorder"
-            render={({ field }) => (
-              <Checkbox
-                checked={field.value}
-                onCheckedChange={field.onChange}
-                label="Allow backorder if available stock is lower"
-              />
-            )}
-          />
         </form>
       </Drawer>
     </div>

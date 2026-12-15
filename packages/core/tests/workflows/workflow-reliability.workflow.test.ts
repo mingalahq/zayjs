@@ -1,7 +1,8 @@
 import { PostgresWorkflowExecutionRepository } from "@zay/db/internal";
 import { WorkflowExecutionError, WorkflowStepTimeoutError } from "@zay/types";
 import { describe, expect, it } from "vitest";
-import { createStep, createWorkflow, stepResponse, WorkflowEngine } from "#workflow/engine";
+import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
+import { WorkflowEngine } from "#workflow/engine";
 import { createTestDbClient } from "../helpers/test-db.js";
 
 describe("Workflow Reliability (Late-Timeout Compensation & Crash Recovery)", () => {

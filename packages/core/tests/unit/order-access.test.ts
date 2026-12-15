@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { handleKernelError } from "#http/utils";
 import { createGuestOrderToken, verifyGuestOrderToken } from "#modules/order/order-token";
-import { createOrderStoreRouter } from "#modules/order/routes";
+import { createOrderStoreRouter } from "#modules/order/store-routes";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 const TEST_SECRET = "test-order-token-secret-at-least-32-chars";
@@ -61,10 +61,6 @@ describe("GET /store/orders/:id access control", () => {
       linkRegistry: {
         findLinkedIds: vi.fn().mockResolvedValue({ map: new Map() }),
       } as never,
-      workflows: {} as never,
-      createFulfillmentWorkflow: {} as never,
-      refundPaymentWorkflow: {} as never,
-      rbac: {} as never,
       orderTokenSecret: TEST_SECRET,
     });
     app.route("/store/orders", orderRouter);

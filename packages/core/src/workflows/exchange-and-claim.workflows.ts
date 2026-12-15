@@ -32,7 +32,7 @@ import type { PricingService } from "../modules/pricing/service.js";
 import type { ProductService } from "../modules/product/service.js";
 import type { RegionService } from "../modules/region/service.js";
 import type { StockLocationService } from "../modules/stock-location/service.js";
-import { createStep, createWorkflow, stepResponse } from "../workflow/engine.js";
+import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 
 export interface ExchangeClaimWorkflowDeps {
   orderService: OrderService;

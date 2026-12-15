@@ -24,32 +24,32 @@ import {
   createInventoryAdminRouter,
   createReservationAdminRouter,
 } from "#modules/inventory/routes";
+import { createOrderAdminRouter } from "#modules/order/admin-routes";
+import { createDraftOrdersAdminRouter } from "#modules/order/draft-orders.routes";
 import {
-  createDraftOrdersAdminRouter,
-  createOrderAdvancedRouter,
   createRefundReasonsAdminRouter,
   createReturnReasonsAdminRouter,
-} from "#modules/order/lifecycle-routes";
-import { createOrderAdminRouter, createOrderStoreRouter } from "#modules/order/routes";
+} from "#modules/order/reasons.routes";
+import { createOrderAdvancedRouter } from "#modules/order/returns-exchanges.routes";
+import { createOrderStoreRouter } from "#modules/order/store-routes";
 import { createPaymentStoreRouter } from "#modules/payment/routes";
+import { createApiKeysAdminRouter } from "#modules/platform/api-keys.routes";
+import { createWorkflowExecutionsAdminRouter } from "#modules/platform/kernel-meta.routes";
+import { createRbacAdminRouter } from "#modules/platform/rbac.routes";
 import {
-  createApiKeysAdminRouter,
-  createRbacAdminRouter,
   createStoreConfigStoreRouter,
   createStoreSettingsAdminRouter,
-  createUploadsAdminRouter,
-  createWorkflowExecutionsAdminRouter,
-} from "#modules/platform/routes";
+} from "#modules/platform/store-config.routes";
+import { createUploadsAdminRouter } from "#modules/platform/uploads.routes";
 import { createPriceListAdminRouter } from "#modules/pricing/routes";
+import { createProductAdminRouter } from "#modules/product/admin-routes";
 import {
   createCategoriesAdminRouter,
   createCategoriesStoreRouter,
   createCollectionsAdminRouter,
   createCollectionsStoreRouter,
-  createProductAdminRouter,
-  createProductStoreRouter,
-  createSearchStoreRouter,
-} from "#modules/product/routes";
+} from "#modules/product/collections-categories.routes";
+import { createProductStoreRouter, createSearchStoreRouter } from "#modules/product/store-routes";
 import {
   createProductExtensionsRouter,
   createProductTagsAdminRouter,

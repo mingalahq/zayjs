@@ -9,7 +9,7 @@ import type {
 import { logNonCriticalError } from "#kernel/logger";
 import type { FulfillmentService } from "#modules/fulfillment/service";
 import { resolvePrioritizedLocationIds } from "#modules/inventory/allocator";
-import { createStep, createWorkflow, stepResponse } from "#workflow/engine";
+import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 import type {
   CreateFulfillmentWorkflowInput,
   FulfillmentWorkflowDeps,

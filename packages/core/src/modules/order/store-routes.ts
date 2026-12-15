@@ -1,0 +1,77 @@
+import type { LinkRegistry } from "@zay/db/internal";
+import { respond } from "@zay/module-sdk";
+import { Hono } from "hono";
+import { parsePagination, ZayHttpError } from "#http/utils";
+import type { FulfillmentService } from "#modules/fulfillment/service";
+import type { PaymentService } from "#modules/payment/service";
+import type { ZayHonoEnv } from "#rbac/middleware";
+import { hydrateOrder, hydrateOrders } from "./admin-routes.js";
+import { verifyGuestOrderToken } from "./order-token.js";
+import type { OrderService } from "./service.js";
+
+export interface OrderStoreRouteDeps {
+  orderService: OrderService;
+  paymentService: PaymentService;
+  fulfillmentService: FulfillmentService;
+  linkRegistry: LinkRegistry;
+  /** Secret used to verify signed guest order confirmation tokens on `GET /store/orders/:id`. */
+  orderTokenSecret?: string;
+}
+
+export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoEnv> {
+  const router = new Hono<ZayHonoEnv>();
+
+  router.get("/", async (c) => {
+    const authUser = c.get("authUser");
+
+    if (!authUser) {
+      throw new ZayHttpError(
+        401,
+        "UNAUTHORIZED",
+        "Customer authentication required to list orders",
+      );
+    }
+
+    const pagination = parsePagination(c);
+    const page = await deps.orderService.listPaginated({
+      email: authUser.email,
+      limit: pagination.limit,
+      offset: pagination.offset,
+    });
+    const hydrated = await hydrateOrders(page.orders, deps);
+
+    return respond.ok(c, {
+      orders: hydrated,
+      count: page.count,
+      limit: page.limit,
+      offset: page.offset,
+    });
+  });
+
+  router.get("/:id", async (c) => {
+    const order = await deps.orderService.retrieve(c.req.param("id"));
+
+    if (!order) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
+    const authUser = c.get("authUser");
+    const principal = c.get("principal");
+    const isAdmin = Boolean(principal);
+    const isOwnerByEmail =
+      Boolean(authUser?.email && order.email) &&
+      authUser?.email.toLowerCase() === order.email?.toLowerCase();
+    const guestToken = c.req.header("x-order-token") ?? c.req.query("token");
+    const hasValidGuestToken = Boolean(
+      deps.orderTokenSecret && verifyGuestOrderToken(order.id, guestToken, deps.orderTokenSecret),
+    );
+
+    if (!isAdmin && !isOwnerByEmail && !hasValidGuestToken) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
+    return respond.ok(c, { order: await hydrateOrder(order, deps) });
+  });
+
+  return router;
+}

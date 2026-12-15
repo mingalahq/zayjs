@@ -1,0 +1,305 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { PermissionGate } from "@zay/admin-sdk";
+import type { StockLocationDTO } from "@zay/types";
+import { Badge, Button, Combobox, Drawer, Field, Input, PageHeader, StatusBadge } from "@zay/ui";
+import { Link2, MapPin, Plus, Trash2, Unlink } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import {
+  useSalesChannelsList,
+  useStockLocationMutations,
+  useStockLocationsList,
+} from "../hooks/useSettings";
+import { type StockLocationFormValues, stockLocationFormSchema } from "../schemas/settings.schema";
+
+type StockLocationWithChannels = StockLocationDTO & { salesChannelIds?: string[] };
+
+export function LocationsSettingsPage() {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [linkLocationId, setLinkLocationId] = useState<string | null>(null);
+  const [selectedChannelId, setSelectedChannelId] = useState("");
+
+  const locationsQuery = useStockLocationsList();
+  const channelsQuery = useSalesChannelsList(true);
+  const { createMutation, linkChannelMutation, unlinkChannelMutation, deleteMutation } =
+    useStockLocationMutations();
+
+  const locations = locationsQuery.data?.stock_locations ?? [];
+  const allChannels = channelsQuery.data?.sales_channels ?? [];
+  const channelById = new Map(allChannels.map((sc) => [sc.id, sc]));
+  const linkLocation = linkLocationId
+    ? (locations.find((loc) => loc.id === linkLocationId) ?? null)
+    : null;
+  const linkedChannelIds = linkLocation?.salesChannelIds ?? [];
+  const linkedChannelIdSet = new Set(linkedChannelIds);
+
+  const form = useForm<StockLocationFormValues>({
+    resolver: zodResolver(stockLocationFormSchema),
+    defaultValues: { name: "", address1: "", city: "", countryCode: "us" },
+  });
+
+  useEffect(() => {
+    if (drawerOpen) {
+      form.reset({ name: "", address1: "", city: "", countryCode: "us" });
+    }
+  }, [drawerOpen, form]);
+
+  async function onCreate(vals: StockLocationFormValues) {
+    await createMutation.mutateAsync({
+      name: vals.name,
+      address:
+        vals.address1 && vals.city
+          ? {
+              address1: vals.address1,
+              city: vals.city,
+              countryCode: vals.countryCode.toLowerCase() || "us",
+            }
+          : null,
+    });
+    setDrawerOpen(false);
+  }
+
+  async function onLink() {
+    if (!linkLocation || !selectedChannelId) {
+      return;
+    }
+
+    await linkChannelMutation.mutateAsync({
+      locationId: linkLocation.id,
+      channelId: selectedChannelId,
+    });
+    setSelectedChannelId("");
+  }
+
+  async function onUnlink(channelId: string) {
+    if (!linkLocation) {
+      return;
+    }
+
+    await unlinkChannelMutation.mutateAsync({
+      locationId: linkLocation.id,
+      channelId,
+    });
+  }
+
+  const columns: DataTableColumn<StockLocationWithChannels>[] = [
+    {
+      key: "name",
+      header: "Warehouse / Location",
+      render: (loc) => (
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+            <MapPin className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="font-medium text-slate-900">{loc.name}</p>
+            <p className="text-xs text-slate-500">
+              {loc.address
+                ? `${loc.address.address1}, ${loc.address.city} (${loc.address.countryCode.toUpperCase()})`
+                : "No address set"}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "channels",
+      header: "Sales Channels",
+      render: (loc) => {
+        const ids = loc.salesChannelIds ?? [];
+
+        if (ids.length === 0) {
+          return <span className="text-xs text-slate-400">Unassigned</span>;
+        }
+
+        return (
+          <div className="flex flex-wrap gap-1.5">
+            {ids.map((scId) => (
+              <Badge key={scId} variant="neutral">
+                {channelById.get(scId)?.name ?? scId}
+              </Badge>
+            ))}
+          </div>
+        );
+      },
+    },
+    {
+      key: "actions",
+      header: "",
+      align: "right",
+      render: (loc) => (
+        <PermissionGate permission="inventory:write">
+          <div className="flex items-center justify-end gap-1.5">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setLinkLocationId(loc.id);
+                setSelectedChannelId("");
+              }}
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              Manage Channels
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(loc.id)}>
+              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+            </Button>
+          </div>
+        </PermissionGate>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Stock Locations"
+        description="Manage warehouses and fulfillment locations."
+        actions={
+          <PermissionGate permission="inventory:write">
+            <Button onClick={() => setDrawerOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Add Location
+            </Button>
+          </PermissionGate>
+        }
+      />
+
+      <DataTable
+        rows={locationsQuery.data?.stock_locations ?? []}
+        columns={columns}
+        rowKey={(l) => l.id}
+        loading={locationsQuery.isLoading}
+        error={locationsQuery.error}
+        onRetry={() => void locationsQuery.refetch()}
+        emptyTitle="No stock locations"
+        emptyDescription="Add a warehouse location to track inventory."
+      />
+
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="Add Stock Location"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="location-form" disabled={createMutation.isPending}>
+              {createMutation.isPending ? "Saving..." : "Create Location"}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="location-form"
+          onSubmit={form.handleSubmit(onCreate)}
+          className="space-y-4"
+          noValidate
+        >
+          <Field label="Warehouse Name" required error={form.formState.errors.name?.message}>
+            <Input {...form.register("name")} placeholder="e.g. Yangon Fulfillment Hub" />
+          </Field>
+          <Field label="Street Address">
+            <Input {...form.register("address1")} placeholder="123 Industrial Zone" />
+          </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="City">
+              <Input {...form.register("city")} />
+            </Field>
+            <Field label="Country ISO2">
+              <Input maxLength={2} {...form.register("countryCode")} />
+            </Field>
+          </div>
+        </form>
+      </Drawer>
+
+      <Drawer
+        open={Boolean(linkLocation)}
+        onClose={() => setLinkLocationId(null)}
+        title="Manage Sales Channels"
+        description={linkLocation ? `Warehouse: ${linkLocation.name}` : undefined}
+        footer={
+          <Button variant="secondary" onClick={() => setLinkLocationId(null)}>
+            Done
+          </Button>
+        }
+      >
+        <div className="space-y-5">
+          <div className="space-y-3">
+            <Field label="Add Sales Channel to Warehouse">
+              <Combobox
+                aria-label="Add Sales Channel to Warehouse"
+                value={selectedChannelId || null}
+                onValueChange={(nextId) => setSelectedChannelId(nextId ?? "")}
+                options={allChannels.map((sc) => {
+                  const alreadyLinked = linkedChannelIdSet.has(sc.id);
+                  return {
+                    value: sc.id,
+                    label: alreadyLinked ? `${sc.name} (already linked)` : sc.name,
+                    disabled: alreadyLinked,
+                  };
+                })}
+                placeholder="Search sales channels..."
+                emptyMessage="No matching sales channels."
+              />
+            </Field>
+            <Button
+              size="sm"
+              disabled={!selectedChannelId || linkChannelMutation.isPending}
+              onClick={() => void onLink()}
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              {linkChannelMutation.isPending ? "Linking..." : "Link Channel"}
+            </Button>
+          </div>
+
+          <div className="space-y-2 border-t border-slate-100 pt-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Linked Channels ({linkedChannelIds.length})
+              </h3>
+            </div>
+            {linkedChannelIds.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-400">
+                No sales channels linked to this warehouse yet.
+              </p>
+            ) : (
+              <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+                {linkedChannelIds.map((scId) => {
+                  const sc = channelById.get(scId);
+                  return (
+                    <li
+                      key={scId}
+                      className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-slate-900">{sc?.name ?? scId}</p>
+                        {sc?.description && (
+                          <p className="truncate text-[11px] text-slate-400">{sc.description}</p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {sc && <StatusBadge status={sc.isDisabled ? "disabled" : "active"} />}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={unlinkChannelMutation.isPending}
+                          onClick={() => void onUnlink(scId)}
+                        >
+                          <Unlink className="h-3.5 w-3.5 text-rose-500" />
+                          Unlink
+                        </Button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      </Drawer>
+    </div>
+  );
+}

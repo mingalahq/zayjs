@@ -27,15 +27,15 @@ const ResetPasswordPage = lazy(() =>
   import("@/features/auth/pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })),
 );
 const CustomersPage = lazy(() =>
-  import("@/features/customers/pages/CustomersPages").then((m) => ({ default: m.CustomersPage })),
+  import("@/features/customers/pages/CustomersPage").then((m) => ({ default: m.CustomersPage })),
 );
 const CustomerDetailPage = lazy(() =>
-  import("@/features/customers/pages/CustomersPages").then((m) => ({
+  import("@/features/customers/pages/CustomerDetailPage").then((m) => ({
     default: m.CustomerDetailPage,
   })),
 );
 const CustomerGroupsPage = lazy(() =>
-  import("@/features/customers/pages/CustomersPages").then((m) => ({
+  import("@/features/customers/pages/CustomerGroupsPage").then((m) => ({
     default: m.CustomerGroupsPage,
   })),
 );
@@ -43,10 +43,10 @@ const DashboardPage = lazy(() =>
   import("@/features/dashboard/pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
 );
 const InventoryPage = lazy(() =>
-  import("@/features/inventory/pages/InventoryPages").then((m) => ({ default: m.InventoryPage })),
+  import("@/features/inventory/pages/InventoryPage").then((m) => ({ default: m.InventoryPage })),
 );
 const ReservationsPage = lazy(() =>
-  import("@/features/inventory/pages/InventoryPages").then((m) => ({
+  import("@/features/inventory/pages/ReservationsPage").then((m) => ({
     default: m.ReservationsPage,
   })),
 );
@@ -63,22 +63,22 @@ const OrdersPage = lazy(() =>
   import("@/features/orders/pages/OrdersPage").then((m) => ({ default: m.OrdersPage })),
 );
 const PriceListsPage = lazy(() =>
-  import("@/features/price-lists/pages/PriceListsPages").then((m) => ({
+  import("@/features/price-lists/pages/PriceListsPage").then((m) => ({
     default: m.PriceListsPage,
   })),
 );
 const PriceListDetailPage = lazy(() =>
-  import("@/features/price-lists/pages/PriceListsPages").then((m) => ({
+  import("@/features/price-lists/pages/PriceListDetailPage").then((m) => ({
     default: m.PriceListDetailPage,
   })),
 );
 const CategoriesPage = lazy(() =>
-  import("@/features/products/pages/CollectionsAndCategoriesPages").then((m) => ({
+  import("@/features/products/pages/CategoriesPage").then((m) => ({
     default: m.CategoriesPage,
   })),
 );
 const CollectionsPage = lazy(() =>
-  import("@/features/products/pages/CollectionsAndCategoriesPages").then((m) => ({
+  import("@/features/products/pages/CollectionsPage").then((m) => ({
     default: m.CollectionsPage,
   })),
 );
@@ -94,27 +94,27 @@ const PromotionsPage = lazy(() =>
   import("@/features/promotions/pages/PromotionsPage").then((m) => ({ default: m.PromotionsPage })),
 );
 const CampaignsPage = lazy(() =>
-  import("@/features/settings/pages/CatalogAndReasonsPages").then((m) => ({
+  import("@/features/settings/pages/CampaignsPage").then((m) => ({
     default: m.CampaignsPage,
   })),
 );
 const CatalogTaxonomySettingsPage = lazy(() =>
-  import("@/features/settings/pages/CatalogAndReasonsPages").then((m) => ({
+  import("@/features/settings/pages/CatalogTaxonomySettingsPage").then((m) => ({
     default: m.CatalogTaxonomySettingsPage,
   })),
 );
 const ReturnAndRefundReasonsPage = lazy(() =>
-  import("@/features/settings/pages/CatalogAndReasonsPages").then((m) => ({
+  import("@/features/settings/pages/ReturnAndRefundReasonsPage").then((m) => ({
     default: m.ReturnAndRefundReasonsPage,
   })),
 );
 const LocationsSettingsPage = lazy(() =>
-  import("@/features/settings/pages/ChannelsAndLocationsPages").then((m) => ({
+  import("@/features/settings/pages/LocationsSettingsPage").then((m) => ({
     default: m.LocationsSettingsPage,
   })),
 );
 const SalesChannelsSettingsPage = lazy(() =>
-  import("@/features/settings/pages/ChannelsAndLocationsPages").then((m) => ({
+  import("@/features/settings/pages/SalesChannelsSettingsPage").then((m) => ({
     default: m.SalesChannelsSettingsPage,
   })),
 );
@@ -124,17 +124,17 @@ const RegionsSettingsPage = lazy(() =>
   })),
 );
 const ApiKeysSettingsPage = lazy(() =>
-  import("@/features/settings/pages/SecurityAndKernelPages").then((m) => ({
+  import("@/features/settings/pages/ApiKeysSettingsPage").then((m) => ({
     default: m.ApiKeysSettingsPage,
   })),
 );
 const PluginsSettingsPage = lazy(() =>
-  import("@/features/settings/pages/SecurityAndKernelPages").then((m) => ({
+  import("@/features/settings/pages/PluginsSettingsPage").then((m) => ({
     default: m.PluginsSettingsPage,
   })),
 );
 const RolesSettingsPage = lazy(() =>
-  import("@/features/settings/pages/SecurityAndKernelPages").then((m) => ({
+  import("@/features/settings/pages/RolesSettingsPage").then((m) => ({
     default: m.RolesSettingsPage,
   })),
 );
@@ -157,12 +157,12 @@ const UsersSettingsPage = lazy(() =>
   })),
 );
 const WebhooksSettingsPage = lazy(() =>
-  import("@/features/settings/pages/WebhooksAndWorkflowsPages").then((m) => ({
+  import("@/features/settings/pages/WebhooksSettingsPage").then((m) => ({
     default: m.WebhooksSettingsPage,
   })),
 );
 const WorkflowExecutionsPage = lazy(() =>
-  import("@/features/settings/pages/WebhooksAndWorkflowsPages").then((m) => ({
+  import("@/features/settings/pages/WorkflowExecutionsPage").then((m) => ({
     default: m.WorkflowExecutionsPage,
   })),
 );

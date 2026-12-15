@@ -1,0 +1,177 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { PermissionGate } from "@zay/admin-sdk";
+import type { CampaignDTO } from "@zay/types";
+import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
+import { Megaphone, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import {
+  useCampaignMutations,
+  useCampaigns,
+} from "@/features/settings/hooks/useCatalogAndOperations";
+import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { formatDateTime } from "@/shared/lib/format";
+import { type CampaignFormValues, campaignFormSchema } from "../schemas/settings.schema";
+
+export function CampaignsPage() {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const query = useCampaigns();
+  const { createMutation, deleteMutation } = useCampaignMutations();
+
+  const form = useForm<CampaignFormValues>({
+    resolver: zodResolver(campaignFormSchema),
+    defaultValues: {
+      name: "",
+      campaignIdentifier: "",
+      description: "",
+      budgetType: "usage",
+      budgetLimit: 100,
+    },
+  });
+
+  async function onCreate(vals: CampaignFormValues) {
+    await createMutation.mutateAsync({
+      name: vals.name,
+      campaignIdentifier: vals.campaignIdentifier,
+      description: vals.description || null,
+      budgetType: vals.budgetType,
+      budgetLimit: vals.budgetLimit ?? null,
+    });
+    setDrawerOpen(false);
+    form.reset();
+  }
+
+  const columns: DataTableColumn<CampaignDTO>[] = [
+    {
+      key: "name",
+      header: "Campaign",
+      render: (c) => (
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+            <Megaphone className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="font-medium text-slate-900">{c.name}</p>
+            <p className="font-mono text-xs text-slate-400">{c.campaignIdentifier}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "budget",
+      header: "Budget",
+      render: (c) => (
+        <Badge variant="accent">
+          {c.budgetUsed} / {c.budgetLimit ?? "∞"} ({c.budgetType})
+        </Badge>
+      ),
+    },
+    {
+      key: "createdAt",
+      header: "Created",
+      render: (c) => <span className="text-xs text-slate-500">{formatDateTime(c.createdAt)}</span>,
+    },
+    {
+      key: "actions",
+      header: "",
+      align: "right",
+      render: (c) => (
+        <PermissionGate permission="products:write">
+          <Button size="sm" variant="danger" onClick={() => deleteMutation.mutate(c.id)}>
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </PermissionGate>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Campaigns"
+        description="Track promotional budgets, redemption caps, and campaign schedules."
+        actions={
+          <PermissionGate permission="products:write">
+            <Button onClick={() => setDrawerOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Create Campaign
+            </Button>
+          </PermissionGate>
+        }
+      />
+
+      <DataTable
+        rows={query.data?.campaigns ?? []}
+        columns={columns}
+        rowKey={(c) => c.id}
+        loading={query.isLoading}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        emptyTitle="No campaigns yet"
+        emptyDescription="Group promo codes under campaigns with budgets."
+      />
+
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="Create Campaign"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="campaign-form" disabled={createMutation.isPending}>
+              Create Campaign
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="campaign-form"
+          onSubmit={form.handleSubmit(onCreate)}
+          className="space-y-4"
+          noValidate
+        >
+          <Field label="Campaign Name" required error={form.formState.errors.name?.message}>
+            <Input {...form.register("name")} placeholder="e.g. Launch Sale" />
+          </Field>
+          <Field
+            label="Identifier"
+            required
+            error={form.formState.errors.campaignIdentifier?.message}
+          >
+            <Input {...form.register("campaignIdentifier")} placeholder="launch-2026" />
+          </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Budget Type">
+              <Controller
+                control={form.control}
+                name="budgetType"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={(v) => field.onChange(v)}
+                    options={[
+                      { value: "usage", label: "Usage Count" },
+                      { value: "spend", label: "Spend Limit" },
+                    ]}
+                  />
+                )}
+              />
+            </Field>
+            <Field
+              label="Budget Limit"
+              hint="Leave blank for unlimited"
+              error={form.formState.errors.budgetLimit?.message}
+            >
+              <Input type="number" {...form.register("budgetLimit")} />
+            </Field>
+          </div>
+          <Field label="Description">
+            <Input {...form.register("description")} placeholder="Optional notes" />
+          </Field>
+        </form>
+      </Drawer>
+    </div>
+  );
+}

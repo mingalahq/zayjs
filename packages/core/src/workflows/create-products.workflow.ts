@@ -3,7 +3,7 @@ import type { CreateProductInput, EventBusLike, PriceSetDTO, ProductDTO } from "
 import type { PricingService } from "../modules/pricing/service.js";
 import type { ProductService } from "../modules/product/service.js";
 import type { SalesChannelService } from "../modules/sales-channel/service.js";
-import { createStep, createWorkflow, stepResponse } from "../workflow/engine.js";
+import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 
 export interface CreateProductsWorkflowDeps {
   productService: ProductService;

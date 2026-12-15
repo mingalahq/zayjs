@@ -6,7 +6,8 @@ import {
 } from "@zay/types";
 import { describe, expect, it } from "vitest";
 import { getKernelInternals } from "#kernel/create-kernel";
-import { createStep, createWorkflow, stepResponse, WorkflowEngine } from "#workflow/engine";
+import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
+import { WorkflowEngine } from "#workflow/engine";
 import { createTestDbClient, createTestZayKernel } from "../helpers/test-db.js";
 
 describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)", () => {

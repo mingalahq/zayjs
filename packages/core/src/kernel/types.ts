@@ -63,7 +63,7 @@ import type {
 import type { ZayLogger } from "./logger.js";
 import type { ModuleServiceRegistry } from "./module-loader.js";
 import type { ModuleRegistry } from "./module-registry.js";
-import type { LoadedPluginSummary } from "./plugin-loader.js";
+import type { LoadedPluginSummary } from "./plugins/types.js";
 
 export interface ZayCoreModules {
   region: RegionService;

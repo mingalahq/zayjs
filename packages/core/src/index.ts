@@ -12,7 +12,7 @@ export { respond } from "./http/response/index.js";
 export { createZayKernel, KernelLifecycleError } from "./kernel/create-kernel.js";
 export type { ZayLogger } from "./kernel/logger.js";
 export { ModuleDatabaseIsolationError } from "./kernel/module-db-guard.js";
-export type { LoadedPluginSummary } from "./kernel/plugin-loader.js";
+export type { LoadedPluginSummary } from "./kernel/plugins/types.js";
 export type {
   KernelState,
   ZayCoreWorkflows,
@@ -29,4 +29,4 @@ export { DuplicateProviderRegistrationError } from "./providers/registry.js";
 export { requirePermission, type ZayHonoEnv } from "./rbac/middleware.js";
 
 // Public workflow authoring helpers
-export { createStep, createWorkflow, stepResponse } from "./workflow/engine.js";
+export { createStep, createWorkflow, stepResponse } from "./workflow/builders.js";

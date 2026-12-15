@@ -1,0 +1,219 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { PermissionGate } from "@zay/admin-sdk";
+import type { RoleDefinition } from "@zay/types";
+import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
+import { Plus, Shield, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useRbacPermissions, useRbacRoleMutations, useRbacRoles } from "../hooks/useSettings";
+import { type RoleFormValues, roleFormSchema } from "../schemas/settings.schema";
+
+export function RolesSettingsPage() {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editing, setEditing] = useState<RoleDefinition | null>(null);
+
+  const rolesQuery = useRbacRoles();
+  const permsQuery = useRbacPermissions(drawerOpen);
+  const { saveMutation, deleteMutation } = useRbacRoleMutations();
+
+  const form = useForm<RoleFormValues>({
+    resolver: zodResolver(roleFormSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      permissions: ["orders:read", "products:read"],
+    },
+  });
+
+  useEffect(() => {
+    if (!drawerOpen) {
+      return;
+    }
+
+    form.reset({
+      name: editing?.name ?? "",
+      description: editing?.description ?? "",
+      permissions: editing ? [...editing.permissions] : ["orders:read", "products:read"],
+    });
+  }, [drawerOpen, editing, form]);
+
+  async function onSubmit(vals: RoleFormValues) {
+    await saveMutation.mutateAsync({ id: editing?.id, ...vals });
+    setDrawerOpen(false);
+    setEditing(null);
+  }
+
+  const selectedPerms = form.watch("permissions");
+  const allPerms = permsQuery.data?.permissions ?? [];
+
+  const columns: DataTableColumn<RoleDefinition>[] = [
+    {
+      key: "name",
+      header: "Role",
+      render: (r) => (
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <Shield className="h-4 w-4" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="font-medium text-slate-900">{r.name}</p>
+              {r.isSystem && <Badge variant="neutral">System</Badge>}
+            </div>
+            <p className="text-xs text-slate-500">{r.description || r.id}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "permissions",
+      header: "Permissions",
+      render: (r) => (
+        <div className="flex flex-wrap gap-1">
+          {r.permissions.slice(0, 5).map((p) => (
+            <Badge key={p} variant="accent">
+              {p}
+            </Badge>
+          ))}
+          {r.permissions.length > 5 && (
+            <Badge variant="neutral">+{r.permissions.length - 5} more</Badge>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "actions",
+      header: "",
+      align: "right",
+      render: (r) => (
+        <PermissionGate permission="settings:manage">
+          <div className="flex items-center justify-end gap-1.5">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setEditing(r);
+                setDrawerOpen(true);
+              }}
+            >
+              Edit Matrix
+            </Button>
+            {!r.isSystem && (
+              <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(r.id)}>
+                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+              </Button>
+            )}
+          </div>
+        </PermissionGate>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Roles & RBAC Matrix"
+        description="Manage staff roles and permissions."
+        actions={
+          <PermissionGate permission="settings:manage">
+            <Button
+              onClick={() => {
+                setEditing(null);
+                setDrawerOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Create Custom Role
+            </Button>
+          </PermissionGate>
+        }
+      />
+
+      <DataTable
+        rows={rolesQuery.data?.roles ?? []}
+        columns={columns}
+        rowKey={(r) => r.id}
+        loading={rolesQuery.isLoading}
+        error={rolesQuery.error}
+        onRetry={() => void rolesQuery.refetch()}
+        emptyTitle="No roles defined"
+        emptyDescription="Create custom roles to manage team permissions."
+      />
+
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={editing ? `Edit Role: ${editing.name}` : "Create Custom Role"}
+        description="Choose permissions for this role."
+        width="max-w-xl"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="role-form" disabled={saveMutation.isPending}>
+              {saveMutation.isPending ? "Saving..." : "Save Role"}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="role-form"
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-5"
+          noValidate
+        >
+          <Field label="Role Name" required error={form.formState.errors.name?.message}>
+            <Input {...form.register("name")} placeholder="e.g. Merchandising Editor" />
+          </Field>
+          <Field label="Description">
+            <Input
+              {...form.register("description")}
+              placeholder="Can edit products and collections without accessing orders."
+            />
+          </Field>
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-slate-700">
+              Permission Matrix ({selectedPerms.length} selected)
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {allPerms.map((perm) => {
+                const checked = selectedPerms.includes(perm.key);
+                return (
+                  <div
+                    key={perm.key}
+                    className={`rounded-xl p-3 ring-1 transition ${
+                      checked
+                        ? "bg-indigo-50/70 ring-indigo-500/40"
+                        : "bg-slate-50 ring-slate-200/70 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Checkbox
+                      checked={checked}
+                      label={
+                        <span className="font-mono text-xs font-semibold text-slate-900">
+                          {perm.key}
+                        </span>
+                      }
+                      description={perm.description}
+                      onCheckedChange={(next) =>
+                        form.setValue(
+                          "permissions",
+                          next
+                            ? [...selectedPerms, perm.key]
+                            : selectedPerms.filter((p) => p !== perm.key),
+                        )
+                      }
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </form>
+      </Drawer>
+    </div>
+  );
+}

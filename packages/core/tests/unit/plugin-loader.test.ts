@@ -5,12 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 import { InMemoryEventBus } from "#events/event-bus";
 import { ExtensionLifecycleTracker } from "#kernel/lifecycle";
 import type { ZayLogger } from "#kernel/logger";
-import { PluginLoader } from "#kernel/plugin-loader";
+import { PluginLoader } from "#kernel/plugins/plugin-loader";
 import { FlatRateTaxProvider } from "#providers/defaults/flat-rate-tax.provider";
 import { ProviderRegistry } from "#providers/registry";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import { RbacService } from "#rbac/rbac-service";
-import { createWorkflow, WorkflowEngine } from "#workflow/engine";
+import { createWorkflow } from "#workflow/builders";
+import { WorkflowEngine } from "#workflow/engine";
 
 function createTestPluginLoader(options?: {
   logger?: ZayLogger;

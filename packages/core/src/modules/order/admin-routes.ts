@@ -18,6 +18,9 @@ import {
 import { Hono } from "hono";
 import { parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
+import type { FulfillmentService } from "#modules/fulfillment/service";
+import type { InventoryService } from "#modules/inventory/service";
+import type { PaymentService } from "#modules/payment/service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type {
@@ -25,14 +28,10 @@ import type {
   RefundPaymentWorkflowInput,
   ShipFulfillmentWorkflowInput,
 } from "#workflows/types";
-import type { FulfillmentService } from "../fulfillment/service.js";
-import type { InventoryService } from "../inventory/service.js";
-import type { PaymentService } from "../payment/service.js";
-import { verifyGuestOrderToken } from "./order-token.js";
 import { cancelOrderSchema, capturePaymentSchema } from "./schemas.js";
 import { getOrderCancelRestriction, type OrderService } from "./service.js";
 
-export interface OrderRouteDeps {
+export interface OrderAdminRouteDeps {
   orderService: OrderService;
   paymentService: PaymentService;
   fulfillmentService: FulfillmentService;
@@ -53,13 +52,18 @@ export interface OrderRouteDeps {
   orderTokenSecret?: string;
 }
 
+export type OrderHydrationDeps = Pick<
+  OrderAdminRouteDeps,
+  "linkRegistry" | "paymentService" | "fulfillmentService"
+>;
+
 /**
  * Batched order hydration: eliminates N+1 queries by performing 2 link lookups
  * and 2 IN-clause entity queries for the entire page.
  */
-async function hydrateOrders(
+export async function hydrateOrders(
   orders: OrderDTO[],
-  deps: Pick<OrderRouteDeps, "linkRegistry" | "paymentService" | "fulfillmentService">,
+  deps: OrderHydrationDeps,
 ): Promise<OrderDTO[]> {
   if (orders.length === 0) {
     return [];
@@ -94,15 +98,16 @@ async function hydrateOrders(
   }));
 }
 
-async function hydrateOrder(order: OrderDTO, deps: OrderRouteDeps): Promise<OrderDTO> {
+export async function hydrateOrder(order: OrderDTO, deps: OrderHydrationDeps): Promise<OrderDTO> {
   const [hydrated] = await hydrateOrders([order], deps);
+
   return hydrated ?? order;
 }
 
 async function assertOrderFulfillmentLinked(
   orderId: string,
   fulfillmentId: string,
-  deps: OrderRouteDeps,
+  deps: OrderAdminRouteDeps,
 ): Promise<OrderDTO> {
   const order = await deps.orderService.retrieve(orderId);
 
@@ -172,7 +177,7 @@ function shouldCompleteOrder(order: OrderDTO): boolean {
 
 async function syncFulfillmentAndCompletion(
   order: OrderDTO,
-  deps: OrderRouteDeps,
+  deps: OrderAdminRouteDeps,
   actor: string | null,
 ): Promise<OrderDTO> {
   const hydrated = await hydrateOrder(order, deps);
@@ -203,12 +208,12 @@ async function syncFulfillmentAndCompletion(
       actor,
       message: "Order completed",
     })
-    .catch((err) => logNonCriticalError("order:routes", err));
+    .catch((err) => logNonCriticalError("order:admin-routes", err));
 
   return completed ? await hydrateOrder(completed, deps) : { ...current, status: "completed" };
 }
 
-export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
+export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(deps.rbac, "orders:read"), async (c) => {
@@ -315,7 +320,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
           amount: body.amount ?? collection.capturedAmount,
         },
       })
-      .catch((err) => logNonCriticalError("order:routes", err));
+      .catch((err) => logNonCriticalError("order:admin-routes", err));
 
     const hydratedAfterCapture = await syncFulfillmentAndCompletion(updated, deps, actor);
 
@@ -345,7 +350,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
           message: body.reason ? `Payment refunded: ${body.reason}` : "Payment refunded",
           metadata: { refundId: res.output.refund.id, amount: body.amount },
         })
-        .catch((err) => logNonCriticalError("order:routes", err));
+        .catch((err) => logNonCriticalError("order:admin-routes", err));
 
       return respond.ok(c, {
         order: await hydrateOrder(res.output.order, deps),
@@ -386,7 +391,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
             trackingNumber: res.output.fulfillment.trackingNumber,
           },
         })
-        .catch((err) => logNonCriticalError("order:routes", err));
+        .catch((err) => logNonCriticalError("order:admin-routes", err));
 
       return respond.created(c, {
         order: await hydrateOrder(res.output.order, deps),
@@ -454,7 +459,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
             trackingNumber: fulfillment.trackingNumber,
           },
         })
-        .catch((err) => logNonCriticalError("order:routes", err));
+        .catch((err) => logNonCriticalError("order:admin-routes", err));
 
       const order = await deps.orderService.retrieve(orderId);
       const hydratedOrder = order ? await syncFulfillmentAndCompletion(order, deps, actor) : null;
@@ -498,7 +503,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
           message: `Shipment ${fulfillment.id} delivered`,
           metadata: { fulfillmentId: fulfillment.id },
         })
-        .catch((err) => logNonCriticalError("order:routes", err));
+        .catch((err) => logNonCriticalError("order:admin-routes", err));
 
       const order = await deps.orderService.retrieve(orderId);
       const hydratedOrder = order ? await syncFulfillmentAndCompletion(order, deps, actor) : null;
@@ -545,7 +550,7 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
           message: `Fulfillment ${fulfillmentId} canceled`,
           metadata: { fulfillmentId },
         })
-        .catch((err) => logNonCriticalError("order:routes", err));
+        .catch((err) => logNonCriticalError("order:admin-routes", err));
 
       return respond.ok(c, {
         order: updatedOrder ? await hydrateOrder(updatedOrder, deps) : null,
@@ -613,64 +618,6 @@ export function createOrderAdminRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
             .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
         }
       }
-    }
-
-    return respond.ok(c, { order: await hydrateOrder(order, deps) });
-  });
-
-  return router;
-}
-
-export function createOrderStoreRouter(deps: OrderRouteDeps): Hono<ZayHonoEnv> {
-  const router = new Hono<ZayHonoEnv>();
-
-  router.get("/", async (c) => {
-    const authUser = c.get("authUser");
-
-    if (!authUser) {
-      throw new ZayHttpError(
-        401,
-        "UNAUTHORIZED",
-        "Customer authentication required to list orders",
-      );
-    }
-
-    const pagination = parsePagination(c);
-    const page = await deps.orderService.listPaginated({
-      email: authUser.email,
-      limit: pagination.limit,
-      offset: pagination.offset,
-    });
-    const hydrated = await hydrateOrders(page.orders, deps);
-
-    return respond.ok(c, {
-      orders: hydrated,
-      count: page.count,
-      limit: page.limit,
-      offset: page.offset,
-    });
-  });
-
-  router.get("/:id", async (c) => {
-    const order = await deps.orderService.retrieve(c.req.param("id"));
-
-    if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
-    }
-
-    const authUser = c.get("authUser");
-    const principal = c.get("principal");
-    const isAdmin = Boolean(principal);
-    const isOwnerByEmail =
-      Boolean(authUser?.email && order.email) &&
-      authUser?.email.toLowerCase() === order.email?.toLowerCase();
-    const guestToken = c.req.header("x-order-token") ?? c.req.query("token");
-    const hasValidGuestToken = Boolean(
-      deps.orderTokenSecret && verifyGuestOrderToken(order.id, guestToken, deps.orderTokenSecret),
-    );
-
-    if (!isAdmin && !isOwnerByEmail && !hasValidGuestToken) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
     }
 
     return respond.ok(c, { order: await hydrateOrder(order, deps) });
