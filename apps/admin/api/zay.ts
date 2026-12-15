@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 const DEFAULT_SERVER_URL = "http://localhost:9000";
 const MAX_PROXY_BODY_BYTES = 5 * 1024 * 1024;
+const INTERNAL_PATH_QUERY_PARAM = "__zayPath";
 
 const FORWARDED_REQUEST_HEADERS = [
   "accept",
@@ -61,6 +62,37 @@ export function isAllowedAdminProxyPath(segments: readonly string[]): boolean {
   }
 
   return false;
+}
+
+export function extractAdminProxyTarget(rawUrl: string): {
+  segments: string[];
+  search: string;
+} {
+  const parsedUrl = new URL(rawUrl, "http://localhost");
+  const rewrittenPath = parsedUrl.searchParams.get(INTERNAL_PATH_QUERY_PARAM);
+
+  parsedUrl.searchParams.delete(INTERNAL_PATH_QUERY_PARAM);
+
+  const rawPath =
+    rewrittenPath !== null ? rewrittenPath : parsedUrl.pathname.replace(/^\/api\/zay\/?/, "");
+
+  const segments = rawPath
+    .split("/")
+    .filter(Boolean)
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        return segment;
+      }
+    });
+
+  const search = parsedUrl.searchParams.toString();
+
+  return {
+    segments,
+    search: search ? `?${search}` : "",
+  };
 }
 
 export function rewriteAdminSetCookie(rawCookie: string, isHttps: boolean): string {
@@ -152,7 +184,12 @@ function readRequestBody(req: IncomingMessage): Promise<Buffer> {
   });
 }
 
-function sendJsonError(res: ServerResponse, status: number, code: string, message: string): void {
+function sendJsonError(
+  res: ServerResponse,
+  status: number,
+  code: string,
+  message: string,
+): void {
   const payload = JSON.stringify({ error: { code, message } });
 
   res.statusCode = status;
@@ -161,26 +198,14 @@ function sendJsonError(res: ServerResponse, status: number, code: string, messag
 }
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const rawUrl = req.url ?? "/";
-  const parsedUrl = new URL(rawUrl, "http://localhost");
-  const strippedPath = parsedUrl.pathname.replace(/^\/api\/zay\/?/, "");
-  const segments = strippedPath
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => {
-      try {
-        return decodeURIComponent(segment);
-      } catch {
-        return segment;
-      }
-    });
+  const { segments, search } = extractAdminProxyTarget(req.url ?? "/");
 
   if (!isAllowedAdminProxyPath(segments)) {
     sendJsonError(res, 404, "NOT_FOUND", "Endpoint is not exposed by the admin proxy.");
     return;
   }
 
-  const upstreamUrl = `${resolveUpstreamBaseUrl()}/${segments.map(encodeURIComponent).join("/")}${parsedUrl.search}`;
+  const upstreamUrl = `${resolveUpstreamBaseUrl()}/${segments.map(encodeURIComponent).join("/")}${search}`;
   const method = (req.method ?? "GET").toUpperCase();
   const isProduction = process.env.NODE_ENV === "production";
   const host = req.headers.host ?? "localhost";
@@ -253,8 +278,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
   });
 
-  const getSetCookie = (upstreamRes.headers as Headers & { getSetCookie?: () => string[] })
-    .getSetCookie;
+  const getSetCookie = (
+    upstreamRes.headers as Headers & { getSetCookie?: () => string[] }
+  ).getSetCookie;
 
   let setCookies: string[] = [];
 

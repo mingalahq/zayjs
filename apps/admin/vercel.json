@@ -4,5 +4,8 @@
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile --prod=false",
   "buildCommand": "cd ../.. && pnpm --filter @zay/admin... build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/" }]
+  "rewrites": [
+    { "source": "/api/zay/:path*", "destination": "/api/zay?__zayPath=:path*" },
+    { "source": "/((?!api/).*)", "destination": "/" }
+  ]
 }

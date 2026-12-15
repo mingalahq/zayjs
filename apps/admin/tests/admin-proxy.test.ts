@@ -1,7 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedAdminProxyPath, rewriteAdminSetCookie } from "../api/zay/[...path].js";
+import {
+  extractAdminProxyTarget,
+  isAllowedAdminProxyPath,
+  rewriteAdminSetCookie,
+} from "../api/zay.js";
 
 describe("@zay/admin same-origin proxy", () => {
+  it("extracts segments and preserves user query params from Vercel rewrites and direct paths", () => {
+    expect(
+      extractAdminProxyTarget("/api/zay?__zayPath=auth/admin/sign-in/email"),
+    ).toEqual({
+      segments: ["auth", "admin", "sign-in", "email"],
+      search: "",
+    });
+
+    expect(
+      extractAdminProxyTarget("/api/zay?__zayPath=admin/products&limit=20&q=tee"),
+    ).toEqual({
+      segments: ["admin", "products"],
+      search: "?limit=20&q=tee",
+    });
+
+    expect(extractAdminProxyTarget("/api/zay/admin/orders/ord_1?expand=items")).toEqual({
+      segments: ["admin", "orders", "ord_1"],
+      search: "?expand=items",
+    });
+  });
+
   it("allows only admin, auth/admin, auth/accept-invite, and uploads paths", () => {
     expect(isAllowedAdminProxyPath(["admin", "products"])).toBe(true);
     expect(isAllowedAdminProxyPath(["auth", "admin", "sign-in", "email"])).toBe(true);

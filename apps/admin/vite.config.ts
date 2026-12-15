@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 import { zayAdminPlugins } from "./zay-plugins.vite";
 
 const adminPort = Number(process.env.ADMIN_PORT ?? PORTS.admin);
-const serverTarget =  process.env.ZAY_SERVER_URL?.trim().replace(/\/+$/, "");
+const serverTarget = process.env.ZAY_SERVER_URL?.trim().replace(/\/+$/, "");
 
 export default defineConfig({
   envPrefix: ["VITE_"],
