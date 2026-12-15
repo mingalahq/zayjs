@@ -1,29 +1,33 @@
 export {
   ProductCard,
-  type ProductCardProps,
   ProductSelector,
-  type ProductSelectorItem,
-  type ProductSelectorProps,
   ProductVariantSelector,
-  type ProductVariantSelectorProps,
-  type VariantOption,
-  type WarehouseOption,
   WarehouseSelector,
-  type WarehouseSelectorProps,
 } from "./catalog/catalog.js";
+export type {
+  ProductCardProps,
+  ProductSelectorItem,
+  ProductSelectorProps,
+  ProductVariantSelectorProps,
+  VariantOption,
+  WarehouseOption,
+  WarehouseSelectorProps,
+} from "./catalog/types.js";
 export {
   OrderTimeline,
   type OrderTimelineEvent,
   type OrderTimelineProps,
 } from "./orders/order-timeline.js";
 export {
+  type FormatMinorUnitsOptions,
+  formatMinorUnits,
+  getCurrencyDecimalDigits,
+} from "./pricing/money.js";
+export {
   CurrencyInput,
   type CurrencyInputProps,
   DiscountBadge,
   type DiscountBadgeProps,
-  type FormatMinorUnitsOptions,
-  formatMinorUnits,
-  getCurrencyDecimalDigits,
   PriceDisplay,
   type PriceDisplayProps,
 } from "./pricing/pricing.js";

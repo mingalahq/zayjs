@@ -1,7 +1,8 @@
-import { ZayHttpClient, type ZaySDKConfig } from "./client.js";
+import { ZayHttpClient } from "./client.js";
 import { type AdminNamespace, createAdminNamespace } from "./namespaces/admin.js";
 import { type AuthNamespace, createAuthNamespace } from "./namespaces/auth.js";
 import { createStoreNamespace, type StoreNamespace } from "./namespaces/store.js";
+import type { ZaySDKConfig } from "./types.js";
 
 export * from "./auth-strategy.js";
 export * from "./client.js";
@@ -9,6 +10,7 @@ export * from "./idempotency.js";
 export * from "./namespaces/admin.js";
 export * from "./namespaces/auth.js";
 export * from "./namespaces/store.js";
+export type * from "./types.js";
 
 export class ZaySDK {
   readonly client: ZayHttpClient;

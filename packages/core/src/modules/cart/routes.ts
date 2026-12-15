@@ -11,7 +11,7 @@ import { Hono } from "hono";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
-import type { CompleteCartInput, CompleteCartResult } from "#workflows/complete-cart.workflow";
+import type { CompleteCartInput, CompleteCartResult } from "#workflows/types";
 import type { ShippingService } from "../fulfillment/shipping-service.js";
 import { createGuestOrderToken } from "../order/order-token.js";
 import type { PaymentService } from "../payment/service.js";

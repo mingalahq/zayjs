@@ -1,56 +1,24 @@
 import { ZAY_ERROR_CODES } from "@zay/types";
 import { getErrorMessage } from "@zay/utils";
 import {
-  type AuthStrategyConfig,
   applyAuthToRequest,
   captureAuthTokenFromResponse,
-  type ResolvedAuthRuntime,
   resolveAuthRuntime,
-  type TokenStorage,
 } from "./auth-strategy.js";
 import {
   createIdempotencyKey,
   IDEMPOTENCY_HEADER,
   IDEMPOTENCY_REPLAYED_HEADER,
 } from "./idempotency.js";
-
-export type QueryParamValue = string | number | boolean | undefined | null;
-export type QueryParams = Record<string, QueryParamValue>;
-
-export interface ZayRequestOptions {
-  headers?: Record<string, string>;
-  query?: QueryParams;
-  signal?: AbortSignal;
-  /** Optional per-request timeout in milliseconds. */
-  timeoutMs?: number;
-  cache?: RequestCache;
-  /** Supplies an `Idempotency-Key` header on mutating requests. */
-  idempotencyKey?: string;
-}
-
-export interface ZayIdempotencyConfig {
-  /** Automatically attach a generated `Idempotency-Key` on POST/PUT/PATCH when none is provided. */
-  autoGenerate?: boolean;
-  /** Optional prefix for generated keys (e.g. `"zay_"`). */
-  keyPrefix?: string;
-}
-
-export interface ZaySDKConfig {
-  /** Base URL of the ZayJS server (e.g. `http://localhost:9000` or `https://api.example.com`). */
-  baseUrl: string;
-  /** Authentication strategy (`cookie` for web, `bearer` for React Native, `api-key` for S2S scripts). */
-  auth?: AuthStrategyConfig;
-  /** Optional Storefront publishable key (`pk_zay_*`) automatically sent on `/store/*` routes. */
-  publishableKey?: string;
-  /** Custom `fetch` implementation (defaults to `globalThis.fetch`). */
-  fetch?: typeof globalThis.fetch;
-  /** Default headers merged into every request. */
-  headers?: Record<string, string>;
-  /** Idempotency-Key defaults for mutating requests. */
-  idempotency?: ZayIdempotencyConfig;
-  /** Optional default request timeout in milliseconds. */
-  timeoutMs?: number;
-}
+import type {
+  QueryParams,
+  ResolvedAuthRuntime,
+  TokenStorage,
+  ZayIdempotencyConfig,
+  ZayRequestOptions,
+  ZayResponseMeta,
+  ZaySDKConfig,
+} from "./types.js";
 
 export class ZayApiError extends Error {
   readonly status: number;
@@ -132,13 +100,6 @@ export function buildQueryString(params?: QueryParams): string {
 }
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH"]);
-
-export interface ZayResponseMeta {
-  status: number;
-  headers: Headers;
-  replayed: boolean;
-  requestId?: string;
-}
 
 export class ZayHttpClient {
   readonly baseUrl: string;

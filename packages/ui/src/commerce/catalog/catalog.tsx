@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import { Badge } from "#data-display/badge/badge";
 import { Skeleton } from "#data-display/skeleton/skeleton";
 import { Combobox } from "#forms/combobox/combobox";
@@ -6,24 +6,12 @@ import { Card } from "#layout/card/card";
 import { Select } from "#primitives/select/select";
 import { cn } from "#utils";
 import { PriceDisplay } from "../pricing/pricing.js";
-
-export interface ProductCardProps {
-  title: string;
-  subtitle?: string;
-  imageUrl?: string | null;
-  imageAlt?: string;
-  amount: number;
-  originalAmount?: number | null;
-  currencyCode: string;
-  /** Overrides currency-derived precision; leave unset so MMK/JPY/KWD format correctly. */
-  decimalDigits?: number;
-  badge?: string;
-  action?: ReactNode;
-  loading?: boolean;
-  disabled?: boolean;
-  onSelect?: () => void;
-  className?: string;
-}
+import type {
+  ProductCardProps,
+  ProductSelectorProps,
+  ProductVariantSelectorProps,
+  WarehouseSelectorProps,
+} from "./types.js";
 
 export function ProductCard({
   title,
@@ -102,21 +90,6 @@ export function ProductCard({
   );
 }
 
-export interface ProductSelectorItem {
-  id: string;
-  title: string;
-}
-
-export interface ProductSelectorProps {
-  products: ProductSelectorItem[];
-  value?: string | null;
-  onValueChange?: (productId: string | null) => void;
-  placeholder?: string;
-  emptyMessage?: string;
-  disabled?: boolean;
-  className?: string;
-}
-
 export function ProductSelector({
   products,
   value,
@@ -138,22 +111,6 @@ export function ProductSelector({
       className={className}
     />
   );
-}
-
-export interface VariantOption {
-  id: string;
-  label: string;
-  disabled?: boolean;
-}
-
-export interface ProductVariantSelectorProps {
-  options: VariantOption[];
-  value?: string;
-  onValueChange?: (variantId: string) => void;
-  label?: string;
-  name?: string;
-  disabled?: boolean;
-  className?: string;
 }
 
 export function ProductVariantSelector({
@@ -200,20 +157,6 @@ export function ProductVariantSelector({
       })}
     </fieldset>
   );
-}
-
-export interface WarehouseOption {
-  id: string;
-  name: string;
-}
-
-export interface WarehouseSelectorProps {
-  warehouses: WarehouseOption[];
-  value?: string;
-  onValueChange?: (warehouseId: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  className?: string;
 }
 
 export function WarehouseSelector({

@@ -1,6 +1,7 @@
 import type { CronQueueAdapter, QueueStatsDTO } from "@zay/types";
 import { type ConnectionOptions, type Job, Queue, Worker } from "bullmq";
 import { parseRedisConnectionOptions } from "./connection.js";
+import { defaultQueueLogger, type QueueLogger } from "./logger.js";
 
 export const CRON_QUEUE_NAME = "zay-cron";
 
@@ -9,12 +10,14 @@ export interface BullMQCronAdapterOptions {
   queueName?: string;
   prefix?: string;
   concurrency?: number;
+  logger?: QueueLogger;
 }
 
 export class BullMQCronAdapter implements CronQueueAdapter {
   private readonly queueName: string;
   private readonly prefix: string;
   private readonly concurrency: number;
+  private readonly logger: QueueLogger;
   private readonly connection: ConnectionOptions;
   private readonly queue: Queue<{ jobName: string }>;
   private worker: Worker<{ jobName: string }> | null = null;
@@ -23,6 +26,7 @@ export class BullMQCronAdapter implements CronQueueAdapter {
     this.queueName = options.queueName ?? CRON_QUEUE_NAME;
     this.prefix = options.prefix ?? "zay";
     this.concurrency = options.concurrency ?? 5;
+    this.logger = options.logger ?? defaultQueueLogger;
     this.connection = parseRedisConnectionOptions(options.redisUrl);
     this.queue = new Queue<{ jobName: string }>(this.queueName, {
       connection: this.connection,
@@ -35,7 +39,7 @@ export class BullMQCronAdapter implements CronQueueAdapter {
       },
     });
     this.queue.on("error", (err) => {
-      console.error("[zay:bullmq:cron] Queue error:", err.message);
+      this.logger.error("[zay:bullmq:cron] Queue error:", err.message);
     });
   }
 
@@ -76,11 +80,11 @@ export class BullMQCronAdapter implements CronQueueAdapter {
     );
 
     this.worker.on("error", (err) => {
-      console.error("[zay:bullmq:cron] Worker error:", err.message);
+      this.logger.error("[zay:bullmq:cron] Worker error:", err.message);
     });
 
     this.worker.on("failed", (job, err) => {
-      console.error(
+      this.logger.error(
         `[zay:bullmq:cron] Scheduled job "${job?.name ?? "unknown"}" failed:`,
         err.message,
       );

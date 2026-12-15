@@ -3,6 +3,7 @@ import type { Redis } from "ioredis";
 import { RedisCacheStore } from "./cache-store.js";
 import { createRedisClient } from "./connection.js";
 import { BullMQCronAdapter } from "./cron-adapter.js";
+import { defaultQueueLogger, type QueueLogger } from "./logger.js";
 import { BullMQOutboxQueue } from "./outbox-queue.js";
 import { RedisRateLimitStore } from "./rate-limit-store.js";
 import { withTimeout } from "./timeout.js";
@@ -15,7 +16,7 @@ export * from "./rate-limit-store.js";
 
 export interface QueueBullMQPluginOptions {
   /** Redis connection URL (e.g. `redis://localhost:6379` or `rediss://...`). */
-  redisUrl: string;
+  redisUrl?: string;
   /** Optional BullMQ and Redis key prefix (default: `"zay"`). */
   prefix?: string;
   /** Max webhook retry attempts (default: `5`). */
@@ -26,6 +27,8 @@ export interface QueueBullMQPluginOptions {
   concurrency?: number;
   /** Cron worker concurrency (default: `5`). */
   cronConcurrency?: number;
+  /** Optional structured logger (defaults to console). */
+  logger?: QueueLogger;
 }
 
 function assertPositiveInteger(name: string, value: number | undefined): void {
@@ -38,9 +41,10 @@ function assertPositiveInteger(name: string, value: number | undefined): void {
   }
 }
 
-function logCloseWarning(resource: string, error: unknown): void {
+function logCloseWarning(logger: QueueLogger, resource: string, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
-  console.warn(`[@zay/queue-bullmq] Non-critical error while closing ${resource}: ${message}`);
+
+  logger.warn(`[@zay/queue-bullmq] Non-critical error while closing ${resource}: ${message}`);
 }
 
 /**
@@ -49,12 +53,9 @@ function logCloseWarning(resource: string, error: unknown): void {
  * Swaps core's single-node local adapters for distributed BullMQ queues,
  * repeatable cron schedulers, atomic Redis rate limiting, and Redis caching.
  */
-export function queueBullMQPlugin(options: QueueBullMQPluginOptions): ZayPlugin {
-  if (!options?.redisUrl?.trim()) {
-    throw new Error(
-      '[@zay/queue-bullmq] "redisUrl" option is required (e.g. process.env.REDIS_URL).',
-    );
-  }
+export function queueBullMQPlugin(options: QueueBullMQPluginOptions = {}): ZayPlugin {
+  const redisUrl = options?.redisUrl?.trim();
+  const logger = options.logger ?? defaultQueueLogger;
 
   assertPositiveInteger("attempts", options.attempts);
   assertPositiveInteger("backoffDelayMs", options.backoffDelayMs);
@@ -84,7 +85,7 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions): ZayPlugin 
         try {
           await currentCron.close();
         } catch (err) {
-          logCloseWarning("cronAdapter", err);
+          logCloseWarning(logger, "cronAdapter", err);
         }
       }
 
@@ -92,7 +93,7 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions): ZayPlugin 
         try {
           await currentOutbox.close();
         } catch (err) {
-          logCloseWarning("outboxQueue", err);
+          logCloseWarning(logger, "outboxQueue", err);
         }
       }
 
@@ -100,7 +101,7 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions): ZayPlugin 
         try {
           await currentRedis.quit();
         } catch (err) {
-          logCloseWarning("redis client", err);
+          logCloseWarning(logger, "redis client", err);
         }
       }
     })();
@@ -117,25 +118,35 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions): ZayPlugin 
     capabilities: ["queue", "cron", "rate-limit", "cache"],
     async setup(ctx) {
       disposePromise = null;
+
+      if (!redisUrl) {
+        logger.info(
+          "[@zay/queue-bullmq] REDIS_URL not set; skipping BullMQ plugin and using local single-node adapters.",
+        );
+        return;
+      }
+
       const prefix = options.prefix?.trim() || "zay";
 
       try {
-        const client = createRedisClient(options.redisUrl);
+        const client = createRedisClient(redisUrl, logger);
         redis = client;
 
         const outbox = new BullMQOutboxQueue({
-          redisUrl: options.redisUrl,
+          redisUrl,
           prefix,
           attempts: options.attempts,
           backoffDelayMs: options.backoffDelayMs,
           concurrency: options.concurrency,
+          logger,
         });
         outboxQueue = outbox;
 
         const cron = new BullMQCronAdapter({
-          redisUrl: options.redisUrl,
+          redisUrl,
           prefix,
           concurrency: options.cronConcurrency,
+          logger,
         });
         cronAdapter = cron;
 

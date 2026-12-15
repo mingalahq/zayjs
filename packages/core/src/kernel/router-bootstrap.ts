@@ -1,10 +1,7 @@
 import { loadEnv } from "@zay/config";
-import type { ZayDbClient } from "@zay/db";
 import { respond } from "@zay/module-sdk";
-import type { ZayConfig } from "@zay/types";
-import { Hono, type MiddlewareHandler } from "hono";
-import type { ZayAuthInstance } from "../auth/better-auth.js";
-import { createAuthRouter, resolveAdminRoles } from "../auth/routes.js";
+import { Hono } from "hono";
+import { createAuthRouter, resolveAdminRoles } from "#auth/routes";
 import {
   createBodyLimitMiddleware,
   createIdempotencyMiddleware,
@@ -13,31 +10,28 @@ import {
   createRequestContextMiddleware,
   createSecretKeyAuthMiddleware,
   securityHeadersMiddleware,
-} from "../http/middleware/index.js";
-import { buildOpenApiSpec } from "../http/openapi.js";
-import { handleKernelError } from "../http/utils.js";
-import { createCartStoreRouter, createShippingOptionsStoreRouter } from "../modules/cart/routes.js";
-import {
-  createCustomerAdminRouter,
-  createCustomerStoreRouter,
-} from "../modules/customer/routes.js";
+} from "#http/middleware/index";
+import { buildOpenApiSpec } from "#http/openapi";
+import { handleKernelError } from "#http/utils";
+import { createCartStoreRouter, createShippingOptionsStoreRouter } from "#modules/cart/routes";
+import { createCustomerAdminRouter, createCustomerStoreRouter } from "#modules/customer/routes";
 import {
   createFulfillmentSetsAdminRouter,
   createShippingOptionsAdminRouter,
   createShippingProfilesAdminRouter,
-} from "../modules/fulfillment/shipping-routes.js";
+} from "#modules/fulfillment/shipping-routes";
 import {
   createInventoryAdminRouter,
   createReservationAdminRouter,
-} from "../modules/inventory/routes.js";
+} from "#modules/inventory/routes";
 import {
   createDraftOrdersAdminRouter,
   createOrderAdvancedRouter,
   createRefundReasonsAdminRouter,
   createReturnReasonsAdminRouter,
-} from "../modules/order/lifecycle-routes.js";
-import { createOrderAdminRouter, createOrderStoreRouter } from "../modules/order/routes.js";
-import { createPaymentStoreRouter } from "../modules/payment/routes.js";
+} from "#modules/order/lifecycle-routes";
+import { createOrderAdminRouter, createOrderStoreRouter } from "#modules/order/routes";
+import { createPaymentStoreRouter } from "#modules/payment/routes";
 import {
   createApiKeysAdminRouter,
   createRbacAdminRouter,
@@ -45,8 +39,8 @@ import {
   createStoreSettingsAdminRouter,
   createUploadsAdminRouter,
   createWorkflowExecutionsAdminRouter,
-} from "../modules/platform/routes.js";
-import { createPriceListAdminRouter } from "../modules/pricing/routes.js";
+} from "#modules/platform/routes";
+import { createPriceListAdminRouter } from "#modules/pricing/routes";
 import {
   createCategoriesAdminRouter,
   createCategoriesStoreRouter,
@@ -55,40 +49,31 @@ import {
   createProductAdminRouter,
   createProductStoreRouter,
   createSearchStoreRouter,
-} from "../modules/product/routes.js";
+} from "#modules/product/routes";
 import {
   createProductExtensionsRouter,
   createProductTagsAdminRouter,
   createProductTypesAdminRouter,
-} from "../modules/product/taxonomy-routes.js";
+} from "#modules/product/taxonomy-routes";
 import {
   createCampaignsAdminRouter,
   createPromotionRulesAdminRouter,
-} from "../modules/promotion/campaign-routes.js";
-import { createPromotionAdminRouter } from "../modules/promotion/routes.js";
-import { createRegionAdminRouter, createRegionStoreRouter } from "../modules/region/routes.js";
-import { createSalesChannelAdminRouter } from "../modules/sales-channel/routes.js";
-import { createStockLocationAdminRouter } from "../modules/stock-location/routes.js";
-import { createTaxAdminRouter } from "../modules/tax/routes.js";
-import { createInvitesAdminRouter, createUsersAdminRouter } from "../modules/users/routes.js";
+} from "#modules/promotion/campaign-routes";
+import { createPromotionAdminRouter } from "#modules/promotion/routes";
+import { createRegionAdminRouter, createRegionStoreRouter } from "#modules/region/routes";
+import { createSalesChannelAdminRouter } from "#modules/sales-channel/routes";
+import { createStockLocationAdminRouter } from "#modules/stock-location/routes";
+import { createTaxAdminRouter } from "#modules/tax/routes";
+import { createInvitesAdminRouter, createUsersAdminRouter } from "#modules/users/routes";
 import {
   createOutboxAdminRouter,
   createQueuesAdminRouter,
   createWebhooksAdminRouter,
-} from "../modules/webhooks/routes.js";
-import type { ZayHonoEnv } from "../rbac/middleware.js";
-import type { KernelContainer } from "./container.js";
+} from "#modules/webhooks/routes";
+import type { ZayHonoEnv } from "#rbac/middleware";
+import type { RouterBootstrapOptions } from "./types.js";
 
 export const ZAY_KERNEL_VERSION = "0.1.0";
-
-export interface RouterBootstrapOptions {
-  config: ZayConfig;
-  container: KernelContainer;
-  adminAuth: ZayAuthInstance;
-  customerAuth: ZayAuthInstance;
-  dbClient: ZayDbClient<Record<string, unknown>>;
-  authMiddleware?: MiddlewareHandler<ZayHonoEnv>;
-}
 
 export function createKernelApps(opts: RouterBootstrapOptions): {
   app: Hono<ZayHonoEnv>;

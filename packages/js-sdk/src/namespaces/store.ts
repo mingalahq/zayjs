@@ -15,7 +15,8 @@ import type {
   UpdateCustomerAddressInput,
   UpdateCustomerInput,
 } from "@zay/types";
-import type { ZayHttpClient, ZayRequestOptions } from "../client.js";
+import type { ZayHttpClient } from "../client.js";
+import type { ZayRequestOptions } from "../types.js";
 
 export interface PublicStoreConfigDTO {
   id: string;

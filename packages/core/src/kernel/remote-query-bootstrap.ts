@@ -7,7 +7,7 @@ import {
   salesChannels,
   stockLocations,
 } from "@zay/db/internal";
-import type { ZayCoreModules } from "./container.js";
+import type { ZayCoreModules } from "./types.js";
 
 /**
  * Adapts strongly-typed domain entity arrays to the generic remote-query record shape

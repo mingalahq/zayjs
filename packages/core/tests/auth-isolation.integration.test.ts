@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ZayKernel } from "../src/kernel/create-kernel.js";
+import type { ZayKernel } from "#kernel/types";
 import { createTestZayKernel } from "./helpers/test-db.js";
 
 function extractCookieHeader(res: Response): string {

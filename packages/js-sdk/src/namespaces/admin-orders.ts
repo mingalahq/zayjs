@@ -14,7 +14,8 @@ import type {
   RefundReasonDTO,
   ReturnReasonDTO,
 } from "@zay/types";
-import type { ZayHttpClient, ZayRequestOptions } from "../client.js";
+import type { ZayHttpClient } from "../client.js";
+import type { ZayRequestOptions } from "../types.js";
 
 export function createAdminOrdersNamespace(client: ZayHttpClient) {
   return {

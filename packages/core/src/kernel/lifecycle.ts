@@ -1,13 +1,9 @@
-export type ExtensionKind = "module" | "plugin";
-
-export type ExtensionLifecyclePhase =
-  | "resolve"
-  | "validate"
-  | "prepare"
-  | "register"
-  | "initialize"
-  | "ready"
-  | "shutdown";
+import type {
+  ExtensionKind,
+  ExtensionLifecyclePhase,
+  ExtensionLifecycleState,
+  RollbackFailure,
+} from "./types.js";
 
 export const LIFECYCLE_PHASE_ORDER: readonly ExtensionLifecyclePhase[] = [
   "resolve",
@@ -18,11 +14,6 @@ export const LIFECYCLE_PHASE_ORDER: readonly ExtensionLifecyclePhase[] = [
   "ready",
   "shutdown",
 ] as const;
-
-export interface RollbackFailure {
-  label: string;
-  error: unknown;
-}
 
 export class ExtensionCollisionError extends Error {
   readonly resourceKind: "route" | "permission" | "service" | "link";
@@ -79,13 +70,6 @@ export class ExtensionResourceLedger {
 
     return failures;
   }
-}
-
-export interface ExtensionLifecycleState {
-  name: string;
-  kind: ExtensionKind;
-  phase: ExtensionLifecyclePhase;
-  updatedAt: string;
 }
 
 /**

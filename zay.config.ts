@@ -13,17 +13,16 @@ export default defineConfig({
   },
   providers: {
     payment: "manual",
-    fulfillment: "flat-rate",
     tax: "flat-rate-tax",
+    fulfillment: "flat-rate",
     storage: "local-disk",
     notification: "console",
   },
   providerOptions: {
-    flatRateShippingAmount: 500,
     flatRateTaxRate: 0.05,
+    flatRateShippingAmount: 500,
     localStorageDir: env.storageDir,
   },
-  // Custom business modules built with @zay/module-sdk (private local or public packages):
   modules: [
     // {
     //   resolve: "./src/modules/restaurant",
@@ -33,18 +32,12 @@ export default defineConfig({
     //   },
     // },
   ],
-  // Official infrastructure plugins maintained by ZayCore:
   plugins: [
-    // Enable Redis + BullMQ automatically when REDIS_URL is configured
-    ...(env.redisUrl
-      ? [
-          {
-            resolve: "@zay/queue-bullmq",
-            options: {
-              redisUrl: env.redisUrl,
-            },
-          },
-        ]
-      : []),
+    {
+      resolve: "@zay/queue-bullmq",
+      options: {
+        redisUrl: env.redisUrl,
+      },
+    },
   ],
 });

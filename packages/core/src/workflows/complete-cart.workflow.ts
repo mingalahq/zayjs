@@ -1,55 +1,14 @@
-import {
-  cartPaymentCollectionLink,
-  type LinkRegistry,
-  orderPaymentCollectionLink,
-} from "@zay/db/internal";
-import type {
-  CartDTO,
-  EventBusLike,
-  OrderDTO,
-  PaymentCollectionDTO,
-  PaymentRecordDTO,
-  ProviderRegistryLike,
-} from "@zay/types";
+import { cartPaymentCollectionLink, orderPaymentCollectionLink } from "@zay/db/internal";
+import type { CartDTO, OrderDTO, PaymentCollectionDTO, PaymentRecordDTO } from "@zay/types";
 import { formatOrderNumber } from "@zay/utils";
 import { logNonCriticalError } from "#kernel/logger";
-import type { CartService } from "../modules/cart/service.js";
 import {
   buildAtomicAllocationRequests,
   resolvePrioritizedLocationIds,
-} from "../modules/inventory/allocator.js";
-import {
-  createAllocateAndReserveStep,
-  type InventoryService,
-} from "../modules/inventory/service.js";
-import type { OrderService } from "../modules/order/service.js";
-import type { PaymentService } from "../modules/payment/service.js";
-import type { PromotionService } from "../modules/promotion/service.js";
-import type { StockLocationService } from "../modules/stock-location/service.js";
-import { createStep, createWorkflow, stepResponse } from "../workflow/engine.js";
-
-export interface CompleteCartWorkflowDeps {
-  cartService: CartService;
-  inventoryService: InventoryService;
-  stockLocationService: StockLocationService;
-  paymentService: PaymentService;
-  orderService: OrderService;
-  promotionService: PromotionService;
-  linkRegistry: LinkRegistry;
-  providers: ProviderRegistryLike;
-  events: EventBusLike;
-}
-
-export interface CompleteCartInput {
-  cartId: string;
-  paymentProviderId?: string;
-}
-
-export interface CompleteCartResult {
-  order: OrderDTO;
-  paymentCollection: PaymentCollectionDTO;
-  reservationIds: string[];
-}
+} from "#modules/inventory/allocator";
+import { createAllocateAndReserveStep } from "#modules/inventory/service";
+import { createStep, createWorkflow, stepResponse } from "#workflow/engine";
+import type { CompleteCartInput, CompleteCartResult, CompleteCartWorkflowDeps } from "./types.js";
 
 /**
  * Order-First Checkout Saga Workflow (`completeCart`):

@@ -1,35 +1,7 @@
-export type AuthMode = "cookie" | "bearer" | "api-key";
+import type { AuthMode, AuthStrategyConfig, ResolvedAuthRuntime, TokenStorage } from "./types.js";
 
 export const PUBLISHABLE_KEY_HEADER = "x-publishable-api-key";
 export const SET_AUTH_TOKEN_HEADER = "set-auth-token";
-
-/**
- * Sync or async token persistence adapter.
- * Works with in-memory maps (Node/tests), `localStorage` (web),
- * or `AsyncStorage` / `expo-secure-store` (React Native).
- */
-export interface TokenStorage {
-  getToken(): string | null | Promise<string | null>;
-  setToken(token: string | null): void | Promise<void>;
-}
-
-export type AuthStrategyConfig =
-  | {
-      /** Web browser sessions using HTTP-only cookies (`credentials: "include"`). */
-      mode: "cookie";
-    }
-  | {
-      /** Mobile / React Native sessions using `Authorization: Bearer <token>` + `tokenStorage`. */
-      mode: "bearer";
-      /** Token store used when `mode === "bearer"`. Defaults to an in-memory store. */
-      tokenStorage?: TokenStorage;
-    }
-  | {
-      /** Server-to-server admin scripts using `Authorization: Bearer sk_zay_*`. */
-      mode: "api-key";
-      /** Static secret API key (`sk_zay_*`) used when `mode === "api-key"`. */
-      secretKey: string;
-    };
 
 export function createMemoryTokenStorage(initialToken: string | null = null): TokenStorage {
   let token: string | null = initialToken;
@@ -41,13 +13,6 @@ export function createMemoryTokenStorage(initialToken: string | null = null): To
       token = next;
     },
   };
-}
-
-export interface ResolvedAuthRuntime {
-  mode: AuthMode;
-  tokenStorage: TokenStorage;
-  secretKey?: string;
-  publishableKey?: string;
 }
 
 export function resolveAuthRuntime(

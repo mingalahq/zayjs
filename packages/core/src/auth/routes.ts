@@ -4,10 +4,9 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
-import type { UserInviteService } from "#modules/users/service";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
-import type { ZayAuthInstance } from "./better-auth.js";
+import type { AuthRouterDeps } from "./types.js";
 
 const acceptInviteBodySchema = z.object({
   token: z.string().trim().min(1, "Invite token is required"),
@@ -113,14 +112,6 @@ function mapSignUpErrorStatus(status: number): 400 | 409 | 422 | 500 {
   }
 
   return 400;
-}
-
-export interface AuthRouterDeps {
-  adminAuth: ZayAuthInstance;
-  customerAuth: ZayAuthInstance;
-  usersService: UserInviteService;
-  rbac: RbacService;
-  rbacRepo: RbacRepository;
 }
 
 /**

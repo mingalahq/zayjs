@@ -1,6 +1,7 @@
 import type { CronJobInfo, CronQueueAdapter, CronSchedulerLike, QueueStatsDTO } from "@zay/types";
 import { getErrorMessage } from "@zay/utils";
-import { defaultLogger, type ZayLogger } from "#kernel/logger";
+import { type ZayLogger, zayLogger } from "#kernel/logger";
+import type { CronSchedulerOptions } from "./types.js";
 
 export const LOCAL_CRON_QUEUE_NAME = "zay-cron";
 
@@ -141,7 +142,7 @@ export class LocalCronAdapter implements CronQueueAdapter {
     } catch (err) {
       this.failed += 1;
       const errorMessage = getErrorMessage(err);
-      defaultLogger.error(`[zay:cron] Scheduled job "${jobName}" failed:`, errorMessage);
+      zayLogger.error(`[zay:cron] Scheduled job "${jobName}" failed:`, errorMessage);
     }
   }
 
@@ -167,13 +168,6 @@ export class LocalCronAdapter implements CronQueueAdapter {
   }
 }
 
-export interface CronSchedulerOptions {
-  adapter?: CronQueueAdapter;
-  /** Whether this replica should execute scheduled jobs (false in `WORKER_MODE=web`). */
-  runWorker?: boolean;
-  logger?: ZayLogger;
-}
-
 /**
  * Pluggable CronScheduler. Defaults to `LocalCronAdapter` for single-node setups
  * and seamlessly swaps to distributed adapters (e.g. `@zay/queue-bullmq`) via plugins.
@@ -188,7 +182,7 @@ export class CronScheduler implements CronSchedulerLike {
   constructor(options: CronSchedulerOptions = {}) {
     this.adapter = options.adapter ?? new LocalCronAdapter();
     this.runWorker = options.runWorker ?? true;
-    this.logger = options.logger ?? defaultLogger;
+    this.logger = options.logger ?? zayLogger;
   }
 
   setAdapter(adapter: CronQueueAdapter): void {

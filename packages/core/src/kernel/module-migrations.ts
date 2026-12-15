@@ -6,7 +6,7 @@ import {
   type ModuleMigrationPlan,
   type ZayModule,
 } from "@zay/module-sdk";
-import { defaultLogger, type ZayLogger } from "./logger.js";
+import { type ZayLogger, zayLogger } from "./logger.js";
 
 const MIGRATION_ADVISORY_LOCK_ID = 74291834;
 
@@ -127,7 +127,7 @@ export async function applyModuleMigrations(
   skipped: Array<{ moduleName: string; migrationId: string; checksum: string }>;
 }> {
   const dryRun = Boolean(options.dryRun);
-  const logger = options.logger ?? defaultLogger;
+  const logger = options.logger ?? zayLogger;
   const applied: AppliedModuleMigrationRecord[] = [];
   const skipped: Array<{ moduleName: string; migrationId: string; checksum: string }> = [];
 

@@ -12,29 +12,6 @@ import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
 import { inventoryItems, inventoryLevels, reservationItems } from "../schemas/inventory.js";
 
-export class InsufficientInventoryError extends Error {
-  readonly inventoryItemId: string;
-  readonly locationId: string;
-  readonly requested: number;
-  readonly available: number;
-
-  constructor(params: {
-    inventoryItemId: string;
-    locationId: string;
-    requested: number;
-    available: number;
-  }) {
-    super(
-      `Insufficient inventory for item "${params.inventoryItemId}" at location "${params.locationId}": requested ${params.requested}, available ${params.available}`,
-    );
-    this.name = "InsufficientInventoryError";
-    this.inventoryItemId = params.inventoryItemId;
-    this.locationId = params.locationId;
-    this.requested = params.requested;
-    this.available = params.available;
-  }
-}
-
 export interface CommitShipmentStockInput {
   inventoryItemId: string;
   locationId: string;
@@ -58,6 +35,57 @@ export interface AllocateReservationItemInput {
   lineItemId?: string | null;
   allowBackorder?: boolean;
   description?: string;
+}
+
+export interface InventoryRepository {
+  listItems(): Promise<InventoryItemDTO[]>;
+  findItemById(id: string): Promise<InventoryItemDTO | null>;
+  findItemsByIds(ids: string[]): Promise<InventoryItemDTO[]>;
+  createItem(input: CreateInventoryItemInput): Promise<InventoryItemDTO>;
+  deleteItem(id: string): Promise<boolean>;
+  upsertLevel(
+    inventoryItemId: string,
+    input: UpsertInventoryLevelInput,
+  ): Promise<InventoryLevelDTO>;
+  adjustLevel(
+    inventoryItemId: string,
+    locationId: string,
+    delta: number,
+  ): Promise<InventoryLevelDTO | null>;
+  listReservations(filters?: {
+    inventoryItemId?: string;
+    lineItemId?: string;
+  }): Promise<ReservationItemDTO[]>;
+  createReservation(input: CreateReservationInput): Promise<ReservationItemDTO>;
+  allocateAndReserve(inputs: AllocateReservationItemInput[]): Promise<ReservationItemDTO[]>;
+  deleteReservation(id: string): Promise<boolean>;
+  commitShipmentStock(
+    input: CommitShipmentStockInput,
+  ): Promise<{ level: InventoryLevelDTO | null; consumedFromReservations: number }>;
+  restoreShipmentStock(input: RestoreShipmentStockInput): Promise<InventoryLevelDTO | null>;
+}
+
+export class InsufficientInventoryError extends Error {
+  readonly inventoryItemId: string;
+  readonly locationId: string;
+  readonly requested: number;
+  readonly available: number;
+
+  constructor(params: {
+    inventoryItemId: string;
+    locationId: string;
+    requested: number;
+    available: number;
+  }) {
+    super(
+      `Insufficient inventory for item "${params.inventoryItemId}" at location "${params.locationId}": requested ${params.requested}, available ${params.available}`,
+    );
+    this.name = "InsufficientInventoryError";
+    this.inventoryItemId = params.inventoryItemId;
+    this.locationId = params.locationId;
+    this.requested = params.requested;
+    this.available = params.available;
+  }
 }
 
 function computeAllocationSplits(
@@ -165,34 +193,6 @@ function computeAllocationSplits(
   }
 
   return planned;
-}
-
-export interface InventoryRepository {
-  listItems(): Promise<InventoryItemDTO[]>;
-  findItemById(id: string): Promise<InventoryItemDTO | null>;
-  findItemsByIds(ids: string[]): Promise<InventoryItemDTO[]>;
-  createItem(input: CreateInventoryItemInput): Promise<InventoryItemDTO>;
-  deleteItem(id: string): Promise<boolean>;
-  upsertLevel(
-    inventoryItemId: string,
-    input: UpsertInventoryLevelInput,
-  ): Promise<InventoryLevelDTO>;
-  adjustLevel(
-    inventoryItemId: string,
-    locationId: string,
-    delta: number,
-  ): Promise<InventoryLevelDTO | null>;
-  listReservations(filters?: {
-    inventoryItemId?: string;
-    lineItemId?: string;
-  }): Promise<ReservationItemDTO[]>;
-  createReservation(input: CreateReservationInput): Promise<ReservationItemDTO>;
-  allocateAndReserve(inputs: AllocateReservationItemInput[]): Promise<ReservationItemDTO[]>;
-  deleteReservation(id: string): Promise<boolean>;
-  commitShipmentStock(
-    input: CommitShipmentStockInput,
-  ): Promise<{ level: InventoryLevelDTO | null; consumedFromReservations: number }>;
-  restoreShipmentStock(input: RestoreShipmentStockInput): Promise<InventoryLevelDTO | null>;
 }
 
 function toLevelDTO(row: typeof inventoryLevels.$inferSelect): InventoryLevelDTO {

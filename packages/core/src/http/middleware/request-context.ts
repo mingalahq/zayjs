@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { MiddlewareHandler } from "hono";
+import { type ZayLogger, zayLogger } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 export interface RequestContextOptions {
   logRequests?: boolean;
+  logger?: ZayLogger;
 }
 
 function resolveHttpLogLevel(status: number): "error" | "warn" | "info" {
@@ -22,6 +24,7 @@ export function createRequestContextMiddleware(
   options: RequestContextOptions = {},
 ): MiddlewareHandler<ZayHonoEnv> {
   const shouldLog = options.logRequests ?? false;
+  const logger = options.logger ?? zayLogger;
 
   return async (c, next) => {
     const incomingId = c.req.header("x-request-id")?.trim();
@@ -44,8 +47,9 @@ export function createRequestContextMiddleware(
       const authUser = c.get("authUser");
       const durationMs = Date.now() - startedAt;
       const status = c.res.status;
+      const level = resolveHttpLogLevel(status);
       const entry = {
-        level: resolveHttpLogLevel(status),
+        level,
         requestId,
         method: c.req.method,
         path: c.req.path,
@@ -54,7 +58,8 @@ export function createRequestContextMiddleware(
         actor: principal?.email ?? authUser?.email ?? null,
         timestamp: new Date().toISOString(),
       };
-      console.info(JSON.stringify(entry));
+
+      logger[level](JSON.stringify(entry));
     }
   };
 }

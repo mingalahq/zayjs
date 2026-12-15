@@ -10,7 +10,7 @@ export interface ZayLogger {
   error(message: string, context?: unknown): void;
 }
 
-export const defaultLogger: ZayLogger = {
+export const zayLogger: ZayLogger = {
   info(message: string, context?: unknown): void {
     if (context !== undefined) {
       console.info(message, context);
@@ -41,7 +41,7 @@ export const defaultLogger: ZayLogger = {
 export function logNonCriticalError(
   scope: string,
   error: unknown,
-  logger: ZayLogger = defaultLogger,
+  logger: ZayLogger = zayLogger,
 ): void {
   logger.warn(`[zay:${scope}] Non-critical operation failed`, {
     error: getErrorMessage(error),

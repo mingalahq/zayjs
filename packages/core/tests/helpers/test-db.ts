@@ -7,13 +7,8 @@ import type { ZayConfig } from "@zay/types";
 import { migrate as pgMigrate } from "drizzle-orm/node-postgres/migrator";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import {
-  createZayKernel,
-  getKernelInternals,
-  type ZayKernel,
-  type ZayKernelInternals,
-  type ZayKernelOptions,
-} from "#kernel/create-kernel";
+import { createZayKernel, getKernelInternals } from "#kernel/create-kernel";
+import type { ZayKernel, ZayKernelInternals, ZayKernelOptions } from "#kernel/types";
 
 export type ZayKernelTestHandle = Omit<ZayKernel, "remoteQuery"> &
   Pick<ZayKernelInternals, "modules" | "linkRegistry" | "remoteQuery">;

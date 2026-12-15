@@ -1,5 +1,4 @@
 import type { WorkerMode } from "@zay/config";
-import type { LinkStore, ZayDbClient } from "@zay/db";
 import {
   allCoreTables,
   type CampaignRepository,
@@ -36,139 +35,59 @@ import {
   PostgresWebhookRepository,
   PostgresWorkflowExecutionRepository,
   type RbacRepository,
-  type RemoteQueryEngine,
   type WebhookRepository,
   type WorkflowExecutionRepository,
 } from "@zay/db/internal";
-import type { ModuleAdminMetadata } from "@zay/module-sdk";
-import type {
-  CacheStore,
-  CronQueueAdapter,
-  OutboxQueueAdapter,
-  RateLimitStore,
-  ZayConfig,
-} from "@zay/types";
-import { CronScheduler } from "../cron/scheduler.js";
-import { DurableEventBus, type WebhookFetchFn } from "../events/durable-event-bus.js";
-import { LocalOutboxQueue } from "../events/local-outbox-queue.js";
-import { InMemoryCacheStore } from "../http/cache.js";
-import { InMemoryRateLimitStore } from "../http/middleware/rate-limit.js";
-import { CartService } from "../modules/cart/service.js";
-import { CustomerService } from "../modules/customer/service.js";
-import { FulfillmentService } from "../modules/fulfillment/service.js";
-import { ShippingService } from "../modules/fulfillment/shipping-service.js";
-import { InventoryService } from "../modules/inventory/service.js";
-import { OrderService } from "../modules/order/service.js";
-import { PaymentService } from "../modules/payment/service.js";
-import { PlatformService } from "../modules/platform/service.js";
-import { PricingService } from "../modules/pricing/service.js";
-import { ProductService } from "../modules/product/service.js";
-import { PromotionService } from "../modules/promotion/service.js";
-import { RegionService } from "../modules/region/service.js";
-import { SalesChannelService } from "../modules/sales-channel/service.js";
-import { StockLocationService } from "../modules/stock-location/service.js";
-import { DatabaseTaxProvider, TaxService } from "../modules/tax/service.js";
-import { UserInviteService } from "../modules/users/service.js";
-import { BasicSearchProvider } from "../providers/defaults/basic-search.provider.js";
-import { ConsoleNotificationProvider } from "../providers/defaults/console-notification.provider.js";
-import { FlatRateFulfillmentProvider } from "../providers/defaults/flat-rate-fulfillment.provider.js";
-import { FlatRateTaxProvider } from "../providers/defaults/flat-rate-tax.provider.js";
-import { LocalDiskStorageProvider } from "../providers/defaults/local-disk-storage.provider.js";
-import { ManualPaymentProvider } from "../providers/defaults/manual-payment.provider.js";
-import { ProviderRegistry } from "../providers/registry.js";
-import { RbacService } from "../rbac/rbac-service.js";
-import { WorkflowEngine } from "../workflow/engine.js";
-import { buildCompleteCartWorkflow } from "../workflows/complete-cart.workflow.js";
-import { buildCreateProductsWorkflow } from "../workflows/create-products.workflow.js";
+import type { CacheStore, OutboxQueueAdapter, RateLimitStore, ZayConfig } from "@zay/types";
+import { CronScheduler } from "#cron/scheduler";
+import { DurableEventBus } from "#events/durable-event-bus";
+import { LocalOutboxQueue } from "#events/local-outbox-queue";
+import { InMemoryCacheStore } from "#http/cache";
+import { InMemoryRateLimitStore } from "#http/middleware/rate-limit";
+import { CartService } from "#modules/cart/service";
+import { CustomerService } from "#modules/customer/service";
+import { FulfillmentService } from "#modules/fulfillment/service";
+import { ShippingService } from "#modules/fulfillment/shipping-service";
+import { InventoryService } from "#modules/inventory/service";
+import { OrderService } from "#modules/order/service";
+import { PaymentService } from "#modules/payment/service";
+import { PlatformService } from "#modules/platform/service";
+import { PricingService } from "#modules/pricing/service";
+import { ProductService } from "#modules/product/service";
+import { PromotionService } from "#modules/promotion/service";
+import { RegionService } from "#modules/region/service";
+import { SalesChannelService } from "#modules/sales-channel/service";
+import { StockLocationService } from "#modules/stock-location/service";
+import { DatabaseTaxProvider, TaxService } from "#modules/tax/service";
+import { UserInviteService } from "#modules/users/service";
+import { BasicSearchProvider } from "#providers/defaults/basic-search.provider";
+import { ConsoleNotificationProvider } from "#providers/defaults/console-notification.provider";
+import { FlatRateFulfillmentProvider } from "#providers/defaults/flat-rate-fulfillment.provider";
+import { FlatRateTaxProvider } from "#providers/defaults/flat-rate-tax.provider";
+import { LocalDiskStorageProvider } from "#providers/defaults/local-disk-storage.provider";
+import { ManualPaymentProvider } from "#providers/defaults/manual-payment.provider";
+import { ProviderRegistry } from "#providers/registry";
+import { RbacService } from "#rbac/rbac-service";
+import { WorkflowEngine } from "#workflow/engine";
+import { buildCompleteCartWorkflow } from "#workflows/complete-cart.workflow";
+import { buildCreateProductsWorkflow } from "#workflows/create-products.workflow";
 import {
   buildCreateOrderClaimWorkflow,
   buildCreateOrderExchangeWorkflow,
-} from "../workflows/exchange-and-claim.workflows.js";
+} from "#workflows/exchange-and-claim.workflows";
 import {
   buildCreateFulfillmentWorkflow,
   buildRefundPaymentWorkflow,
   buildShipFulfillmentWorkflow,
-} from "../workflows/fulfill-and-refund.workflows.js";
+} from "#workflows/fulfill-and-refund.workflows";
 import { ModuleServiceRegistry } from "./module-loader.js";
 import { ModuleRegistry } from "./module-registry.js";
-
-export interface ZayCoreModules {
-  region: RegionService;
-  salesChannel: SalesChannelService;
-  product: ProductService;
-  pricing: PricingService;
-  stockLocation: StockLocationService;
-  inventory: InventoryService;
-  customer: CustomerService;
-  promotion: PromotionService;
-  cart: CartService;
-  payment: PaymentService;
-  fulfillment: FulfillmentService;
-  shipping: ShippingService;
-  tax: TaxService;
-  users: UserInviteService;
-  order: OrderService;
-  platform: PlatformService;
-}
-
-export interface ZayCoreWorkflows {
-  createProducts: ReturnType<typeof buildCreateProductsWorkflow>;
-  completeCart: ReturnType<typeof buildCompleteCartWorkflow>;
-  createFulfillment: ReturnType<typeof buildCreateFulfillmentWorkflow>;
-  shipFulfillment: ReturnType<typeof buildShipFulfillmentWorkflow>;
-  refundPayment: ReturnType<typeof buildRefundPaymentWorkflow>;
-  createOrderExchange: ReturnType<typeof buildCreateOrderExchangeWorkflow>;
-  createOrderClaim: ReturnType<typeof buildCreateOrderClaimWorkflow>;
-}
-
-export interface KernelContainerOptions {
-  dbClient: ZayDbClient<Record<string, unknown>>;
-  linkStore?: LinkStore;
-  rbacRepo?: RbacRepository;
-  silentNotifications?: boolean;
-  webhookFetcher?: WebhookFetchFn;
-  /** Replica role: `"all"` (default), `"web"` (HTTP only), or `"worker"` (background workers). */
-  workerMode?: WorkerMode;
-  /** Optional custom queue adapter (defaults to `LocalOutboxQueue`). */
-  outboxQueueAdapter?: OutboxQueueAdapter;
-  /** Optional custom cron adapter (defaults to `LocalCronAdapter`). */
-  cronAdapter?: CronQueueAdapter;
-  /** Optional custom rate limit store (defaults to `InMemoryRateLimitStore`). */
-  rateLimitStore?: RateLimitStore;
-  /** Optional custom cache store (defaults to `InMemoryCacheStore`). */
-  cacheStore?: CacheStore;
-}
-
-export interface KernelContainer {
-  providers: ProviderRegistry;
-  workflows: WorkflowEngine;
-  coreWorkflows: ZayCoreWorkflows;
-  events: DurableEventBus;
-  cron: CronScheduler;
-  rateLimitStore: RateLimitStore;
-  cacheStore: CacheStore;
-  queueMode: string;
-  runtimeHealthChecks: Array<() => Promise<void>>;
-  runtimeShutdownHooks: Array<() => Promise<void>>;
-  workerMode: WorkerMode;
-  rbac: RbacService;
-  linkRegistry: LinkRegistry;
-  remoteQuery: RemoteQueryEngine;
-  modules: ZayCoreModules;
-  moduleRegistry: ModuleRegistry;
-  moduleServices: ModuleServiceRegistry;
-  adminExtensions: ModuleAdminMetadata[];
-  tables: Record<string, unknown>;
-  publicPluginConfig: Record<string, Record<string, unknown>>;
-  idempotencyRepo: IdempotencyRepository;
-  workflowExecutionRepo: WorkflowExecutionRepository;
-  outboxRepo: OutboxRepository;
-  webhookRepo: WebhookRepository;
-  rbacRepo: RbacRepository;
-  catalogTaxonomyRepo: CatalogTaxonomyRepository;
-  campaignRepo: CampaignRepository;
-  orderLifecycleRepo: OrderLifecycleRepository;
-}
+import type {
+  KernelContainer,
+  KernelContainerOptions,
+  ZayCoreModules,
+  ZayCoreWorkflows,
+} from "./types.js";
 
 export function createKernelContainer(
   config: ZayConfig,

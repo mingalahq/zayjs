@@ -1,72 +1,20 @@
-import type { WorkerMode } from "@zay/config";
-import type { LinkStore, ZayDbClient } from "@zay/db";
-import type {
-  IdempotencyRepository,
-  LinkRegistry,
-  OutboxRepository,
-  RbacRepository,
-  RemoteQueryEngine,
-  WebhookRepository,
-  WorkflowExecutionRepository,
-} from "@zay/db/internal";
-import type {
-  CacheStore,
-  CronQueueAdapter,
-  CronSchedulerLike,
-  LoadedModuleSummary,
-  ModuleAdminMetadata,
-  ModuleMigrationPlan,
-  OutboxQueueAdapter,
-  ProviderKind,
-  RateLimitStore,
-  RemoteQueryEngineLike,
-  ZayConfig,
-} from "@zay/module-sdk";
+import type { LoadedModuleSummary, ProviderKind, ZayConfig } from "@zay/module-sdk";
 import { getErrorMessage } from "@zay/utils";
-import type { Hono, MiddlewareHandler } from "hono";
 import {
   createAdminAuth,
   createCustomerAuth,
   createPasswordResetNotifier,
-  type ZayAuthInstance,
-} from "../auth/better-auth.js";
-import type { DurableEventBus, WebhookFetchFn } from "../events/durable-event-bus.js";
-import { createKernelMetaAdminRouter } from "../modules/platform/routes.js";
-import { registerProductSearchSubscribers } from "../modules/product/search-sync.js";
-import type { ProviderRegistry } from "../providers/registry.js";
-import type { ZayHonoEnv } from "../rbac/middleware.js";
-import type { RbacService } from "../rbac/rbac-service.js";
-import type { WorkflowEngine } from "../workflow/engine.js";
-import type { buildCreateProductsWorkflow } from "../workflows/create-products.workflow.js";
-import { createKernelContainer, type ZayCoreModules, type ZayCoreWorkflows } from "./container.js";
+} from "#auth/better-auth";
+import { createKernelMetaAdminRouter } from "#modules/platform/routes";
+import { registerProductSearchSubscribers } from "#modules/product/search-sync";
+import { createKernelContainer } from "./container.js";
 import { ExtensionLifecycleTracker } from "./lifecycle.js";
-import { defaultLogger, type ZayLogger } from "./logger.js";
-import { ModuleLoader, type ModuleServiceRegistry } from "./module-loader.js";
-import type { ModuleRegistry } from "./module-registry.js";
+import { zayLogger } from "./logger.js";
+import { ModuleLoader } from "./module-loader.js";
 import { type LoadedPluginSummary, PluginLoader } from "./plugin-loader.js";
 import { registerRemoteQueryAdapters } from "./remote-query-bootstrap.js";
 import { createKernelApps, ZAY_KERNEL_VERSION } from "./router-bootstrap.js";
-
-export type { ZayCoreModules, ZayCoreWorkflows } from "./container.js";
-
-export interface ZayKernelOptions {
-  dbClient: ZayDbClient<Record<string, unknown>>;
-  linkStore?: LinkStore;
-  rbacRepo?: RbacRepository;
-  silentNotifications?: boolean;
-  authMiddleware?: MiddlewareHandler<ZayHonoEnv>;
-  authBaseUrl?: string;
-  webhookFetcher?: WebhookFetchFn;
-  workerMode?: WorkerMode;
-  outboxQueueAdapter?: OutboxQueueAdapter;
-  cronAdapter?: CronQueueAdapter;
-  rateLimitStore?: RateLimitStore;
-  cacheStore?: CacheStore;
-  moduleBaseDir?: string;
-  logger?: ZayLogger;
-}
-
-export type KernelState = "created" | "starting" | "running" | "stopping" | "stopped" | "failed";
+import type { KernelState, ZayKernel, ZayKernelInternals, ZayKernelOptions } from "./types.js";
 
 function getKernelStartRejectionMessage(state: Exclude<KernelState, "created">): string {
   if (state === "starting") {
@@ -92,56 +40,14 @@ export class KernelLifecycleError extends Error {
   }
 }
 
-export interface ZayKernelInternals {
-  readonly adminAuth: ZayAuthInstance;
-  readonly customerAuth: ZayAuthInstance;
-  readonly modules: ZayCoreModules;
-  readonly linkRegistry: LinkRegistry;
-  readonly remoteQuery: RemoteQueryEngine;
-  readonly moduleRegistry: ModuleRegistry;
-  readonly tables: Record<string, unknown>;
-  readonly idempotencyRepo: IdempotencyRepository;
-  readonly workflowExecutionRepo: WorkflowExecutionRepository;
-  readonly outboxRepo: OutboxRepository;
-  readonly webhookRepo: WebhookRepository;
-}
-
-const KERNEL_INTERNALS = Symbol.for("zay.kernel.internals");
-
-export interface ZayKernel {
-  readonly state: KernelState;
-  readonly config: ZayConfig;
-  readonly app: Hono<ZayHonoEnv>;
-  readonly storeApp: Hono<ZayHonoEnv>;
-  readonly adminApp: Hono<ZayHonoEnv>;
-  readonly providers: ProviderRegistry;
-  readonly workflows: WorkflowEngine;
-  readonly coreWorkflows: ZayCoreWorkflows;
-  readonly createProductsWorkflow: ReturnType<typeof buildCreateProductsWorkflow>;
-  readonly events: DurableEventBus;
-  readonly cron: CronSchedulerLike;
-  readonly workerMode: WorkerMode;
-  readonly queueMode: string;
-  readonly rbac: RbacService;
-  readonly remoteQuery: RemoteQueryEngineLike;
-  readonly customModules: LoadedModuleSummary[];
-  readonly moduleServices: ModuleServiceRegistry;
-  readonly moduleMigrationPlans: ModuleMigrationPlan[];
-  readonly adminExtensions: ModuleAdminMetadata[];
-  readonly plugins: LoadedPluginSummary[];
-  healthCheck(): Promise<void>;
-  start(): Promise<void>;
-  shutdown(): Promise<void>;
-}
+const kernelInternalsMap = new WeakMap<ZayKernel, ZayKernelInternals>();
 
 /**
  * @internal Access framework-internal kernel handles (repositories, Better Auth instances,
  * module registry, table map). Exported only from `@zay/core/internal` for framework tests.
  */
 export function getKernelInternals(kernel: ZayKernel): ZayKernelInternals {
-  const internals = (kernel as unknown as Record<symbol, ZayKernelInternals | undefined>)[
-    KERNEL_INTERNALS
-  ];
+  const internals = kernelInternalsMap.get(kernel);
 
   if (!internals) {
     throw new Error("[zay:kernel] Internal handles are not attached to this kernel instance.");
@@ -160,7 +66,7 @@ export async function createZayKernel(
     );
   }
 
-  const logger = options.logger ?? defaultLogger;
+  const logger = options.logger ?? zayLogger;
 
   const container = createKernelContainer(config, {
     dbClient: options.dbClient,
@@ -181,14 +87,18 @@ export async function createZayKernel(
     dbClient: options.dbClient,
     baseUrl: options.authBaseUrl,
     trustedOrigins: config.server?.corsOrigins,
-    onSendResetPassword: createPasswordResetNotifier(container.providers, "admin"),
+    onSendResetPassword:
+      options.onSendResetPassword?.admin ??
+      createPasswordResetNotifier(container.providers, "admin", { logger }),
   });
 
   const customerAuth = createCustomerAuth({
     dbClient: options.dbClient,
     baseUrl: options.authBaseUrl,
     trustedOrigins: config.server?.corsOrigins,
-    onSendResetPassword: createPasswordResetNotifier(container.providers, "storefront"),
+    onSendResetPassword:
+      options.onSendResetPassword?.storefront ??
+      createPasswordResetNotifier(container.providers, "storefront", { logger }),
   });
 
   const { app, storeApp, adminApp } = createKernelApps({
@@ -537,12 +447,7 @@ export async function createZayKernel(
     },
   };
 
-  Object.defineProperty(kernel, KERNEL_INTERNALS, {
-    value: internals,
-    enumerable: false,
-    writable: false,
-    configurable: false,
-  });
+  kernelInternalsMap.set(kernel, internals);
 
   return kernel;
 }

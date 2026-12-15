@@ -1,4 +1,6 @@
 import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
+import { getErrorMessage } from "@zay/utils";
+import { zayLogger } from "#kernel/logger";
 import type { ProductService } from "./service.js";
 
 /**
@@ -32,9 +34,9 @@ export function registerProductSearchSubscribers(
         },
       ]);
     } catch (err) {
-      console.error(
+      zayLogger.error(
         `[zay:product] Failed to index product "${productId}" in search provider:`,
-        err instanceof Error ? err.message : String(err),
+        getErrorMessage(err),
       );
     }
   };
@@ -45,9 +47,9 @@ export function registerProductSearchSubscribers(
     try {
       await providers.get("search").deleteDocuments("products", [productId]);
     } catch (err) {
-      console.error(
+      zayLogger.error(
         `[zay:product] Failed to delete product "${productId}" from search provider:`,
-        err instanceof Error ? err.message : String(err),
+        getErrorMessage(err),
       );
     }
   });

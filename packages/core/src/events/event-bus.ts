@@ -1,11 +1,11 @@
 import type { EventBusLike, EventSubscriber, ZayEventMap } from "@zay/types";
-import { defaultLogger, type ZayLogger } from "#kernel/logger";
+import { type ZayLogger, zayLogger } from "#kernel/logger";
 
 export class InMemoryEventBus implements EventBusLike {
   private readonly listeners = new Map<string, Set<EventSubscriber<unknown>>>();
   protected readonly logger: ZayLogger;
 
-  constructor(logger: ZayLogger = defaultLogger) {
+  constructor(logger: ZayLogger = zayLogger) {
     this.logger = logger;
   }
 

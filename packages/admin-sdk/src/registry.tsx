@@ -1,14 +1,6 @@
-import type {
-  AdminExtension,
-  AdminRouteDefinition,
-  AdminWidgetDefinition,
-  AdminWidgetProps,
-  AdminZoneName,
-  PermissionString,
-} from "@zay/types";
+import type { AdminZoneName, PermissionString } from "@zay/types";
 import {
   Component,
-  type ComponentType,
   createContext,
   type ErrorInfo,
   type ReactNode,
@@ -16,15 +8,14 @@ import {
   useMemo,
 } from "react";
 import { hasPermissionMatch, useRbac } from "./rbac.js";
-
-export type ReactAdminWidget = AdminWidgetDefinition<ComponentType<AdminWidgetProps>>;
-export type ReactAdminRoute = AdminRouteDefinition<ComponentType>;
-export type ReactAdminExtension = Omit<
-  AdminExtension<ComponentType<AdminWidgetProps>>,
-  "routes"
-> & {
-  routes?: ReactAdminRoute[];
-};
+import type {
+  PluginRegistryContextValue,
+  PluginRegistryProviderProps,
+  PluginSlotProps,
+  ReactAdminExtension,
+  ReactAdminRoute,
+  ReactAdminWidget,
+} from "./types.js";
 
 export function defineAdminExtension(extension: ReactAdminExtension): ReactAdminExtension {
   return extension;
@@ -103,18 +94,9 @@ export function collectAdminRoutes(
   return routes;
 }
 
-export interface PluginRegistryContextValue {
-  extensions: ReactAdminExtension[];
-}
-
 const PluginRegistryContext = createContext<PluginRegistryContextValue>({
   extensions: [],
 });
-
-export interface PluginRegistryProviderProps {
-  extensions: ReactAdminExtension[];
-  children?: ReactNode;
-}
 
 export function PluginRegistryProvider({ extensions, children }: PluginRegistryProviderProps) {
   const value = useMemo(() => ({ extensions }), [extensions]);
@@ -200,12 +182,6 @@ class WidgetBoundary extends Component<
   }
 }
 
-export interface PluginSlotProps {
-  name: AdminZoneName;
-  context?: Record<string, unknown>;
-  className?: string;
-}
-
 export function PluginSlot({ name, context, className }: PluginSlotProps) {
   const { extensions } = useContext(PluginRegistryContext);
   const { permissions } = useRbac();
@@ -233,7 +209,6 @@ export function PluginSlot({ name, context, className }: PluginSlotProps) {
   );
 }
 
-export type ReactModuleAdminExtension = ReactAdminExtension;
 export const defineModuleAdminExtension = defineAdminExtension;
 export const ModuleRegistryProvider = PluginRegistryProvider;
 export const ModuleSlot = PluginSlot;

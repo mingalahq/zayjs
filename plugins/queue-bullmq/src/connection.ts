@@ -1,4 +1,5 @@
 import { Redis, type RedisOptions } from "ioredis";
+import { defaultQueueLogger, type QueueLogger } from "./logger.js";
 
 /** @deprecated Unused. Pass a Redis URL to `createRedisClient` / `queueBullMQPlugin` instead. */
 export interface ZayRedisOptions {
@@ -86,13 +87,17 @@ export function parseRedisConnectionOptions(redisUrl: string): RedisOptions {
  * fails queued commands after one retry so a Redis outage surfaces as errors instead of
  * requests waiting forever.
  */
-export function createRedisClient(redisUrl: string): Redis {
+export function createRedisClient(
+  redisUrl: string,
+  logger: QueueLogger = defaultQueueLogger,
+): Redis {
   const client = new Redis({
     ...parseRedisConnectionOptions(redisUrl),
     maxRetriesPerRequest: 1,
   });
+
   client.on("error", (err) => {
-    console.error("[zay:redis] Connection error:", err.message);
+    logger.error("[zay:redis] Connection error:", err.message);
   });
 
   return client;

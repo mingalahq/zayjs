@@ -19,7 +19,7 @@ import {
 } from "@zay/types";
 import { Hono } from "hono";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
-import type { ZayCoreWorkflows } from "#kernel/container";
+import type { ZayCoreWorkflows } from "#kernel/types";
 import { logNonCriticalError } from "#kernel/logger";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";

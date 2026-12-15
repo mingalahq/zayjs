@@ -6,6 +6,7 @@ import type {
 } from "@zay/types";
 import { type ConnectionOptions, type Job, Queue, Worker } from "bullmq";
 import { parseRedisConnectionOptions } from "./connection.js";
+import { defaultQueueLogger, type QueueLogger } from "./logger.js";
 
 export const WEBHOOK_QUEUE_NAME = "zay-webhooks";
 
@@ -19,6 +20,7 @@ export interface BullMQOutboxQueueOptions {
   attempts?: number;
   backoffDelayMs?: number;
   concurrency?: number;
+  logger?: QueueLogger;
 }
 
 /**
@@ -33,6 +35,7 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
   private readonly attempts: number;
   private readonly backoffDelayMs: number;
   private readonly concurrency: number;
+  private readonly logger: QueueLogger;
   private readonly queue: Queue<OutboxWebhookJobData>;
   private worker: Worker<OutboxWebhookJobData> | null = null;
 
@@ -43,6 +46,7 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
     this.attempts = options.attempts ?? 5;
     this.backoffDelayMs = options.backoffDelayMs ?? 2_000;
     this.concurrency = options.concurrency ?? 10;
+    this.logger = options.logger ?? defaultQueueLogger;
 
     this.queue = new Queue<OutboxWebhookJobData>(this.queueName, {
       connection: this.connection,
@@ -58,7 +62,7 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
       },
     });
     this.queue.on("error", (err) => {
-      console.error("[zay:bullmq:webhooks] Queue error:", err.message);
+      this.logger.error("[zay:bullmq:webhooks] Queue error:", err.message);
     });
   }
 
@@ -86,11 +90,11 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
     );
 
     this.worker.on("error", (err) => {
-      console.error("[zay:bullmq:webhooks] Worker error:", err.message);
+      this.logger.error("[zay:bullmq:webhooks] Worker error:", err.message);
     });
 
     this.worker.on("failed", (job, err) => {
-      console.error(
+      this.logger.error(
         `[zay:bullmq:webhooks] Job "${job?.id ?? "unknown"}" failed (attempt ${job?.attemptsMade ?? 0}):`,
         err.message,
       );

@@ -211,8 +211,23 @@ describe("@zay/queue-bullmq", () => {
     expect(legacyMap.size).toBe(0);
   });
 
-  it("throws when redisUrl is missing", () => {
-    expect(() => queueBullMQPlugin({ redisUrl: "" })).toThrow(/redisUrl/i);
+  it("gracefully skips registration when redisUrl is missing or empty", async () => {
+    const registerRuntimeAdapters = vi.fn();
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const ctx = { registerRuntimeAdapters } as unknown as Parameters<
+      NonNullable<ReturnType<typeof queueBullMQPlugin>["setup"]>
+    >[0];
+
+    const emptyPlugin = queueBullMQPlugin({ redisUrl: "", logger });
+    await emptyPlugin.setup?.(ctx);
+    await emptyPlugin.teardown?.();
+
+    const omittedPlugin = queueBullMQPlugin({ logger });
+    await omittedPlugin.setup?.(ctx);
+    await omittedPlugin.teardown?.();
+
+    expect(registerRuntimeAdapters).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledTimes(2);
   });
 
   it("removes scheduled jobs and closes queue cleanly on BullMQCronAdapter without opening real sockets", async () => {

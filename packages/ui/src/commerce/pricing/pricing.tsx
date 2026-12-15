@@ -4,9 +4,6 @@ import { CONTROL_BASE_CLASSES } from "#primitives/input/input";
 import { cn } from "#utils";
 import { formatMinorUnits } from "./money.js";
 
-export type { FormatMinorUnitsOptions } from "./money.js";
-export { formatMinorUnits, getCurrencyDecimalDigits } from "./money.js";
-
 export interface PriceDisplayProps {
   /** Minor-unit amount (e.g. `1999` for `$19.99`, `1500` for `¥1,500`). */
   amount: number;

@@ -10,7 +10,7 @@ import {
 import { type PaginationParams, WorkflowExecutionError, ZAY_ERROR_CODES } from "@zay/types";
 import type { Context } from "hono";
 import { ZodError, type ZodType, type ZodTypeDef } from "zod";
-import { defaultLogger } from "#kernel/logger";
+import { zayLogger } from "#kernel/logger";
 import { respond } from "./response/index.js";
 
 export type ZayHttpStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 422 | 429 | 500 | 503;
@@ -199,7 +199,7 @@ export function handleKernelError(err: Error, c: Context): Response {
     });
   }
 
-  defaultLogger.error("[zay:http] Unhandled error:", { requestId, err });
+  zayLogger.error("[zay:http] Unhandled error:", { requestId, err });
 
   return respond.error(c, {
     status: 500,

@@ -1,57 +1,16 @@
 import { Toast as BaseToast } from "@base-ui/react/toast";
 import { CheckCircle2, Info, Loader2, TriangleAlert, X, XCircle } from "lucide-react";
-import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { cn } from "#utils";
-
-export type ToastType = "success" | "error" | "warning" | "info" | "loading";
-
-export type ToastPosition =
-  | "top-center"
-  | "top-right"
-  | "top-left"
-  | "bottom-center"
-  | "bottom-right"
-  | "bottom-left";
-
-export interface ToastCallOptions {
-  description?: string;
-  timeout?: number;
-  /** Optional key to prevent duplicate active toasts with the same meaning. */
-  dedupeKey?: string;
-}
-
-export interface ToastOptions extends ToastCallOptions {
-  type: ToastType;
-  title: string;
-}
-
-export type ToastPromiseMessage<TArg = unknown> =
-  | string
-  | { title: string; description?: string }
-  | ((value: TArg) => string | { title: string; description?: string });
-
-export interface ToastPromiseMessages<T> {
-  loading: string | { title: string; description?: string };
-  success: ToastPromiseMessage<T>;
-  error: ToastPromiseMessage<unknown>;
-}
-
-export interface ToastController {
-  (opts: ToastOptions): string;
-  success: (message: string, options?: ToastCallOptions) => string;
-  error: (message: string, options?: ToastCallOptions) => string;
-  warning: (message: string, options?: ToastCallOptions) => string;
-  info: (message: string, options?: ToastCallOptions) => string;
-  loading: (message: string, options?: ToastCallOptions) => string;
-  dismiss: (id: string) => void;
-  promise: <T>(promise: Promise<T>, messages: ToastPromiseMessages<T>) => Promise<T>;
-}
-
-export interface ToastProviderProps {
-  children: ReactNode;
-  position?: ToastPosition;
-  timeout?: number;
-}
+import type {
+  ToastController,
+  ToastOptions,
+  ToastPosition,
+  ToastPromiseMessage,
+  ToastPromiseMessages,
+  ToastProviderProps,
+  ToastType,
+} from "./types.js";
 
 export const TOAST_TIMEOUTS: Record<ToastType, number> = {
   success: 4000,

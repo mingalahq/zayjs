@@ -29,7 +29,6 @@ const { product } = await zay.admin.products.create({
 
 ```ts
 const { file } = await zay.admin.uploads.upload(selectedFile, "products");
-console.log(file.url); // Local /uploads/... or S3/R2 CDN URL
 ```
 
 The returned URL comes from the active storage provider. The default `local-disk` provider returns a relative `/uploads/...` path.

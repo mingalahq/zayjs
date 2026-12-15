@@ -17,8 +17,6 @@ import {
 } from "./date-value.js";
 import { TimeControls } from "./time-controls.js";
 
-export type { DatePickerMode } from "./date-value.js";
-
 export interface DatePickerProps
   extends Omit<
     InputHTMLAttributes<HTMLInputElement>,

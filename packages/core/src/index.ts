@@ -9,17 +9,16 @@
 
 export { verifyWebhookSignature } from "./events/durable-event-bus.js";
 export { respond } from "./http/response/index.js";
-export {
-  createZayKernel,
-  KernelLifecycleError,
-  type KernelState,
-  type ZayCoreWorkflows,
-  type ZayKernel,
-  type ZayKernelOptions,
-} from "./kernel/create-kernel.js";
+export { createZayKernel, KernelLifecycleError } from "./kernel/create-kernel.js";
 export type { ZayLogger } from "./kernel/logger.js";
 export { ModuleDatabaseIsolationError } from "./kernel/module-db-guard.js";
 export type { LoadedPluginSummary } from "./kernel/plugin-loader.js";
+export type {
+  KernelState,
+  ZayCoreWorkflows,
+  ZayKernel,
+  ZayKernelOptions,
+} from "./kernel/types.js";
 // Built-in default provider implementations
 export { ConsoleNotificationProvider } from "./providers/defaults/console-notification.provider.js";
 export { FlatRateFulfillmentProvider } from "./providers/defaults/flat-rate-fulfillment.provider.js";

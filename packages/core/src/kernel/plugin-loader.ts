@@ -32,7 +32,7 @@ import {
   normalizeRoutePath,
   sortByManifestDependencies,
 } from "./loader-utils.js";
-import { defaultLogger, type ZayLogger } from "./logger.js";
+import { type ZayLogger, zayLogger } from "./logger.js";
 
 const DEFAULT_CORE_VERSION = "0.1.0";
 
@@ -150,7 +150,7 @@ export class PluginLoader {
   private dispatchersAttached = false;
 
   constructor(private readonly deps: PluginLoaderDeps) {
-    this.logger = deps.logger ?? defaultLogger;
+    this.logger = deps.logger ?? zayLogger;
   }
 
   private wrapSubRouter(router: Hono<ZayHonoEnv>): Hono<ZayHonoEnv> {

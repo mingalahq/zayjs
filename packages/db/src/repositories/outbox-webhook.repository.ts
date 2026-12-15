@@ -12,18 +12,6 @@ import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
 import { eventOutbox, webhookEndpoints } from "../schemas/platform.js";
 
-function toIsoString(value: Date | string): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
-}
-
-function generateWebhookSecret(): { secret: string; redactedSecret: string } {
-  const raw = randomBytes(24).toString("hex");
-  const secret = `whsec_${raw}`;
-  const redactedSecret = `whsec_${raw.slice(0, 4)}***${raw.slice(-4)}`;
-
-  return { secret, redactedSecret };
-}
-
 export interface OutboxListParams {
   limit?: number;
   offset?: number;
@@ -42,6 +30,26 @@ export interface OutboxRepository {
   ): Promise<void>;
   list(limit?: number): Promise<OutboxEventDTO[]>;
   listPaginated(params?: OutboxListParams): Promise<{ events: OutboxEventDTO[]; count: number }>;
+}
+
+export interface WebhookRepository {
+  list(): Promise<WebhookEndpointDTO[]>;
+  listActiveForEvent(eventName: string): Promise<WebhookEndpointDTO[]>;
+  create(input: CreateWebhookInput): Promise<WebhookEndpointDTO>;
+  update(id: string, input: UpdateWebhookInput): Promise<WebhookEndpointDTO | null>;
+  delete(id: string): Promise<boolean>;
+}
+
+function toIsoString(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+function generateWebhookSecret(): { secret: string; redactedSecret: string } {
+  const raw = randomBytes(24).toString("hex");
+  const secret = `whsec_${raw}`;
+  const redactedSecret = `whsec_${raw.slice(0, 4)}***${raw.slice(-4)}`;
+
+  return { secret, redactedSecret };
 }
 
 export class PostgresOutboxRepository implements OutboxRepository {
@@ -193,14 +201,6 @@ export class PostgresOutboxRepository implements OutboxRepository {
       count: Number(countRows[0]?.count ?? 0),
     };
   }
-}
-
-export interface WebhookRepository {
-  list(): Promise<WebhookEndpointDTO[]>;
-  listActiveForEvent(eventName: string): Promise<WebhookEndpointDTO[]>;
-  create(input: CreateWebhookInput): Promise<WebhookEndpointDTO>;
-  update(id: string, input: UpdateWebhookInput): Promise<WebhookEndpointDTO | null>;
-  delete(id: string): Promise<boolean>;
 }
 
 function matchesEventPattern(patterns: string[], eventName: string): boolean {

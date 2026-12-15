@@ -1,42 +1,30 @@
 import { createTrustedOriginsResolver, loadEnv } from "@zay/config";
-import type { ZayDbClient } from "@zay/db";
 import { authTables, customerAuthTables } from "@zay/db/internal";
 import type { ProviderRegistryLike } from "@zay/types";
 import { getErrorMessage } from "@zay/utils";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer } from "better-auth/plugins";
+import { zayLogger } from "#kernel/logger";
+import type {
+  AuthAudience,
+  PasswordResetNotifierOptions,
+  ResetPasswordCallbackPayload,
+  ZayAuthInstance,
+  ZayAuthOptions,
+  ZaySessionUser,
+} from "./types.js";
 
-export interface ResetPasswordCallbackPayload {
-  user: { id: string; email: string; name?: string };
-  url: string;
-  token: string;
-}
-
-export interface ZayAuthOptions {
-  dbClient: ZayDbClient<Record<string, unknown>>;
-  basePath?: string;
-  cookiePrefix?: string;
-  schema?: Record<string, unknown>;
-  defaultRole?: string;
-  baseUrl?: string;
-  secret?: string;
-  trustedOrigins?: string[];
-  allowLanOrigins?: boolean;
-  onSendResetPassword?: (payload: ResetPasswordCallbackPayload) => Promise<void> | void;
-}
-
-export interface ZaySessionUser {
-  id: string;
-  email: string;
-  name?: string;
-  role?: string;
-}
-
-export interface ZayAuthInstance {
-  handler(request: Request): Promise<Response>;
-  resolveUser(headers: Headers): Promise<ZaySessionUser | null>;
-}
+const DEFAULT_RESET_PASSWORD_NOTIFICATION = {
+  admin: {
+    template: "admin.password_reset",
+    subject: "Reset your admin password",
+  },
+  storefront: {
+    template: "customer.password_reset",
+    subject: "Reset your account password",
+  },
+} as const;
 
 /**
  * Configures an isolated Better Auth instance against Zay's PostgreSQL Drizzle client
@@ -56,6 +44,18 @@ export function createZayAuth(options: ZayAuthOptions): ZayAuthInstance {
     new Set([...(options.trustedOrigins ?? env.trustedOrigins), baseUrl]),
   );
 
+  const defaultCookieAttributes = env.isProduction
+    ? { sameSite: "none" as const, secure: true }
+    : undefined;
+
+  const onSendResetPassword = options.onSendResetPassword;
+
+  const sendResetPassword = onSendResetPassword
+    ? async (data: ResetPasswordCallbackPayload) => {
+        await onSendResetPassword(data);
+      }
+    : undefined;
+
   const auth = betterAuth({
     basePath,
     baseURL: baseUrl,
@@ -63,14 +63,7 @@ export function createZayAuth(options: ZayAuthOptions): ZayAuthInstance {
     trustedOrigins: createTrustedOriginsResolver(configuredOrigins, allowLan),
     advanced: {
       cookiePrefix,
-      ...(env.isProduction
-        ? {
-            defaultCookieAttributes: {
-              sameSite: "none" as const,
-              secure: true,
-            },
-          }
-        : {}),
+      defaultCookieAttributes,
     },
     plugins: [bearer()],
     database: drizzleAdapter(options.dbClient.db, {
@@ -80,17 +73,7 @@ export function createZayAuth(options: ZayAuthOptions): ZayAuthInstance {
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
-      ...(options.onSendResetPassword
-        ? {
-            sendResetPassword: async (data: {
-              user: { id: string; email: string; name?: string };
-              url: string;
-              token: string;
-            }) => {
-              await options.onSendResetPassword?.(data);
-            },
-          }
-        : {}),
+      sendResetPassword,
     },
     user: {
       additionalFields: {
@@ -136,22 +119,30 @@ export function createZayAuth(options: ZayAuthOptions): ZayAuthInstance {
 }
 
 /**
- * Builds the password-reset email dispatch callback for Better Auth.
- * Logs transport errors instead of blocking token generation.
+ * Builds the default password-reset notification callback for Better Auth.
+ * Delegates to the active NotificationProvider and logs transport errors
+ * instead of blocking token generation.
  */
 export function createPasswordResetNotifier(
   providers: ProviderRegistryLike,
-  audience: "admin" | "storefront",
+  audience: AuthAudience,
+  options: PasswordResetNotifierOptions = {},
 ): (payload: ResetPasswordCallbackPayload) => Promise<void> {
+  const defaults = DEFAULT_RESET_PASSWORD_NOTIFICATION[audience];
+  const channel = options.channel ?? "email";
+  const template = options.template ?? defaults.template;
+  const subject = options.subject ?? defaults.subject;
+  const logger = options.logger ?? zayLogger;
+
   return async (payload) => {
     try {
-      const notifier = providers.getNotificationByChannel("email");
+      const notifier = providers.getNotificationByChannel(channel);
+
       await notifier.send({
         to: payload.user.email,
-        channel: "email",
-        template: audience === "admin" ? "admin.password_reset" : "customer.password_reset",
-        subject:
-          audience === "admin" ? "Reset your Zay Admin password" : "Reset your account password",
+        channel,
+        template,
+        subject,
         data: {
           name: payload.user.name ?? payload.user.email,
           url: payload.url,
@@ -160,8 +151,9 @@ export function createPasswordResetNotifier(
       });
     } catch (err) {
       const errorMessage = getErrorMessage(err);
-      console.error(
-        `[zay:auth] Failed to dispatch ${audience} password reset email:`,
+
+      logger.error(
+        `[zay:auth] Failed to dispatch ${audience} password reset notification:`,
         errorMessage,
       );
     }

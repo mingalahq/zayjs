@@ -19,7 +19,8 @@ import type {
   UpdateStoreInput,
   UpdateTaxRegionInput,
 } from "@zay/types";
-import type { ZayHttpClient, ZayRequestOptions } from "../client.js";
+import type { ZayHttpClient } from "../client.js";
+import type { ZayRequestOptions } from "../types.js";
 import type { UploadedFileDTO } from "./admin-types.js";
 
 export function createAdminSettingsNamespace(client: ZayHttpClient) {

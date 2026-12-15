@@ -24,7 +24,7 @@ import type {
   CreateFulfillmentWorkflowInput,
   RefundPaymentWorkflowInput,
   ShipFulfillmentWorkflowInput,
-} from "#workflows/fulfill-and-refund.workflows";
+} from "#workflows/types";
 import type { FulfillmentService } from "../fulfillment/service.js";
 import type { InventoryService } from "../inventory/service.js";
 import type { PaymentService } from "../payment/service.js";

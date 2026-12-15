@@ -100,14 +100,11 @@ const { payment_collection, payment } = await zay.store.carts.initiatePaymentSes
 const checkoutKey = createIdempotencyKey("checkout_");
 const { order, guest_token } = await zay.store.carts.complete(cart.id, withIdempotency(checkoutKey));
 
-console.log(`Order #${order.displayId} placed!`);
-
 // 3. Guest checkout confirmation can retrieve the order with its signed token
 if (guest_token) {
   const { order: confirmed } = await zay.store.orders.retrieve(order.id, {
     token: guest_token,
   });
-  console.log(confirmed.status, confirmed.fulfillmentStatus);
 }
 ```
 </Step>

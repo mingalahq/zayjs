@@ -10,7 +10,7 @@ import { satisfiesSemverRange } from "@zay/utils";
 import type { Hono } from "hono";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import { sortByManifestDependencies } from "../loader-utils.js";
-import { defaultLogger, type ZayLogger } from "../logger.js";
+import { type ZayLogger, zayLogger } from "../logger.js";
 import { isModuleDeclaration, resolveModuleDeclaration } from "../module-resolver.js";
 import {
   healthCheckModules,
@@ -36,7 +36,7 @@ export class ModuleLoader {
   private started = false;
 
   constructor(private readonly deps: ModuleLoaderDeps) {
-    this.logger = deps.logger ?? defaultLogger;
+    this.logger = deps.logger ?? zayLogger;
     this.dispatcher = new ModuleRouteDispatcher(deps.storeApp, deps.adminApp);
   }
 

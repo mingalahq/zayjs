@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { buildOriginUrl, type EnvConfig, loadEnv, resolveCorsOrigin } from "@zay/config";
-import { createZayKernel } from "@zay/core";
+import { createZayKernel, respond } from "@zay/core";
 import { createDbClient } from "@zay/db";
 import { ZAY_ERROR_CODES } from "@zay/types";
 import { Hono } from "hono";
@@ -57,15 +57,12 @@ function createRootApp(options: {
 
   rootApp.onError((err, c) => {
     console.error("[zay:server] Unhandled error outside the kernel:", err);
-    return c.json(
-      {
-        error: {
-          code: ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR,
-          message: "An unexpected error occurred.",
-        },
-      },
-      500,
-    );
+
+    return respond.error(c, {
+      status: 500,
+      code: ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR,
+      message: "An unexpected error occurred.",
+    });
   });
 
   rootApp.use(

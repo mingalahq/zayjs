@@ -18,6 +18,7 @@
     }
   },
   "imports": {
+    "#auth/*": "./src/auth/*.ts",
     "#http/*": "./src/http/*.ts",
     "#rbac/*": "./src/rbac/*.ts",
     "#workflow/*": "./src/workflow/*.ts",

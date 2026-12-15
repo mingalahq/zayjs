@@ -8,16 +8,11 @@ import type {
 } from "@zay/types";
 import { InMemoryEventBus } from "./event-bus.js";
 import { LocalOutboxQueue } from "./local-outbox-queue.js";
-
-export type WebhookFetchFn = (
-  url: string,
-  init: {
-    method: "POST";
-    headers: Record<string, string>;
-    body: string;
-    signal?: AbortSignal;
-  },
-) => Promise<{ ok: boolean; status: number }>;
+import type {
+  DurableEventBusOptions,
+  VerifyWebhookSignatureOptions,
+  WebhookFetchFn,
+} from "./types.js";
 
 export const DEFAULT_CRITICAL_EVENT_PREFIXES = [
   "order.",
@@ -27,40 +22,9 @@ export const DEFAULT_CRITICAL_EVENT_PREFIXES = [
   "inventory.",
 ] as const;
 
-export interface DurableEventBusOptions {
-  outboxRepo: OutboxRepository;
-  webhookRepo: WebhookRepository;
-  fetcher?: WebhookFetchFn;
-  deliveryTimeoutMs?: number;
-  /** Optional queue adapter (defaults to `LocalOutboxQueue`). */
-  queueAdapter?: OutboxQueueAdapter;
-  /** Whether this replica should run background workers (false in `WORKER_MODE=web`). */
-  runWorker?: boolean;
-  /**
-   * Controls outbox persistence failure handling:
-   * - `true`: ALL outbox persistence failures throw.
-   * - `false`: No outbox persistence failures throw (log + callback only).
-   * - `undefined` (default): Critical commerce events (`strictEventPrefixes`) throw; non-critical events log.
-   */
-  strictOutbox?: boolean;
-  /** Event name prefixes treated as critical when `strictOutbox` is undefined. */
-  strictEventPrefixes?: readonly string[];
-  /** Optional callback invoked when outbox persistence or queue dispatch fails. */
-  onOutboxError?: (eventName: string, error: unknown) => void;
-  /** Optional callback invoked when an in-process event subscriber throws. */
-  onSubscriberError?: (eventName: string, error: unknown) => void;
-}
-
 export function signWebhookPayload(secret: string, timestamp: string, rawBody: string): string {
   const digest = createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
   return `t=${timestamp},v1=${digest}`;
-}
-
-export interface VerifyWebhookSignatureOptions {
-  /** Reject signatures whose `t=` Unix timestamp differs from now by more than this many seconds. */
-  toleranceSeconds?: number;
-  /** Current wall-clock timestamp in milliseconds (primarily for deterministic testing). */
-  nowMs?: number;
 }
 
 export function verifyWebhookSignature(

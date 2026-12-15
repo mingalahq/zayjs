@@ -3,12 +3,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { satisfiesSemverRange } from "@zay/utils";
-
-/**
- * Shared resolution, normalization, and dependency-sorting utilities used by both
- * `ModuleLoader` and `PluginLoader`.
- */
-export type DependencySpec = string[] | Record<string, string>;
+import type { DependencySortableOptions, DependencySpec } from "./types.js";
 
 /**
  * Normalizes a sub-router base path to a canonical leading-slash form (e.g. `"/loyalty"` or `"/"`).
@@ -74,16 +69,6 @@ export async function importPackageFromWorkspace(
   }
 
   return (await import(specifier)) as Record<string, unknown>;
-}
-
-export interface DependencySortableOptions<TEntry> {
-  kindLabel: "module" | "plugin";
-  entries: readonly TEntry[];
-  alreadyLoadedVersions: ReadonlyMap<string, string>;
-  getName(entry: TEntry): string;
-  getVersion(entry: TEntry): string;
-  getDependencies(entry: TEntry): DependencySpec | undefined;
-  getOptionalDependencies(entry: TEntry): readonly string[] | undefined;
 }
 
 /**

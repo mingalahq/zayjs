@@ -1,35 +1,21 @@
-import { type LinkRegistry, orderFulfillmentLink } from "@zay/db/internal";
+import { orderFulfillmentLink } from "@zay/db/internal";
 import type {
-  EventBusLike,
   FulfillmentDTO,
   FulfillmentItemSnapshot,
   OrderDTO,
   PaymentCollectionDTO,
   PaymentRefundDTO,
 } from "@zay/types";
-import type { FulfillmentService } from "../modules/fulfillment/service.js";
-import { resolvePrioritizedLocationIds } from "../modules/inventory/allocator.js";
-import type { InventoryService } from "../modules/inventory/service.js";
-import type { OrderService } from "../modules/order/service.js";
-import type { PaymentService } from "../modules/payment/service.js";
-import type { StockLocationService } from "../modules/stock-location/service.js";
-import { createStep, createWorkflow, stepResponse } from "../workflow/engine.js";
-
-export interface FulfillmentWorkflowDeps {
-  orderService: OrderService;
-  fulfillmentService: FulfillmentService;
-  linkRegistry: LinkRegistry;
-  events: EventBusLike;
-  inventoryService?: InventoryService;
-  stockLocationService?: StockLocationService;
-}
-
-export interface CreateFulfillmentWorkflowInput {
-  orderId: string;
-  locationId?: string | null;
-  providerId?: string;
-  items?: Array<{ orderItemId: string; quantity: number }>;
-}
+import type { FulfillmentService } from "#modules/fulfillment/service";
+import { resolvePrioritizedLocationIds } from "#modules/inventory/allocator";
+import { createStep, createWorkflow, stepResponse } from "#workflow/engine";
+import type {
+  CreateFulfillmentWorkflowInput,
+  FulfillmentWorkflowDeps,
+  RefundPaymentWorkflowInput,
+  RefundWorkflowDeps,
+  ShipFulfillmentWorkflowInput,
+} from "./types.js";
 
 /**
  * Saga Workflow (`createFulfillmentWorkflow`) supporting split shipments across warehouses.
@@ -148,12 +134,6 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
   );
 }
 
-export interface ShipFulfillmentWorkflowInput {
-  orderId: string;
-  fulfillmentId: string;
-  trackingNumber?: string;
-}
-
 /**
  * Durable Saga Workflow (`shipFulfillment`) separating inventory commitment
  * (`commit-shipment-stock-step` with retry + compensation) from shipment status transition.
@@ -202,20 +182,6 @@ export function buildShipFulfillmentWorkflow(deps: { fulfillmentService: Fulfill
     },
     [commitStockStep, transitionShippedStep],
   );
-}
-
-export interface RefundWorkflowDeps {
-  orderService: OrderService;
-  paymentService: PaymentService;
-  linkRegistry: LinkRegistry;
-  events: EventBusLike;
-}
-
-export interface RefundPaymentWorkflowInput {
-  orderId: string;
-  paymentId?: string;
-  amount: number;
-  reason?: string;
 }
 
 /**

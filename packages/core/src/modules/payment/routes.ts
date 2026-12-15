@@ -4,7 +4,7 @@ import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
 import { Hono } from "hono";
 import { z } from "zod";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
-import { defaultLogger, logNonCriticalError } from "#kernel/logger";
+import { logNonCriticalError, zayLogger } from "#kernel/logger";
 import type { CartService } from "#modules/cart/service";
 import type { InventoryService } from "#modules/inventory/service";
 import type { OrderService } from "#modules/order/service";
@@ -134,7 +134,7 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
 
             for (const resId of resIds) {
               await inventoryService.deleteReservation(resId).catch((err) => {
-                defaultLogger.error(
+                zayLogger.error(
                   `[zay:payment] Failed to release reservation "${resId}" after webhook ${result.event}:`,
                   err instanceof Error ? err.message : String(err),
                 );
