@@ -7,16 +7,12 @@ import {
 
 describe("@zay/admin same-origin proxy", () => {
   it("extracts segments and preserves user query params from Vercel rewrites and direct paths", () => {
-    expect(
-      extractAdminProxyTarget("/api/zay?__zayPath=auth/admin/sign-in/email"),
-    ).toEqual({
+    expect(extractAdminProxyTarget("/api/zay?__zayPath=auth/admin/sign-in/email")).toEqual({
       segments: ["auth", "admin", "sign-in", "email"],
       search: "",
     });
 
-    expect(
-      extractAdminProxyTarget("/api/zay?__zayPath=admin/products&limit=20&q=tee"),
-    ).toEqual({
+    expect(extractAdminProxyTarget("/api/zay?__zayPath=admin/products&limit=20&q=tee")).toEqual({
       segments: ["admin", "products"],
       search: "?limit=20&q=tee",
     });

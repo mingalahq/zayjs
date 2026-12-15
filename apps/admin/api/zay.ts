@@ -184,12 +184,7 @@ function readRequestBody(req: IncomingMessage): Promise<Buffer> {
   });
 }
 
-function sendJsonError(
-  res: ServerResponse,
-  status: number,
-  code: string,
-  message: string,
-): void {
+function sendJsonError(res: ServerResponse, status: number, code: string, message: string): void {
   const payload = JSON.stringify({ error: { code, message } });
 
   res.statusCode = status;
@@ -278,9 +273,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
   });
 
-  const getSetCookie = (
-    upstreamRes.headers as Headers & { getSetCookie?: () => string[] }
-  ).getSetCookie;
+  const getSetCookie = (upstreamRes.headers as Headers & { getSetCookie?: () => string[] })
+    .getSetCookie;
 
   let setCookies: string[] = [];
 
