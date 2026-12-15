@@ -5,7 +5,9 @@ import { Badge, Button, Combobox, Drawer, Field, Input, PageHeader, StatusBadge 
 import { Link2, MapPin, Plus, Trash2, Unlink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import {
   useSalesChannelsList,
   useStockLocationMutations,
@@ -14,11 +16,16 @@ import {
 import { type StockLocationFormValues, stockLocationFormSchema } from "../schemas/settings.schema";
 
 type StockLocationWithChannels = StockLocationDTO & { salesChannelIds?: string[] };
+type LocationOverlay = { type: "create" } | { type: "link-channels"; locationId: string };
 
 export function LocationsSettingsPage() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [linkLocationId, setLinkLocationId] = useState<string | null>(null);
+  const confirm = useConfirm();
+  const overlay = useDisclosure<LocationOverlay>();
   const [selectedChannelId, setSelectedChannelId] = useState("");
+
+  const activeOverlay = overlay.data;
+  const isCreateOpen = activeOverlay?.type === "create";
+  const linkLocationId = activeOverlay?.type === "link-channels" ? activeOverlay.locationId : null;
 
   const locationsQuery = useStockLocationsList();
   const channelsQuery = useSalesChannelsList(true);
@@ -40,10 +47,10 @@ export function LocationsSettingsPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) {
+    if (isCreateOpen) {
       form.reset({ name: "", address1: "", city: "", countryCode: "us" });
     }
-  }, [drawerOpen, form]);
+  }, [isCreateOpen, form]);
 
   async function onCreate(vals: StockLocationFormValues) {
     await createMutation.mutateAsync({
@@ -57,7 +64,7 @@ export function LocationsSettingsPage() {
             }
           : null,
     });
-    setDrawerOpen(false);
+    overlay.close();
   }
 
   async function onLink() {
@@ -135,14 +142,28 @@ export function LocationsSettingsPage() {
               size="sm"
               variant="secondary"
               onClick={() => {
-                setLinkLocationId(loc.id);
                 setSelectedChannelId("");
+                overlay.open({ type: "link-channels", locationId: loc.id });
               }}
             >
               <Link2 className="h-3.5 w-3.5" />
               Manage Channels
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(loc.id)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={deleteMutation.isPending}
+              onClick={() => {
+                void confirm({
+                  title: "Delete Stock Location",
+                  description: `Delete "${loc.name}"? Inventory levels linked to this location may be affected.`,
+                  confirmLabel: "Delete Location",
+                  onConfirm: async () => {
+                    await deleteMutation.mutateAsync(loc.id);
+                  },
+                });
+              }}
+            >
               <Trash2 className="h-3.5 w-3.5 text-rose-500" />
             </Button>
           </div>
@@ -158,7 +179,7 @@ export function LocationsSettingsPage() {
         description="Manage warehouses and fulfillment locations."
         actions={
           <PermissionGate permission="inventory:write">
-            <Button onClick={() => setDrawerOpen(true)}>
+            <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
               Add Location
             </Button>
@@ -178,12 +199,12 @@ export function LocationsSettingsPage() {
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={isCreateOpen}
+        onClose={overlay.close}
         title="Add Stock Location"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="location-form" disabled={createMutation.isPending}>
@@ -217,11 +238,11 @@ export function LocationsSettingsPage() {
 
       <Drawer
         open={Boolean(linkLocation)}
-        onClose={() => setLinkLocationId(null)}
+        onClose={overlay.close}
         title="Manage Sales Channels"
         description={linkLocation ? `Warehouse: ${linkLocation.name}` : undefined}
         footer={
-          <Button variant="secondary" onClick={() => setLinkLocationId(null)}>
+          <Button variant="secondary" onClick={overlay.close}>
             Done
           </Button>
         }

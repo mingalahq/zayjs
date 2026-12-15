@@ -6,8 +6,10 @@ import {
   useCatalogTaxonomyMutations,
   useProductTypesAndTags,
 } from "@/features/settings/hooks/useCatalogAndOperations";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 
 export function CatalogTaxonomySettingsPage() {
+  const confirm = useConfirm();
   const [typeInput, setTypeInput] = useState("");
   const [tagInput, setTagInput] = useState("");
   const { typesQuery, tagsQuery } = useProductTypesAndTags();
@@ -68,7 +70,17 @@ export function CatalogTaxonomySettingsPage() {
                 <PermissionGate permission="products:write">
                   <button
                     type="button"
-                    onClick={() => deleteType.mutate(t.id)}
+                    disabled={deleteType.isPending}
+                    onClick={() => {
+                      void confirm({
+                        title: "Delete Product Type",
+                        description: `Delete product type "${t.value}"?`,
+                        confirmLabel: "Delete Type",
+                        onConfirm: async () => {
+                          await deleteType.mutateAsync(t.id);
+                        },
+                      });
+                    }}
                     className="cursor-pointer text-slate-400 hover:text-rose-600"
                   >
                     <Trash2 className="h-3 w-3" />
@@ -104,7 +116,17 @@ export function CatalogTaxonomySettingsPage() {
                 <PermissionGate permission="products:write">
                   <button
                     type="button"
-                    onClick={() => deleteTag.mutate(t.id)}
+                    disabled={deleteTag.isPending}
+                    onClick={() => {
+                      void confirm({
+                        title: "Delete Product Tag",
+                        description: `Delete product tag "${t.value}"?`,
+                        confirmLabel: "Delete Tag",
+                        onConfirm: async () => {
+                          await deleteTag.mutateAsync(t.id);
+                        },
+                      });
+                    }}
                     className="cursor-pointer text-slate-400 hover:text-rose-600"
                   >
                     <Trash2 className="h-3 w-3" />

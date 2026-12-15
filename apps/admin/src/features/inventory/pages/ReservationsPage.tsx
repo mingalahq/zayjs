@@ -16,8 +16,10 @@ import {
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime } from "@/shared/lib/format";
 import {
   useInventoryItems,
@@ -28,7 +30,8 @@ import {
 import { type ReservationFormValues, reservationFormSchema } from "../schemas/inventory.schema";
 
 export function ReservationsPage() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const confirm = useConfirm();
+  const createDrawer = useDisclosure();
   const [itemSearch, setItemSearch] = useState("");
   const debouncedItemSearch = useDebouncedValue(itemSearch.trim(), 250);
   const [selectedItemOption, setSelectedItemOption] = useState<ComboboxOption | null>(null);
@@ -37,7 +40,7 @@ export function ReservationsPage() {
   const itemsQuery = useInventoryItems();
   const pickerItemsQuery = useInventoryItems(
     { q: debouncedItemSearch || undefined, limit: 20 },
-    drawerOpen,
+    createDrawer.isOpen,
   );
   const locationsQuery = useInventoryLocations();
   const { createMutation, releaseMutation } = useReservationMutations();
@@ -65,7 +68,7 @@ export function ReservationsPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) {
+    if (createDrawer.isOpen) {
       setItemSearch("");
       setSelectedItemOption(null);
       form.reset({
@@ -76,14 +79,29 @@ export function ReservationsPage() {
         allowBackorder: false,
       });
     }
-  }, [drawerOpen, form, locations]);
+  }, [createDrawer.isOpen, form, locations]);
 
   async function onCreate(vals: ReservationFormValues) {
     await createMutation.mutateAsync({
       ...vals,
       description: vals.description || null,
     });
-    setDrawerOpen(false);
+    createDrawer.close();
+  }
+
+  function handleRelease(reservation: ReservationItemDTO) {
+    const item = itemMap.get(reservation.inventoryItemId);
+    const itemLabel = item?.title ?? item?.sku ?? reservation.inventoryItemId;
+
+    void confirm({
+      title: "Release reservation?",
+      description: `Release ${reservation.quantity} reserved unit(s) of ${itemLabel} back to available stock.`,
+      confirmLabel: "Release Stock",
+      variant: "danger",
+      onConfirm: async () => {
+        await releaseMutation.mutateAsync(reservation.id);
+      },
+    });
   }
 
   const columns: DataTableColumn<ReservationItemDTO>[] = [
@@ -130,7 +148,7 @@ export function ReservationsPage() {
             size="sm"
             variant="secondary"
             disabled={releaseMutation.isPending}
-            onClick={() => releaseMutation.mutate(r.id)}
+            onClick={() => handleRelease(r)}
           >
             Release
           </Button>
@@ -146,7 +164,7 @@ export function ReservationsPage() {
         description="View and manage reserved stock."
         actions={
           <PermissionGate permission="inventory:write">
-            <Button onClick={() => setDrawerOpen(true)}>
+            <Button onClick={createDrawer.open}>
               <Plus className="h-4 w-4" />
               Create Reservation
             </Button>
@@ -166,12 +184,12 @@ export function ReservationsPage() {
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={createDrawer.isOpen}
+        onClose={createDrawer.close}
         title="Create Stock Reservation"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={createDrawer.close}>
               Cancel
             </Button>
             <Button type="submit" form="reservation-form" disabled={createMutation.isPending}>

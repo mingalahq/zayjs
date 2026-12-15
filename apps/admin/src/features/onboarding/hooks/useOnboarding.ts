@@ -10,7 +10,8 @@ import {
   toMinorAmount,
   toRegionCountryInput,
 } from "@zay/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { productsApi } from "@/features/products/api/products.api";
 import {
@@ -21,7 +22,19 @@ import {
   useUpdateStoreSettings,
 } from "@/features/settings/hooks/useSettings";
 import { queryKeys } from "@/shared/api/query-keys";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { getErrorMessage } from "@/shared/lib/format";
+
+export interface OnboardingFormValues {
+  storeName: string;
+  defaultCurrency: string;
+  regionName: string;
+  regionCurrency: string;
+  regionCountry: string;
+  productTitle: string;
+  productPrice: string;
+  productSku: string;
+}
 
 /** Creates the optional starter product published during onboarding. */
 export function useCreateOnboardingProduct() {
@@ -48,51 +61,49 @@ export function useOnboarding() {
   const { toast } = useToast();
 
   const [step, setStep] = useState<0 | 1 | 2>(0);
+  const regionDisclosure = useDisclosure();
+  const storeHydratedRef = useRef(false);
+
+  const form = useForm<OnboardingFormValues>({
+    defaultValues: {
+      storeName: ADMIN_DEFAULTS.storeName,
+      defaultCurrency: DEFAULT_CURRENCY_CODE,
+      regionName: "",
+      regionCurrency: DEFAULT_CURRENCY_CODE,
+      regionCountry: DEFAULT_COUNTRY_CODE,
+      productTitle: "",
+      productPrice: "",
+      productSku: "",
+    },
+  });
 
   const storeQuery = useStoreSettings();
   const updateStoreMutation = useUpdateStoreSettings();
   const regionsQuery = useRegionsList();
   const { saveMutation: createRegionMutation } = useRegionMutations();
   const channelsQuery = useSalesChannelsList();
+  const createProductMutation = useCreateOnboardingProduct();
 
   const existingStore = storeQuery.data?.store;
   const regions = regionsQuery.data?.regions ?? [];
   const channels = channelsQuery.data?.sales_channels ?? [];
 
-  // Step 1 — Store Identity
-  const [storeName, setStoreName] = useState<string>(ADMIN_DEFAULTS.storeName);
-  const [defaultCurrency, setDefaultCurrency] = useState<string>(DEFAULT_CURRENCY_CODE);
-  const [storeHydrated, setStoreHydrated] = useState(false);
-
   useEffect(() => {
-    if (existingStore && !storeHydrated) {
-      setStoreName(existingStore.name || ADMIN_DEFAULTS.storeName);
-      setDefaultCurrency(existingStore.defaultCurrencyCode || DEFAULT_CURRENCY_CODE);
-      setStoreHydrated(true);
+    if (existingStore && !storeHydratedRef.current) {
+      form.setValue("storeName", existingStore.name || ADMIN_DEFAULTS.storeName);
+      form.setValue("defaultCurrency", existingStore.defaultCurrencyCode || DEFAULT_CURRENCY_CODE);
+      storeHydratedRef.current = true;
     }
-  }, [existingStore, storeHydrated]);
-
-  // Step 2 — Optional New Region
-  const [addingRegion, setAddingRegion] = useState(false);
-  const [regionName, setRegionName] = useState("");
-  const [regionCurrency, setRegionCurrency] = useState<string>(DEFAULT_CURRENCY_CODE);
-  const [regionCountry, setRegionCountry] = useState<string>(DEFAULT_COUNTRY_CODE);
+  }, [existingStore, form]);
 
   function handleRegionCountryChange(countryCode: string) {
-    setRegionCountry(countryCode);
+    form.setValue("regionCountry", countryCode);
     const suggestedCurrency = getSuggestedCurrencyForCountry(countryCode);
 
     if (suggestedCurrency) {
-      setRegionCurrency(suggestedCurrency);
+      form.setValue("regionCurrency", suggestedCurrency);
     }
   }
-
-  // Step 3 — Optional Starter Product
-  const [productTitle, setProductTitle] = useState("");
-  const [productPrice, setProductPrice] = useState("");
-  const [productSku, setProductSku] = useState("");
-
-  const createProductMutation = useCreateOnboardingProduct();
 
   async function finishOnboarding() {
     try {
@@ -111,6 +122,7 @@ export function useOnboarding() {
 
   async function handleSaveStore(e: React.FormEvent) {
     e.preventDefault();
+    const { storeName, defaultCurrency } = form.getValues();
     const trimmedName = storeName.trim();
 
     if (!trimmedName) {
@@ -146,6 +158,7 @@ export function useOnboarding() {
 
   async function handleCreateRegion(e: React.FormEvent) {
     e.preventDefault();
+    const { regionName, regionCurrency, regionCountry } = form.getValues();
     const trimmed = regionName.trim();
 
     if (!trimmed) {
@@ -163,8 +176,8 @@ export function useOnboarding() {
           countries: [toRegionCountryInput(regionCountry)],
         },
       });
-      setRegionName("");
-      setAddingRegion(false);
+      form.setValue("regionName", "");
+      regionDisclosure.close();
     } catch {
       // Handled by mutation onError toast
     }
@@ -172,6 +185,7 @@ export function useOnboarding() {
 
   async function handleCreateProduct(e: React.FormEvent) {
     e.preventDefault();
+    const { productTitle, productPrice, productSku, defaultCurrency } = form.getValues();
     const title = productTitle.trim();
 
     if (!title) {
@@ -213,6 +227,9 @@ export function useOnboarding() {
     }
   }
 
+  const defaultCurrency = form.watch("defaultCurrency");
+  const productTitle = form.watch("productTitle");
+
   const priceUnitHint =
     getCurrencyDecimals(defaultCurrency) === 0
       ? `Whole amount in ${defaultCurrency.toUpperCase()} (e.g. 25000)`
@@ -221,29 +238,15 @@ export function useOnboarding() {
   return {
     step,
     setStep,
+    form,
     regions,
     updateStoreMutation,
     createRegionMutation,
     createProductMutation,
-    storeName,
-    setStoreName,
     defaultCurrency,
-    setDefaultCurrency,
-    addingRegion,
-    setAddingRegion,
-    regionName,
-    setRegionName,
-    regionCurrency,
-    setRegionCurrency,
-    regionCountry,
-    setRegionCountry,
-    handleRegionCountryChange,
     productTitle,
-    setProductTitle,
-    productPrice,
-    setProductPrice,
-    productSku,
-    setProductSku,
+    regionDisclosure,
+    handleRegionCountryChange,
     finishOnboarding,
     handleSaveStore,
     handleCreateRegion,

@@ -18,18 +18,26 @@ import { Link2, Plus, ShoppingBag, Trash2, Unlink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useProductsList } from "@/features/products/hooks/useProducts";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useSalesChannelMutations, useSalesChannelsList } from "../hooks/useSettings";
 import { type SalesChannelFormValues, salesChannelFormSchema } from "../schemas/settings.schema";
 
+type SalesChannelOverlay = { type: "create" } | { type: "link-products"; channel: SalesChannelDTO };
+
 export function SalesChannelsSettingsPage() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [linkChannel, setLinkChannel] = useState<SalesChannelDTO | null>(null);
-  const [selectedProductId, setSelectedProductId] = useState("");
+  const confirm = useConfirm();
+  const overlay = useDisclosure<SalesChannelOverlay>();
   const [selectedProductOption, setSelectedProductOption] = useState<ComboboxOption | null>(null);
   const [productSearch, setProductSearch] = useState("");
   const debouncedProductSearch = useDebouncedValue(productSearch.trim(), 250);
+
+  const activeOverlay = overlay.data;
+  const isCreateOpen = activeOverlay?.type === "create";
+  const linkChannel = activeOverlay?.type === "link-products" ? activeOverlay.channel : null;
+  const selectedProductId = selectedProductOption?.value ?? "";
 
   const channelsQuery = useSalesChannelsList();
   const productsQuery = useProductsList(
@@ -52,10 +60,10 @@ export function SalesChannelsSettingsPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) {
+    if (isCreateOpen) {
       form.reset({ name: "", description: "", isDefault: false });
     }
-  }, [drawerOpen, form]);
+  }, [isCreateOpen, form]);
 
   async function onCreate(vals: SalesChannelFormValues) {
     await createMutation.mutateAsync({
@@ -63,7 +71,7 @@ export function SalesChannelsSettingsPage() {
       description: vals.description || null,
       isDefault: vals.isDefault,
     });
-    setDrawerOpen(false);
+    overlay.close();
   }
 
   async function onLink() {
@@ -75,7 +83,6 @@ export function SalesChannelsSettingsPage() {
       channelId: linkChannel.id,
       productId: selectedProductId,
     });
-    setSelectedProductId("");
     setSelectedProductOption(null);
     setProductSearch("");
   }
@@ -128,17 +135,30 @@ export function SalesChannelsSettingsPage() {
               size="sm"
               variant="secondary"
               onClick={() => {
-                setLinkChannel(sc);
-                setSelectedProductId("");
                 setSelectedProductOption(null);
                 setProductSearch("");
+                overlay.open({ type: "link-products", channel: sc });
               }}
             >
               <Link2 className="h-3.5 w-3.5" />
               Manage Products
             </Button>
             {!sc.isDefault && (
-              <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(sc.id)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={deleteMutation.isPending}
+                onClick={() => {
+                  void confirm({
+                    title: "Delete Sales Channel",
+                    description: `Delete "${sc.name}"? Products linked to this channel will no longer be published through it.`,
+                    confirmLabel: "Delete Channel",
+                    onConfirm: async () => {
+                      await deleteMutation.mutateAsync(sc.id);
+                    },
+                  });
+                }}
+              >
                 <Trash2 className="h-3.5 w-3.5 text-rose-500" />
               </Button>
             )}
@@ -197,7 +217,7 @@ export function SalesChannelsSettingsPage() {
         description="Choose where products are sold."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => setDrawerOpen(true)}>
+            <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
               Create Channel
             </Button>
@@ -217,12 +237,12 @@ export function SalesChannelsSettingsPage() {
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={isCreateOpen}
+        onClose={overlay.close}
         title="Create Sales Channel"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="sales-channel-form" disabled={createMutation.isPending}>
@@ -259,11 +279,11 @@ export function SalesChannelsSettingsPage() {
 
       <Drawer
         open={Boolean(linkChannel)}
-        onClose={() => setLinkChannel(null)}
+        onClose={overlay.close}
         title="Manage Channel Products"
         description={linkChannel ? `Channel: ${linkChannel.name}` : undefined}
         footer={
-          <Button variant="secondary" onClick={() => setLinkChannel(null)}>
+          <Button variant="secondary" onClick={overlay.close}>
             Done
           </Button>
         }
@@ -279,7 +299,6 @@ export function SalesChannelsSettingsPage() {
                 loading={productsQuery.isFetching}
                 onInputValueChange={setProductSearch}
                 onValueChange={(nextId) => {
-                  setSelectedProductId(nextId ?? "");
                   const matched = (productsQuery.data?.products ?? []).find((p) => p.id === nextId);
                   setSelectedProductOption(
                     matched ? { value: matched.id, label: matched.title } : null,

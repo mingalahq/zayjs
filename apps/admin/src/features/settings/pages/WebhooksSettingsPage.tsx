@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PermissionGate } from "@zay/admin-sdk";
-import type { OutboxEventDTO, WebhookEndpointDTO } from "@zay/types";
+import type { OutboxEventDTO, OutboxStatus, WebhookEndpointDTO } from "@zay/types";
 import {
   Badge,
   Button,
@@ -16,7 +16,10 @@ import {
 import { Check, Copy, Pause, Play, Plus, RefreshCw, Send, Trash2, Webhook } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import type { PublicWebhookDTO } from "../api/settings.api";
 import {
@@ -39,20 +42,34 @@ const WEBHOOK_EVENT_PRESETS = [
   "*",
 ] as const;
 
+type WebhookOverlay = { type: "create" } | { type: "secret"; webhook: WebhookEndpointDTO };
+
+function parseOutboxStatus(value: string): OutboxStatus | undefined {
+  if (value === "pending" || value === "delivered" || value === "failed") {
+    return value;
+  }
+
+  return undefined;
+}
+
 export function WebhooksSettingsPage() {
   const { toast } = useToast();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [createdSecret, setCreatedSecret] = useState<WebhookEndpointDTO | null>(null);
+  const confirm = useConfirm();
+  const overlay = useDisclosure<WebhookOverlay>();
+  const list = useListParams();
   const [copiedSecret, setCopiedSecret] = useState(false);
-  const [outboxOffset, setOutboxOffset] = useState(0);
-  const [outboxStatus, setOutboxStatus] = useState<string>("");
+
+  const activeOverlay = overlay.data;
+  const isCreateOpen = activeOverlay?.type === "create";
+  const createdSecret = activeOverlay?.type === "secret" ? activeOverlay.webhook : null;
+  const outboxStatus = list.getFilter("status");
   const outboxLimit = 20;
 
   const webhooksQuery = useWebhooksList();
   const outboxQuery = useOutboxEvents({
     limit: outboxLimit,
-    offset: outboxOffset,
-    status: (outboxStatus || undefined) as "pending" | "delivered" | "failed" | undefined,
+    offset: list.offset,
+    status: parseOutboxStatus(outboxStatus),
   });
   const { createMutation, toggleMutation, deleteMutation } = useWebhookMutations();
   const flushMutation = useFlushOutbox();
@@ -63,10 +80,10 @@ export function WebhooksSettingsPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) {
+    if (isCreateOpen) {
       form.reset({ url: "", description: "", events: ["order.*"] });
     }
-  }, [drawerOpen, form]);
+  }, [isCreateOpen, form]);
 
   const selectedEvents = form.watch("events");
 
@@ -77,9 +94,8 @@ export function WebhooksSettingsPage() {
       events: values.events,
       isActive: true,
     });
-    setDrawerOpen(false);
-    setCreatedSecret(res.webhook);
     setCopiedSecret(false);
+    overlay.open({ type: "secret", webhook: res.webhook });
   }
 
   function copySigningSecret(secret: string) {
@@ -151,7 +167,16 @@ export function WebhooksSettingsPage() {
               size="sm"
               variant="danger"
               disabled={deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate(w.id)}
+              onClick={() => {
+                void confirm({
+                  title: "Delete Webhook Endpoint",
+                  description: `Deleting "${w.url}" immediately stops all event deliveries to this endpoint. This cannot be undone.`,
+                  confirmLabel: "Delete Webhook",
+                  onConfirm: async () => {
+                    await deleteMutation.mutateAsync(w.id);
+                  },
+                });
+              }}
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete
@@ -212,7 +237,7 @@ export function WebhooksSettingsPage() {
         description="Deliver HMAC-SHA256 signed domain events to external services."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => setDrawerOpen(true)}>
+            <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
               Add Webhook
             </Button>
@@ -271,27 +296,24 @@ export function WebhooksSettingsPage() {
             { value: "failed", label: "Failed" },
           ]}
           activeFilter={outboxStatus}
-          onFilterChange={(val) => {
-            setOutboxStatus(val);
-            setOutboxOffset(0);
-          }}
+          onFilterChange={(val) => list.setFilter("status", val)}
           count={outboxQuery.data?.count ?? 0}
           limit={outboxLimit}
-          offset={outboxOffset}
-          onPageChange={setOutboxOffset}
+          offset={list.offset}
+          onPageChange={list.setOffset}
           emptyTitle="Outbox is empty"
           emptyDescription="Domain events appear here as records change."
         />
       </div>
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={isCreateOpen}
+        onClose={overlay.close}
         title="Add Webhook Endpoint"
         description="Payloads are signed with HMAC-SHA256 in the X-Zay-Signature header."
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="webhook-form" disabled={createMutation.isPending}>
@@ -347,7 +369,7 @@ export function WebhooksSettingsPage() {
 
       <DialogModal
         open={Boolean(createdSecret)}
-        onClose={() => setCreatedSecret(null)}
+        onClose={overlay.close}
         ariaLabel="Save Webhook Signing Secret"
       >
         <div className="border-b border-slate-100 px-6 py-5">
@@ -379,7 +401,7 @@ export function WebhooksSettingsPage() {
           </div>
         )}
         <div className="flex items-center justify-end border-t border-slate-100 bg-slate-50/70 px-6 py-4">
-          <Button onClick={() => setCreatedSecret(null)}>Done</Button>
+          <Button onClick={overlay.close}>Done</Button>
         </div>
       </DialogModal>
     </div>

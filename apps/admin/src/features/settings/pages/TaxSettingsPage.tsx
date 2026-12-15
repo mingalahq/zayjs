@@ -3,9 +3,11 @@ import { PermissionGate } from "@zay/admin-sdk";
 import type { TaxRegionDTO } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
 import { Percent, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useTaxMutations, useTaxRegions } from "../hooks/useOperations";
 import {
   type TaxRateFormValues,
@@ -14,9 +16,15 @@ import {
   taxRegionFormSchema,
 } from "../schemas/settings.schema";
 
+type TaxOverlay = { type: "create-region" } | { type: "manage-rates"; region: TaxRegionDTO };
+
 export function TaxSettingsPage() {
-  const [regionDrawerOpen, setRegionDrawerOpen] = useState(false);
-  const [ratesTarget, setRatesTarget] = useState<TaxRegionDTO | null>(null);
+  const confirm = useConfirm();
+  const overlay = useDisclosure<TaxOverlay>();
+
+  const activeOverlay = overlay.data;
+  const regionDrawerOpen = activeOverlay?.type === "create-region";
+  const ratesTarget = activeOverlay?.type === "manage-rates" ? activeOverlay.region : null;
 
   const query = useTaxRegions();
   const { createRegionMutation, deleteRegionMutation, createRateMutation, deleteRateMutation } =
@@ -66,7 +74,7 @@ export function TaxSettingsPage() {
       defaultRate: vals.defaultRate,
       isTaxInclusive: vals.isTaxInclusive,
     });
-    setRegionDrawerOpen(false);
+    overlay.close();
   }
 
   async function onCreateRate(vals: TaxRateFormValues) {
@@ -145,12 +153,30 @@ export function TaxSettingsPage() {
       align: "right",
       render: (r) => (
         <div className="flex items-center justify-end gap-1.5">
-          <Button size="sm" variant="secondary" onClick={() => setRatesTarget(r)}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => overlay.open({ type: "manage-rates", region: r })}
+          >
             <Percent className="h-3.5 w-3.5" />
             Rates
           </Button>
           <PermissionGate permission="settings:manage">
-            <Button size="sm" variant="danger" onClick={() => deleteRegionMutation.mutate(r.id)}>
+            <Button
+              size="sm"
+              variant="danger"
+              disabled={deleteRegionMutation.isPending}
+              onClick={() => {
+                void confirm({
+                  title: "Delete Tax Region",
+                  description: `Delete tax region "${r.countryCode.toUpperCase()}${r.provinceCode ? ` · ${r.provinceCode}` : ""}" and all its override rates?`,
+                  confirmLabel: "Delete Tax Region",
+                  onConfirm: async () => {
+                    await deleteRegionMutation.mutateAsync(r.id);
+                  },
+                });
+              }}
+            >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </PermissionGate>
@@ -166,7 +192,7 @@ export function TaxSettingsPage() {
         description="Configure country tax rates and product override rules."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => setRegionDrawerOpen(true)}>
+            <Button onClick={() => overlay.open({ type: "create-region" })}>
               <Plus className="h-4 w-4" />
               Add Tax Region
             </Button>
@@ -187,11 +213,11 @@ export function TaxSettingsPage() {
 
       <Drawer
         open={regionDrawerOpen}
-        onClose={() => setRegionDrawerOpen(false)}
+        onClose={overlay.close}
         title="Create Tax Region"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setRegionDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="tax-region-form" disabled={createRegionMutation.isPending}>
@@ -249,7 +275,7 @@ export function TaxSettingsPage() {
 
       <Drawer
         open={Boolean(activeRegion)}
-        onClose={() => setRatesTarget(null)}
+        onClose={overlay.close}
         title={`Tax Rates · ${activeRegion?.countryCode.toUpperCase() ?? ""}`}
         description={`Default rate: ${activeRegion?.defaultRate ?? 0}%`}
       >
@@ -290,12 +316,20 @@ export function TaxSettingsPage() {
                         <Button
                           size="sm"
                           variant="danger"
-                          onClick={() =>
-                            deleteRateMutation.mutate({
-                              regionId: activeRegion.id,
-                              rateId: rate.id,
-                            })
-                          }
+                          disabled={deleteRateMutation.isPending}
+                          onClick={() => {
+                            void confirm({
+                              title: "Delete Tax Rate",
+                              description: `Delete override tax rate "${rate.name}" (${rate.rate}%)?`,
+                              confirmLabel: "Delete Rate",
+                              onConfirm: async () => {
+                                await deleteRateMutation.mutateAsync({
+                                  regionId: activeRegion.id,
+                                  rateId: rate.id,
+                                });
+                              },
+                            });
+                          }}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>

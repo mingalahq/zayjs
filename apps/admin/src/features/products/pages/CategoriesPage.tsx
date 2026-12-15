@@ -13,12 +13,16 @@ import {
   StatusBadge,
 } from "@zay/ui";
 import { FolderOpen, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { useCategoriesList, useCategoryMutations } from "../hooks/useProducts";
 import { type CategoryFormValues, categoryFormSchema } from "../schemas/product.schema";
+
+type CategoryOverlay = { type: "create" } | { type: "edit"; category: ProductCategoryDTO };
 
 function getSaveButtonLabel(isPending: boolean, isEditing: boolean): string {
   if (isPending) {
@@ -29,16 +33,17 @@ function getSaveButtonLabel(isPending: boolean, isEditing: boolean): string {
 }
 
 export function CategoriesPage() {
-  const [search, setSearch] = useState("");
-  const [offset, setOffset] = useState(0);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editing, setEditing] = useState<ProductCategoryDTO | null>(null);
-  const debouncedSearch = useDebouncedValue(search, 250);
+  const confirm = useConfirm();
+  const list = useListParams();
+  const overlay = useDisclosure<CategoryOverlay>();
+
+  const isDrawerOpen = overlay.isOpen;
+  const editing = overlay.data?.type === "edit" ? overlay.data.category : null;
 
   const { data, isLoading, error, refetch } = useCategoriesList({
-    q: debouncedSearch,
+    q: list.debouncedSearch,
     limit: 20,
-    offset,
+    offset: list.offset,
   });
   const { saveMutation, deleteMutation } = useCategoryMutations();
   const categories = data?.product_categories ?? [];
@@ -61,7 +66,7 @@ export function CategoriesPage() {
   });
 
   useEffect(() => {
-    if (!drawerOpen) {
+    if (!isDrawerOpen) {
       return;
     }
 
@@ -72,7 +77,7 @@ export function CategoriesPage() {
       isActive: editing?.isActive ?? true,
       isInternal: editing?.isInternal ?? false,
     });
-  }, [drawerOpen, editing, reset]);
+  }, [isDrawerOpen, editing, reset]);
 
   async function onSubmit(values: CategoryFormValues) {
     await saveMutation.mutateAsync({
@@ -83,8 +88,7 @@ export function CategoriesPage() {
       isActive: values.isActive,
       isInternal: values.isInternal,
     });
-    setDrawerOpen(false);
-    setEditing(null);
+    overlay.close();
   }
 
   const parentOptions = [
@@ -140,10 +144,7 @@ export function CategoriesPage() {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => {
-                setEditing(cat);
-                setDrawerOpen(true);
-              }}
+              onClick={() => overlay.open({ type: "edit", category: cat })}
             >
               Edit
             </Button>
@@ -151,7 +152,16 @@ export function CategoriesPage() {
               size="sm"
               variant="ghost"
               disabled={deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate(cat.id)}
+              onClick={() => {
+                void confirm({
+                  title: "Delete Category",
+                  description: `Delete "${cat.name}"? Products in this category will be unlinked. This cannot be undone.`,
+                  confirmLabel: "Delete Category",
+                  onConfirm: async () => {
+                    await deleteMutation.mutateAsync(cat.id);
+                  },
+                });
+              }}
             >
               <Trash2 className="h-3.5 w-3.5 text-rose-500" />
             </Button>
@@ -168,12 +178,7 @@ export function CategoriesPage() {
         description="Organize products into categories."
         actions={
           <PermissionGate permission="products:write">
-            <Button
-              onClick={() => {
-                setEditing(null);
-                setDrawerOpen(true);
-              }}
-            >
+            <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
               Create Category
             </Button>
@@ -188,27 +193,24 @@ export function CategoriesPage() {
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
-        searchValue={search}
-        onSearchChange={(q) => {
-          setSearch(q);
-          setOffset(0);
-        }}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
         searchPlaceholder="Search categories..."
         count={data?.count}
         limit={20}
-        offset={offset}
-        onPageChange={setOffset}
+        offset={list.offset}
+        onPageChange={list.setOffset}
         emptyTitle="No categories yet"
         emptyDescription="Create a category to structure your catalog."
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={isDrawerOpen}
+        onClose={overlay.close}
         title={editing ? "Edit Category" : "Create Category"}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="category-form" disabled={saveMutation.isPending}>

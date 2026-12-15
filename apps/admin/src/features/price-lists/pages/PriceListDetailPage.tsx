@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useProductDetail, useProductsList } from "@/features/products/hooks/useProducts";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import {
   DetailLoadingSkeleton,
@@ -25,6 +26,7 @@ import {
   QueryErrorCard,
 } from "@/shared/components/QueryState";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { usePriceListDetail, usePriceListDetailActions } from "../hooks/usePriceLists";
 import {
@@ -35,16 +37,17 @@ import {
 export function PriceListDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [addPriceOpen, setAddPriceOpen] = useState(false);
-  const [selectedProductId, setSelectedProductId] = useState("");
+  const confirm = useConfirm();
+  const addPriceDrawer = useDisclosure();
   const [selectedProductOption, setSelectedProductOption] = useState<ComboboxOption | null>(null);
   const [productSearch, setProductSearch] = useState("");
   const debouncedProductSearch = useDebouncedValue(productSearch.trim(), 250);
+  const selectedProductId = selectedProductOption?.value ?? "";
 
   const detailQuery = usePriceListDetail(id);
   const productsQuery = useProductsList(
     { q: debouncedProductSearch || undefined, limit: 20 },
-    addPriceOpen,
+    addPriceDrawer.isOpen,
   );
   const selectedProductQuery = useProductDetail(selectedProductId || undefined);
   const { addPriceMutation, updateStatusMutation, deleteMutation } = usePriceListDetailActions(
@@ -57,13 +60,12 @@ export function PriceListDetailPage() {
   });
 
   useEffect(() => {
-    if (addPriceOpen) {
-      setSelectedProductId("");
+    if (addPriceDrawer.isOpen) {
       setSelectedProductOption(null);
       setProductSearch("");
       form.reset({ priceSetId: "", currencyCode: ADMIN_DEFAULTS.currencyCode, amount: 0 });
     }
-  }, [addPriceOpen, form]);
+  }, [addPriceDrawer.isOpen, form]);
 
   const priceList = detailQuery.data?.price_list;
 
@@ -75,12 +77,23 @@ export function PriceListDetailPage() {
         amount: vals.amount,
       },
     ]);
-    setAddPriceOpen(false);
+    addPriceDrawer.close();
   }
 
-  async function handleDelete() {
-    await deleteMutation.mutateAsync();
-    navigate("/price-lists");
+  function handleDelete() {
+    if (!priceList) {
+      return;
+    }
+
+    void confirm({
+      title: "Delete Price List",
+      description: `Delete "${priceList.title}" and all its configured price overrides? This cannot be undone.`,
+      confirmLabel: "Delete Price List",
+      onConfirm: async () => {
+        await deleteMutation.mutateAsync();
+        navigate("/price-lists");
+      },
+    });
   }
 
   if (detailQuery.isLoading) {
@@ -136,11 +149,11 @@ export function PriceListDetailPage() {
             >
               {priceList.status === "active" ? "Move to Draft" : "Activate"}
             </Button>
-            <Button onClick={() => setAddPriceOpen(true)}>
+            <Button onClick={addPriceDrawer.open}>
               <Plus className="h-4 w-4" />
               Add Variant Price
             </Button>
-            <Button variant="danger" onClick={() => void handleDelete()}>
+            <Button variant="danger" disabled={deleteMutation.isPending} onClick={handleDelete}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
@@ -174,12 +187,12 @@ export function PriceListDetailPage() {
       </Card>
 
       <Drawer
-        open={addPriceOpen}
-        onClose={() => setAddPriceOpen(false)}
+        open={addPriceDrawer.isOpen}
+        onClose={addPriceDrawer.close}
         title="Add Variant Price to Price List"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setAddPriceOpen(false)}>
+            <Button variant="secondary" onClick={addPriceDrawer.close}>
               Cancel
             </Button>
             <Button
@@ -211,7 +224,6 @@ export function PriceListDetailPage() {
               loading={productsQuery.isFetching}
               onInputValueChange={setProductSearch}
               onValueChange={(nextId) => {
-                setSelectedProductId(nextId ?? "");
                 const matched = (productsQuery.data?.products ?? []).find((p) => p.id === nextId);
                 setSelectedProductOption(
                   matched ? { value: matched.id, label: matched.title } : null,

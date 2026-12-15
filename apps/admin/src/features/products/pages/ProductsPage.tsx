@@ -2,10 +2,10 @@ import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { ProductDTO } from "@zay/types";
 import { Badge, Button, PageHeader, StatusBadge } from "@zay/ui";
 import { Plus } from "lucide-react";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { CreateProductDrawer } from "../components/CreateProductDrawer";
 import { useProductsList } from "../hooks/useProducts";
@@ -80,17 +80,15 @@ const PRODUCT_COLUMNS: DataTableColumn<ProductDTO>[] = [
 export function ProductsPage() {
   const navigate = useNavigate();
   const canWrite = useCanPermission("products:write");
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [offset, setOffset] = useState(0);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const list = useListParams();
+  const createDrawer = useDisclosure();
+  const statusFilter = list.getFilter("status");
 
-  const debouncedSearch = useDebouncedValue(search, 250);
   const { data, isLoading, error, refetch } = useProductsList({
-    q: debouncedSearch,
+    q: list.debouncedSearch,
     status: statusFilter,
     limit: LIMIT,
-    offset,
+    offset: list.offset,
   });
 
   return (
@@ -99,7 +97,7 @@ export function ProductsPage() {
         title="Products"
         description="Manage products, variants, and pricing."
         actions={
-          <Button disabled={!canWrite} onClick={() => setDrawerOpen(true)}>
+          <Button disabled={!canWrite} onClick={createDrawer.open}>
             <Plus className="h-4 w-4" />
             Create Product
           </Button>
@@ -112,25 +110,19 @@ export function ProductsPage() {
         rows={data?.products ?? []}
         count={data?.count ?? 0}
         limit={LIMIT}
-        offset={offset}
+        offset={list.offset}
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
         rowKey={(p) => p.id}
         onRowClick={(p) => navigate(`/products/${p.id}`)}
-        searchValue={search}
-        onSearchChange={(val) => {
-          setSearch(val);
-          setOffset(0);
-        }}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
         searchPlaceholder="Search products by title, handle, SKU..."
         filters={STATUS_FILTERS}
         activeFilter={statusFilter}
-        onFilterChange={(val) => {
-          setStatusFilter(val);
-          setOffset(0);
-        }}
-        onPageChange={setOffset}
+        onFilterChange={(val) => list.setFilter("status", val)}
+        onPageChange={list.setOffset}
         emptyTitle="No products found"
         emptyDescription="Add your first product to get started."
         columns={PRODUCT_COLUMNS}
@@ -139,8 +131,8 @@ export function ProductsPage() {
       <PluginSlot name="product.list.after" />
 
       <CreateProductDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={createDrawer.isOpen}
+        onClose={createDrawer.close}
         onCreated={(productId) => navigate(`/products/${productId}`)}
       />
     </div>

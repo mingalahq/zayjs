@@ -4,10 +4,12 @@ import type { RegionDTO } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE, DEFAULT_CURRENCY_CODE, getCountryPreset } from "@zay/utils";
 import { Globe, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CountryChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useRegionMutations, useRegionsList } from "../hooks/useSettings";
 import { type RegionFormValues, regionFormSchema } from "../schemas/settings.schema";
 
@@ -31,9 +33,15 @@ function getRegionSubmitLabel(isPending: boolean, isEditing: boolean): string {
   return isEditing ? "Save Region" : "Create Region";
 }
 
+type RegionOverlay = { type: "create" } | { type: "edit"; region: RegionDTO };
+
 export function RegionsSettingsPage() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editing, setEditing] = useState<RegionDTO | null>(null);
+  const confirm = useConfirm();
+  const overlay = useDisclosure<RegionOverlay>();
+
+  const activeOverlay = overlay.data;
+  const drawerOpen = overlay.isOpen;
+  const editing = activeOverlay?.type === "edit" ? activeOverlay.region : null;
 
   const { data, isLoading, error, refetch } = useRegionsList();
   const { saveMutation, deleteMutation } = useRegionMutations();
@@ -76,8 +84,7 @@ export function RegionsSettingsPage() {
         countries: buildRegionCountries(vals.countryCodes),
       },
     });
-    setDrawerOpen(false);
-    setEditing(null);
+    overlay.close();
   }
 
   const columns: DataTableColumn<RegionDTO>[] = [
@@ -134,14 +141,25 @@ export function RegionsSettingsPage() {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => {
-                setEditing(r);
-                setDrawerOpen(true);
-              }}
+              onClick={() => overlay.open({ type: "edit", region: r })}
             >
               Edit
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(r.id)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={deleteMutation.isPending}
+              onClick={() => {
+                void confirm({
+                  title: "Delete Region",
+                  description: `Delete region "${r.name}"? Checkout sessions using this region may be affected.`,
+                  confirmLabel: "Delete Region",
+                  onConfirm: async () => {
+                    await deleteMutation.mutateAsync(r.id);
+                  },
+                });
+              }}
+            >
               <Trash2 className="h-3.5 w-3.5 text-rose-500" />
             </Button>
           </div>
@@ -157,12 +175,7 @@ export function RegionsSettingsPage() {
         description="Manage currencies, tax rules, and countries."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button
-              onClick={() => {
-                setEditing(null);
-                setDrawerOpen(true);
-              }}
-            >
+            <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
               Create Region
             </Button>
@@ -183,11 +196,11 @@ export function RegionsSettingsPage() {
 
       <Drawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={overlay.close}
         title={editing ? "Edit Region" : "Create Region"}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="region-form" disabled={saveMutation.isPending}>

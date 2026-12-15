@@ -3,12 +3,16 @@ import { PermissionGate } from "@zay/admin-sdk";
 import type { ProductCollectionDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { Layers, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { useCollectionMutations, useCollectionsList } from "../hooks/useProducts";
 import { type CollectionFormValues, collectionFormSchema } from "../schemas/product.schema";
+
+type CollectionOverlay = { type: "create" } | { type: "edit"; collection: ProductCollectionDTO };
 
 function getSaveButtonLabel(isPending: boolean, isEditing: boolean): string {
   if (isPending) {
@@ -19,16 +23,17 @@ function getSaveButtonLabel(isPending: boolean, isEditing: boolean): string {
 }
 
 export function CollectionsPage() {
-  const [search, setSearch] = useState("");
-  const [offset, setOffset] = useState(0);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editing, setEditing] = useState<ProductCollectionDTO | null>(null);
-  const debouncedSearch = useDebouncedValue(search, 250);
+  const confirm = useConfirm();
+  const list = useListParams();
+  const overlay = useDisclosure<CollectionOverlay>();
+
+  const isDrawerOpen = overlay.isOpen;
+  const editing = overlay.data?.type === "edit" ? overlay.data.collection : null;
 
   const { data, isLoading, error, refetch } = useCollectionsList({
-    q: debouncedSearch,
+    q: list.debouncedSearch,
     limit: 20,
-    offset,
+    offset: list.offset,
   });
   const { saveMutation, deleteMutation } = useCollectionMutations();
 
@@ -43,12 +48,12 @@ export function CollectionsPage() {
   });
 
   useEffect(() => {
-    if (!drawerOpen) {
+    if (!isDrawerOpen) {
       return;
     }
 
     reset({ title: editing?.title ?? "", handle: editing?.handle ?? "" });
-  }, [drawerOpen, editing, reset]);
+  }, [isDrawerOpen, editing, reset]);
 
   async function onSubmit(values: CollectionFormValues) {
     await saveMutation.mutateAsync({
@@ -56,8 +61,7 @@ export function CollectionsPage() {
       title: values.title,
       handle: values.handle ? values.handle.toLowerCase() : undefined,
     });
-    setDrawerOpen(false);
-    setEditing(null);
+    overlay.close();
   }
 
   const columns: DataTableColumn<ProductCollectionDTO>[] = [
@@ -88,10 +92,7 @@ export function CollectionsPage() {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => {
-                setEditing(col);
-                setDrawerOpen(true);
-              }}
+              onClick={() => overlay.open({ type: "edit", collection: col })}
             >
               Edit
             </Button>
@@ -99,7 +100,16 @@ export function CollectionsPage() {
               size="sm"
               variant="ghost"
               disabled={deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate(col.id)}
+              onClick={() => {
+                void confirm({
+                  title: "Delete Collection",
+                  description: `Delete "${col.title}"? Products in this collection will be unlinked. This cannot be undone.`,
+                  confirmLabel: "Delete Collection",
+                  onConfirm: async () => {
+                    await deleteMutation.mutateAsync(col.id);
+                  },
+                });
+              }}
             >
               <Trash2 className="h-3.5 w-3.5 text-rose-500" />
             </Button>
@@ -116,12 +126,7 @@ export function CollectionsPage() {
         description="Group products into storefront collections."
         actions={
           <PermissionGate permission="products:write">
-            <Button
-              onClick={() => {
-                setEditing(null);
-                setDrawerOpen(true);
-              }}
-            >
+            <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
               Create Collection
             </Button>
@@ -136,27 +141,24 @@ export function CollectionsPage() {
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
-        searchValue={search}
-        onSearchChange={(q) => {
-          setSearch(q);
-          setOffset(0);
-        }}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
         searchPlaceholder="Search collections..."
         count={data?.count}
         limit={20}
-        offset={offset}
-        onPageChange={setOffset}
+        offset={list.offset}
+        onPageChange={list.setOffset}
         emptyTitle="No collections yet"
         emptyDescription="Create a collection to organize products."
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={isDrawerOpen}
+        onClose={overlay.close}
         title={editing ? "Edit Collection" : "Create Collection"}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="collection-form" disabled={saveMutation.isPending}>

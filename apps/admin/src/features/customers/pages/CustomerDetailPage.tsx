@@ -2,14 +2,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { PermissionGate } from "@zay/admin-sdk";
 import { Badge, Button, Card, Drawer, Field, Input } from "@zay/ui";
 import { ArrowLeft, MapPin, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
   DetailLoadingSkeleton,
   NotFoundCard,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime } from "@/shared/lib/format";
 import { useCustomerDetail, useCustomerDetailActions } from "../hooks/useCustomers";
 import {
@@ -19,11 +21,16 @@ import {
   editCustomerFormSchema,
 } from "../schemas/customer.schema";
 
+type CustomerDetailOverlay = { type: "edit" } | { type: "address" };
+
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [editOpen, setEditOpen] = useState(false);
-  const [addressOpen, setAddressOpen] = useState(false);
+  const confirm = useConfirm();
+  const overlay = useDisclosure<CustomerDetailOverlay>();
+
+  const isEditOpen = overlay.isOpen && overlay.data?.type === "edit";
+  const isAddressOpen = overlay.isOpen && overlay.data?.type === "address";
 
   const { data, isLoading, error, refetch } = useCustomerDetail(id);
   const { updateMutation, addAddressMutation, deleteMutation } = useCustomerDetailActions(id ?? "");
@@ -47,7 +54,7 @@ export function CustomerDetailPage() {
   });
 
   useEffect(() => {
-    if (editOpen && customer) {
+    if (isEditOpen && customer) {
       editForm.reset({
         firstName: customer.firstName ?? "",
         lastName: customer.lastName ?? "",
@@ -55,10 +62,10 @@ export function CustomerDetailPage() {
         companyName: customer.companyName ?? "",
       });
     }
-  }, [customer, editForm, editOpen]);
+  }, [customer, editForm, isEditOpen]);
 
   useEffect(() => {
-    if (addressOpen) {
+    if (isAddressOpen) {
       addrForm.reset({
         addressName: "Home",
         address1: "",
@@ -67,7 +74,7 @@ export function CustomerDetailPage() {
         countryCode: "us",
       });
     }
-  }, [addrForm, addressOpen]);
+  }, [addrForm, isAddressOpen]);
 
   async function onUpdate(vals: EditCustomerFormValues) {
     await updateMutation.mutateAsync({
@@ -76,7 +83,7 @@ export function CustomerDetailPage() {
       phone: vals.phone || null,
       companyName: vals.companyName || null,
     });
-    setEditOpen(false);
+    overlay.close();
   }
 
   async function onAddAddress(vals: CustomerAddressFormValues) {
@@ -88,12 +95,27 @@ export function CustomerDetailPage() {
       countryCode: vals.countryCode.toLowerCase(),
       isDefaultShipping: (customer?.addresses.length ?? 0) === 0,
     });
-    setAddressOpen(false);
+    overlay.close();
   }
 
-  async function handleDelete() {
-    await deleteMutation.mutateAsync();
-    navigate("/customers");
+  function handleDelete() {
+    if (!customer) {
+      return;
+    }
+
+    const label =
+      [customer.firstName, customer.lastName].filter(Boolean).join(" ") || customer.email;
+
+    void confirm({
+      title: "Delete customer?",
+      description: `${label} and their saved addresses will be permanently removed.`,
+      confirmLabel: "Delete Customer",
+      variant: "danger",
+      onConfirm: async () => {
+        await deleteMutation.mutateAsync();
+        navigate("/customers");
+      },
+    });
   }
 
   if (isLoading) {
@@ -126,14 +148,10 @@ export function CustomerDetailPage() {
         </div>
         <PermissionGate permission="customers:write">
           <div className="flex items-center gap-2">
-            <Button variant="secondary" onClick={() => setEditOpen(true)}>
+            <Button variant="secondary" onClick={() => overlay.open({ type: "edit" })}>
               Edit Profile
             </Button>
-            <Button
-              variant="danger"
-              disabled={deleteMutation.isPending}
-              onClick={() => void handleDelete()}
-            >
+            <Button variant="danger" disabled={deleteMutation.isPending} onClick={handleDelete}>
               <Trash2 className="h-4 w-4" />
               Delete
             </Button>
@@ -149,7 +167,7 @@ export function CustomerDetailPage() {
                 Saved Addresses ({customer.addresses.length})
               </h2>
               <PermissionGate permission="customers:write">
-                <Button size="sm" onClick={() => setAddressOpen(true)}>
+                <Button size="sm" onClick={() => overlay.open({ type: "address" })}>
                   <Plus className="h-3.5 w-3.5" />
                   Add Address
                 </Button>
@@ -225,12 +243,12 @@ export function CustomerDetailPage() {
       </div>
 
       <Drawer
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
+        open={isEditOpen}
+        onClose={overlay.close}
         title="Edit Customer Profile"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setEditOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="edit-customer-form" disabled={updateMutation.isPending}>
@@ -261,12 +279,12 @@ export function CustomerDetailPage() {
       </Drawer>
 
       <Drawer
-        open={addressOpen}
-        onClose={() => setAddressOpen(false)}
+        open={isAddressOpen}
+        onClose={overlay.close}
         title="Add Customer Address"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setAddressOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="add-address-form" disabled={addAddressMutation.isPending}>

@@ -3,11 +3,12 @@ import { PermissionGate } from "@zay/admin-sdk";
 import type { CustomerDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { useCreateCustomer, useCustomersList } from "../hooks/useCustomers";
 import {
@@ -68,10 +69,8 @@ const CUSTOMER_COLUMNS: DataTableColumn<CustomerDTO>[] = [
 
 export function CustomersPage() {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
-  const [offset, setOffset] = useState(0);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const debouncedSearch = useDebouncedValue(search, 250);
+  const { search, debouncedSearch, offset, setSearch, setOffset } = useListParams();
+  const createDrawer = useDisclosure();
 
   const { data, isLoading, error, refetch } = useCustomersList({
     q: debouncedSearch,
@@ -86,10 +85,10 @@ export function CustomersPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) {
+    if (createDrawer.isOpen) {
       form.reset();
     }
-  }, [drawerOpen, form]);
+  }, [createDrawer.isOpen, form]);
 
   async function onCreate(vals: CreateCustomerFormValues) {
     const res = await createMutation.mutateAsync({
@@ -99,7 +98,7 @@ export function CustomersPage() {
       phone: vals.phone || null,
       companyName: vals.companyName || null,
     });
-    setDrawerOpen(false);
+    createDrawer.close();
     navigate(`/customers/${res.customer.id}`);
   }
 
@@ -114,7 +113,7 @@ export function CustomersPage() {
               <Button variant="secondary">Customer Groups</Button>
             </Link>
             <PermissionGate permission="customers:write">
-              <Button onClick={() => setDrawerOpen(true)}>
+              <Button onClick={createDrawer.open}>
                 <Plus className="h-4 w-4" />
                 Create Customer
               </Button>
@@ -132,10 +131,7 @@ export function CustomersPage() {
         error={error}
         onRetry={() => void refetch()}
         searchValue={search}
-        onSearchChange={(q) => {
-          setSearch(q);
-          setOffset(0);
-        }}
+        onSearchChange={setSearch}
         searchPlaceholder="Search by email or name..."
         count={data?.count}
         limit={20}
@@ -146,12 +142,12 @@ export function CustomersPage() {
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={createDrawer.isOpen}
+        onClose={createDrawer.close}
         title="Create Customer"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={createDrawer.close}>
               Cancel
             </Button>
             <Button type="submit" form="create-customer-form" disabled={createMutation.isPending}>

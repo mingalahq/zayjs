@@ -1,25 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { InventoryItemDTO } from "@zay/types";
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Combobox,
-  type ComboboxOption,
-  Drawer,
-  Field,
-  Input,
-  PageHeader,
-  Select,
-} from "@zay/ui";
+import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
 import { Boxes, Minus, Plus, Trash2, Warehouse } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
-import { useProductsList } from "@/features/products/hooks/useProducts";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
+import { CreateInventoryItemDrawer } from "../components/CreateInventoryItemDrawer";
 import {
   useInventoryItems,
   useInventoryLocations,
@@ -27,25 +17,21 @@ import {
 } from "../hooks/useInventory";
 import {
   type CreateInventoryItemFormValues,
-  createInventoryItemFormSchema,
   type StockLevelFormValues,
   stockLevelFormSchema,
 } from "../schemas/inventory.schema";
 
+type InventoryOverlay = { type: "create" } | { type: "level"; item: InventoryItemDTO };
+
 export function InventoryPage() {
-  const [search, setSearch] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
-  const [variantSearch, setVariantSearch] = useState("");
-  const debouncedVariantSearch = useDebouncedValue(variantSearch.trim(), 250);
-  const [selectedVariantOption, setSelectedVariantOption] = useState<ComboboxOption | null>(null);
-  const [levelItem, setLevelItem] = useState<InventoryItemDTO | null>(null);
+  const { search, setSearch } = useListParams();
+  const overlay = useDisclosure<InventoryOverlay>();
+
+  const isCreateOpen = overlay.isOpen && overlay.data?.type === "create";
+  const levelItem = overlay.isOpen && overlay.data?.type === "level" ? overlay.data.item : null;
 
   const itemsQuery = useInventoryItems();
   const locationsQuery = useInventoryLocations();
-  const productsQuery = useProductsList(
-    { q: debouncedVariantSearch || undefined, limit: 20 },
-    createOpen,
-  );
   const { createItemMutation, upsertLevelMutation, adjustMutation, deleteMutation } =
     useInventoryMutations();
 
@@ -60,38 +46,6 @@ export function InventoryPage() {
 
     return skus;
   }, [itemsQuery.data]);
-
-  const variantRecords = useMemo(() => {
-    const map = new Map<
-      string,
-      { variantId: string; title: string; sku: string; alreadyTracked: boolean }
-    >();
-
-    for (const product of productsQuery.data?.products ?? []) {
-      for (const variant of product.variants) {
-        const sku = variant.sku?.trim() ?? "";
-        const alreadyTracked = sku.length > 0 && existingSkus.has(sku.toLowerCase());
-        map.set(variant.id, {
-          variantId: variant.id,
-          title: `${product.title} (${variant.title})`,
-          sku,
-          alreadyTracked,
-        });
-      }
-    }
-
-    return map;
-  }, [productsQuery.data, existingSkus]);
-
-  const variantOptions = useMemo(
-    () =>
-      Array.from(variantRecords.values()).map((entry) => ({
-        value: entry.variantId,
-        label: entry.sku ? `${entry.title}` : `${entry.title} (no SKU)`,
-        disabled: entry.alreadyTracked,
-      })),
-    [variantRecords],
-  );
 
   const locations = locationsQuery.data?.stock_locations ?? [];
   const locationMap = useMemo(() => new Map(locations.map((l) => [l.id, l.name])), [locations]);
@@ -114,23 +68,10 @@ export function InventoryPage() {
     );
   }, [itemsQuery.data, search]);
 
-  const itemForm = useForm<CreateInventoryItemFormValues>({
-    resolver: zodResolver(createInventoryItemFormSchema),
-    defaultValues: { variantId: "", title: "", sku: "", requiresShipping: true },
-  });
-
   const levelForm = useForm<StockLevelFormValues>({
     resolver: zodResolver(stockLevelFormSchema),
     defaultValues: { locationId: "", stockedQuantity: 0, incomingQuantity: 0 },
   });
-
-  useEffect(() => {
-    if (createOpen) {
-      itemForm.reset({ variantId: "", title: "", sku: "", requiresShipping: true });
-      setVariantSearch("");
-      setSelectedVariantOption(null);
-    }
-  }, [createOpen, itemForm]);
 
   useEffect(() => {
     if (levelItem) {
@@ -151,7 +92,7 @@ export function InventoryPage() {
       requiresShipping: vals.requiresShipping,
       ...(vals.variantId ? { variantId: vals.variantId } : {}),
     });
-    setCreateOpen(false);
+    overlay.close();
   }
 
   async function onSaveLevel(vals: StockLevelFormValues) {
@@ -160,7 +101,7 @@ export function InventoryPage() {
     }
 
     await upsertLevelMutation.mutateAsync({ itemId: levelItem.id, ...vals });
-    setLevelItem(null);
+    overlay.close();
   }
 
   const columns: DataTableColumn<InventoryItemDTO>[] = [
@@ -253,7 +194,11 @@ export function InventoryPage() {
       render: (item) => (
         <PermissionGate permission="inventory:write">
           <div className="flex items-center justify-end gap-1.5">
-            <Button size="sm" variant="secondary" onClick={() => setLevelItem(item)}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => overlay.open({ type: "level", item })}
+            >
               Set Stock
             </Button>
             <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(item.id)}>
@@ -276,7 +221,7 @@ export function InventoryPage() {
               <Button variant="secondary">Reservations</Button>
             </Link>
             <PermissionGate permission="inventory:write">
-              <Button onClick={() => setCreateOpen(true)}>
+              <Button onClick={() => overlay.open({ type: "create" })}>
                 <Plus className="h-4 w-4" />
                 Add Inventory Item
               </Button>
@@ -299,104 +244,24 @@ export function InventoryPage() {
         emptyDescription="Add an item to track warehouse stock."
       />
 
-      <Drawer
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="Add Inventory Item"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="create-inv-item-form"
-              disabled={createItemMutation.isPending}
-            >
-              {createItemMutation.isPending ? "Creating..." : "Create Item"}
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="create-inv-item-form"
-          onSubmit={itemForm.handleSubmit(onCreateItem)}
-          className="space-y-4"
-          noValidate
-        >
-          <Field
-            label="Product Variant"
-            hint="Select a product variant to auto-fill Title and SKU and link stock automatically, or leave empty for a standalone item."
-          >
-            <Controller
-              control={itemForm.control}
-              name="variantId"
-              render={({ field }) => (
-                <Combobox
-                  aria-label="Product Variant"
-                  filterMode="server"
-                  options={variantOptions}
-                  selectedOption={selectedVariantOption}
-                  loading={productsQuery.isFetching}
-                  onInputValueChange={setVariantSearch}
-                  value={field.value || null}
-                  onValueChange={(nextVariantId) => {
-                    field.onChange(nextVariantId ?? "");
-
-                    if (!nextVariantId) {
-                      setSelectedVariantOption(null);
-                      return;
-                    }
-
-                    const matchedOption =
-                      variantOptions.find((opt) => opt.value === nextVariantId) ?? null;
-                    setSelectedVariantOption(matchedOption);
-                    const selected = variantRecords.get(nextVariantId);
-
-                    if (selected) {
-                      itemForm.setValue("title", selected.title, { shouldDirty: true });
-
-                      if (selected.sku) {
-                        itemForm.setValue("sku", selected.sku, { shouldDirty: true });
-                      }
-                    }
-                  }}
-                  placeholder="Search product variants by title or SKU..."
-                  emptyMessage="No matching product variants."
-                />
-              )}
-            />
-          </Field>
-          <Field label="Title" error={itemForm.formState.errors.title?.message}>
-            <Input {...itemForm.register("title")} placeholder="e.g. Heavyweight Tee — Black / L" />
-          </Field>
-          <Field label="SKU">
-            <Input {...itemForm.register("sku")} placeholder="TEE-BLK-L" />
-          </Field>
-          <Controller
-            control={itemForm.control}
-            name="requiresShipping"
-            render={({ field }) => (
-              <Checkbox
-                checked={field.value}
-                onCheckedChange={field.onChange}
-                label="Requires physical shipping"
-              />
-            )}
-          />
-        </form>
-      </Drawer>
+      <CreateInventoryItemDrawer
+        open={isCreateOpen}
+        onClose={overlay.close}
+        existingSkus={existingSkus}
+        isPending={createItemMutation.isPending}
+        onSubmit={onCreateItem}
+      />
 
       <Drawer
         open={Boolean(levelItem)}
-        onClose={() => setLevelItem(null)}
+        onClose={overlay.close}
         title="Set Warehouse Stock Level"
         description={
           levelItem ? `Item: ${levelItem.title ?? levelItem.sku ?? levelItem.id}` : undefined
         }
         footer={
           <>
-            <Button variant="secondary" onClick={() => setLevelItem(null)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="stock-level-form" disabled={upsertLevelMutation.isPending}>

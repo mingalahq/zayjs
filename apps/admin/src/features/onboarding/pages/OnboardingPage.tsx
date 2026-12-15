@@ -1,6 +1,7 @@
 import { Badge, Button, Card, Field, Input, Select, ZayLogo } from "@zay/ui";
 import { getCurrencyDecimals } from "@zay/utils";
 import { ArrowLeft, ArrowRight, Check, Globe, Package, Sparkles, Store } from "lucide-react";
+import { Controller } from "react-hook-form";
 import { COUNTRY_OPTIONS, CURRENCY_OPTIONS } from "../constants/onboarding.constants";
 import { useOnboarding } from "../hooks/useOnboarding";
 
@@ -34,28 +35,15 @@ export function OnboardingPage() {
   const {
     step,
     setStep,
+    form,
     regions,
     updateStoreMutation,
     createRegionMutation,
     createProductMutation,
-    storeName,
-    setStoreName,
     defaultCurrency,
-    setDefaultCurrency,
-    addingRegion,
-    setAddingRegion,
-    regionName,
-    setRegionName,
-    regionCurrency,
-    setRegionCurrency,
-    regionCountry,
-    handleRegionCountryChange,
     productTitle,
-    setProductTitle,
-    productPrice,
-    setProductPrice,
-    productSku,
-    setProductSku,
+    regionDisclosure,
+    handleRegionCountryChange,
     finishOnboarding,
     handleSaveStore,
     handleCreateRegion,
@@ -136,19 +124,21 @@ export function OnboardingPage() {
 
             <form onSubmit={(e) => void handleSaveStore(e)} className="space-y-4">
               <Field label="Store Name" required>
-                <Input
-                  value={storeName}
-                  onChange={(e) => setStoreName(e.target.value)}
-                  placeholder="Acme Essentials"
-                />
+                <Input {...form.register("storeName")} placeholder="Acme Essentials" />
               </Field>
 
               <Field label="Default Currency">
-                <Select
-                  ariaLabel="Default Currency"
-                  value={defaultCurrency}
-                  onValueChange={setDefaultCurrency}
-                  options={CURRENCY_OPTIONS}
+                <Controller
+                  control={form.control}
+                  name="defaultCurrency"
+                  render={({ field }) => (
+                    <Select
+                      ariaLabel="Default Currency"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      options={CURRENCY_OPTIONS}
+                    />
+                  )}
                 />
               </Field>
 
@@ -200,7 +190,7 @@ export function OnboardingPage() {
               )}
             </div>
 
-            {addingRegion ? (
+            {regionDisclosure.isOpen ? (
               <form
                 onSubmit={(e) => void handleCreateRegion(e)}
                 className="space-y-3 rounded-2xl bg-slate-50 p-4"
@@ -208,29 +198,40 @@ export function OnboardingPage() {
                 <p className="text-xs font-semibold text-slate-900">Add a region</p>
                 <Field label="Region Name" required>
                   <Input
-                    value={regionName}
-                    onChange={(e) => setRegionName(e.target.value)}
+                    {...form.register("regionName")}
                     placeholder="Southeast Asia"
                     className="bg-white"
                   />
                 </Field>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="Currency">
-                    <Select
-                      ariaLabel="Region currency"
-                      value={regionCurrency}
-                      onValueChange={setRegionCurrency}
-                      options={CURRENCY_OPTIONS}
-                      className="bg-white"
+                    <Controller
+                      control={form.control}
+                      name="regionCurrency"
+                      render={({ field }) => (
+                        <Select
+                          ariaLabel="Region currency"
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          options={CURRENCY_OPTIONS}
+                          className="bg-white"
+                        />
+                      )}
                     />
                   </Field>
                   <Field label="Primary Country">
-                    <Select
-                      ariaLabel="Primary Country"
-                      value={regionCountry}
-                      onValueChange={handleRegionCountryChange}
-                      options={COUNTRY_OPTIONS}
-                      className="bg-white"
+                    <Controller
+                      control={form.control}
+                      name="regionCountry"
+                      render={({ field }) => (
+                        <Select
+                          ariaLabel="Primary Country"
+                          value={field.value}
+                          onValueChange={handleRegionCountryChange}
+                          options={COUNTRY_OPTIONS}
+                          className="bg-white"
+                        />
+                      )}
                     />
                   </Field>
                 </div>
@@ -239,7 +240,7 @@ export function OnboardingPage() {
                     type="button"
                     size="sm"
                     variant="secondary"
-                    onClick={() => setAddingRegion(false)}
+                    onClick={regionDisclosure.close}
                   >
                     Cancel
                   </Button>
@@ -249,12 +250,7 @@ export function OnboardingPage() {
                 </div>
               </form>
             ) : (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setAddingRegion(true)}
-              >
+              <Button type="button" variant="secondary" size="sm" onClick={regionDisclosure.open}>
                 + Add another region
               </Button>
             )}
@@ -290,11 +286,7 @@ export function OnboardingPage() {
 
             <form onSubmit={(e) => void handleCreateProduct(e)} className="space-y-4">
               <Field label="Product Title">
-                <Input
-                  value={productTitle}
-                  onChange={(e) => setProductTitle(e.target.value)}
-                  placeholder="Classic Cotton T-Shirt"
-                />
+                <Input {...form.register("productTitle")} placeholder="Classic Cotton T-Shirt" />
               </Field>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -303,17 +295,12 @@ export function OnboardingPage() {
                     type="number"
                     step="any"
                     min="0"
-                    value={productPrice}
-                    onChange={(e) => setProductPrice(e.target.value)}
+                    {...form.register("productPrice")}
                     placeholder={getCurrencyDecimals(defaultCurrency) === 0 ? "25000" : "29.99"}
                   />
                 </Field>
                 <Field label="SKU (optional)">
-                  <Input
-                    value={productSku}
-                    onChange={(e) => setProductSku(e.target.value)}
-                    placeholder="TSHIRT-001"
-                  />
+                  <Input {...form.register("productSku")} placeholder="TSHIRT-001" />
                 </Field>
               </div>
 

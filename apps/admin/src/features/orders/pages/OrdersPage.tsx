@@ -2,10 +2,9 @@ import { PluginSlot } from "@zay/admin-sdk";
 import type { OrderDTO } from "@zay/types";
 import { PageHeader, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { useOrdersList } from "../hooks/useOrders";
 
@@ -63,10 +62,9 @@ const ORDER_COLUMNS: DataTableColumn<OrderDTO>[] = [
 
 export function OrdersPage() {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
-  const [paymentFilter, setPaymentFilter] = useState("");
-  const [offset, setOffset] = useState(0);
-  const debouncedSearch = useDebouncedValue(search, 250);
+  const { search, debouncedSearch, offset, setSearch, setOffset, getFilter, setFilter } =
+    useListParams();
+  const paymentFilter = getFilter("paymentStatus");
 
   const { data, isLoading, error, refetch } = useOrdersList({
     q: debouncedSearch,
@@ -92,17 +90,11 @@ export function OrdersPage() {
         rowKey={(o) => o.id}
         onRowClick={(o) => navigate(`/orders/${o.id}`)}
         searchValue={search}
-        onSearchChange={(val) => {
-          setSearch(val);
-          setOffset(0);
-        }}
+        onSearchChange={setSearch}
         searchPlaceholder="Search by #displayId or email..."
         filters={PAYMENT_FILTERS}
         activeFilter={paymentFilter}
-        onFilterChange={(val) => {
-          setPaymentFilter(val);
-          setOffset(0);
-        }}
+        onFilterChange={(val) => setFilter("paymentStatus", val)}
         onPageChange={setOffset}
         emptyTitle="No orders found"
         emptyDescription="New customer orders will appear right here."

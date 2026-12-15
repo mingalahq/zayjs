@@ -4,13 +4,18 @@ import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { PromotionDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { Plus, Tag, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { usePromotionMutations, usePromotionsList } from "../hooks/usePromotions";
 import { type PromotionFormValues, promotionFormSchema } from "../schemas/promotion.schema";
+
+type PromotionOverlay = { type: "create" } | { type: "edit"; promotion: PromotionDTO };
 
 const VALUE_TYPE_OPTIONS = [
   { value: "percentage", label: "Percentage (%)" },
@@ -32,10 +37,13 @@ function getSaveButtonLabel(isPending: boolean, isEditing: boolean): string {
 }
 
 export function PromotionsPage() {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editing, setEditing] = useState<PromotionDTO | null>(null);
+  const confirm = useConfirm();
+  const list = useListParams();
+  const overlay = useDisclosure<PromotionOverlay>();
+
+  const statusFilter = list.getFilter("status", "all");
+  const isDrawerOpen = overlay.isOpen;
+  const editing = overlay.data?.type === "edit" ? overlay.data.promotion : null;
 
   const { data, isLoading, error, refetch } = usePromotionsList();
   const { saveMutation, toggleMutation, deleteMutation } = usePromotionMutations();
@@ -53,7 +61,7 @@ export function PromotionsPage() {
   });
 
   useEffect(() => {
-    if (!drawerOpen) {
+    if (!isDrawerOpen) {
       return;
     }
 
@@ -65,11 +73,11 @@ export function PromotionsPage() {
       status: editing?.status ?? "active",
       usageLimit: editing?.usageLimit ? String(editing.usageLimit) : "",
     });
-  }, [drawerOpen, editing, form]);
+  }, [isDrawerOpen, editing, form]);
 
   const rows = useMemo(() => {
     const all = data?.promotions ?? [];
-    const q = search.trim().toLowerCase();
+    const q = list.search.trim().toLowerCase();
 
     return all.filter((p) => {
       if (statusFilter !== "all" && p.status !== statusFilter) {
@@ -82,7 +90,7 @@ export function PromotionsPage() {
 
       return true;
     });
-  }, [data, search, statusFilter]);
+  }, [data, list.search, statusFilter]);
 
   async function onSubmit(vals: PromotionFormValues) {
     const parsedLimit = vals.usageLimit
@@ -102,8 +110,7 @@ export function PromotionsPage() {
         usageLimit: parsedLimit,
       },
     });
-    setDrawerOpen(false);
-    setEditing(null);
+    overlay.close();
   }
 
   const watchValueType = form.watch("valueType");
@@ -159,14 +166,25 @@ export function PromotionsPage() {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => {
-                setEditing(p);
-                setDrawerOpen(true);
-              }}
+              onClick={() => overlay.open({ type: "edit", promotion: p })}
             >
               Edit
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(p.id)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={deleteMutation.isPending}
+              onClick={() => {
+                void confirm({
+                  title: "Delete Promotion",
+                  description: `Delete promo code "${p.code}"? Customers will no longer be able to redeem it. This cannot be undone.`,
+                  confirmLabel: "Delete Promotion",
+                  onConfirm: async () => {
+                    await deleteMutation.mutateAsync(p.id);
+                  },
+                });
+              }}
+            >
               <Trash2 className="h-3.5 w-3.5 text-rose-500" />
             </Button>
           </div>
@@ -182,12 +200,7 @@ export function PromotionsPage() {
         description="Create and manage discount codes."
         actions={
           <PermissionGate permission="products:write">
-            <Button
-              onClick={() => {
-                setEditing(null);
-                setDrawerOpen(true);
-              }}
-            >
+            <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
               Create Promotion
             </Button>
@@ -202,8 +215,8 @@ export function PromotionsPage() {
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
-        searchValue={search}
-        onSearchChange={setSearch}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
         searchPlaceholder="Search promo code..."
         filters={[
           { value: "all", label: "All" },
@@ -212,18 +225,18 @@ export function PromotionsPage() {
           { value: "inactive", label: "Inactive" },
         ]}
         activeFilter={statusFilter}
-        onFilterChange={setStatusFilter}
+        onFilterChange={(val) => list.setFilter("status", val, "all")}
         emptyTitle="No promotions found"
         emptyDescription="Create a promo code to offer discounts."
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={isDrawerOpen}
+        onClose={overlay.close}
         title={editing ? "Edit Promotion" : "Create Promotion"}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="promotion-form" disabled={saveMutation.isPending}>

@@ -19,20 +19,26 @@ import { Controller, useForm } from "react-hook-form";
 import { useAuth } from "@/features/auth/context/AuthProvider";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime } from "@/shared/lib/format";
 import { useStaffInvites, useStaffUsers, useTeamMutations } from "../hooks/useOperations";
 import { useRbacRoles } from "../hooks/useSettings";
 import { type InviteFormValues, inviteFormSchema } from "../schemas/settings.schema";
 
+type UsersOverlay = { type: "invite" } | { type: "roles"; user: StaffUserDTO };
+
 export function UsersSettingsPage() {
   const { toast } = useToast();
   const { user: currentUser } = useAuth();
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [roleTarget, setRoleTarget] = useState<StaffUserDTO | null>(null);
   const confirm = useConfirm();
+  const overlay = useDisclosure<UsersOverlay>();
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const wasInviteOpenRef = useRef(false);
+
+  const activeOverlay = overlay.data;
+  const inviteOpen = activeOverlay?.type === "invite";
+  const roleTarget = activeOverlay?.type === "roles" ? activeOverlay.user : null;
 
   const usersQuery = useStaffUsers();
   const invitesQuery = useStaffInvites();
@@ -58,12 +64,12 @@ export function UsersSettingsPage() {
 
   async function onCreateInvite(vals: InviteFormValues) {
     await createInviteMutation.mutateAsync(vals);
-    setInviteOpen(false);
+    overlay.close();
   }
 
   function openRoleDrawer(user: StaffUserDTO) {
-    setRoleTarget(user);
     setSelectedRoles(user.roles);
+    overlay.open({ type: "roles", user });
   }
 
   async function saveRoles() {
@@ -75,7 +81,7 @@ export function UsersSettingsPage() {
       id: roleTarget.id,
       roleIds: selectedRoles,
     });
-    setRoleTarget(null);
+    overlay.close();
   }
 
   function copyInviteToken(inv: StaffInviteDTO) {
@@ -230,7 +236,7 @@ export function UsersSettingsPage() {
         description="Manage admin staff accounts, RBAC roles, and pending invitations."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => setInviteOpen(true)}>
+            <Button onClick={() => overlay.open({ type: "invite" })}>
               <MailPlus className="h-4 w-4" />
               Invite Member
             </Button>
@@ -271,11 +277,11 @@ export function UsersSettingsPage() {
 
       <Drawer
         open={inviteOpen}
-        onClose={() => setInviteOpen(false)}
+        onClose={overlay.close}
         title="Invite Team Member"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setInviteOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="invite-form" disabled={createInviteMutation.isPending}>
@@ -316,12 +322,12 @@ export function UsersSettingsPage() {
 
       <Drawer
         open={Boolean(roleTarget)}
-        onClose={() => setRoleTarget(null)}
+        onClose={overlay.close}
         title={`Roles · ${roleTarget?.name ?? ""}`}
         description={roleTarget?.email}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setRoleTarget(null)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button

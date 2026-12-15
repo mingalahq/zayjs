@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime } from "@/shared/lib/format";
 import type { ApiKeyWithChannelsDTO } from "../api/settings.api";
 import { useApiKeyMutations, useApiKeysList, useSalesChannelsList } from "../hooks/useSettings";
@@ -28,14 +29,21 @@ const KEY_TYPE_OPTIONS = [
   { value: "secret", label: "Secret (sk_zay_*)" },
 ];
 
+type ApiKeyOverlay =
+  | { type: "create" }
+  | { type: "created"; title: string; token: string }
+  | { type: "channels"; apiKey: ApiKeyWithChannelsDTO };
+
 export function ApiKeysSettingsPage() {
   const { toast } = useToast();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [channelTarget, setChannelTarget] = useState<ApiKeyWithChannelsDTO | null>(null);
   const confirm = useConfirm();
-  const [createdKey, setCreatedKey] = useState<{ title: string; token: string } | null>(null);
-  const [selectedChannelIds, setSelectedChannelIds] = useState<string[]>([]);
+  const overlay = useDisclosure<ApiKeyOverlay>();
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const activeOverlay = overlay.data;
+  const isCreateOpen = activeOverlay?.type === "create";
+  const channelTarget = activeOverlay?.type === "channels" ? activeOverlay.apiKey : null;
+  const createdKey = activeOverlay?.type === "created" ? activeOverlay : null;
 
   const keysQuery = useApiKeysList();
   const channelsQuery = useSalesChannelsList(true);
@@ -50,37 +58,44 @@ export function ApiKeysSettingsPage() {
     defaultValues: { title: "", type: "publishable" },
   });
 
+  const channelForm = useForm<{ channelIds: string[] }>({
+    defaultValues: { channelIds: [] },
+  });
+
+  const selectedChannelIds = channelForm.watch("channelIds");
+
   useEffect(() => {
-    if (drawerOpen) {
+    if (isCreateOpen) {
       form.reset({ title: "", type: "publishable" });
     }
-  }, [drawerOpen, form]);
+  }, [isCreateOpen, form]);
 
   function openChannelDrawer(key: ApiKeyWithChannelsDTO) {
-    setChannelTarget(key);
-    setSelectedChannelIds(key.salesChannelIds ?? []);
+    channelForm.reset({ channelIds: key.salesChannelIds ?? [] });
+    overlay.open({ type: "channels", apiKey: key });
   }
 
-  async function saveKeyChannels() {
+  async function saveKeyChannels(vals: { channelIds: string[] }) {
     if (!channelTarget) {
       return;
     }
 
     const prev = new Set(channelTarget.salesChannelIds ?? []);
-    const next = new Set(selectedChannelIds);
-    const add = selectedChannelIds.filter((id) => !prev.has(id));
+    const next = new Set(vals.channelIds);
+    const add = vals.channelIds.filter((id) => !prev.has(id));
     const remove = Array.from(prev).filter((id) => !next.has(id));
     await syncChannelsMutation.mutateAsync({ id: channelTarget.id, add, remove });
-    setChannelTarget(null);
+    overlay.close();
   }
 
   async function onCreate(vals: ApiKeyFormValues) {
     try {
       const res = await createMutation.mutateAsync(vals);
-      setDrawerOpen(false);
 
       if (res?.api_key?.token) {
-        setCreatedKey({ title: res.api_key.title, token: res.api_key.token });
+        overlay.open({ type: "created", title: res.api_key.title, token: res.api_key.token });
+      } else {
+        overlay.close();
       }
     } catch {
       // Handled by mutation onError toast
@@ -209,7 +224,7 @@ export function ApiKeysSettingsPage() {
         description="Manage storefront and backend API keys."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => setDrawerOpen(true)}>
+            <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
               Create API Key
             </Button>
@@ -229,12 +244,12 @@ export function ApiKeysSettingsPage() {
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={isCreateOpen}
+        onClose={overlay.close}
         title="Create API Key"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="api-key-form" disabled={createMutation.isPending}>
@@ -270,29 +285,36 @@ export function ApiKeysSettingsPage() {
 
       <Drawer
         open={Boolean(channelTarget)}
-        onClose={() => setChannelTarget(null)}
+        onClose={overlay.close}
         title={`Channels · ${channelTarget?.title ?? ""}`}
         description="Scope this publishable key to specific sales channels."
         footer={
           <>
-            <Button variant="secondary" onClick={() => setChannelTarget(null)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button
+              type="submit"
+              form="api-key-channels-form"
               disabled={syncChannelsMutation.isPending}
-              onClick={() => void saveKeyChannels()}
             >
               {syncChannelsMutation.isPending ? "Saving..." : "Save Channels"}
             </Button>
           </>
         }
       >
-        <div className="space-y-2">
+        <form
+          id="api-key-channels-form"
+          onSubmit={channelForm.handleSubmit(saveKeyChannels)}
+          className="space-y-2"
+          noValidate
+        >
           {(channelsQuery.data?.sales_channels ?? []).length === 0 ? (
             <p className="text-xs text-slate-500">No sales channels configured yet.</p>
           ) : (
             (channelsQuery.data?.sales_channels ?? []).map((sc) => {
               const checked = selectedChannelIds.includes(sc.id);
+
               return (
                 <div
                   key={sc.id}
@@ -302,24 +324,23 @@ export function ApiKeysSettingsPage() {
                     label={sc.name}
                     description={sc.description ?? sc.id}
                     checked={checked}
-                    onCheckedChange={(next) =>
-                      setSelectedChannelIds(
-                        next
-                          ? [...selectedChannelIds, sc.id]
-                          : selectedChannelIds.filter((id) => id !== sc.id),
-                      )
-                    }
+                    onCheckedChange={(next) => {
+                      const updated = next
+                        ? [...selectedChannelIds, sc.id]
+                        : selectedChannelIds.filter((id) => id !== sc.id);
+                      channelForm.setValue("channelIds", updated);
+                    }}
                   />
                 </div>
               );
             })
           )}
-        </div>
+        </form>
       </Drawer>
 
       <DialogModal
         open={Boolean(createdKey)}
-        onClose={() => setCreatedKey(null)}
+        onClose={overlay.close}
         ariaLabel="API key created"
         className="max-w-lg"
       >
@@ -354,7 +375,7 @@ export function ApiKeysSettingsPage() {
         </div>
 
         <div className="flex items-center justify-end border-t border-slate-100 bg-slate-50/70 px-6 py-4">
-          <Button onClick={() => setCreatedKey(null)}>Done</Button>
+          <Button onClick={overlay.close}>Done</Button>
         </div>
       </DialogModal>
     </div>

@@ -3,15 +3,23 @@ import { PermissionGate } from "@zay/admin-sdk";
 import type { RoleDefinition } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { Plus, Shield, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useRbacPermissions, useRbacRoleMutations, useRbacRoles } from "../hooks/useSettings";
 import { type RoleFormValues, roleFormSchema } from "../schemas/settings.schema";
 
+type RoleOverlay = { type: "create" } | { type: "edit"; role: RoleDefinition };
+
 export function RolesSettingsPage() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editing, setEditing] = useState<RoleDefinition | null>(null);
+  const confirm = useConfirm();
+  const overlay = useDisclosure<RoleOverlay>();
+
+  const activeOverlay = overlay.data;
+  const drawerOpen = overlay.isOpen;
+  const editing = activeOverlay?.type === "edit" ? activeOverlay.role : null;
 
   const rolesQuery = useRbacRoles();
   const permsQuery = useRbacPermissions(drawerOpen);
@@ -40,8 +48,7 @@ export function RolesSettingsPage() {
 
   async function onSubmit(vals: RoleFormValues) {
     await saveMutation.mutateAsync({ id: editing?.id, ...vals });
-    setDrawerOpen(false);
-    setEditing(null);
+    overlay.close();
   }
 
   const selectedPerms = form.watch("permissions");
@@ -92,15 +99,26 @@ export function RolesSettingsPage() {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => {
-                setEditing(r);
-                setDrawerOpen(true);
-              }}
+              onClick={() => overlay.open({ type: "edit", role: r })}
             >
               Edit Matrix
             </Button>
             {!r.isSystem && (
-              <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(r.id)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={deleteMutation.isPending}
+                onClick={() => {
+                  void confirm({
+                    title: "Delete Role",
+                    description: `Delete custom role "${r.name}"? Staff assigned only this role will lose its permissions.`,
+                    confirmLabel: "Delete Role",
+                    onConfirm: async () => {
+                      await deleteMutation.mutateAsync(r.id);
+                    },
+                  });
+                }}
+              >
                 <Trash2 className="h-3.5 w-3.5 text-rose-500" />
               </Button>
             )}
@@ -117,12 +135,7 @@ export function RolesSettingsPage() {
         description="Manage staff roles and permissions."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button
-              onClick={() => {
-                setEditing(null);
-                setDrawerOpen(true);
-              }}
-            >
+            <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
               Create Custom Role
             </Button>
@@ -143,13 +156,13 @@ export function RolesSettingsPage() {
 
       <Drawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={overlay.close}
         title={editing ? `Edit Role: ${editing.name}` : "Create Custom Role"}
         description="Choose permissions for this role."
         width="max-w-xl"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="role-form" disabled={saveMutation.isPending}>

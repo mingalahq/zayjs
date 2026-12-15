@@ -5,7 +5,6 @@ import type { DraftOrderDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { ArrowRight, CheckCircle2, FileText, Plus, XCircle } from "lucide-react";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -13,13 +12,16 @@ import {
   useDraftOrders,
 } from "@/features/settings/hooks/useCatalogAndOperations";
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { type DraftOrderFormValues, draftOrderFormSchema } from "../schemas/order.schema";
 
 export function DraftOrdersPage() {
   const navigate = useNavigate();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const confirm = useConfirm();
+  const createDrawer = useDisclosure();
 
   const draftsQuery = useDraftOrders();
   const regionsQuery = useRegionsList();
@@ -60,13 +62,25 @@ export function DraftOrdersPage() {
         },
       ],
     });
-    setDrawerOpen(false);
+    createDrawer.close();
     form.reset();
   }
 
   async function handleConvert(draft: DraftOrderDTO) {
     const res = await convertMutation.mutateAsync(draft.id);
     navigate(`/orders/${res.order.id}`);
+  }
+
+  function handleCancel(draft: DraftOrderDTO) {
+    void confirm({
+      title: "Cancel draft order?",
+      description: `Draft ${formatOrderNumber(draft.displayId)} will be marked as canceled and can no longer be converted to an order.`,
+      confirmLabel: "Cancel Draft",
+      variant: "danger",
+      onConfirm: async () => {
+        await cancelMutation.mutateAsync(draft.id);
+      },
+    });
   }
 
   const columns: DataTableColumn<DraftOrderDTO>[] = [
@@ -139,7 +153,12 @@ export function DraftOrdersPage() {
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Convert to Order
                 </Button>
-                <Button size="sm" variant="danger" onClick={() => cancelMutation.mutate(d.id)}>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={cancelMutation.isPending}
+                  onClick={() => handleCancel(d)}
+                >
                   <XCircle className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -173,7 +192,7 @@ export function DraftOrdersPage() {
             <Button
               onClick={() => {
                 form.setValue("regionId", regions[0]?.id ?? "");
-                setDrawerOpen(true);
+                createDrawer.open();
               }}
             >
               <Plus className="h-4 w-4" />
@@ -195,12 +214,12 @@ export function DraftOrdersPage() {
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={createDrawer.isOpen}
+        onClose={createDrawer.close}
         title="Create Draft Order"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={createDrawer.close}>
               Cancel
             </Button>
             <Button type="submit" form="draft-order-form" disabled={createMutation.isPending}>

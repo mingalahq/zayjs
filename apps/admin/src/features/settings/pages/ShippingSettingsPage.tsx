@@ -15,9 +15,10 @@ import {
   Skeleton,
 } from "@zay/ui";
 import { Globe, MapPin, Plus, Trash2, Truck } from "lucide-react";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CountryChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount } from "@/shared/lib/format";
 import {
   useFulfillmentSets,
@@ -36,10 +37,19 @@ import {
   shippingProfileFormSchema,
 } from "../schemas/settings.schema";
 
+type ShippingOverlay =
+  | { type: "create-set" }
+  | { type: "create-zone"; fulfillmentSet: FulfillmentSetDTO }
+  | { type: "create-option"; serviceZone: ServiceZoneDTO };
+
 export function ShippingSettingsPage() {
-  const [setDrawerOpen, setSetDrawerOpen] = useState(false);
-  const [zoneTarget, setZoneTarget] = useState<FulfillmentSetDTO | null>(null);
-  const [optionTarget, setOptionTarget] = useState<ServiceZoneDTO | null>(null);
+  const confirm = useConfirm();
+  const overlay = useDisclosure<ShippingOverlay>();
+
+  const activeOverlay = overlay.data;
+  const setDrawerOpen = activeOverlay?.type === "create-set";
+  const zoneTarget = activeOverlay?.type === "create-zone" ? activeOverlay.fulfillmentSet : null;
+  const optionTarget = activeOverlay?.type === "create-option" ? activeOverlay.serviceZone : null;
 
   const profilesQuery = useShippingProfiles();
   const setsQuery = useFulfillmentSets();
@@ -94,7 +104,7 @@ export function ShippingSettingsPage() {
       type: vals.type,
       stockLocationId: vals.stockLocationId || undefined,
     });
-    setSetDrawerOpen(false);
+    overlay.close();
     fsetForm.reset({ name: "", type: "shipping", stockLocationId: "" });
   }
 
@@ -118,7 +128,7 @@ export function ShippingSettingsPage() {
         geoZones: codes.map((countryCode) => ({ type: "country", countryCode })),
       },
     });
-    setZoneTarget(null);
+    overlay.close();
     zoneForm.reset({ name: "", countryCodes: ["mm", "us"] });
   }
 
@@ -134,7 +144,7 @@ export function ShippingSettingsPage() {
       currencyCode: vals.currencyCode.toLowerCase(),
       shippingProfileId: vals.shippingProfileId || null,
     });
-    setOptionTarget(null);
+    overlay.close();
     optionForm.reset({
       name: "Standard Delivery",
       amount: 0,
@@ -160,7 +170,7 @@ export function ShippingSettingsPage() {
             description="Add service zones and checkout shipping rates."
             action={
               <PermissionGate permission="settings:manage">
-                <Button onClick={() => setSetDrawerOpen(true)}>
+                <Button onClick={() => overlay.open({ type: "create-set" })}>
                   <Plus className="h-4 w-4" />
                   New Fulfillment Set
                 </Button>
@@ -191,14 +201,28 @@ export function ShippingSettingsPage() {
 
               <PermissionGate permission="settings:manage">
                 <div className="flex items-center gap-1.5">
-                  <Button size="sm" variant="secondary" onClick={() => setZoneTarget(fset)}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => overlay.open({ type: "create-zone", fulfillmentSet: fset })}
+                  >
                     <Globe className="h-3.5 w-3.5" />
                     Add Service Zone
                   </Button>
                   <Button
                     size="sm"
                     variant="danger"
-                    onClick={() => deleteSetMutation.mutate(fset.id)}
+                    disabled={deleteSetMutation.isPending}
+                    onClick={() => {
+                      void confirm({
+                        title: "Delete Fulfillment Set",
+                        description: `Delete "${fset.name}" and its service zones and shipping options?`,
+                        confirmLabel: "Delete Set",
+                        onConfirm: async () => {
+                          await deleteSetMutation.mutateAsync(fset.id);
+                        },
+                      });
+                    }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -232,7 +256,9 @@ export function ShippingSettingsPage() {
                           <Button
                             size="sm"
                             variant="secondary"
-                            onClick={() => setOptionTarget(zone)}
+                            onClick={() =>
+                              overlay.open({ type: "create-option", serviceZone: zone })
+                            }
                           >
                             <Plus className="h-3.5 w-3.5" />
                             Add Option
@@ -240,12 +266,20 @@ export function ShippingSettingsPage() {
                           <Button
                             size="sm"
                             variant="danger"
-                            onClick={() =>
-                              deleteZoneMutation.mutate({
-                                fulfillmentSetId: fset.id,
-                                zoneId: zone.id,
-                              })
-                            }
+                            disabled={deleteZoneMutation.isPending}
+                            onClick={() => {
+                              void confirm({
+                                title: "Delete Service Zone",
+                                description: `Delete service zone "${zone.name}" and its shipping options?`,
+                                confirmLabel: "Delete Zone",
+                                onConfirm: async () => {
+                                  await deleteZoneMutation.mutateAsync({
+                                    fulfillmentSetId: fset.id,
+                                    zoneId: zone.id,
+                                  });
+                                },
+                              });
+                            }}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -274,7 +308,17 @@ export function ShippingSettingsPage() {
                                 <button
                                   type="button"
                                   aria-label="Delete option"
-                                  onClick={() => deleteOptionMutation.mutate(opt.id)}
+                                  disabled={deleteOptionMutation.isPending}
+                                  onClick={() => {
+                                    void confirm({
+                                      title: "Delete Shipping Option",
+                                      description: `Delete shipping option "${opt.name}"?`,
+                                      confirmLabel: "Delete Option",
+                                      onConfirm: async () => {
+                                        await deleteOptionMutation.mutateAsync(opt.id);
+                                      },
+                                    });
+                                  }}
                                   className="cursor-pointer text-slate-400 hover:text-rose-600"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -302,7 +346,7 @@ export function ShippingSettingsPage() {
         description="Configure shipping profiles, fulfillment sets, geo zones, and delivery options."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => setSetDrawerOpen(true)}>
+            <Button onClick={() => overlay.open({ type: "create-set" })}>
               <Plus className="h-4 w-4" />
               New Fulfillment Set
             </Button>
@@ -357,7 +401,17 @@ export function ShippingSettingsPage() {
                   <button
                     type="button"
                     aria-label="Delete profile"
-                    onClick={() => deleteProfileMutation.mutate(p.id)}
+                    disabled={deleteProfileMutation.isPending}
+                    onClick={() => {
+                      void confirm({
+                        title: "Delete Shipping Profile",
+                        description: `Delete shipping profile "${p.name}"?`,
+                        confirmLabel: "Delete Profile",
+                        onConfirm: async () => {
+                          await deleteProfileMutation.mutateAsync(p.id);
+                        },
+                      });
+                    }}
                     className="cursor-pointer text-slate-400 hover:text-rose-600"
                   >
                     <Trash2 className="h-3 w-3" />
@@ -373,11 +427,11 @@ export function ShippingSettingsPage() {
 
       <Drawer
         open={setDrawerOpen}
-        onClose={() => setSetDrawerOpen(false)}
+        onClose={overlay.close}
         title="New Fulfillment Set"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setSetDrawerOpen(false)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="fset-form" disabled={createSetMutation.isPending}>
@@ -434,11 +488,11 @@ export function ShippingSettingsPage() {
 
       <Drawer
         open={Boolean(zoneTarget)}
-        onClose={() => setZoneTarget(null)}
+        onClose={overlay.close}
         title={`Add Service Zone · ${zoneTarget?.name ?? ""}`}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setZoneTarget(null)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="zone-form" disabled={createZoneMutation.isPending}>
@@ -474,11 +528,11 @@ export function ShippingSettingsPage() {
 
       <Drawer
         open={Boolean(optionTarget)}
-        onClose={() => setOptionTarget(null)}
+        onClose={overlay.close}
         title={`Add Shipping Option · ${optionTarget?.name ?? ""}`}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setOptionTarget(null)}>
+            <Button variant="secondary" onClick={overlay.close}>
               Cancel
             </Button>
             <Button type="submit" form="option-form" disabled={createOptionMutation.isPending}>

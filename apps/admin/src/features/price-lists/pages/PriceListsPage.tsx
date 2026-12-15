@@ -14,10 +14,11 @@ import {
   Textarea,
 } from "@zay/ui";
 import { Percent, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime } from "@/shared/lib/format";
 import { useCreatePriceList, usePriceLists } from "../hooks/usePriceLists";
 import {
@@ -81,7 +82,7 @@ const COLUMNS: DataTableColumn<PriceListDTO>[] = [
 
 export function PriceListsPage() {
   const navigate = useNavigate();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const createDrawer = useDisclosure();
 
   const { data, isLoading, error, refetch } = usePriceLists();
   const createMutation = useCreatePriceList();
@@ -99,10 +100,10 @@ export function PriceListsPage() {
   });
 
   useEffect(() => {
-    if (drawerOpen) {
+    if (createDrawer.isOpen) {
       form.reset();
     }
-  }, [drawerOpen, form]);
+  }, [createDrawer.isOpen, form]);
 
   async function onCreate(vals: CreatePriceListFormValues) {
     const res = await createMutation.mutateAsync({
@@ -113,7 +114,7 @@ export function PriceListsPage() {
       startsAt: vals.startsAt ? new Date(vals.startsAt).toISOString() : null,
       endsAt: vals.endsAt ? new Date(vals.endsAt).toISOString() : null,
     });
-    setDrawerOpen(false);
+    createDrawer.close();
     navigate(`/price-lists/${res.price_list.id}`);
   }
 
@@ -124,7 +125,7 @@ export function PriceListsPage() {
         description="Manage sale and custom price overrides."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => setDrawerOpen(true)}>
+            <Button onClick={createDrawer.open}>
               <Plus className="h-4 w-4" />
               Create Price List
             </Button>
@@ -145,12 +146,12 @@ export function PriceListsPage() {
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={createDrawer.isOpen}
+        onClose={createDrawer.close}
         title="Create Price List"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={createDrawer.close}>
               Cancel
             </Button>
             <Button type="submit" form="create-pricelist-form" disabled={createMutation.isPending}>

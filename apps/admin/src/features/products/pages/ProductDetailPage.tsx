@@ -5,11 +5,13 @@ import { ArrowLeft, DollarSign, Image as ImageIcon, Plus, Trash2, Upload } from 
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { uploadAdminFile } from "@/shared/api/client";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
   DetailLoadingSkeleton,
   NotFoundCard,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount, getErrorMessage } from "@/shared/lib/format";
 import { extractVariantPrices } from "../api/products.api";
 import {
@@ -19,16 +21,24 @@ import {
 } from "../components/ProductDetailDrawers";
 import { useProductDetail, useProductDetailActions } from "../hooks/useProducts";
 
+type ProductDetailOverlay =
+  | { type: "edit" }
+  | { type: "add-variant" }
+  | { type: "variant-prices"; variant: ProductVariantDTO };
+
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const canWrite = useCanPermission("products:write");
-
-  const [editOpen, setEditOpen] = useState(false);
-  const [variantOpen, setVariantOpen] = useState(false);
-  const [priceVariant, setPriceVariant] = useState<ProductVariantDTO | null>(null);
+  const overlay = useDisclosure<ProductDetailOverlay>();
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
+
+  const activeOverlay = overlay.data;
+  const isEditOpen = activeOverlay?.type === "edit";
+  const isVariantOpen = activeOverlay?.type === "add-variant";
+  const priceVariant = activeOverlay?.type === "variant-prices" ? activeOverlay.variant : null;
 
   const { data, isLoading, error, refetch } = useProductDetail(id);
   const { updateMutation, deleteMutation, addVariantMutation, replacePricesMutation } =
@@ -60,9 +70,20 @@ export function ProductDetailPage() {
     thumbnailUploadLabel = "Replace";
   }
 
-  async function handleDelete() {
-    await deleteMutation.mutateAsync();
-    navigate("/products");
+  function handleDelete() {
+    if (!product) {
+      return;
+    }
+
+    void confirm({
+      title: "Delete Product",
+      description: `Delete "${product.title}" and all its variants? This cannot be undone.`,
+      confirmLabel: "Delete Product",
+      onConfirm: async () => {
+        await deleteMutation.mutateAsync();
+        navigate("/products");
+      },
+    });
   }
 
   async function handleQuickThumbnailUpload(file: File | undefined) {
@@ -106,13 +127,17 @@ export function ProductDetailPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="secondary" disabled={!canWrite} onClick={() => setEditOpen(true)}>
+          <Button
+            variant="secondary"
+            disabled={!canWrite}
+            onClick={() => overlay.open({ type: "edit" })}
+          >
             Edit Details
           </Button>
           <Button
             variant="danger"
             disabled={!canWrite || deleteMutation.isPending}
-            onClick={() => void handleDelete()}
+            onClick={handleDelete}
           >
             <Trash2 className="h-4 w-4" />
             Delete
@@ -143,7 +168,7 @@ export function ProductDetailPage() {
                 size="sm"
                 variant="secondary"
                 disabled={!canWrite}
-                onClick={() => setVariantOpen(true)}
+                onClick={() => overlay.open({ type: "add-variant" })}
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Variant
@@ -180,7 +205,7 @@ export function ProductDetailPage() {
                         size="sm"
                         variant="secondary"
                         disabled={!canWrite}
-                        onClick={() => setPriceVariant(v)}
+                        onClick={() => overlay.open({ type: "variant-prices", variant: v })}
                       >
                         <DollarSign className="h-3.5 w-3.5" />
                         Edit Prices
@@ -268,8 +293,8 @@ export function ProductDetailPage() {
       </div>
 
       <EditProductDrawer
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
+        open={isEditOpen}
+        onClose={overlay.close}
         product={product}
         isPending={updateMutation.isPending}
         onSave={async (payload) => {
@@ -278,8 +303,8 @@ export function ProductDetailPage() {
       />
 
       <AddVariantDrawer
-        open={variantOpen}
-        onClose={() => setVariantOpen(false)}
+        open={isVariantOpen}
+        onClose={overlay.close}
         isPending={addVariantMutation.isPending}
         onCreate={async (payload) => {
           await addVariantMutation.mutateAsync(payload);
@@ -288,7 +313,7 @@ export function ProductDetailPage() {
 
       <VariantPricesDrawer
         variant={priceVariant}
-        onClose={() => setPriceVariant(null)}
+        onClose={overlay.close}
         isPending={replacePricesMutation.isPending}
         onSavePrices={async (variantId, prices) => {
           await replacePricesMutation.mutateAsync({ variantId, prices });

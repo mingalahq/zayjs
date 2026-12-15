@@ -6,8 +6,10 @@ import {
   useReasonMutations,
   useReturnAndRefundReasons,
 } from "@/features/settings/hooks/useCatalogAndOperations";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 
 export function ReturnAndRefundReasonsPage() {
+  const confirm = useConfirm();
   const [retValue, setRetValue] = useState("");
   const [retLabel, setRetLabel] = useState("");
   const [refLabel, setRefLabel] = useState("");
@@ -81,7 +83,17 @@ export function ReturnAndRefundReasonsPage() {
                 <PermissionGate permission="settings:manage">
                   <button
                     type="button"
-                    onClick={() => deleteReturnReason.mutate(r.id)}
+                    disabled={deleteReturnReason.isPending}
+                    onClick={() => {
+                      void confirm({
+                        title: "Delete Return Reason",
+                        description: `Delete return reason "${r.label}" (${r.value})?`,
+                        confirmLabel: "Delete Reason",
+                        onConfirm: async () => {
+                          await deleteReturnReason.mutateAsync(r.id);
+                        },
+                      });
+                    }}
                     className="cursor-pointer text-slate-400 hover:text-rose-600"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -114,7 +126,17 @@ export function ReturnAndRefundReasonsPage() {
                 <PermissionGate permission="settings:manage">
                   <button
                     type="button"
-                    onClick={() => deleteRefundReason.mutate(r.id)}
+                    disabled={deleteRefundReason.isPending}
+                    onClick={() => {
+                      void confirm({
+                        title: "Delete Refund Reason",
+                        description: `Delete refund reason "${r.label}"?`,
+                        confirmLabel: "Delete Reason",
+                        onConfirm: async () => {
+                          await deleteRefundReason.mutateAsync(r.id);
+                        },
+                      });
+                    }}
                     className="cursor-pointer text-slate-400 hover:text-rose-600"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
