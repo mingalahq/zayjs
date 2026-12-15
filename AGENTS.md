@@ -158,6 +158,9 @@ Responsibilities:
 
 - `api/`: HTTP communication.
 - `schemas/`: Zod validation schemas.
+- `hooks/`: TanStack Query and feature state hooks.
+- `pages/`: One page component per file (for clean lazy code splitting).
+- **Admin State Standard (`apps/admin`)**: Use `useListParams()` for URL-backed table search/filter/offset, a single discriminated-union `useDisclosure<TOverlay>()` per page for drawers/modals (keeping drawer-only state inside the drawer component), `useConfirm()` for confirmations, and `react-hook-form` + Zod for forms and wizards.
 - `hooks/`: React Query queries and mutations.
 - `components/`: UI components.
 - `pages/`: feature screens.
