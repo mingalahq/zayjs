@@ -10,7 +10,7 @@ description: "Configure the official @zay/queue-bullmq plugin to run webhook del
 - `RedisRateLimitStore`: enforces sliding-window rate limits atomically in Redis.
 - `RedisCacheStore`: replaces the default in-memory cache store with Redis.
 
-The plugin throws at startup if `redisUrl` is empty.
+If `redisUrl` is omitted or empty, the plugin logs an info notice and gracefully skips Redis initialization so core keeps its single-node local adapters.
 
 ## Configure the Plugin
 
@@ -26,7 +26,7 @@ Add the plugin to `zay.config.ts` and set `REDIS_URL`:
         {
           resolve: "@zay/queue-bullmq",
           options: {
-            redisUrl: process.env.REDIS_URL!,
+            redisUrl: process.env.REDIS_URL,
             prefix: "zay",
             attempts: 5,
             concurrency: 10,
@@ -50,8 +50,8 @@ Add the plugin to `zay.config.ts` and set `REDIS_URL`:
   type={{
     redisUrl: {
       type: "string",
-      required: true,
-      description: "Redis connection URL (redis:// or rediss://)",
+      required: false,
+      description: "Redis connection URL (redis:// or rediss://). When omitted or empty, falls back to local single-node adapters.",
     },
     prefix: {
       type: "string",
