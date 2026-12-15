@@ -12,30 +12,14 @@ import {
   type WorkflowDefinition,
 } from "@zay/types";
 import { Hono } from "hono";
-import { z } from "zod";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type { CreateProductWorkflowResult } from "#workflows/create-products.workflow";
+import { importCsvSchema, linkInventorySchema, setTagsSchema } from "./schemas.js";
 import type { ProductService } from "./service.js";
 
-const setTagsSchema = z.object({
-  tagIds: z.array(z.string().min(1)),
-});
-
-const linkInventorySchema = z.object({
-  inventoryItemId: z.string().min(1),
-});
-
 export const MAX_CSV_IMPORT_ROWS = 500;
-
-const importCsvSchema = z.object({
-  csv: z
-    .string()
-    .min(1, "CSV content is required")
-    .max(512_000, "CSV payload exceeds maximum allowed size"),
-  currencyCode: z.string().length(3).optional().default("usd"),
-});
 
 export function escapeCsvCell(val: string | number | null | undefined): string {
   const raw = val === null || val === undefined ? "" : String(val);

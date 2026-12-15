@@ -2,24 +2,12 @@ import type { ZayQueryExecutor } from "@zay/db";
 import type { RbacRepository } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import { Hono, type MiddlewareHandler } from "hono";
-import { z } from "zod";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
+import { acceptInviteBodySchema, adminSetupSchema } from "./schemas.js";
 import type { AuthRouterDeps } from "./types.js";
-
-const acceptInviteBodySchema = z.object({
-  token: z.string().trim().min(1, "Invite token is required"),
-  name: z.string().trim().min(1, "Full name is required"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
-
-const adminSetupSchema = z.object({
-  name: z.string().trim().min(1, "Name is required"),
-  email: z.string().trim().email("Enter a valid email"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
 
 export async function resolveAdminRoles(
   rbacRepo: RbacRepository,

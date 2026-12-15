@@ -2,23 +2,11 @@ import { type LinkRegistry, salesChannelStockLocationLink } from "@zay/db/intern
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError, z } from "zod";
+import { ZodError } from "zod";
 import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
+import { batchSalesChannelsSchema } from "./schemas.js";
 import type { StockLocationService } from "./service.js";
-
-const salesChannelEntrySchema = z.union([
-  z.string().min(1),
-  z.object({
-    salesChannelId: z.string().min(1),
-    priority: z.number().int().min(0).optional(),
-  }),
-]);
-
-const batchSalesChannelsSchema = z.object({
-  add: z.array(salesChannelEntrySchema).optional().default([]),
-  remove: z.array(z.string().min(1)).optional().default([]),
-});
 
 export function createStockLocationAdminRouter(
   stockLocationService: StockLocationService,

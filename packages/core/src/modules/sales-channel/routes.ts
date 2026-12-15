@@ -2,15 +2,11 @@ import { type LinkRegistry, productSalesChannelLink } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError, z } from "zod";
+import { ZodError } from "zod";
 import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
+import { batchProductsSchema } from "./schemas.js";
 import type { SalesChannelService } from "./service.js";
-
-const batchProductsSchema = z.object({
-  add: z.array(z.string().min(1)).optional().default([]),
-  remove: z.array(z.string().min(1)).optional().default([]),
-});
 
 export function createSalesChannelAdminRouter(
   salesChannelService: SalesChannelService,

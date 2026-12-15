@@ -8,7 +8,6 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
-import { z } from "zod";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
@@ -17,6 +16,7 @@ import type { ShippingService } from "../fulfillment/shipping-service.js";
 import { createGuestOrderToken } from "../order/order-token.js";
 import type { PaymentService } from "../payment/service.js";
 import type { RegionService } from "../region/service.js";
+import { completeCartSchema } from "./schemas.js";
 import type { CartService } from "./service.js";
 
 export interface CartStoreRouteDeps {
@@ -28,10 +28,6 @@ export interface CartStoreRouteDeps {
   /** Secret used to sign guest order confirmation tokens returned on cart completion. */
   orderTokenSecret?: string;
 }
-
-const completeCartSchema = z.object({
-  paymentProviderId: z.string().trim().min(1).optional(),
-});
 
 export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();

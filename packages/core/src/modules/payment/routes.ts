@@ -2,13 +2,13 @@ import type { LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
 import { Hono } from "hono";
-import { z } from "zod";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { logNonCriticalError, zayLogger } from "#kernel/logger";
 import type { CartService } from "#modules/cart/service";
 import type { InventoryService } from "#modules/inventory/service";
 import type { OrderService } from "#modules/order/service";
 import type { ZayHonoEnv } from "#rbac/middleware";
+import { initiatePaymentSessionSchema } from "./schemas.js";
 import type { PaymentService } from "./service.js";
 
 export interface PaymentStoreRouterDeps {
@@ -20,11 +20,6 @@ export interface PaymentStoreRouterDeps {
   linkRegistry: LinkRegistry;
   events: EventBusLike;
 }
-
-const initiatePaymentSessionSchema = z.object({
-  providerId: z.string().trim().min(1).optional(),
-  metadata: z.record(z.unknown()).optional(),
-});
 
 /**
  * Mounts storefront payment endpoints:

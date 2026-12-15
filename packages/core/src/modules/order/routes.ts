@@ -16,7 +16,6 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
-import { z } from "zod";
 import { parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -30,6 +29,7 @@ import type { FulfillmentService } from "../fulfillment/service.js";
 import type { InventoryService } from "../inventory/service.js";
 import type { PaymentService } from "../payment/service.js";
 import { verifyGuestOrderToken } from "./order-token.js";
+import { cancelOrderSchema, capturePaymentSchema } from "./schemas.js";
 import { getOrderCancelRestriction, type OrderService } from "./service.js";
 
 export interface OrderRouteDeps {
@@ -52,15 +52,6 @@ export interface OrderRouteDeps {
   /** Secret used to verify signed guest order confirmation tokens on `GET /store/orders/:id`. */
   orderTokenSecret?: string;
 }
-
-const capturePaymentSchema = z.object({
-  paymentId: z.string().trim().min(1).optional(),
-  amount: z.number().int().positive().optional(),
-});
-
-const cancelOrderSchema = z.object({
-  reason: z.string().trim().max(500).optional(),
-});
 
 /**
  * Batched order hydration: eliminates N+1 queries by performing 2 link lookups

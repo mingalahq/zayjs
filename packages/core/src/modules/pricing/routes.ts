@@ -1,24 +1,11 @@
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError, z } from "zod";
+import { ZodError } from "zod";
 import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
+import { addPriceListPricesSchema } from "./schemas.js";
 import type { PricingService } from "./service.js";
-
-const addPriceListPricesSchema = z.object({
-  prices: z
-    .array(
-      z.object({
-        priceSetId: z.string().min(1),
-        currencyCode: z.string().min(1),
-        amount: z.number().int().min(0),
-        minQuantity: z.number().int().positive().nullable().optional(),
-        maxQuantity: z.number().int().positive().nullable().optional(),
-      }),
-    )
-    .min(1),
-});
 
 export function createPriceListAdminRouter(
   pricingService: PricingService,

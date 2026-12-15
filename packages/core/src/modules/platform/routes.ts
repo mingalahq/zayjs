@@ -17,11 +17,11 @@ import {
   updateRoleSchema,
 } from "@zay/types";
 import { Hono } from "hono";
-import { z } from "zod";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
 import type { WorkflowEngine } from "#workflow/engine";
+import { base64UploadSchema, syncApiKeyChannelsSchema } from "./schemas.js";
 import type { PlatformService } from "./service.js";
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -127,18 +127,6 @@ function validateUploadedImage(filename: string, mimeType: string, bytes: Uint8A
     );
   }
 }
-
-const base64UploadSchema = z.object({
-  filename: z.string().min(1),
-  mimeType: z.string().min(1).default("application/octet-stream"),
-  contentBase64: z.string().min(1),
-  folder: z.string().optional(),
-});
-
-const syncApiKeyChannelsSchema = z.object({
-  add: z.array(z.string().min(1)).optional().default([]),
-  remove: z.array(z.string().min(1)).optional().default([]),
-});
 
 export function createStoreConfigStoreRouter(
   platformService: PlatformService,

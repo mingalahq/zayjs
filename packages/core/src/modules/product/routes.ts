@@ -9,13 +9,11 @@ import {
   type ProductDTO,
   type ProductStatus,
   type ProviderRegistryLike,
-  priceInputSchema,
   type RbacServiceLike,
   replaceVariantPricesSchema,
   type WorkflowDefinition,
 } from "@zay/types";
 import { Hono } from "hono";
-import { z } from "zod";
 import { projectFields } from "#http/cache";
 import { applyPagination, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -25,6 +23,11 @@ import type { InventoryService } from "../inventory/service.js";
 import type { PricingService } from "../pricing/service.js";
 import type { RegionService } from "../region/service.js";
 import type { SalesChannelService } from "../sales-channel/service.js";
+import {
+  createProductBodySchema,
+  createVariantBodySchema,
+  syncSalesChannelsSchema,
+} from "./schemas.js";
 import type { ProductService } from "./service.js";
 
 export interface ProductRouteDeps {
@@ -41,24 +44,6 @@ export interface ProductRouteDeps {
   >;
   rbac: RbacServiceLike;
 }
-
-const syncSalesChannelsSchema = z.object({
-  add: z.array(z.string().min(1)).optional().default([]),
-  remove: z.array(z.string().min(1)).optional().default([]),
-});
-
-const createProductBodySchema = z
-  .object({
-    autoCreateInventory: z.boolean().optional(),
-  })
-  .passthrough();
-
-const createVariantBodySchema = z
-  .object({
-    prices: z.array(priceInputSchema).optional(),
-    autoCreateInventory: z.boolean().optional(),
-  })
-  .passthrough();
 
 async function hydrateProducts(
   products: ProductDTO[],

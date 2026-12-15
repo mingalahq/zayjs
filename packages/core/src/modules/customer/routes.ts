@@ -1,14 +1,11 @@
 import { respond } from "@zay/module-sdk";
 import { type RbacServiceLike, updateSelfCustomerSchema } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError, z } from "zod";
+import { ZodError } from "zod";
 import { parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
+import { assignGroupCustomersSchema } from "./schemas.js";
 import type { CustomerService } from "./service.js";
-
-const assignGroupCustomersSchema = z.object({
-  add: z.array(z.string().min(1)).default([]),
-});
 
 export function createCustomerAdminRouter(
   customerService: CustomerService,
