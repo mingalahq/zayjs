@@ -135,17 +135,37 @@ describe("Event Outbox Claiming, Deduplication & Critical-Event Policy", () => {
     expect(updated?.lastError).toBeNull();
   });
 
-  it("grants an initial lease on emit and claims atomically via claimById to prevent dual delivery", async () => {
+  it("grants an initial lease on emit for external queue adapters and claims atomically via claimById", async () => {
     const dbClient = await createTestDbClient();
     const outboxRepo = new PostgresOutboxRepository(dbClient.db);
     const webhookRepo = new PostgresWebhookRepository(dbClient.db);
+    const externalQueue = {
+      enqueue: vi.fn().mockResolvedValue(undefined),
+      startWorker: vi.fn(),
+      getStats: vi.fn().mockResolvedValue({
+        mode: "bullmq" as const,
+        queueName: "zay-webhooks",
+        waiting: 0,
+        active: 0,
+        completed: 0,
+        failed: 0,
+        delayed: 0,
+      }),
+      close: vi.fn().mockResolvedValue(undefined),
+    };
 
-    const bus = new DurableEventBus({ outboxRepo, webhookRepo, runWorker: false });
+    const bus = new DurableEventBus({
+      outboxRepo,
+      webhookRepo,
+      queueAdapter: externalQueue,
+      runWorker: false,
+    });
     await bus.emit("order.placed", { orderId: "ord_lease" });
 
-    // Cron sweeper must not immediately dual-claim a freshly emitted row leased to queueAdapter
+    // Cron sweeper must not immediately dual-claim a freshly emitted row leased to an external queue
     const dueImmediately = await outboxRepo.claimDue(10, 30_000);
     expect(dueImmediately).toHaveLength(0);
+    expect(externalQueue.enqueue).toHaveBeenCalledTimes(1);
 
     // Direct claimById succeeds once and rejects concurrent duplicate claims
     const committed = await outboxRepo.enqueue("order.placed", { orderId: "ord_claim_by_id" });

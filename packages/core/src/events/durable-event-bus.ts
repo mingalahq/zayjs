@@ -145,6 +145,10 @@ export class DurableEventBus extends InMemoryEventBus {
     return this.queueAdapter;
   }
 
+  private get hasExternalQueueAdapter(): boolean {
+    return !(this.queueAdapter instanceof LocalOutboxQueue);
+  }
+
   setQueueAdapter(adapter: OutboxQueueAdapter): void {
     this.queueAdapter = adapter;
   }
@@ -173,7 +177,7 @@ export class DurableEventBus extends InMemoryEventBus {
     await super.emit(event, payload);
 
     try {
-      if (this.queueAdapter && this.outboxRepo.claimById) {
+      if (this.hasExternalQueueAdapter && this.outboxRepo.claimById) {
         const claimed = await this.outboxRepo.claimById(record.id, OUTBOX_INITIAL_LEASE_MS);
 
         if (!claimed) {
@@ -206,7 +210,7 @@ export class DurableEventBus extends InMemoryEventBus {
 
     if (eventName !== "kernel.booted") {
       try {
-        const initialLease = this.queueAdapter
+        const initialLease = this.hasExternalQueueAdapter
           ? new Date(Date.now() + OUTBOX_INITIAL_LEASE_MS)
           : undefined;
         record = await this.outboxRepo.enqueue(eventName, payload, undefined, initialLease);
