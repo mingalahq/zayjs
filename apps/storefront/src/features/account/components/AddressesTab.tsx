@@ -13,6 +13,7 @@ import {
   Skeleton,
 } from "@zay/ui";
 import { Edit2, Plus, Trash2 } from "lucide-react";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useAddressEditor, useDeleteAddress } from "../hooks/useAddresses";
 
 export function AddressesTab({
@@ -32,6 +33,7 @@ export function AddressesTab({
     openEditAddressModal,
   } = useAddressEditor(customer);
   const deleteAddressMutation = useDeleteAddress();
+  const deleteConfirm = useDisclosure<string>();
 
   const addresses = customer?.addresses ?? [];
 
@@ -92,7 +94,7 @@ export function AddressesTab({
                 size="sm"
                 variant="secondary"
                 disabled={deleteAddressMutation.isPending}
-                onClick={() => deleteAddressMutation.mutate(addr.id)}
+                onClick={() => deleteConfirm.open(addr.id)}
               >
                 <Trash2 className="h-3.5 w-3.5 text-rose-500" />
                 Remove
@@ -210,6 +212,49 @@ export function AddressesTab({
             </Button>
           </div>
         </form>
+      </DialogModal>
+
+      <DialogModal
+        open={deleteConfirm.isOpen}
+        onClose={() => !deleteAddressMutation.isPending && deleteConfirm.close()}
+        ariaLabel="Confirm remove address"
+        className="max-w-sm"
+      >
+        <div className="space-y-4 p-5 sm:p-6">
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-neutral-950">Remove this address?</h2>
+            <p className="text-xs text-neutral-500">
+              This shipping address will be removed from your saved addresses.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={deleteAddressMutation.isPending}
+              onClick={deleteConfirm.close}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="danger"
+              disabled={deleteAddressMutation.isPending}
+              onClick={() => {
+                if (!deleteConfirm.data) {
+                  return;
+                }
+                deleteAddressMutation.mutate(deleteConfirm.data, {
+                  onSuccess: deleteConfirm.close,
+                });
+              }}
+            >
+              {deleteAddressMutation.isPending ? "Removing..." : "Remove"}
+            </Button>
+          </div>
+        </div>
       </DialogModal>
     </>
   );

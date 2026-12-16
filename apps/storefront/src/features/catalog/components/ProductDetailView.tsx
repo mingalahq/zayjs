@@ -65,7 +65,7 @@ export function ProductDetailView({
       </Link>
 
       <div className="mt-6 grid items-start gap-8 sm:mt-8 lg:grid-cols-12 lg:gap-12">
-        <div className="overflow-hidden rounded-3xl bg-stone-100 lg:col-span-7">
+        <div className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-stone-100 lg:col-span-7">
           <div className="flex aspect-square w-full items-center justify-center">
             {product.thumbnail ? (
               // biome-ignore lint/performance/noImgElement: merchant product URLs can be dynamic external/local-disk origins outside Next.js static remotePatterns

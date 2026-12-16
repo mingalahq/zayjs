@@ -53,7 +53,7 @@ export function ProductCard({
 
   return (
     <article className="group flex flex-col">
-      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-stone-100 transition-colors">
+      <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-neutral-200/80 bg-stone-100 transition-colors group-hover:border-neutral-300">
         <Link
           href={`/products/${product.id}`}
           className="flex h-full w-full items-center justify-center"
@@ -75,7 +75,13 @@ export function ProductCard({
         </Link>
 
         {firstVariant && activeRegionId && (
-          <div className="absolute right-2.5 bottom-2.5 sm:right-3 sm:bottom-3">
+          <div
+            className={`absolute right-2.5 bottom-2.5 transition-opacity duration-200 sm:right-3 sm:bottom-3 ${
+              adding
+                ? "opacity-100"
+                : "sm:opacity-0 sm:focus-within:opacity-100 sm:group-hover:opacity-100"
+            }`}
+          >
             <button
               type="button"
               disabled={adding}

@@ -3,6 +3,7 @@
 import { Button, Card, DialogModal, Skeleton } from "@zay/ui";
 import { LogOut, MapPin, Package, User } from "lucide-react";
 import { useState } from "react";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useCustomerOrders, useCustomerProfile, useCustomerSession } from "../hooks/useAccount";
 import { useAuthPanel, useSignOut } from "../hooks/useAccountAuth";
 import { useProfileForm } from "../hooks/useProfile";
@@ -13,7 +14,7 @@ import { ProfileTab } from "./ProfileTab";
 
 export function AccountView() {
   const [activeTab, setActiveTab] = useState<"orders" | "addresses" | "profile">("orders");
-  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const signOutConfirm = useDisclosure();
 
   const auth = useAuthPanel();
 
@@ -28,7 +29,7 @@ export function AccountView() {
 
   const signOutMutation = useSignOut({
     onSuccess: () => {
-      setSignOutConfirmOpen(false);
+      signOutConfirm.close();
       auth.authForm.reset({ name: "", email: "", password: "" });
     },
   });
@@ -74,7 +75,7 @@ export function AccountView() {
           size="sm"
           variant="secondary"
           disabled={signOutMutation.isPending}
-          onClick={() => setSignOutConfirmOpen(true)}
+          onClick={signOutConfirm.open}
         >
           <LogOut className="h-3.5 w-3.5" />
           Sign out
@@ -84,7 +85,7 @@ export function AccountView() {
       <div
         role="tablist"
         aria-label="Account sections"
-        className="flex flex-wrap items-center gap-2"
+        className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1"
       >
         {(
           [
@@ -103,7 +104,7 @@ export function AccountView() {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition ${
                 active
                   ? "bg-neutral-950 text-white"
                   : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/80 hover:text-neutral-950"
@@ -125,8 +126,8 @@ export function AccountView() {
       {activeTab === "profile" && <ProfileTab email={user.email} profileForm={profileForm} />}
 
       <DialogModal
-        open={signOutConfirmOpen}
-        onClose={() => !signOutMutation.isPending && setSignOutConfirmOpen(false)}
+        open={signOutConfirm.isOpen}
+        onClose={() => !signOutMutation.isPending && signOutConfirm.close()}
         ariaLabel="Confirm sign out"
         className="max-w-sm"
       >
@@ -143,7 +144,7 @@ export function AccountView() {
               size="sm"
               variant="secondary"
               disabled={signOutMutation.isPending}
-              onClick={() => setSignOutConfirmOpen(false)}
+              onClick={signOutConfirm.close}
             >
               Cancel
             </Button>

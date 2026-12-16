@@ -1,13 +1,20 @@
 "use client";
 
+import { ZayLogo } from "@zay/ui";
 import { Menu, ShoppingBag, User, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
 
 export function StorefrontHeader({ storeName }: { storeName: string }) {
+  const pathname = usePathname();
   const { itemCount, openDrawer } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isShop = pathname === "/" || pathname.startsWith("/products");
+  const isCheckout = pathname.startsWith("/checkout");
+  const isAccount = pathname.startsWith("/account") || pathname.startsWith("/orders");
 
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200/70 bg-white/85 backdrop-blur-md">
@@ -24,10 +31,24 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
           </button>
 
           <nav className="hidden items-center gap-6 text-sm font-medium text-neutral-600 sm:flex">
-            <Link href="/#catalog" className="transition hover:text-neutral-950">
+            <Link
+              href="/#catalog"
+              className={
+                isShop
+                  ? "text-neutral-950 transition"
+                  : "text-neutral-500 transition hover:text-neutral-950"
+              }
+            >
               Shop
             </Link>
-            <Link href="/checkout" className="transition hover:text-neutral-950">
+            <Link
+              href="/checkout"
+              className={
+                isCheckout
+                  ? "text-neutral-950 transition"
+                  : "text-neutral-500 transition hover:text-neutral-950"
+              }
+            >
               Checkout
             </Link>
           </nav>
@@ -37,9 +58,10 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
-            className="truncate text-xs font-semibold uppercase tracking-[0.16em] text-neutral-950 transition hover:opacity-75 sm:text-sm sm:tracking-[0.2em]"
+            className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-950 transition hover:opacity-75 sm:text-sm sm:tracking-[0.2em]"
           >
-            {storeName}
+            <ZayLogo variant="storefront" size={22} />
+            <span className="truncate">{storeName}</span>
           </Link>
         </div>
 
@@ -47,13 +69,21 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
           <Link
             href="/account"
             aria-label="Account"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950 sm:hidden"
+            className={
+              isAccount
+                ? "inline-flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-950 transition sm:hidden"
+                : "inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950 sm:hidden"
+            }
           >
             <User className="h-4 w-4" />
           </Link>
           <Link
             href="/account"
-            className="hidden text-xs font-medium text-neutral-600 transition hover:text-neutral-950 sm:inline-block"
+            className={
+              isAccount
+                ? "hidden text-xs font-semibold text-neutral-950 transition sm:inline-block"
+                : "hidden text-xs font-medium text-neutral-500 transition hover:text-neutral-950 sm:inline-block"
+            }
           >
             Account
           </Link>
@@ -64,7 +94,13 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
           >
             <ShoppingBag className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Bag</span>
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-neutral-950 px-1.5 text-[11px] font-semibold text-white">
+            <span
+              className={
+                itemCount > 0
+                  ? "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-neutral-950 px-1.5 text-[11px] font-semibold tabular-nums text-white"
+                  : "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-neutral-200 px-1.5 text-[11px] font-semibold tabular-nums text-neutral-600"
+              }
+            >
               {itemCount}
             </span>
           </button>

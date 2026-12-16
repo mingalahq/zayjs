@@ -2,6 +2,7 @@ import type { FulfillmentDTO, OrderDTO } from "@zay/types";
 import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -156,6 +157,14 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-12">
       <div className="space-y-6">
+        <Link
+          href="/account"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 transition hover:text-neutral-950"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to orders
+        </Link>
+
         <Card className="space-y-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3.5 sm:gap-4">
@@ -186,6 +195,9 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
 
             <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
               <StatusBadge status={order.paymentStatus} />
+              <span className="hidden text-neutral-300 sm:inline" aria-hidden="true">
+                ·
+              </span>
               <StatusBadge status={order.fulfillmentStatus} />
             </div>
           </div>
