@@ -5,6 +5,12 @@ import {
   getErrorMessage as getErrorMessageUtil,
 } from "@zay/utils";
 
+export { formatPersonName } from "@zay/utils";
+
+export function formatDateTime(iso: string | null | undefined): string {
+  return formatDateTimeUtil(iso);
+}
+
 export function formatMinorAmount(
   amount: number | null | undefined,
   currencyCode: string = ADMIN_DEFAULTS.currencyCode,
@@ -12,10 +18,9 @@ export function formatMinorAmount(
   return formatCurrencyAmount(amount, currencyCode);
 }
 
-export function formatDateTime(iso: string | null | undefined): string {
-  return formatDateTimeUtil(iso);
-}
-
-export function getErrorMessage(error: unknown, fallback = "Unexpected error"): string {
+export function getErrorMessage(
+  error: unknown,
+  fallback = "Unexpected error",
+): string {
   return getErrorMessageUtil(error, fallback);
 }

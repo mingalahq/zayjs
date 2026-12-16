@@ -18,6 +18,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime } from "@/shared/lib/format";
@@ -39,7 +40,7 @@ export function ReservationsPage() {
   const resQuery = useReservationsList();
   const itemsQuery = useInventoryItems();
   const pickerItemsQuery = useInventoryItems(
-    { q: debouncedItemSearch || undefined, limit: 20 },
+    { q: debouncedItemSearch || undefined, limit: DEFAULT_PAGE_SIZE },
     createDrawer.isOpen,
   );
   const locationsQuery = useInventoryLocations();

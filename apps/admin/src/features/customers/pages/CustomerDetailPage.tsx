@@ -12,7 +12,7 @@ import {
   QueryErrorCard,
 } from "@/shared/components/QueryState";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
-import { formatDateTime } from "@/shared/lib/format";
+import { formatDateTime, formatPersonName } from "@/shared/lib/format";
 import { useCustomerDetail, useCustomerDetailActions } from "../hooks/useCustomers";
 import {
   type CustomerAddressFormValues,
@@ -103,8 +103,7 @@ export function CustomerDetailPage() {
       return;
     }
 
-    const label =
-      [customer.firstName, customer.lastName].filter(Boolean).join(" ") || customer.email;
+    const label = formatPersonName(customer.firstName, customer.lastName, customer.email);
 
     void confirm({
       title: "Delete customer?",
@@ -141,7 +140,7 @@ export function CustomerDetailPage() {
           </Link>
           <div>
             <h1 className="text-2xl font-semibold text-slate-900">
-              {[customer.firstName, customer.lastName].filter(Boolean).join(" ") || customer.email}
+              {formatPersonName(customer.firstName, customer.lastName, customer.email)}
             </h1>
             <p className="text-xs text-slate-500">{customer.email}</p>
           </div>

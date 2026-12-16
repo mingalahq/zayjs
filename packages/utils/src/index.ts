@@ -14,7 +14,7 @@ export {
   type StructuredErrorLike,
 } from "./errors.js";
 
-export { formatDateTime, getErrorMessage } from "./format.js";
+export { formatDateTime, formatPersonName, getErrorMessage } from "./format.js";
 export {
   COUNTRY_OPTIONS,
   COUNTRY_PRESETS,

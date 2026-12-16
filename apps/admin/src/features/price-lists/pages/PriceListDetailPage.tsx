@@ -20,6 +20,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useProductDetail, useProductsList } from "@/features/products/hooks/useProducts";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import {
   DetailLoadingSkeleton,
   NotFoundCard,
@@ -46,7 +47,7 @@ export function PriceListDetailPage() {
 
   const detailQuery = usePriceListDetail(id);
   const productsQuery = useProductsList(
-    { q: debouncedProductSearch || undefined, limit: 20 },
+    { q: debouncedProductSearch || undefined, limit: DEFAULT_PAGE_SIZE },
     addPriceDrawer.isOpen,
   );
   const selectedProductQuery = useProductDetail(selectedProductId || undefined);

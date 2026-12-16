@@ -43,6 +43,18 @@ export function formatDateTime(
   }
 }
 
+export function formatPersonName(
+  firstName: string | null | undefined,
+  lastName: string | null | undefined,
+  fallback = "",
+): string {
+  const nameParts = [firstName?.trim(), lastName?.trim()].filter(
+    (part): part is string => Boolean(part),
+  );
+
+  return nameParts.join(" ") || fallback.trim();
+}
+
 export function getErrorMessage(
   error: unknown,
   fallback = "Something went wrong. Please try again.",

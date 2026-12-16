@@ -1,7 +1,10 @@
 import type { CustomerGroupDTO } from "@zay/types";
 import { Button, Combobox, type ComboboxOption, Drawer, Field } from "@zay/ui";
 import { useEffect, useState } from "react";
+import { QueryErrorCard } from "@/shared/components/QueryState";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import { formatPersonName } from "@/shared/lib/format";
 import { useCustomersList } from "../hooks/useCustomers";
 
 export interface AssignCustomerDrawerProps {
@@ -22,7 +25,7 @@ export function AssignCustomerDrawer({
   const debouncedCustomerSearch = useDebouncedValue(customerSearch.trim(), 250);
 
   const customersQuery = useCustomersList(
-    { q: debouncedCustomerSearch || undefined, limit: 20 },
+    { q: debouncedCustomerSearch || undefined, limit: DEFAULT_PAGE_SIZE },
     Boolean(group),
   );
 
@@ -34,7 +37,7 @@ export function AssignCustomerDrawer({
   }, [group]);
 
   const customerOptions: ComboboxOption[] = (customersQuery.data?.customers ?? []).map((c) => {
-    const fullName = [c.firstName, c.lastName].filter(Boolean).join(" ");
+    const fullName = formatPersonName(c.firstName, c.lastName);
 
     return {
       value: c.id,
@@ -80,18 +83,26 @@ export function AssignCustomerDrawer({
       }
     >
       <Field label="Select Customer">
-        <Combobox
-          aria-label="Select Customer"
-          filterMode="server"
-          value={selectedCustomer?.value ?? null}
-          selectedOption={selectedCustomer}
-          loading={customersQuery.isFetching}
-          onInputValueChange={setCustomerSearch}
-          onValueChange={handleCustomerChange}
-          options={customerOptions}
-          placeholder="Search customers by name or email..."
-          emptyMessage="No matching customers."
-        />
+        {customersQuery.isError ? (
+          <QueryErrorCard
+            error={customersQuery.error}
+            onRetry={() => void customersQuery.refetch()}
+            title="Unable to load customers"
+          />
+        ) : (
+          <Combobox
+            aria-label="Select Customer"
+            filterMode="server"
+            value={selectedCustomer?.value ?? null}
+            selectedOption={selectedCustomer}
+            loading={customersQuery.isFetching}
+            onInputValueChange={setCustomerSearch}
+            onValueChange={handleCustomerChange}
+            options={customerOptions}
+            placeholder="Search customers by name or email..."
+            emptyMessage="No matching customers."
+          />
+        )}
       </Field>
     </Drawer>
   );

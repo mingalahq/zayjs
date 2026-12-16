@@ -17,20 +17,14 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
+import { getSaveButtonLabel } from "@/shared/lib/button-label";
 import { useCategoriesList, useCategoryMutations } from "../hooks/useProducts";
 import { type CategoryFormValues, categoryFormSchema } from "../schemas/product.schema";
 
 type CategoryOverlay = { type: "create" } | { type: "edit"; category: ProductCategoryDTO };
-
-function getSaveButtonLabel(isPending: boolean, isEditing: boolean): string {
-  if (isPending) {
-    return "Saving...";
-  }
-
-  return isEditing ? "Save Changes" : "Create";
-}
 
 export function CategoriesPage() {
   const confirm = useConfirm();
@@ -42,7 +36,7 @@ export function CategoriesPage() {
 
   const { data, isLoading, error, refetch } = useCategoriesList({
     q: list.debouncedSearch,
-    limit: 20,
+    limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
   });
   const { saveMutation, deleteMutation } = useCategoryMutations();

@@ -1,5 +1,5 @@
 import type { OrderDTO } from "@zay/types";
-import { formatOrderNumber } from "@zay/utils";
+import { formatOrderNumber, formatPersonName } from "@zay/utils";
 
 export function getInvoiceNumber(displayId: number): string {
   return `INV-${formatOrderNumber(displayId).replace(/^#/, "")}`;
@@ -13,7 +13,7 @@ export function getOrderAddressLines(order: OrderDTO): string[] {
   }
 
   const lines: string[] = [];
-  const fullName = [addr.firstName, addr.lastName].filter(Boolean).join(" ").trim();
+  const fullName = formatPersonName(addr.firstName, addr.lastName);
 
   if (fullName) {
     lines.push(fullName);

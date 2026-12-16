@@ -20,6 +20,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useProductsList } from "@/features/products/hooks/useProducts";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useSalesChannelMutations, useSalesChannelsList } from "../hooks/useSettings";
@@ -41,7 +42,7 @@ export function SalesChannelsSettingsPage() {
 
   const channelsQuery = useSalesChannelsList();
   const productsQuery = useProductsList(
-    { q: debouncedProductSearch || undefined, limit: 20 },
+    { q: debouncedProductSearch || undefined, limit: DEFAULT_PAGE_SIZE },
     Boolean(linkChannel),
   );
   const linkedProductsQuery = useProductsList(

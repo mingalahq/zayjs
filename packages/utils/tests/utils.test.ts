@@ -3,6 +3,7 @@ import {
   formatCurrencyAmount,
   formatDateTime,
   formatOrderNumber,
+  formatPersonName,
   getCurrencyDecimals,
   getErrorMessage,
   toMajorAmount,
@@ -64,5 +65,11 @@ describe("@zay/utils", () => {
 
     expect(getErrorMessage(new Error("Boom"))).toBe("Boom");
     expect(getErrorMessage("raw", "Fallback")).toBe("Fallback");
+  });
+
+  it("formats person names and falls back when names are blank", () => {
+    expect(formatPersonName("Jane", "Doe")).toBe("Jane Doe");
+    expect(formatPersonName("  Jane ", null)).toBe("Jane");
+    expect(formatPersonName(null, "  ", "My Account")).toBe("My Account");
   });
 });

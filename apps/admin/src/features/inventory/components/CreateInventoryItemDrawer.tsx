@@ -3,6 +3,7 @@ import { Button, Checkbox, Combobox, type ComboboxOption, Drawer, Field, Input }
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useProductsList } from "@/features/products/hooks/useProducts";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import {
   type CreateInventoryItemFormValues,
@@ -29,7 +30,7 @@ export function CreateInventoryItemDrawer({
   const [selectedVariantOption, setSelectedVariantOption] = useState<ComboboxOption | null>(null);
 
   const productsQuery = useProductsList(
-    { q: debouncedVariantSearch || undefined, limit: 20 },
+    { q: debouncedVariantSearch || undefined, limit: DEFAULT_PAGE_SIZE },
     open,
   );
 

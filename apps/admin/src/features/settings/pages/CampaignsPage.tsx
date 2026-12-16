@@ -1,7 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { CampaignDTO } from "@zay/types";
-import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
+import {
+  Badge,
+  Button,
+  Drawer,
+  Field,
+  Input,
+  PageHeader,
+  Select,
+} from "@zay/ui";
 import { Megaphone, Plus, Trash2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import {
@@ -11,11 +19,14 @@ import {
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime } from "@/shared/lib/format";
-import { type CampaignFormValues, campaignFormSchema } from "../schemas/settings.schema";
+import {
+  type CampaignFormValues,
+  campaignFormSchema,
+} from "../schemas/settings.schema";
 
 export function CampaignsPage() {
-  const createDrawer = useDisclosure();
   const query = useCampaigns();
+  const createDrawer = useDisclosure();
   const { createMutation, deleteMutation } = useCampaignMutations();
 
   const form = useForm<CampaignFormValues>({
@@ -52,7 +63,9 @@ export function CampaignsPage() {
           </div>
           <div>
             <p className="font-medium text-slate-900">{c.name}</p>
-            <p className="font-mono text-xs text-slate-400">{c.campaignIdentifier}</p>
+            <p className="font-mono text-xs text-slate-400">
+              {c.campaignIdentifier}
+            </p>
           </div>
         </div>
       ),
@@ -69,7 +82,11 @@ export function CampaignsPage() {
     {
       key: "createdAt",
       header: "Created",
-      render: (c) => <span className="text-xs text-slate-500">{formatDateTime(c.createdAt)}</span>,
+      render: (c) => (
+        <span className="text-xs text-slate-500">
+          {formatDateTime(c.createdAt)}
+        </span>
+      ),
     },
     {
       key: "actions",
@@ -77,7 +94,11 @@ export function CampaignsPage() {
       align: "right",
       render: (c) => (
         <PermissionGate permission="products:write">
-          <Button size="sm" variant="danger" onClick={() => deleteMutation.mutate(c.id)}>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => deleteMutation.mutate(c.id)}
+          >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         </PermissionGate>
@@ -120,7 +141,11 @@ export function CampaignsPage() {
             <Button variant="secondary" onClick={createDrawer.close}>
               Cancel
             </Button>
-            <Button type="submit" form="campaign-form" disabled={createMutation.isPending}>
+            <Button
+              type="submit"
+              form="campaign-form"
+              disabled={createMutation.isPending}
+            >
               Create Campaign
             </Button>
           </>
@@ -132,7 +157,11 @@ export function CampaignsPage() {
           className="space-y-4"
           noValidate
         >
-          <Field label="Campaign Name" required error={form.formState.errors.name?.message}>
+          <Field
+            label="Campaign Name"
+            required
+            error={form.formState.errors.name?.message}
+          >
             <Input {...form.register("name")} placeholder="e.g. Launch Sale" />
           </Field>
           <Field
@@ -140,7 +169,10 @@ export function CampaignsPage() {
             required
             error={form.formState.errors.campaignIdentifier?.message}
           >
-            <Input {...form.register("campaignIdentifier")} placeholder="launch-2026" />
+            <Input
+              {...form.register("campaignIdentifier")}
+              placeholder="launch-2026"
+            />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Budget Type">
@@ -168,7 +200,10 @@ export function CampaignsPage() {
             </Field>
           </div>
           <Field label="Description">
-            <Input {...form.register("description")} placeholder="Optional notes" />
+            <Input
+              {...form.register("description")}
+              placeholder="Optional notes"
+            />
           </Field>
         </form>
       </Drawer>

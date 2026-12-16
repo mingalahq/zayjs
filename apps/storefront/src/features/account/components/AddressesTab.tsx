@@ -14,6 +14,7 @@ import {
 } from "@zay/ui";
 import { Edit2, Plus, Trash2 } from "lucide-react";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { formatPersonName } from "@/shared/lib/format";
 import { useAddressEditor, useDeleteAddress } from "../hooks/useAddresses";
 
 export function AddressesTab({
@@ -71,8 +72,7 @@ export function AddressesTab({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-neutral-950">
                   {addr.addressName ||
-                    [addr.firstName, addr.lastName].filter(Boolean).join(" ") ||
-                    "Shipping address"}
+                    formatPersonName(addr.firstName, addr.lastName, "Shipping address")}
                 </p>
                 {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
               </div>

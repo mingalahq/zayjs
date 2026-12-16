@@ -4,6 +4,7 @@ import { Button, Card, DialogModal, Skeleton } from "@zay/ui";
 import { LogOut, MapPin, Package, User } from "lucide-react";
 import { useState } from "react";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { formatPersonName } from "@/shared/lib/format";
 import { useCustomerOrders, useCustomerProfile, useCustomerSession } from "../hooks/useAccount";
 import { useAuthPanel, useSignOut } from "../hooks/useAccountAuth";
 import { useProfileForm } from "../hooks/useProfile";
@@ -52,10 +53,11 @@ export function AccountView() {
   const orders = ordersQuery.data?.pages.flatMap((page) => page.orders) ?? [];
   const ordersCount = ordersQuery.data?.pages[0]?.count ?? orders.length;
   const addresses = customer?.addresses ?? [];
-  const displayName =
-    [customer?.firstName, customer?.lastName].filter(Boolean).join(" ").trim() ||
-    user.name ||
-    "My Account";
+  const displayName = formatPersonName(
+    customer?.firstName,
+    customer?.lastName,
+    user.name || "My Account",
+  );
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-12">

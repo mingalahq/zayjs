@@ -12,6 +12,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
+import { getSaveButtonLabel } from "@/shared/lib/button-label";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { usePromotionMutations, usePromotionsList } from "../hooks/usePromotions";
 import { type PromotionFormValues, promotionFormSchema } from "../schemas/promotion.schema";
@@ -28,14 +29,6 @@ const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
   { value: "inactive", label: "Inactive" },
 ];
-
-function getSaveButtonLabel(isPending: boolean, isEditing: boolean): string {
-  if (isPending) {
-    return "Saving...";
-  }
-
-  return isEditing ? "Save Changes" : "Create";
-}
 
 export function PromotionsPage() {
   const confirm = useConfirm();
