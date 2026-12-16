@@ -4,13 +4,12 @@ import { Badge, Button, PageHeader, StatusBadge } from "@zay/ui";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { CreateProductDrawer } from "../components/CreateProductDrawer";
 import { useProductsList } from "../hooks/useProducts";
-
-const LIMIT = 15;
 
 const STATUS_FILTERS = [
   { value: "", label: "All" },
@@ -87,7 +86,7 @@ export function ProductsPage() {
   const { data, isLoading, error, refetch } = useProductsList({
     q: list.debouncedSearch,
     status: statusFilter,
-    limit: LIMIT,
+    limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
   });
 
@@ -109,7 +108,7 @@ export function ProductsPage() {
       <DataTable
         rows={data?.products ?? []}
         count={data?.count ?? 0}
-        limit={LIMIT}
+        limit={DEFAULT_PAGE_SIZE}
         offset={list.offset}
         loading={isLoading}
         error={error}

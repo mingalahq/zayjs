@@ -6,20 +6,17 @@ import {
   Badge,
   Button,
   Card,
-  Drawer,
   EmptyState,
-  Field,
   Input,
   PageHeader,
-  Select,
   Skeleton,
 } from "@zay/ui";
 import { Globe, MapPin, Plus, Trash2, Truck } from "lucide-react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
-import { CountryChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount } from "@/shared/lib/format";
+import { ShippingDrawers } from "../components/ShippingDrawers";
 import {
   useFulfillmentSets,
   useShippingMutations,
@@ -425,162 +422,22 @@ export function ShippingSettingsPage() {
 
       {renderFulfillmentSets()}
 
-      <Drawer
-        open={setDrawerOpen}
+      <ShippingDrawers
+        setDrawerOpen={setDrawerOpen}
+        zoneTarget={zoneTarget}
+        optionTarget={optionTarget}
+        locations={locations}
+        fsetForm={fsetForm}
+        zoneForm={zoneForm}
+        optionForm={optionForm}
+        isCreatingSet={createSetMutation.isPending}
+        isCreatingZone={createZoneMutation.isPending}
+        isCreatingOption={createOptionMutation.isPending}
         onClose={overlay.close}
-        title="New Fulfillment Set"
-        footer={
-          <>
-            <Button variant="secondary" onClick={overlay.close}>
-              Cancel
-            </Button>
-            <Button type="submit" form="fset-form" disabled={createSetMutation.isPending}>
-              Create Set
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="fset-form"
-          onSubmit={fsetForm.handleSubmit(onCreateSet)}
-          className="space-y-4"
-          noValidate
-        >
-          <Field label="Name" required error={fsetForm.formState.errors.name?.message}>
-            <Input {...fsetForm.register("name")} placeholder="e.g. Yangon Delivery" />
-          </Field>
-          <Field label="Type">
-            <Controller
-              control={fsetForm.control}
-              name="type"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={(v) => field.onChange(v)}
-                  options={[
-                    { value: "shipping", label: "Shipping" },
-                    { value: "pickup", label: "Local Pickup" },
-                  ]}
-                />
-              )}
-            />
-          </Field>
-          {locations.length > 0 && (
-            <Field label="Link Stock Location" hint="Optional">
-              <Controller
-                control={fsetForm.control}
-                name="stockLocationId"
-                render={({ field }) => (
-                  <Select
-                    value={field.value ?? ""}
-                    onValueChange={(v) => field.onChange(v)}
-                    options={[
-                      { value: "", label: "None" },
-                      ...locations.map((l) => ({ value: l.id, label: l.name })),
-                    ]}
-                  />
-                )}
-              />
-            </Field>
-          )}
-        </form>
-      </Drawer>
-
-      <Drawer
-        open={Boolean(zoneTarget)}
-        onClose={overlay.close}
-        title={`Add Service Zone · ${zoneTarget?.name ?? ""}`}
-        footer={
-          <>
-            <Button variant="secondary" onClick={overlay.close}>
-              Cancel
-            </Button>
-            <Button type="submit" form="zone-form" disabled={createZoneMutation.isPending}>
-              Add Zone
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="zone-form"
-          onSubmit={zoneForm.handleSubmit(onCreateZone)}
-          className="space-y-4"
-          noValidate
-        >
-          <Field label="Zone Name" required error={zoneForm.formState.errors.name?.message}>
-            <Input {...zoneForm.register("name")} placeholder="e.g. Southeast Asia" />
-          </Field>
-          <Field label="Countries" required error={zoneForm.formState.errors.countryCodes?.message}>
-            <Controller
-              control={zoneForm.control}
-              name="countryCodes"
-              render={({ field }) => (
-                <CountryChipSelect
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add country..."
-                />
-              )}
-            />
-          </Field>
-        </form>
-      </Drawer>
-
-      <Drawer
-        open={Boolean(optionTarget)}
-        onClose={overlay.close}
-        title={`Add Shipping Option · ${optionTarget?.name ?? ""}`}
-        footer={
-          <>
-            <Button variant="secondary" onClick={overlay.close}>
-              Cancel
-            </Button>
-            <Button type="submit" form="option-form" disabled={createOptionMutation.isPending}>
-              Create Option
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="option-form"
-          onSubmit={optionForm.handleSubmit(onCreateOption)}
-          className="space-y-4"
-          noValidate
-        >
-          <Field label="Option Name" required error={optionForm.formState.errors.name?.message}>
-            <Input {...optionForm.register("name")} placeholder="e.g. Express Courier" />
-          </Field>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field
-              label="Amount (minor units)"
-              required
-              hint="500 = $5.00 or 3000 = 3,000 MMK"
-              error={optionForm.formState.errors.amount?.message}
-            >
-              <Input type="number" {...optionForm.register("amount")} />
-            </Field>
-            <Field
-              label="Currency"
-              required
-              error={optionForm.formState.errors.currencyCode?.message}
-            >
-              <Controller
-                control={optionForm.control}
-                name="currencyCode"
-                render={({ field }) => (
-                  <CurrencyCombobox
-                    scope="store"
-                    value={field.value}
-                    onChange={field.onChange}
-                    invalid={Boolean(optionForm.formState.errors.currencyCode)}
-                    ariaLabel="Shipping Option Currency"
-                  />
-                )}
-              />
-            </Field>
-          </div>
-        </form>
-      </Drawer>
+        onCreateSet={onCreateSet}
+        onCreateZone={onCreateZone}
+        onCreateOption={onCreateOption}
+      />
     </div>
   );
 }

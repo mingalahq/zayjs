@@ -1,13 +1,12 @@
 import type { WorkflowExecutionDTO } from "@zay/types";
 import { Badge, Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
 import { Activity, RefreshCw } from "lucide-react";
-import { useState } from "react";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { useWorkflowExecutions } from "../hooks/useSettings";
-
-const LIMIT = 20;
 
 function getWorkflowStatusVariant(status: string): "success" | "warning" | "danger" {
   if (status === "completed") {
@@ -22,9 +21,10 @@ function getWorkflowStatusVariant(status: string): "success" | "warning" | "dang
 }
 
 export function WorkflowExecutionsPage() {
-  const [selected, setSelected] = useState<WorkflowExecutionDTO | null>(null);
+  const detailDrawer = useDisclosure<WorkflowExecutionDTO>();
+  const selected = detailDrawer.data;
   const { offset, setOffset } = useListParams();
-  const query = useWorkflowExecutions({ limit: LIMIT, offset });
+  const query = useWorkflowExecutions({ limit: DEFAULT_PAGE_SIZE, offset });
 
   const columns: DataTableColumn<WorkflowExecutionDTO>[] = [
     {
@@ -108,12 +108,12 @@ export function WorkflowExecutionsPage() {
       <DataTable
         rows={query.data?.executions ?? []}
         count={query.data?.count ?? 0}
-        limit={LIMIT}
+        limit={DEFAULT_PAGE_SIZE}
         offset={offset}
         onPageChange={setOffset}
         columns={columns}
         rowKey={(w) => w.id}
-        onRowClick={(w) => setSelected(w)}
+        onRowClick={(w) => detailDrawer.open(w)}
         loading={query.isLoading}
         error={query.error}
         onRetry={() => void query.refetch()}
@@ -122,8 +122,8 @@ export function WorkflowExecutionsPage() {
       />
 
       <Drawer
-        open={Boolean(selected)}
-        onClose={() => setSelected(null)}
+        open={detailDrawer.isOpen}
+        onClose={detailDrawer.close}
         title={selected?.workflowName ?? "Execution"}
         description={selected?.id}
       >

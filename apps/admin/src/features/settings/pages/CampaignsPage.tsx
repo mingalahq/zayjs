@@ -3,18 +3,18 @@ import { PermissionGate } from "@zay/admin-sdk";
 import type { CampaignDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
 import { Megaphone, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   useCampaignMutations,
   useCampaigns,
 } from "@/features/settings/hooks/useCatalogAndOperations";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime } from "@/shared/lib/format";
 import { type CampaignFormValues, campaignFormSchema } from "../schemas/settings.schema";
 
 export function CampaignsPage() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const createDrawer = useDisclosure();
   const query = useCampaigns();
   const { createMutation, deleteMutation } = useCampaignMutations();
 
@@ -37,7 +37,7 @@ export function CampaignsPage() {
       budgetType: vals.budgetType,
       budgetLimit: vals.budgetLimit ?? null,
     });
-    setDrawerOpen(false);
+    createDrawer.close();
     form.reset();
   }
 
@@ -92,7 +92,7 @@ export function CampaignsPage() {
         description="Track promotional budgets, redemption caps, and campaign schedules."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => setDrawerOpen(true)}>
+            <Button onClick={createDrawer.open}>
               <Plus className="h-4 w-4" />
               Create Campaign
             </Button>
@@ -112,12 +112,12 @@ export function CampaignsPage() {
       />
 
       <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={createDrawer.isOpen}
+        onClose={createDrawer.close}
         title="Create Campaign"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+            <Button variant="secondary" onClick={createDrawer.close}>
               Cancel
             </Button>
             <Button type="submit" form="campaign-form" disabled={createMutation.isPending}>

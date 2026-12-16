@@ -1,6 +1,7 @@
 import { Button, Card, cn, EmptyState, Skeleton } from "@zay/ui";
 import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Search, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { getErrorMessage } from "@/shared/lib/format";
 
 export interface DataTableColumn<T> {
@@ -53,7 +54,7 @@ export function DataTable<T>({
   activeFilter,
   onFilterChange,
   count,
-  limit = 20,
+  limit = DEFAULT_PAGE_SIZE,
   offset = 0,
   onPageChange,
   emptyTitle = "No records found",
@@ -64,11 +65,9 @@ export function DataTable<T>({
   const [internalOffset, setInternalOffset] = useState(0);
 
   const totalCount = count ?? rows.length;
-  const maxValidOffset =
-    totalCount === 0 ? 0 : Math.floor((totalCount - 1) / limit) * limit;
   const effectiveOffset = isControlledPagination
     ? offset
-    : Math.min(internalOffset, maxValidOffset);
+    : clampPaginationOffset(internalOffset, totalCount, limit);
   const displayRows = isControlledPagination
     ? rows
     : rows.slice(effectiveOffset, effectiveOffset + limit);

@@ -40,6 +40,7 @@ const MODULE_LINK_COLUMNS: DataTableColumn<ModuleLinkRow>[] = [
       link.right ? (
         <div className="flex items-center gap-1.5 text-xs">
           <Badge variant="accent">{link.right.module}</Badge>
+          <span className="font-mono text-slate-500">{link.right.entity}</span>
         </div>
       ) : (
         <span className="text-xs text-slate-400">—</span>
@@ -48,8 +49,8 @@ const MODULE_LINK_COLUMNS: DataTableColumn<ModuleLinkRow>[] = [
 ];
 
 export function PluginsSettingsPage() {
-  const { data, isLoading, error, refetch } = useKernelMeta();
   const [linkSearch, setLinkSearch] = useState("");
+  const { data, isLoading, error, refetch } = useKernelMeta();
 
   const filteredLinks = useMemo(() => {
     const links = data?.links ?? [];

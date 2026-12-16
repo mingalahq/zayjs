@@ -4,11 +4,10 @@ import { PageHeader, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { useOrdersList } from "../hooks/useOrders";
-
-const LIMIT = 15;
 
 const PAYMENT_FILTERS = [
   { value: "", label: "All" },
@@ -69,7 +68,7 @@ export function OrdersPage() {
   const { data, isLoading, error, refetch } = useOrdersList({
     q: debouncedSearch,
     paymentStatus: paymentFilter,
-    limit: LIMIT,
+    limit: DEFAULT_PAGE_SIZE,
     offset,
   });
 
@@ -82,7 +81,7 @@ export function OrdersPage() {
       <DataTable
         rows={data?.orders ?? []}
         count={data?.count ?? 0}
-        limit={LIMIT}
+        limit={DEFAULT_PAGE_SIZE}
         offset={offset}
         loading={isLoading}
         error={error}
