@@ -34,7 +34,7 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
       <Card className="w-full max-w-md space-y-6">
         <div className="flex items-center gap-3">
-          <ZayLogo size={40} />
+          <ZayLogo variant="admin" size={40} />
           <div className="min-w-0">
             <h1 className="text-lg font-semibold text-slate-900">Zay Commerce</h1>
             <p className="text-xs text-slate-500">

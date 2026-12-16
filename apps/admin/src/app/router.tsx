@@ -170,7 +170,7 @@ const WorkflowExecutionsPage = lazy(() =>
 function AuthSplash() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50">
-      <ZayLogo size={40} className="animate-pulse" />
+      <ZayLogo variant="admin" size={40} className="animate-pulse" />
       <p className="text-xs font-medium text-slate-400">Loading workspace...</p>
     </div>
   );

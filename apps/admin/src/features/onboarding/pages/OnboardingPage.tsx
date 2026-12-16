@@ -56,7 +56,7 @@ export function OnboardingPage() {
       <div className="w-full max-w-xl space-y-6">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <ZayLogo size={36} />
+            <ZayLogo variant="admin" size={36} />
             <div>
               <p className="text-sm font-semibold text-slate-900">Store Setup</p>
               <p className="text-xs text-slate-500">

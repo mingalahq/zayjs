@@ -64,7 +64,7 @@ export function AppSidebar({
               onClick={onNavigate}
               className={cn("flex items-center gap-2.5", collapsed ? "justify-center" : "px-2.5")}
             >
-              <ZayLogo size={32} />
+              <ZayLogo variant="admin" size={32} />
               {!collapsed && (
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-slate-900">Zay Commerce</p>

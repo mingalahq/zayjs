@@ -1,16 +1,39 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <rect width="64" height="64" rx="14" fill="#000000" />
-  <path
-    d="M29 12.2 Q32 10.5 35 12.2 L47.6 19.5 Q50.6 21.25 50.6 24.7 L50.6 39.3 Q50.6 42.75 47.6 44.5 L35 51.8 Q32 53.5 29 51.8 L16.4 44.5 Q13.4 42.75 13.4 39.3 L13.4 24.7 Q13.4 21.25 16.4 19.5 Z"
+  <rect
+    x="14"
+    y="14"
+    width="15"
+    height="15"
+    rx="3.5"
     stroke="#FFFFFF"
-    stroke-width="4.4"
-    stroke-linecap="round"
+    stroke-width="3.6"
+    stroke-linejoin="round"
+  />
+  <rect
+    x="35"
+    y="14"
+    width="15"
+    height="15"
+    rx="3.5"
+    stroke="#FFFFFF"
+    stroke-width="3.6"
+    stroke-linejoin="round"
+  />
+  <rect
+    x="14"
+    y="35"
+    width="15"
+    height="15"
+    rx="3.5"
+    stroke="#FFFFFF"
+    stroke-width="3.6"
     stroke-linejoin="round"
   />
   <path
-    d="M23.5 24 H40.5 L23.5 40 H40.5"
+    d="M36 37 H49 L36 48 H49"
     stroke="#FFFFFF"
-    stroke-width="4.4"
+    stroke-width="3.6"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
