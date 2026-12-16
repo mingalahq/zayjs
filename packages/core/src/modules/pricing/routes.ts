@@ -2,7 +2,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { parseJsonBody } from "#http/utils";
+import { applyPagination, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { addPriceListPricesSchema } from "./schemas.js";
 import type { PricingService } from "./service.js";
@@ -14,8 +14,20 @@ export function createPriceListAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "products:read"), async (c) => {
-    const price_lists = await pricingService.listPriceLists();
-    return respond.ok(c, { price_lists, count: price_lists.length });
+    const allPriceLists = await pricingService.listPriceLists();
+    const params = parsePagination(c);
+    const page = applyPagination(
+      allPriceLists,
+      params,
+      (pl) => `${pl.title} ${pl.description ?? ""} ${pl.type} ${pl.status}`,
+    );
+
+    return respond.ok(c, {
+      price_lists: page.items,
+      count: page.count,
+      limit: page.limit,
+      offset: page.offset,
+    });
   });
 
   router.get("/:id", requirePermission(rbac, "products:read"), async (c) => {

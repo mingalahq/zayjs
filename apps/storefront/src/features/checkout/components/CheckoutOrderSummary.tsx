@@ -123,9 +123,7 @@ export function CheckoutOrderSummary({
       <div className="space-y-2 border-t border-neutral-100 pt-4 text-xs text-neutral-600">
         <div className="flex justify-between">
           <span>Subtotal</span>
-          <span className="tabular-nums">
-            {formatStorePrice(cart.subtotal, cart.currencyCode)}
-          </span>
+          <span className="tabular-nums">{formatStorePrice(cart.subtotal, cart.currencyCode)}</span>
         </div>
         {cart.discountTotal > 0 && (
           <div className="flex justify-between text-emerald-700">
@@ -148,9 +146,7 @@ export function CheckoutOrderSummary({
         </div>
         <div className="flex justify-between">
           <span>Tax</span>
-          <span className="tabular-nums">
-            {formatStorePrice(cart.taxTotal, cart.currencyCode)}
-          </span>
+          <span className="tabular-nums">{formatStorePrice(cart.taxTotal, cart.currencyCode)}</span>
         </div>
         <div className="flex justify-between border-t border-neutral-100 pt-3 text-base font-semibold text-neutral-950">
           <span>Total</span>

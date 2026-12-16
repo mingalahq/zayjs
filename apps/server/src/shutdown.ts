@@ -1,3 +1,5 @@
+import { zayLogger } from "@zay/core";
+
 /** Minimal subset of `http.Server` required to stop accepting and drain connections. */
 export interface ShutdownServer {
   close(callback?: (error?: Error) => void): unknown;
@@ -37,10 +39,7 @@ const DEFAULT_FORCE_EXIT_TIMEOUT_MS = 25_000;
  * A second call while shutting down force-exits immediately.
  */
 export function createShutdownHandler(options: ShutdownHandlerOptions): ShutdownHandler {
-  const logger: ShutdownLogger = options.logger ?? {
-    info: (message) => console.info(message),
-    error: (message, error) => console.error(message, error),
-  };
+  const logger: ShutdownLogger = options.logger ?? zayLogger;
   const drainTimeoutMs = options.drainTimeoutMs ?? DEFAULT_DRAIN_TIMEOUT_MS;
   const forceExitTimeoutMs = options.forceExitTimeoutMs ?? DEFAULT_FORCE_EXIT_TIMEOUT_MS;
   let isShuttingDown = false;

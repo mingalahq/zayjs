@@ -1,10 +1,7 @@
 import type { OrderDTO } from "@zay/types";
 import { useDisclosure as uiUseDisclosure } from "@zay/ui";
 import { describe, expect, it } from "vitest";
-import {
-  getInvoiceNumber,
-  getOrderAddressLines,
-} from "../src/features/orders/lib/invoice-utils";
+import { getInvoiceNumber, getOrderAddressLines } from "../src/features/orders/lib/invoice-utils";
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "../src/shared/constants/pagination";
 import { useDisclosure as adminUseDisclosure } from "../src/shared/hooks/useDisclosure";
 

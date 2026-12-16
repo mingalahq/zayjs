@@ -291,8 +291,19 @@ export function createStoreNamespace(client: ZayHttpClient) {
     },
 
     orders: {
-      listMine(options?: ZayRequestOptions) {
-        return client.get<{ orders: OrderDTO[]; count: number }>("/store/orders", options);
+      listMine(options?: ZayRequestOptions & { limit?: number; offset?: number }) {
+        const { limit, offset, ...requestOptions } = options ?? {};
+        return client.get<{ orders: OrderDTO[]; count: number; limit?: number; offset?: number }>(
+          "/store/orders",
+          {
+            ...requestOptions,
+            query: {
+              ...(limit !== undefined ? { limit } : {}),
+              ...(offset !== undefined ? { offset } : {}),
+              ...requestOptions.query,
+            },
+          },
+        );
       },
 
       retrieve(id: string, options?: ZayRequestOptions & { token?: string }) {

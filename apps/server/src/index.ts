@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { buildOriginUrl, type EnvConfig, loadEnv, resolveCorsOrigin } from "@zay/config";
-import { createZayKernel, respond } from "@zay/core";
+import { createZayKernel, respond, zayLogger } from "@zay/core";
 import { createDbClient } from "@zay/db";
 import { ZAY_ERROR_CODES } from "@zay/types";
 import { Hono } from "hono";
@@ -56,7 +56,7 @@ function createRootApp(options: {
   const rootApp = new Hono();
 
   rootApp.onError((err, c) => {
-    console.error("[zay:server] Unhandled error outside the kernel:", err);
+    zayLogger.error("[zay:server] Unhandled error outside the kernel:", err);
 
     return respond.error(c, {
       status: 500,
@@ -110,7 +110,7 @@ async function bootstrap(): Promise<void> {
   const allowedOrigins = zayConfig.server?.corsOrigins ?? env.corsOrigins;
 
   if (env.isProduction && allowedOrigins.length === 0) {
-    console.warn(
+    zayLogger.warn(
       "[zay:server] CORS_ORIGINS is empty in production; browser clients on other origins will be rejected.",
     );
   }
@@ -141,21 +141,21 @@ async function bootstrap(): Promise<void> {
 
     const activeKernel = kernel;
     const server = serve({ fetch: rootApp.fetch, port }, () => {
-      console.info(`[zay:server] Listening on ${buildOriginUrl(port)}`);
+      zayLogger.info(`[zay:server] Listening on ${buildOriginUrl(port)}`);
 
       if (env.allowLanOrigins) {
         for (const ip of getLanIpv4Addresses()) {
-          console.info(`[zay:server] LAN access:   ${buildOriginUrl(port, ip)}`);
+          zayLogger.info(`[zay:server] LAN access:   ${buildOriginUrl(port, ip)}`);
         }
       }
 
-      console.info("[zay:server] Persistence: postgres");
-      console.info(
+      zayLogger.info("[zay:server] Persistence: postgres");
+      zayLogger.info(
         `[zay:server] Queue/Scale: ${activeKernel.queueMode} (role=${activeKernel.workerMode})`,
       );
-      console.info("[zay:server] Auth:        enabled (/auth/*)");
-      console.info(`[zay:server] Loaded plugins: ${activeKernel.plugins.length}`);
-      console.info(`[zay:server] Loaded modules: ${activeKernel.customModules.length}`);
+      zayLogger.info("[zay:server] Auth:        enabled (/auth/*)");
+      zayLogger.info(`[zay:server] Loaded plugins: ${activeKernel.plugins.length}`);
+      zayLogger.info(`[zay:server] Loaded modules: ${activeKernel.customModules.length}`);
     });
 
     if ("keepAliveTimeout" in server) {
@@ -171,20 +171,21 @@ async function bootstrap(): Promise<void> {
       stopKernel: () => activeKernel.shutdown(),
       closeDatabase: () => dbClient.close(),
       exit: (exitCode) => process.exit(exitCode),
+      logger: zayLogger,
     });
 
     server.on("error", (err) => {
-      console.error("[zay:server] HTTP server error:", err);
+      zayLogger.error("[zay:server] HTTP server error:", err);
       void shutdown("server error", 1);
     });
     process.on("SIGINT", () => void shutdown("SIGINT"));
     process.on("SIGTERM", () => void shutdown("SIGTERM"));
     process.on("unhandledRejection", (reason) => {
-      console.error("[zay:server] Unhandled promise rejection:", reason);
+      zayLogger.error("[zay:server] Unhandled promise rejection:", reason);
       void shutdown("unhandledRejection", 1);
     });
     process.on("uncaughtException", (err) => {
-      console.error("[zay:server] Uncaught exception:", err);
+      zayLogger.error("[zay:server] Uncaught exception:", err);
       void shutdown("uncaughtException", 1);
     });
   } catch (err) {
@@ -192,7 +193,7 @@ async function bootstrap(): Promise<void> {
     try {
       await kernel?.shutdown();
     } catch (shutdownErr) {
-      console.error(
+      zayLogger.error(
         "[zay:server] Error while stopping the kernel after boot failure:",
         shutdownErr,
       );
@@ -201,7 +202,10 @@ async function bootstrap(): Promise<void> {
     try {
       await dbClient.close();
     } catch (closeErr) {
-      console.error("[zay:server] Error while closing the database after boot failure:", closeErr);
+      zayLogger.error(
+        "[zay:server] Error while closing the database after boot failure:",
+        closeErr,
+      );
     }
 
     throw err;
@@ -209,6 +213,6 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((err) => {
-  console.error("[zay:server] Fatal boot error:", err);
+  zayLogger.error("[zay:server] Fatal boot error:", err);
   process.exit(1);
 });

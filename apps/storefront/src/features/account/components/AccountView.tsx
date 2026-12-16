@@ -49,7 +49,8 @@ export function AccountView() {
     return <AuthPanel auth={auth} />;
   }
 
-  const orders = ordersQuery.data?.orders ?? [];
+  const orders = ordersQuery.data?.pages.flatMap((page) => page.orders) ?? [];
+  const ordersCount = ordersQuery.data?.pages[0]?.count ?? orders.length;
   const addresses = customer?.addresses ?? [];
   const displayName =
     [customer?.firstName, customer?.lastName].filter(Boolean).join(" ").trim() ||
@@ -89,7 +90,7 @@ export function AccountView() {
       >
         {(
           [
-            { id: "orders", label: `Orders (${orders.length})`, icon: Package },
+            { id: "orders", label: `Orders (${ordersCount})`, icon: Package },
             { id: "addresses", label: `Addresses (${addresses.length})`, icon: MapPin },
             { id: "profile", label: "Profile", icon: User },
           ] as const
@@ -117,7 +118,16 @@ export function AccountView() {
         })}
       </div>
 
-      {activeTab === "orders" && <OrdersTab orders={orders} isLoading={ordersQuery.isLoading} />}
+      {activeTab === "orders" && (
+        <OrdersTab
+          orders={orders}
+          totalCount={ordersCount}
+          isLoading={ordersQuery.isLoading}
+          hasMore={Boolean(ordersQuery.hasNextPage)}
+          isFetchingMore={ordersQuery.isFetchingNextPage}
+          onLoadMore={() => void ordersQuery.fetchNextPage()}
+        />
+      )}
 
       {activeTab === "addresses" && (
         <AddressesTab customer={customer} isLoading={customerQuery.isLoading} />

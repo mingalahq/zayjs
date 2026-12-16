@@ -66,7 +66,11 @@ export const accountApi = {
     return getStoreSdk().store.customers.deleteAddress(addressId, { cache: "no-store" });
   },
 
-  listMyOrders() {
-    return getStoreSdk().store.orders.listMine({ cache: "no-store" });
+  listMyOrders(params: { limit?: number; offset?: number } = {}) {
+    return getStoreSdk().store.orders.listMine({
+      cache: "no-store",
+      limit: params.limit,
+      offset: params.offset,
+    });
   },
 };

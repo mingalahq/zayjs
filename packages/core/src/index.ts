@@ -10,7 +10,7 @@
 export { verifyWebhookSignature } from "./events/durable-event-bus.js";
 export { respond } from "./http/response/index.js";
 export { createZayKernel, KernelLifecycleError } from "./kernel/create-kernel.js";
-export type { ZayLogger } from "./kernel/logger.js";
+export { type ZayLogger, zayLogger } from "./kernel/logger.js";
 export { ModuleDatabaseIsolationError } from "./kernel/module-db-guard.js";
 export type { LoadedPluginSummary } from "./kernel/plugins/types.js";
 export type {

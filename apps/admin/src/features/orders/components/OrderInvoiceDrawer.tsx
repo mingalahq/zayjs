@@ -13,12 +13,7 @@ export interface OrderInvoiceDrawerProps {
   storeName: string;
 }
 
-export function OrderInvoiceDrawer({
-  open,
-  onClose,
-  order,
-  storeName,
-}: OrderInvoiceDrawerProps) {
+export function OrderInvoiceDrawer({ open, onClose, order, storeName }: OrderInvoiceDrawerProps) {
   const { toast } = useToast();
   const [exporting, setExporting] = useState<"download" | "print" | null>(null);
   const invoiceNumber = getInvoiceNumber(order.displayId);

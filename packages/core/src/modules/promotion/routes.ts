@@ -2,7 +2,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { parseJsonBody } from "#http/utils";
+import { applyPagination, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { PromotionService } from "./service.js";
 
@@ -13,8 +13,16 @@ export function createPromotionAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "products:read"), async (c) => {
-    const promotions = await promotionService.list();
-    return respond.ok(c, { promotions, count: promotions.length });
+    const allPromotions = await promotionService.list();
+    const params = parsePagination(c);
+    const page = applyPagination(allPromotions, params, (p) => `${p.code} ${p.type} ${p.status}`);
+
+    return respond.ok(c, {
+      promotions: page.items,
+      count: page.count,
+      limit: page.limit,
+      offset: page.offset,
+    });
   });
 
   router.get("/:id", requirePermission(rbac, "products:read"), async (c) => {

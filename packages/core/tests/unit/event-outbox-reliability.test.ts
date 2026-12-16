@@ -151,6 +151,9 @@ describe("Event Outbox Claiming, Deduplication & Critical-Event Policy", () => {
         failed: 0,
         delayed: 0,
       }),
+      listFailed: vi.fn().mockResolvedValue([]),
+      retryFailed: vi.fn().mockResolvedValue(false),
+      removeFailed: vi.fn().mockResolvedValue(false),
       close: vi.fn().mockResolvedValue(undefined),
     };
 

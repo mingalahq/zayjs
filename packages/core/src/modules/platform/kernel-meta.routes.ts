@@ -9,7 +9,7 @@ import type {
   RbacServiceLike,
 } from "@zay/types";
 import { Hono } from "hono";
-import { ZayHttpError } from "#http/utils";
+import { parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
 import type { WorkflowEngine } from "#workflow/engine";
@@ -69,10 +69,7 @@ export function createWorkflowExecutionsAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
-    const rawLimit = Number(c.req.query("limit") ?? "50");
-    const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, Math.floor(rawLimit))) : 50;
-    const rawOffset = Number(c.req.query("offset") ?? "0");
-    const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.floor(rawOffset)) : 0;
+    const { limit, offset } = parsePagination(c);
 
     const [executions, total] = await Promise.all([
       workflowRepo.list(limit, offset),

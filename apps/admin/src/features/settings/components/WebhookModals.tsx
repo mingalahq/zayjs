@@ -107,7 +107,11 @@ export function WebhookModals({
           <div className="space-y-3 px-6 py-5">
             <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-950 px-4 py-3 text-xs text-white">
               <code className="truncate font-mono">{createdSecret.secret}</code>
-              <Button size="sm" variant="secondary" onClick={() => onCopySecret(createdSecret.secret)}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onCopySecret(createdSecret.secret)}
+              >
                 {copiedSecret ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
                 ) : (

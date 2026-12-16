@@ -17,7 +17,8 @@ export default defineConfig(({ mode }) => {
     appEnv.ZAY_SERVER_URL ??
     rootEnv.ZAY_SERVER_URL ??
     `http://localhost:${PORTS.server}`;
-  const serverTarget = rawServerUrl.trim().replace(/\/+$/, "") || `http://localhost:${PORTS.server}`;
+  const serverTarget =
+    rawServerUrl.trim().replace(/\/+$/, "") || `http://localhost:${PORTS.server}`;
 
   return {
     envPrefix: ["VITE_"],

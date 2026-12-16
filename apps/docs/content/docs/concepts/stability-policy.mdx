@@ -22,7 +22,7 @@ Application-facing entry points for `@zay/server`, `@zay/admin`, `@zay/storefron
 
 ### `@zay/core`
 
-- Kernel: `createZayKernel`, `ZayKernel`, `ZayKernelOptions`, `KernelState`, `ZayCoreWorkflows`, `KernelLifecycleError`, `LoadedPluginSummary`, `ZayLogger`
+- Kernel: `createZayKernel`, `ZayKernel`, `ZayKernelOptions`, `KernelState`, `ZayCoreWorkflows`, `KernelLifecycleError`, `LoadedPluginSummary`, `ZayLogger`, `zayLogger`
 - Errors: `ModuleDatabaseIsolationError`, `DuplicateProviderRegistrationError`
 - Default providers: `ManualPaymentProvider`, `FlatRateFulfillmentProvider`, `FlatRateTaxProvider`, `LocalDiskStorageProvider`, `ConsoleNotificationProvider`
 - HTTP, RBAC, and webhooks: `respond`, `requirePermission`, `ZayHonoEnv`, `verifyWebhookSignature`
@@ -76,7 +76,7 @@ Base UI and Tailwind v4 components, exported from the root entry and grouped bel
 - Layout: `Card`, `PageHeader`, `Sidebar`, `Breadcrumb`, `Tabs`, `Accordion`, `Collapsible`, `StatCard`, `EmptyState`, `ScrollArea`
 - Feedback: `Alert`, `Spinner`, `ToastProvider`, `useToast`
 - Commerce: `StatusBadge`
-- Root entry only: `ZayLogo`, `cn`
+- Root entry only: `ZayLogo`, `useDisclosure`, `DisclosureState`, `cn`
 
 ### `@zay/types`
 

@@ -12,7 +12,7 @@ import {
   type RbacServiceLike,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { applyPagination, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { PaymentService } from "#modules/payment/service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -29,9 +29,20 @@ export function createDraftOrdersAdminRouter(deps: {
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(deps.rbac, "orders:read"), async (c) => {
-    const draft_orders = await deps.orderLifecycleRepo.listDraftOrders();
+    const allDraftOrders = await deps.orderLifecycleRepo.listDraftOrders();
+    const params = parsePagination(c);
+    const page = applyPagination(
+      allDraftOrders,
+      params,
+      (d) => `${d.id} ${d.email ?? ""} ${d.status} ${d.note ?? ""}`,
+    );
 
-    return respond.ok(c, { draft_orders, count: draft_orders.length });
+    return respond.ok(c, {
+      draft_orders: page.items,
+      count: page.count,
+      limit: page.limit,
+      offset: page.offset,
+    });
   });
 
   router.get("/:id", requirePermission(deps.rbac, "orders:read"), async (c) => {
