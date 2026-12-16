@@ -6,9 +6,8 @@ import { formatOrderNumber } from "@zay/utils";
 import { ArrowRight, Package } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { ORDERS_PAGE_SIZE } from "@/shared/constants/pagination";
 import { formatStorePrice } from "@/shared/lib/format";
-
-const ORDERS_PAGE_SIZE = 10;
 
 export function OrdersTab({ orders, isLoading }: { orders: OrderDTO[]; isLoading: boolean }) {
   const [visibleCount, setVisibleCount] = useState(ORDERS_PAGE_SIZE);

@@ -4,9 +4,8 @@ import type { ProductCategoryDTO, ProductCollectionDTO, ProductDTO } from "@zay/
 import { Button, EmptyState } from "@zay/ui";
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { PRODUCTS_PAGE_SIZE } from "@/shared/constants/pagination";
 import { ProductCard } from "./ProductCard";
-
-const PRODUCTS_PAGE_SIZE = 12;
 
 export function CatalogSection({
   products,

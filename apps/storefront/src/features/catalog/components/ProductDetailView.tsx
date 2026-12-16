@@ -6,17 +6,7 @@ import { ArrowLeft, Check, Minus, Plus, RotateCcw, ShoppingBag, Truck } from "lu
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
-import { formatStorePrice } from "@/shared/lib/format";
-
-function getInitials(title: string): string {
-  const words = title.trim().split(/\s+/);
-
-  if (words.length >= 2) {
-    return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
-  }
-
-  return title.slice(0, 2).toUpperCase();
-}
+import { formatStorePrice, getInitials } from "@/shared/lib/format";
 
 export function ProductDetailView({
   product,

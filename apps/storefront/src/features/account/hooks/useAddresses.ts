@@ -4,9 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CustomerAddressDTO, CustomerDTO } from "@zay/types";
 import { useToast } from "@zay/ui";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { storeQueryKeys } from "@/shared/api/query-keys";
+import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { getErrorMessage } from "@/shared/lib/format";
 import { accountApi } from "../api/account.api";
 import { type AddressFormValues, addressSchema } from "../schemas/account.schema";
@@ -76,8 +76,8 @@ export function useDeleteAddress() {
 
 /** Add/edit address modal: form state, open/close handlers, and save mutation. */
 export function useAddressEditor(customer: CustomerDTO | null) {
-  const [addressModalOpen, setAddressModalOpen] = useState(false);
-  const [editingAddress, setEditingAddress] = useState<CustomerAddressDTO | null>(null);
+  const modal = useDisclosure<CustomerAddressDTO | null>();
+  const editingAddress = modal.data;
 
   const addressForm = useForm<AddressFormValues>({
     resolver: zodResolver(addressSchema),
@@ -98,14 +98,10 @@ export function useAddressEditor(customer: CustomerDTO | null) {
 
   const saveAddressMutation = useSaveAddress({
     editingAddress,
-    onSaved: () => {
-      setAddressModalOpen(false);
-      setEditingAddress(null);
-    },
+    onSaved: modal.close,
   });
 
   function openNewAddressModal() {
-    setEditingAddress(null);
     addressForm.reset({
       addressName: "",
       firstName: customer?.firstName ?? "",
@@ -119,11 +115,10 @@ export function useAddressEditor(customer: CustomerDTO | null) {
       phone: customer?.phone ?? "",
       isDefaultShipping: (customer?.addresses.length ?? 0) === 0,
     });
-    setAddressModalOpen(true);
+    modal.open(null);
   }
 
   function openEditAddressModal(addr: CustomerAddressDTO) {
-    setEditingAddress(addr);
     addressForm.reset({
       addressName: addr.addressName ?? "",
       firstName: addr.firstName ?? "",
@@ -137,13 +132,17 @@ export function useAddressEditor(customer: CustomerDTO | null) {
       phone: addr.phone ?? "",
       isDefaultShipping: addr.isDefaultShipping,
     });
-    setAddressModalOpen(true);
+    modal.open(addr);
   }
 
   return {
     addressForm,
-    addressModalOpen,
-    setAddressModalOpen,
+    addressModalOpen: modal.isOpen,
+    setAddressModalOpen: (next: boolean) => {
+      if (!next) {
+        modal.close();
+      }
+    },
     editingAddress,
     saveAddressMutation,
     openNewAddressModal,

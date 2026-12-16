@@ -1,10 +1,8 @@
 import type { FulfillmentDTO, OrderDTO } from "@zay/types";
-import { Button, Card, StatusBadge } from "@zay/ui";
+import { Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import {
   ArrowLeft,
-  ArrowRight,
-  Check,
   CheckCircle2,
   CreditCard,
   Mail,
@@ -14,44 +12,9 @@ import {
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { formatStorePrice } from "@/shared/lib/format";
-
-const PROGRESS_STEPS = [
-  { key: "confirmed", label: "Confirmed" },
-  { key: "preparing", label: "Preparing" },
-  { key: "shipped", label: "Shipped" },
-  { key: "delivered", label: "Delivered" },
-] as const;
-
-function getProgressStepIndex(order: OrderDTO): number {
-  const activeFulfillments = (order.fulfillments ?? []).filter((f) => f.status !== "canceled");
-
-  if (
-    activeFulfillments.some((f) => f.status === "delivered") ||
-    order.fulfillmentStatus === "delivered" ||
-    order.fulfillmentStatus === "partially_delivered"
-  ) {
-    return 3;
-  }
-
-  if (
-    activeFulfillments.some((f) => f.status === "shipped") ||
-    order.fulfillmentStatus === "shipped" ||
-    order.fulfillmentStatus === "partially_shipped"
-  ) {
-    return 2;
-  }
-
-  if (
-    activeFulfillments.length > 0 ||
-    order.fulfillmentStatus === "fulfilled" ||
-    order.fulfillmentStatus === "partially_fulfilled"
-  ) {
-    return 1;
-  }
-
-  return 0;
-}
+import { formatAddressLines, formatStorePrice, getInitials } from "@/shared/lib/format";
+import { OrderProgressBar } from "./OrderProgressBar";
+import { OrderSummarySidebar } from "./OrderSummarySidebar";
 
 function formatOrderDate(iso: string): string {
   try {
@@ -65,67 +28,6 @@ function formatOrderDate(iso: string): string {
   } catch {
     return iso;
   }
-}
-
-function getInitials(title: string): string {
-  const words = title.trim().split(/\s+/);
-
-  if (words.length >= 2) {
-    return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
-  }
-
-  return title.slice(0, 2).toUpperCase();
-}
-
-function formatAddressLines(order: OrderDTO): string[] {
-  const addr = order.shippingAddress;
-
-  if (!addr) {
-    return [];
-  }
-
-  const lines: string[] = [];
-  const fullName = [addr.firstName, addr.lastName].filter(Boolean).join(" ").trim();
-
-  if (fullName) {
-    lines.push(fullName);
-  }
-
-  if (addr.address1) {
-    lines.push(addr.address1);
-  }
-
-  if (addr.address2) {
-    lines.push(addr.address2);
-  }
-
-  const locality = [addr.city, addr.province, addr.postalCode].filter(Boolean).join(", ");
-
-  if (locality) {
-    lines.push(locality);
-  }
-
-  if (addr.countryCode) {
-    lines.push(addr.countryCode.toUpperCase());
-  }
-
-  if (addr.phone) {
-    lines.push(addr.phone);
-  }
-
-  return lines;
-}
-
-function getProgressStepLabelClass(isCurrent: boolean, completed: boolean): string {
-  if (isCurrent) {
-    return "truncate text-[11px] font-semibold text-neutral-950 sm:text-xs";
-  }
-
-  if (completed) {
-    return "truncate text-[11px] font-medium text-neutral-700 sm:text-xs";
-  }
-
-  return "truncate text-[11px] font-medium text-neutral-400 sm:text-xs";
 }
 
 function formatFulfillmentTimestamp(ful: FulfillmentDTO): string {
@@ -142,17 +44,11 @@ function formatFulfillmentTimestamp(ful: FulfillmentDTO): string {
 
 export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
   const isCanceled = order.status === "canceled";
-  const activeStep = getProgressStepIndex(order);
-  const addressLines = formatAddressLines(order);
+  const addressLines = formatAddressLines(order.shippingAddress);
   const activeFulfillments: FulfillmentDTO[] = (order.fulfillments ?? []).filter(
     (f) => f.status !== "canceled",
   );
   const totalItemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
-  const refundedTotal = (order.paymentCollections ?? []).reduce(
-    (sum, col) => sum + col.refundedAmount,
-    0,
-  );
-  const netTotal = Math.max(0, order.total - refundedTotal);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-12">
@@ -202,42 +98,7 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
             </div>
           </div>
 
-          {!isCanceled && (
-            <div className="border-t border-neutral-100 pt-5">
-              <ol className="grid grid-cols-4 gap-2 sm:gap-4" aria-label="Order progress">
-                {PROGRESS_STEPS.map((step, idx) => {
-                  const completed = idx <= activeStep;
-                  const isCurrent = idx === activeStep;
-
-                  return (
-                    <li key={step.key} className="space-y-2">
-                      <div
-                        className={
-                          completed
-                            ? "h-1.5 w-full rounded-full bg-neutral-950 transition-colors"
-                            : "h-1.5 w-full rounded-full bg-neutral-200 transition-colors"
-                        }
-                      />
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={
-                            completed
-                              ? "hidden h-4 w-4 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white sm:inline-flex"
-                              : "hidden h-4 w-4 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[10px] font-semibold text-neutral-400 sm:inline-flex"
-                          }
-                        >
-                          {completed ? <Check className="h-2.5 w-2.5" /> : idx + 1}
-                        </span>
-                        <span className={getProgressStepLabelClass(isCurrent, completed)}>
-                          {step.label}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          )}
+          {!isCanceled && <OrderProgressBar order={order} />}
         </Card>
 
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
@@ -360,88 +221,7 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
             </Card>
           </div>
 
-          <div className="lg:sticky lg:top-24 lg:col-span-5">
-            <Card className="space-y-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-neutral-950">Order summary</h2>
-                <span className="text-xs font-medium uppercase text-neutral-400">
-                  {order.currencyCode}
-                </span>
-              </div>
-
-              <div className="space-y-2.5 border-t border-neutral-100 pt-4 text-xs text-neutral-600">
-                <div className="flex items-center justify-between gap-3">
-                  <span>Subtotal</span>
-                  <span className="font-medium tabular-nums text-neutral-900">
-                    {formatStorePrice(order.subtotal, order.currencyCode)}
-                  </span>
-                </div>
-
-                {order.discountTotal > 0 && (
-                  <div className="flex items-center justify-between gap-3 text-emerald-700">
-                    <span>Discount</span>
-                    <span className="font-medium tabular-nums">
-                      -{formatStorePrice(order.discountTotal, order.currencyCode)}
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between gap-3">
-                  <span>Shipping</span>
-                  <span className="font-medium tabular-nums text-neutral-900">
-                    {order.shippingTotal === 0
-                      ? "Free"
-                      : formatStorePrice(order.shippingTotal, order.currencyCode)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <span>Tax</span>
-                  <span className="font-medium tabular-nums text-neutral-900">
-                    {formatStorePrice(order.taxTotal, order.currencyCode)}
-                  </span>
-                </div>
-
-                <div className="flex items-baseline justify-between gap-3 border-t border-neutral-100 pt-3.5 text-base font-semibold text-neutral-950">
-                  <span>Total</span>
-                  <span className="tabular-nums">
-                    {formatStorePrice(order.total, order.currencyCode)}
-                  </span>
-                </div>
-
-                {refundedTotal > 0 && (
-                  <>
-                    <div className="flex items-center justify-between gap-3 text-rose-700">
-                      <span>Refunded</span>
-                      <span className="font-medium tabular-nums">
-                        -{formatStorePrice(refundedTotal, order.currencyCode)}
-                      </span>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-3 border-t border-neutral-100 pt-3 text-base font-semibold text-neutral-950">
-                      <span>Net total</span>
-                      <span className="tabular-nums">
-                        {formatStorePrice(netTotal, order.currencyCode)}
-                      </span>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className="space-y-2.5 border-t border-neutral-100 pt-4">
-                <Link href="/#catalog" className="block w-full">
-                  <Button size="lg" className="w-full">
-                    Continue shopping
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-                <Link href="/account" className="block w-full">
-                  <Button size="lg" variant="secondary" className="w-full">
-                    View my orders
-                  </Button>
-                </Link>
-              </div>
-            </Card>
-          </div>
+          <OrderSummarySidebar order={order} />
         </div>
       </div>
     </main>

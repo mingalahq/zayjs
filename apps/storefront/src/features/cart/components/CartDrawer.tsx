@@ -4,7 +4,7 @@ import { Button, Drawer, EmptyState } from "@zay/ui";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { formatStorePrice } from "@/shared/lib/format";
+import { formatStorePrice, getInitials } from "@/shared/lib/format";
 import { useCart } from "../hooks/useCart";
 
 export function CartDrawer() {
@@ -78,7 +78,7 @@ export function CartDrawer() {
                 }`}
               >
                 <div className="flex h-14 w-12 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-xs font-semibold text-neutral-600">
-                  {item.title.slice(0, 2).toUpperCase()}
+                  {getInitials(item.title)}
                 </div>
 
                 <div className="min-w-0 flex-1">
