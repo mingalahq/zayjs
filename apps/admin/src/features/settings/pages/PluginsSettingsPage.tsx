@@ -1,10 +1,10 @@
 import { ADMIN_DEFAULTS } from "@zay/config/client";
-import type { KernelMetaDTO } from "@zay/js-sdk";
 import { Badge, Card, PageHeader, Skeleton } from "@zay/ui";
 import { Blocks, Link2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { QueryErrorCard } from "@/shared/components/QueryState";
+import type { KernelMetaDTO } from "../api/settings.api";
 import { useKernelMeta } from "../hooks/useSettings";
 
 type ModuleLinkRow = KernelMetaDTO["links"][number];

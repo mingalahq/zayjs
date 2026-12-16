@@ -1,8 +1,8 @@
-import type { ApiKeyWithChannelsDTO, PublicWebhookDTO } from "@zay/js-sdk";
+import type { ApiKeyWithChannelsDTO, KernelMetaDTO, PublicWebhookDTO } from "@zay/js-sdk";
 import type { ApiKeyType, OutboxStatus, UpdateStoreInput } from "@zay/types";
 import { adminSdk } from "@/shared/api/client";
 
-export type { ApiKeyWithChannelsDTO, PublicWebhookDTO };
+export type { ApiKeyWithChannelsDTO, KernelMetaDTO, PublicWebhookDTO };
 
 export const settingsApi = {
   getStore() {
