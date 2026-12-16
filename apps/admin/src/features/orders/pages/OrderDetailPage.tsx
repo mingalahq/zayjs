@@ -5,6 +5,7 @@ import { formatOrderNumber } from "@zay/utils";
 import {
   ArrowLeft,
   CheckCircle2,
+  FileText,
   PackageCheck,
   RotateCcw,
   Send,
@@ -13,15 +14,18 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
   DetailLoadingSkeleton,
   NotFoundCard,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
+import { APP_NAME } from "@/shared/constants/brand";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { FulfillmentDrawer } from "../components/FulfillmentDrawer";
+import { OrderInvoiceDrawer } from "../components/OrderInvoiceDrawer";
 import { OrderTimelineCard } from "../components/OrderTimelineCard";
 import { ReceiveReturnModal } from "../components/ReceiveReturnModal";
 import { RefundDrawer } from "../components/RefundDrawer";
@@ -57,6 +61,7 @@ function isOrderCancelable(order: OrderDTO): boolean {
 }
 
 type OrderOverlay =
+  | { kind: "invoice" }
   | { kind: "refund"; amount?: number; reason?: string }
   | { kind: "fulfill" }
   | { kind: "return" }
@@ -67,10 +72,12 @@ export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const canWrite = useCanPermission("orders:write");
   const canFulfill = useCanPermission("fulfillment:write");
+  const canSettings = useCanPermission("settings:read");
   const confirm = useConfirm();
   const overlay = useDisclosure<OrderOverlay>();
 
   const activeOverlay = overlay.data;
+  const isInvoiceOpen = activeOverlay?.kind === "invoice";
   const isRefundOpen = activeOverlay?.kind === "refund";
   const isFulfillOpen = activeOverlay?.kind === "fulfill";
   const isReturnOpen = activeOverlay?.kind === "return";
@@ -79,6 +86,8 @@ export function OrderDetailPage() {
   const shippingTarget = activeOverlay?.kind === "ship" ? activeOverlay.fulfillment : null;
 
   const { data, isLoading, error, refetch } = useOrderDetail(id);
+  const storeQuery = useStoreSettings({ enabled: canSettings });
+  const storeName = storeQuery.data?.store?.name?.trim() || APP_NAME;
   const eventsQuery = useOrderEvents(id);
   const stockLocationsQuery = useOrderStockLocations(Boolean(receivingReturn));
   const returnReasonsQuery = useReturnReasons(isReturnOpen);
@@ -150,26 +159,35 @@ export function OrderDetailPage() {
           </p>
         </div>
 
-        {canCancelOrder && (
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
-            disabled={cancelMutation.isPending}
-            onClick={() => {
-              void confirm({
-                title: `Cancel Order ${formatOrderNumber(order.displayId)}`,
-                description:
-                  "Canceling this order releases inventory reservations and marks the order as canceled. This action cannot be undone.",
-                confirmLabel: "Cancel Order",
-                onConfirm: async () => {
-                  await cancelMutation.mutateAsync();
-                },
-              });
-            }}
+            onClick={() => overlay.open({ kind: "invoice" })}
           >
-            <XCircle className="h-4 w-4 text-rose-500" />
-            Cancel Order
+            <FileText className="h-4 w-4" />
+            View Invoice
           </Button>
-        )}
+          {canCancelOrder && (
+            <Button
+              variant="secondary"
+              disabled={cancelMutation.isPending}
+              onClick={() => {
+                void confirm({
+                  title: `Cancel Order ${formatOrderNumber(order.displayId)}`,
+                  description:
+                    "Canceling this order releases inventory reservations and marks the order as canceled. This action cannot be undone.",
+                  confirmLabel: "Cancel Order",
+                  onConfirm: async () => {
+                    await cancelMutation.mutateAsync();
+                  },
+                });
+              }}
+            >
+              <XCircle className="h-4 w-4 text-rose-500" />
+              Cancel Order
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -601,6 +619,13 @@ export function OrderDetailPage() {
         onCreateShipment={async (payload) => {
           await fulfillMutation.mutateAsync(payload);
         }}
+      />
+
+      <OrderInvoiceDrawer
+        open={isInvoiceOpen}
+        onClose={overlay.close}
+        order={order}
+        storeName={storeName}
       />
 
       <ShipFulfillmentModal

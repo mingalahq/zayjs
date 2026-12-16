@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { InventoryItemDTO } from "@zay/types";
-import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
+import { Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
 import { Boxes, Minus, Plus, Trash2, Warehouse } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -149,13 +149,17 @@ export function InventoryPage() {
         ) : (
           <div className="space-y-2">
             {item.levels.map((lvl) => (
-              <div key={lvl.id} className="space-y-1 text-xs tabular-nums">
-                <div className="flex items-center gap-2 whitespace-nowrap">
-                  <PermissionGate permission="inventory:write">
-                    <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5">
+              <div
+                key={lvl.id}
+                className="flex items-start gap-2 whitespace-nowrap text-xs tabular-nums"
+              >
+                <div className="inline-flex flex-col items-center gap-0.5">
+                  <div className="inline-flex items-center gap-1">
+                    <PermissionGate permission="inventory:write">
                       <button
                         type="button"
                         title="Decrease by 1"
+                        aria-label="Decrease stock by 1"
                         onClick={() =>
                           adjustMutation.mutate({
                             itemId: item.id,
@@ -163,13 +167,25 @@ export function InventoryPage() {
                             delta: -1,
                           })
                         }
-                        className="cursor-pointer rounded-md p-0.5 text-slate-600 transition hover:bg-white hover:text-slate-900"
+                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
                       >
                         <Minus className="h-3 w-3" />
                       </button>
+                    </PermissionGate>
+                    <span
+                      className={
+                        lvl.availableQuantity > 5
+                          ? "min-w-12 text-center font-semibold text-emerald-700"
+                          : "min-w-12 text-center font-semibold text-amber-700"
+                      }
+                    >
+                      {lvl.availableQuantity} / {lvl.stockedQuantity}
+                    </span>
+                    <PermissionGate permission="inventory:write">
                       <button
                         type="button"
                         title="Increase by 5"
+                        aria-label="Increase stock by 5"
                         onClick={() =>
                           adjustMutation.mutate({
                             itemId: item.id,
@@ -177,23 +193,25 @@ export function InventoryPage() {
                             delta: 5,
                           })
                         }
-                        className="cursor-pointer rounded-md p-0.5 text-slate-600 transition hover:bg-white hover:text-slate-900"
+                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
-                    </div>
-                  </PermissionGate>
-                  <Badge variant={lvl.availableQuantity > 5 ? "success" : "warning"}>
-                    {lvl.availableQuantity} avail / {lvl.stockedQuantity} stocked
-                  </Badge>
+                    </PermissionGate>
+                  </div>
+                  <p className="text-center text-[10px] text-slate-400">available / stocked</p>
                 </div>
                 {(lvl.reservedQuantity > 0 || lvl.incomingQuantity > 0) && (
-                  <div className="flex items-center gap-2 whitespace-nowrap text-[11px]">
+                  <div className="flex h-6 items-center gap-2">
                     {lvl.reservedQuantity > 0 && (
-                      <span className="text-amber-600">({lvl.reservedQuantity} rsv)</span>
+                      <span className="text-[11px] text-amber-600">
+                        ({lvl.reservedQuantity} reserved)
+                      </span>
                     )}
                     {lvl.incomingQuantity > 0 && (
-                      <span className="text-indigo-600">(+{lvl.incomingQuantity} incoming)</span>
+                      <span className="text-[11px] text-indigo-600">
+                        (+{lvl.incomingQuantity} incoming)
+                      </span>
                     )}
                   </div>
                 )}
