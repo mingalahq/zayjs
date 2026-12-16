@@ -1,14 +1,17 @@
 "use client";
 
+import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ProductCategoryDTO, ProductCollectionDTO, ProductDTO } from "@zay/types";
-import { Button, EmptyState } from "@zay/ui";
+import { Button, EmptyState, Skeleton } from "@zay/ui";
 import { Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { PRODUCTS_PAGE_SIZE } from "@/shared/constants/pagination";
+import { catalogApi } from "../api/catalog.api";
 import { ProductCard } from "./ProductCard";
 
 export function CatalogSection({
-  products,
+  products: initialProducts,
+  initialCount,
   collections,
   categories,
   activeCurrency,
@@ -16,6 +19,7 @@ export function CatalogSection({
   offline,
 }: {
   products: ProductDTO[];
+  initialCount?: number;
   collections: ProductCollectionDTO[];
   categories: ProductCategoryDTO[];
   activeCurrency: string;
@@ -23,33 +27,54 @@ export function CatalogSection({
   offline: boolean;
 }) {
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedCollectionId, setSelectedCollectionId] = useState<string>("all");
-  const [visibleCount, setVisibleCount] = useState(PRODUCTS_PAGE_SIZE);
 
   useEffect(() => {
-    void query;
-    void selectedCollectionId;
-    setVisibleCount(PRODUCTS_PAGE_SIZE);
-  }, [query, selectedCollectionId]);
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
-  const filteredProducts = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return products.filter((p) => {
-      if (selectedCollectionId !== "all" && p.collectionId !== selectedCollectionId) {
-        return false;
-      }
+  const isDefaultView = !debouncedQuery && selectedCollectionId === "all";
+  const ssrCount = initialCount ?? initialProducts.length;
 
-      if (!needle) {
-        return true;
-      }
+  const productsQuery = useInfiniteQuery({
+    queryKey: [
+      "store",
+      "products",
+      {
+        currencyCode: activeCurrency,
+        q: debouncedQuery || undefined,
+        collectionId: selectedCollectionId === "all" ? undefined : selectedCollectionId,
+      },
+    ],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const res = await catalogApi.fetchProducts(activeCurrency, undefined, {
+        limit: PRODUCTS_PAGE_SIZE,
+        offset: pageParam,
+        q: debouncedQuery || undefined,
+        collectionId: selectedCollectionId === "all" ? undefined : selectedCollectionId,
+      });
 
-      const haystack =
-        `${p.title} ${p.subtitle ?? ""} ${p.description ?? ""} ${p.handle}`.toLowerCase();
+      return { products: res.products, count: res.count };
+    },
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((sum, page) => sum + page.products.length, 0);
+      return loaded < lastPage.count ? loaded : undefined;
+    },
+    initialData: isDefaultView
+      ? {
+          pages: [{ products: initialProducts, count: ssrCount }],
+          pageParams: [0],
+        }
+      : undefined,
+    enabled: !offline,
+  });
 
-      return haystack.includes(needle);
-    });
-  }, [products, query, selectedCollectionId]);
-
+  const visibleProducts = productsQuery.data?.pages.flatMap((page) => page.products) ?? [];
+  const totalCount = productsQuery.data?.pages[0]?.count ?? visibleProducts.length;
+  const hasMore = Boolean(productsQuery.hasNextPage);
   const activeFilters = collections.length > 0;
 
   function renderCatalogContent() {
@@ -64,8 +89,21 @@ export function CatalogSection({
       );
     }
 
-    if (filteredProducts.length === 0) {
-      const hasActiveFilter = Boolean(query) || selectedCollectionId !== "all";
+    if (productsQuery.isLoading) {
+      return (
+        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
+          {["sk-1", "sk-2", "sk-3", "sk-4", "sk-5", "sk-6"].map((key) => (
+            <div key={key} className="space-y-3">
+              <Skeleton className="aspect-square w-full rounded-2xl" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (visibleProducts.length === 0) {
+      const hasActiveFilter = Boolean(debouncedQuery) || selectedCollectionId !== "all";
 
       return (
         <div className="rounded-2xl bg-neutral-50 py-6">
@@ -80,9 +118,6 @@ export function CatalogSection({
         </div>
       );
     }
-
-    const visibleProducts = filteredProducts.slice(0, visibleCount);
-    const hasMore = visibleCount < filteredProducts.length;
 
     return (
       <div className="space-y-8">
@@ -102,12 +137,13 @@ export function CatalogSection({
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setVisibleCount((prev) => prev + PRODUCTS_PAGE_SIZE)}
+              disabled={productsQuery.isFetchingNextPage}
+              onClick={() => void productsQuery.fetchNextPage()}
             >
-              Load more
+              {productsQuery.isFetchingNextPage ? "Loading..." : "Load more"}
             </Button>
             <p className="text-xs tabular-nums text-neutral-500">
-              Showing {visibleProducts.length} of {filteredProducts.length} products
+              Showing {visibleProducts.length} of {totalCount} products
             </p>
           </div>
         )}
@@ -123,8 +159,7 @@ export function CatalogSection({
             Latest arrivals
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            {filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"}{" "}
-            available
+            {totalCount} {totalCount === 1 ? "product" : "products"} available
           </p>
         </div>
 

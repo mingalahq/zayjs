@@ -14,7 +14,9 @@ import {
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { type DraftOrderFormValues, draftOrderFormSchema } from "../schemas/order.schema";
 
@@ -22,8 +24,13 @@ export function DraftOrdersPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const createDrawer = useDisclosure();
+  const { search, debouncedSearch, offset, setSearch, setOffset } = useListParams();
 
-  const draftsQuery = useDraftOrders();
+  const draftsQuery = useDraftOrders({
+    limit: DEFAULT_PAGE_SIZE,
+    offset,
+    q: debouncedSearch || undefined,
+  });
   const regionsQuery = useRegionsList();
   const { createMutation, convertMutation, cancelMutation } = useDraftOrderMutations();
 
@@ -204,6 +211,13 @@ export function DraftOrdersPage() {
 
       <DataTable
         rows={draftsQuery.data?.draft_orders ?? []}
+        count={draftsQuery.data?.count ?? draftsQuery.data?.draft_orders.length ?? 0}
+        limit={DEFAULT_PAGE_SIZE}
+        offset={offset}
+        onPageChange={setOffset}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search draft orders..."
         columns={columns}
         rowKey={(d) => d.id}
         loading={draftsQuery.isLoading}

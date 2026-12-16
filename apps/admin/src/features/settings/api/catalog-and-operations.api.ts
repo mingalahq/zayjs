@@ -40,8 +40,8 @@ export const catalogAndOperationsApi = {
   },
 
   // Draft Orders
-  listDraftOrders() {
-    return adminSdk.admin.draftOrders.list();
+  listDraftOrders(params: { limit?: number; offset?: number; q?: string } = {}) {
+    return adminSdk.admin.draftOrders.list(params);
   },
   createDraftOrder(payload: CreateDraftOrderInput) {
     return adminSdk.admin.draftOrders.create(payload);

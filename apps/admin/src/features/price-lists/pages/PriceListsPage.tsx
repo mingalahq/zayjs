@@ -18,7 +18,9 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { useCreatePriceList, usePriceLists } from "../hooks/usePriceLists";
 import {
@@ -83,8 +85,13 @@ const COLUMNS: DataTableColumn<PriceListDTO>[] = [
 export function PriceListsPage() {
   const navigate = useNavigate();
   const createDrawer = useDisclosure();
+  const { search, debouncedSearch, offset, setSearch, setOffset } = useListParams();
 
-  const { data, isLoading, error, refetch } = usePriceLists();
+  const { data, isLoading, error, refetch } = usePriceLists({
+    limit: DEFAULT_PAGE_SIZE,
+    offset,
+    q: debouncedSearch || undefined,
+  });
   const createMutation = useCreatePriceList();
 
   const form = useForm<CreatePriceListFormValues>({
@@ -135,6 +142,13 @@ export function PriceListsPage() {
 
       <DataTable
         rows={data?.price_lists ?? []}
+        count={data?.count ?? data?.price_lists.length ?? 0}
+        limit={DEFAULT_PAGE_SIZE}
+        offset={offset}
+        onPageChange={setOffset}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search price lists..."
         columns={COLUMNS}
         rowKey={(p) => p.id}
         onRowClick={(p) => navigate(`/price-lists/${p.id}`)}

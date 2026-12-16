@@ -220,8 +220,30 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
     },
 
     promotions: {
-      list(options?: ZayRequestOptions) {
-        return client.get<{ promotions: PromotionDTO[] }>("/admin/promotions", options);
+      list(
+        options?: ZayRequestOptions & {
+          limit?: number;
+          offset?: number;
+          q?: string;
+          status?: string;
+        },
+      ) {
+        const { limit, offset, q, status, ...requestOptions } = options ?? {};
+        return client.get<{
+          promotions: PromotionDTO[];
+          count?: number;
+          limit?: number;
+          offset?: number;
+        }>("/admin/promotions", {
+          ...requestOptions,
+          query: {
+            ...(limit !== undefined ? { limit } : {}),
+            ...(offset !== undefined ? { offset } : {}),
+            ...(q ? { q } : {}),
+            ...(status ? { status } : {}),
+            ...requestOptions.query,
+          },
+        });
       },
 
       create(payload: CreatePromotionInput, options?: ZayRequestOptions) {
@@ -245,8 +267,22 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
     },
 
     priceLists: {
-      list(options?: ZayRequestOptions) {
-        return client.get<{ price_lists: PriceListDTO[] }>("/admin/price-lists", options);
+      list(options?: ZayRequestOptions & { limit?: number; offset?: number; q?: string }) {
+        const { limit, offset, q, ...requestOptions } = options ?? {};
+        return client.get<{
+          price_lists: PriceListDTO[];
+          count?: number;
+          limit?: number;
+          offset?: number;
+        }>("/admin/price-lists", {
+          ...requestOptions,
+          query: {
+            ...(limit !== undefined ? { limit } : {}),
+            ...(offset !== undefined ? { offset } : {}),
+            ...(q ? { q } : {}),
+            ...requestOptions.query,
+          },
+        });
       },
 
       retrieve(id: string, options?: ZayRequestOptions) {

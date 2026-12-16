@@ -15,7 +15,10 @@ export function createPromotionAdminRouter(
   router.get("/", requirePermission(rbac, "products:read"), async (c) => {
     const allPromotions = await promotionService.list();
     const params = parsePagination(c);
-    const page = applyPagination(allPromotions, params, (p) => `${p.code} ${p.type} ${p.status}`);
+    const statusFiltered = params.status
+      ? allPromotions.filter((p) => p.status === params.status)
+      : allPromotions;
+    const page = applyPagination(statusFiltered, params, (p) => `${p.code} ${p.type} ${p.status}`);
 
     return respond.ok(c, {
       promotions: page.items,

@@ -68,16 +68,24 @@ export const catalogApi = {
   async fetchProducts(
     currencyCode: string = STOREFRONT_DEFAULTS.currencyCode,
     baseUrl = STORE_API_URL,
-  ): Promise<{ products: ProductDTO[]; offline: boolean }> {
+    params: { limit?: number; offset?: number; q?: string; collectionId?: string } = {},
+  ): Promise<{ products: ProductDTO[]; count: number; offline: boolean }> {
     try {
       const data = await getStoreSdk(baseUrl).store.products.list(
-        { currencyCode },
+        {
+          currencyCode,
+          limit: params.limit,
+          offset: params.offset,
+          q: params.q,
+          collectionId: params.collectionId,
+        },
         { cache: "no-store" },
       );
+      const products = data.products ?? [];
 
-      return { products: data.products ?? [], offline: false };
+      return { products, count: data.count ?? products.length, offline: false };
     } catch {
-      return { products: [], offline: true };
+      return { products: [], count: 0, offline: true };
     }
   },
 

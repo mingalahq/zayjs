@@ -4,11 +4,12 @@ import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { PromotionDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { Plus, Tag, Trash2 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatMinorAmount } from "@/shared/lib/format";
@@ -45,7 +46,12 @@ export function PromotionsPage() {
   const isDrawerOpen = overlay.isOpen;
   const editing = overlay.data?.type === "edit" ? overlay.data.promotion : null;
 
-  const { data, isLoading, error, refetch } = usePromotionsList();
+  const { data, isLoading, error, refetch } = usePromotionsList({
+    limit: DEFAULT_PAGE_SIZE,
+    offset: list.offset,
+    q: list.debouncedSearch || undefined,
+    status: statusFilter === "all" ? undefined : statusFilter,
+  });
   const { saveMutation, toggleMutation, deleteMutation } = usePromotionMutations();
 
   const form = useForm<PromotionFormValues>({
@@ -75,22 +81,7 @@ export function PromotionsPage() {
     });
   }, [isDrawerOpen, editing, form]);
 
-  const rows = useMemo(() => {
-    const all = data?.promotions ?? [];
-    const q = list.search.trim().toLowerCase();
-
-    return all.filter((p) => {
-      if (statusFilter !== "all" && p.status !== statusFilter) {
-        return false;
-      }
-
-      if (q && !p.code.toLowerCase().includes(q)) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [data, list.search, statusFilter]);
+  const rows = data?.promotions ?? [];
 
   async function onSubmit(vals: PromotionFormValues) {
     const parsedLimit = vals.usageLimit
@@ -210,6 +201,10 @@ export function PromotionsPage() {
 
       <DataTable
         rows={rows}
+        count={data?.count ?? rows.length}
+        limit={DEFAULT_PAGE_SIZE}
+        offset={list.offset}
+        onPageChange={list.setOffset}
         columns={columns}
         rowKey={(p) => p.id}
         loading={isLoading}

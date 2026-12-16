@@ -104,10 +104,10 @@ export function useCampaignMutations() {
   return { createMutation, deleteMutation };
 }
 
-export function useDraftOrders() {
+export function useDraftOrders(params: { limit?: number; offset?: number; q?: string } = {}) {
   return useQuery({
-    queryKey: queryKeys.settings.draftOrders(),
-    queryFn: catalogAndOperationsApi.listDraftOrders,
+    queryKey: [...queryKeys.settings.draftOrders(), params],
+    queryFn: () => catalogAndOperationsApi.listDraftOrders(params),
   });
 }
 
