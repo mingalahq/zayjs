@@ -28,7 +28,7 @@ const PRODUCT_COLUMNS: DataTableColumn<ProductDTO>[] = [
           <img
             src={p.thumbnail}
             alt={p.title}
-            className="h-9 w-9 rounded-lg object-cover ring-1 ring-slate-900/5"
+            className="h-9 w-9 rounded-lg border border-slate-200/80 object-cover"
           />
         ) : (
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-400">
@@ -70,7 +70,7 @@ const PRODUCT_COLUMNS: DataTableColumn<ProductDTO>[] = [
     header: "USD Price",
     align: "right",
     render: (p) => (
-      <span className="font-semibold text-slate-900">
+      <span className="font-semibold tabular-nums text-slate-900">
         {formatMinorAmount(p.variants[0]?.calculatedPrice?.calculatedAmount)}
       </span>
     ),

@@ -2,29 +2,41 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { PORTS } from "@zay/config";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import { zayAdminPlugins } from "./zay-plugins.vite";
 
-const adminPort = Number(process.env.ADMIN_PORT ?? PORTS.admin);
-const serverTarget = process.env.ZAY_SERVER_URL?.trim().replace(/\/+$/, "");
+export default defineConfig(({ mode }) => {
+  const rootEnv = loadEnv(mode, path.resolve(__dirname, "../.."), "");
+  const appEnv = loadEnv(mode, __dirname, "");
 
-export default defineConfig({
-  envPrefix: ["VITE_"],
-  plugins: [react(), tailwindcss(), zayAdminPlugins()],
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
-  },
-  server: {
-    host: true,
-    port: Number.isInteger(adminPort) && adminPort > 0 ? adminPort : PORTS.admin,
-    proxy: {
-      "/api/zay": {
-        target: serverTarget,
-        changeOrigin: true,
-        rewrite: (reqPath) => reqPath.replace(/^\/api\/zay/, ""),
+  const rawPort = process.env.ADMIN_PORT ?? appEnv.ADMIN_PORT ?? rootEnv.ADMIN_PORT;
+  const adminPort = Number(rawPort ?? PORTS.admin);
+
+  const rawServerUrl =
+    process.env.ZAY_SERVER_URL ??
+    appEnv.ZAY_SERVER_URL ??
+    rootEnv.ZAY_SERVER_URL ??
+    `http://localhost:${PORTS.server}`;
+  const serverTarget = rawServerUrl.trim().replace(/\/+$/, "") || `http://localhost:${PORTS.server}`;
+
+  return {
+    envPrefix: ["VITE_"],
+    plugins: [react(), tailwindcss(), zayAdminPlugins()],
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
       },
     },
-  },
+    server: {
+      host: true,
+      port: Number.isInteger(adminPort) && adminPort > 0 ? adminPort : PORTS.admin,
+      proxy: {
+        "/api/zay": {
+          target: serverTarget,
+          changeOrigin: true,
+          rewrite: (reqPath) => reqPath.replace(/^\/api\/zay/, ""),
+        },
+      },
+    },
+  };
 });

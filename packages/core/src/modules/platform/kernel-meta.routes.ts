@@ -70,10 +70,21 @@ export function createWorkflowExecutionsAdminRouter(
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
     const rawLimit = Number(c.req.query("limit") ?? "50");
-    const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, rawLimit)) : 50;
-    const executions = await workflowRepo.list(limit);
+    const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, Math.floor(rawLimit))) : 50;
+    const rawOffset = Number(c.req.query("offset") ?? "0");
+    const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.floor(rawOffset)) : 0;
 
-    return respond.ok(c, { executions, count: executions.length });
+    const [executions, total] = await Promise.all([
+      workflowRepo.list(limit, offset),
+      workflowRepo.count ? workflowRepo.count() : Promise.resolve(null),
+    ]);
+
+    return respond.ok(c, {
+      executions,
+      count: total ?? executions.length,
+      limit,
+      offset,
+    });
   });
 
   router.get("/:id", requirePermission(rbac, "settings:read"), async (c) => {

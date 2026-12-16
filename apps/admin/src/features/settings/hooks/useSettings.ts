@@ -374,10 +374,10 @@ export function useFlushOutbox() {
   });
 }
 
-export function useWorkflowExecutions(limit = 50) {
+export function useWorkflowExecutions(params: { limit?: number; offset?: number } = {}) {
   return useQuery({
-    queryKey: queryKeys.settings.workflows(),
-    queryFn: () => settingsApi.listWorkflowExecutions(limit),
+    queryKey: queryKeys.settings.workflows(params),
+    queryFn: () => settingsApi.listWorkflowExecutions(params),
   });
 }
 

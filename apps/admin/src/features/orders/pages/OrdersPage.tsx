@@ -53,7 +53,7 @@ const ORDER_COLUMNS: DataTableColumn<OrderDTO>[] = [
     header: "Total",
     align: "right",
     render: (o) => (
-      <span className="font-semibold text-slate-900">
+      <span className="font-semibold tabular-nums text-slate-900">
         {formatMinorAmount(o.total, o.currencyCode)}
       </span>
     ),

@@ -2,6 +2,7 @@ import { Badge, Button, Card, Field, Input, Select, ZayLogo } from "@zay/ui";
 import { getCurrencyDecimals } from "@zay/utils";
 import { ArrowLeft, ArrowRight, Check, Globe, Package, Sparkles, Store } from "lucide-react";
 import { Controller } from "react-hook-form";
+import { APP_NAME } from "@/shared/constants/brand";
 import { COUNTRY_OPTIONS, CURRENCY_OPTIONS } from "../constants/onboarding.constants";
 import { useOnboarding } from "../hooks/useOnboarding";
 
@@ -112,7 +113,7 @@ export function OnboardingPage() {
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
                 <Sparkles className="h-3 w-3" />
-                Welcome to Zay Commerce
+                Welcome to {APP_NAME}
               </div>
               <h1 className="pt-1 text-xl font-semibold tracking-tight text-slate-900">
                 Name your store

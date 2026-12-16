@@ -1,10 +1,12 @@
 "use client";
 
 import type { ProductCategoryDTO, ProductCollectionDTO, ProductDTO } from "@zay/types";
-import { EmptyState } from "@zay/ui";
+import { Button, EmptyState } from "@zay/ui";
 import { Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ProductCard } from "./ProductCard";
+
+const PRODUCTS_PAGE_SIZE = 12;
 
 export function CatalogSection({
   products,
@@ -23,6 +25,13 @@ export function CatalogSection({
 }) {
   const [query, setQuery] = useState("");
   const [selectedCollectionId, setSelectedCollectionId] = useState<string>("all");
+  const [visibleCount, setVisibleCount] = useState(PRODUCTS_PAGE_SIZE);
+
+  useEffect(() => {
+    void query;
+    void selectedCollectionId;
+    setVisibleCount(PRODUCTS_PAGE_SIZE);
+  }, [query, selectedCollectionId]);
 
   const filteredProducts = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -73,16 +82,36 @@ export function CatalogSection({
       );
     }
 
+    const visibleProducts = filteredProducts.slice(0, visibleCount);
+    const hasMore = visibleCount < filteredProducts.length;
+
     return (
-      <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
-        {filteredProducts.map((product) => (
-          <ProductCard
-            key={product.id}
-            product={product}
-            activeCurrency={activeCurrency}
-            activeRegionId={activeRegionId}
-          />
-        ))}
+      <div className="space-y-8">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
+          {visibleProducts.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              activeCurrency={activeCurrency}
+              activeRegionId={activeRegionId}
+            />
+          ))}
+        </div>
+
+        {hasMore && (
+          <div className="flex flex-col items-center gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setVisibleCount((prev) => prev + PRODUCTS_PAGE_SIZE)}
+            >
+              Load more
+            </Button>
+            <p className="text-xs tabular-nums text-neutral-500">
+              Showing {visibleProducts.length} of {filteredProducts.length} products
+            </p>
+          </div>
+        )}
       </div>
     );
   }

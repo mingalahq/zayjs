@@ -1,6 +1,6 @@
 import { Button, Card, cn, EmptyState, Skeleton } from "@zay/ui";
-import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
-import type { ReactNode } from "react";
+import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Search, X } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { getErrorMessage } from "@/shared/lib/format";
 
 export interface DataTableColumn<T> {
@@ -60,9 +60,22 @@ export function DataTable<T>({
   emptyDescription = "Try adjusting your search or filter criteria.",
   emptyAction,
 }: DataTableProps<T>) {
+  const isControlledPagination = Boolean(onPageChange);
+  const [internalOffset, setInternalOffset] = useState(0);
+
   const totalCount = count ?? rows.length;
-  const start = rows.length === 0 ? 0 : Math.min(offset + 1, totalCount);
-  const end = Math.min(totalCount, offset + rows.length);
+  const maxValidOffset =
+    totalCount === 0 ? 0 : Math.floor((totalCount - 1) / limit) * limit;
+  const effectiveOffset = isControlledPagination
+    ? offset
+    : Math.min(internalOffset, maxValidOffset);
+  const displayRows = isControlledPagination
+    ? rows
+    : rows.slice(effectiveOffset, effectiveOffset + limit);
+  const handlePageChange = isControlledPagination ? onPageChange : setInternalOffset;
+
+  const start = displayRows.length === 0 ? 0 : Math.min(effectiveOffset + 1, totalCount);
+  const end = Math.min(totalCount, effectiveOffset + displayRows.length);
 
   const renderTableRows = () => {
     if (loading) {
@@ -77,7 +90,7 @@ export function DataTable<T>({
       ));
     }
 
-    if (rows.length === 0) {
+    if (displayRows.length === 0) {
       return (
         <tr>
           <td colSpan={columns.length}>
@@ -87,7 +100,7 @@ export function DataTable<T>({
       );
     }
 
-    return rows.map((row) => (
+    return displayRows.map((row) => (
       <tr
         key={rowKey(row)}
         tabIndex={onRowClick ? 0 : undefined}
@@ -128,10 +141,10 @@ export function DataTable<T>({
   };
 
   return (
-    <Card className="overflow-hidden p-0">
+    <Card className="overflow-hidden p-0 sm:p-0">
       {(onSearchChange || (filters && filters.length > 0)) && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-3.5 py-3 sm:px-5 sm:py-3.5">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap">
             {filters?.map((f) => (
               <button
                 key={f.value}
@@ -139,7 +152,7 @@ export function DataTable<T>({
                 aria-pressed={activeFilter === f.value}
                 onClick={() => onFilterChange?.(f.value)}
                 className={cn(
-                  "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition",
+                  "shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition",
                   activeFilter === f.value
                     ? "bg-slate-900 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900",
@@ -158,8 +171,18 @@ export function DataTable<T>({
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="w-full rounded-xl bg-slate-50 py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 ring-1 ring-slate-900/10 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="w-full rounded-xl bg-slate-50 py-1.5 pr-8 pl-8 text-xs text-slate-900 placeholder:text-slate-400 ring-1 ring-slate-900/10 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
               />
+              {searchValue && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => onSearchChange("")}
+                  className="absolute top-1/2 right-2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -200,17 +223,17 @@ export function DataTable<T>({
         </div>
       )}
 
-      {!error && onPageChange && totalCount > 0 && (
+      {!error && handlePageChange && totalCount > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-3 text-xs text-slate-500 sm:px-5">
-          <span>
+          <span className="tabular-nums">
             {start}–{end} of {totalCount}
           </span>
           <div className="flex items-center gap-1.5">
             <Button
               size="sm"
               variant="secondary"
-              disabled={offset === 0}
-              onClick={() => onPageChange(Math.max(0, offset - limit))}
+              disabled={effectiveOffset === 0}
+              onClick={() => handlePageChange(Math.max(0, effectiveOffset - limit))}
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Prev
@@ -218,8 +241,8 @@ export function DataTable<T>({
             <Button
               size="sm"
               variant="secondary"
-              disabled={offset + limit >= totalCount}
-              onClick={() => onPageChange(offset + limit)}
+              disabled={effectiveOffset + limit >= totalCount}
+              onClick={() => handlePageChange(effectiveOffset + limit)}
             >
               Next
               <ChevronRight className="h-3.5 w-3.5" />

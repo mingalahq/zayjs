@@ -5,9 +5,13 @@ import { Button, Card, EmptyState, Skeleton, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { ArrowRight, Package } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { formatStorePrice } from "@/shared/lib/format";
 
+const ORDERS_PAGE_SIZE = 10;
+
 export function OrdersTab({ orders, isLoading }: { orders: OrderDTO[]; isLoading: boolean }) {
+  const [visibleCount, setVisibleCount] = useState(ORDERS_PAGE_SIZE);
   function renderOrdersContent() {
     if (isLoading) {
       return (
@@ -34,9 +38,13 @@ export function OrdersTab({ orders, isLoading }: { orders: OrderDTO[]; isLoading
       );
     }
 
+    const visibleOrders = orders.slice(0, visibleCount);
+    const hasMore = visibleCount < orders.length;
+
     return (
-      <div className="space-y-3">
-        {orders.map((order) => (
+      <div className="space-y-4">
+        <div className="space-y-3">
+          {visibleOrders.map((order) => (
           <Card key={order.id} className="flex flex-col gap-3.5 p-4 sm:p-5">
             <div className="flex items-start gap-3.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-neutral-700">
@@ -73,7 +81,24 @@ export function OrdersTab({ orders, isLoading }: { orders: OrderDTO[]; isLoading
               </Link>
             </div>
           </Card>
-        ))}
+          ))}
+        </div>
+
+        {hasMore && (
+          <div className="flex flex-col items-center gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setVisibleCount((prev) => prev + ORDERS_PAGE_SIZE)}
+            >
+              Load more orders
+            </Button>
+            <p className="text-xs tabular-nums text-neutral-500">
+              Showing {visibleOrders.length} of {orders.length} orders
+            </p>
+          </div>
+        )}
       </div>
     );
   }

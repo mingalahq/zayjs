@@ -3,6 +3,7 @@ import { Badge, Button, Card, Field, Input, Skeleton, ZayLogo } from "@zay/ui";
 import { AlertCircle, ShieldCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Link, useSearchParams } from "react-router-dom";
+import { APP_NAME } from "@/shared/constants/brand";
 import { useAcceptInvite, useInvitePreview } from "../hooks/useInvite";
 import { type AcceptInviteFormValues, acceptInviteSchema } from "../schemas/auth.schema";
 
@@ -96,7 +97,7 @@ export function AcceptInvitePage() {
         <div className="flex items-center gap-3">
           <ZayLogo variant="admin" size={40} />
           <div className="min-w-0">
-            <h1 className="text-lg font-semibold text-slate-900">Join Zay Commerce</h1>
+            <h1 className="text-lg font-semibold text-slate-900">Join {APP_NAME}</h1>
             <p className="text-xs text-slate-500">Accept your team invitation</p>
           </div>
         </div>

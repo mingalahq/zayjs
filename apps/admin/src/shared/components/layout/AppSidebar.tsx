@@ -2,9 +2,11 @@ import type { ReactAdminRoute } from "@zay/admin-sdk";
 import { Badge, cn, Popover, PopoverClose, PopoverContent, PopoverTrigger, ZayLogo } from "@zay/ui";
 import { ArrowLeft, Blocks, LogOut, Settings, ShieldCheck, X } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { APP_NAME } from "@/shared/constants/brand";
 import type { NavItemConfig } from "./navigation";
 
 export interface AppSidebarProps {
+  appName?: string;
   collapsed?: boolean;
   isSettingsMode: boolean;
   canSettings: boolean;
@@ -17,6 +19,7 @@ export interface AppSidebarProps {
 }
 
 export function AppSidebar({
+  appName = APP_NAME,
   collapsed = false,
   isSettingsMode,
   canSettings,
@@ -59,15 +62,15 @@ export function AppSidebar({
           ) : (
             <Link
               to="/"
-              title={collapsed ? "Zay Commerce" : undefined}
-              aria-label="Zay Commerce"
+              title={collapsed ? appName : undefined}
+              aria-label={appName}
               onClick={onNavigate}
               className={cn("flex items-center gap-2.5", collapsed ? "justify-center" : "px-2.5")}
             >
               <ZayLogo variant="admin" size={32} />
               {!collapsed && (
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">Zay Commerce</p>
+                  <p className="truncate text-sm font-semibold text-slate-900">{appName}</p>
                 </div>
               )}
             </Link>

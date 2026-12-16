@@ -3,8 +3,11 @@ import { Badge, Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
 import { Activity, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { useWorkflowExecutions } from "../hooks/useSettings";
+
+const LIMIT = 20;
 
 function getWorkflowStatusVariant(status: string): "success" | "warning" | "danger" {
   if (status === "completed") {
@@ -20,7 +23,8 @@ function getWorkflowStatusVariant(status: string): "success" | "warning" | "dang
 
 export function WorkflowExecutionsPage() {
   const [selected, setSelected] = useState<WorkflowExecutionDTO | null>(null);
-  const query = useWorkflowExecutions(50);
+  const { offset, setOffset } = useListParams();
+  const query = useWorkflowExecutions({ limit: LIMIT, offset });
 
   const columns: DataTableColumn<WorkflowExecutionDTO>[] = [
     {
@@ -103,6 +107,10 @@ export function WorkflowExecutionsPage() {
 
       <DataTable
         rows={query.data?.executions ?? []}
+        count={query.data?.count ?? 0}
+        limit={LIMIT}
+        offset={offset}
+        onPageChange={setOffset}
         columns={columns}
         rowKey={(w) => w.id}
         onRowClick={(w) => setSelected(w)}

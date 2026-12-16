@@ -21,7 +21,11 @@ export interface KernelMetaDTO {
   plugins: Array<{ name: string; version: string }>;
   providers: Record<string, string[]>;
   permissions: Array<{ key: string; description: string }>;
-  links: Array<{ tableName: string }>;
+  links: Array<{
+    tableName: string;
+    left?: { module: string; entity: string };
+    right?: { module: string; entity: string };
+  }>;
 }
 
 export interface QueueStatsDTO {

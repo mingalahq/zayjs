@@ -121,67 +121,82 @@ export function InventoryPage() {
       ),
     },
     {
-      key: "levels",
-      header: "Warehouse Stock Levels",
+      key: "warehouse",
+      header: "Warehouse",
       render: (item) =>
         item.levels.length === 0 ? (
-          <span className="text-xs text-slate-400">No locations assigned</span>
+          <span className="text-xs text-slate-400">No locations</span>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="space-y-1.5">
             {item.levels.map((lvl) => (
               <div
                 key={lvl.id}
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-slate-50 px-2.5 py-1 text-xs ring-1 ring-slate-200/70"
+                className="flex h-7 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-700"
               >
-                <Warehouse className="h-3 w-3 shrink-0 text-slate-400" />
-                <span className="font-medium text-slate-700">
-                  {locationMap.get(lvl.locationId) ?? lvl.locationId.slice(0, 8)}
-                </span>
-                <Badge variant={lvl.availableQuantity > 5 ? "success" : "warning"}>
-                  {lvl.availableQuantity} avail / {lvl.stockedQuantity} stocked
-                </Badge>
-                {lvl.reservedQuantity > 0 && (
-                  <span className="shrink-0 text-[11px] text-amber-600">
-                    ({lvl.reservedQuantity} rsv)
-                  </span>
-                )}
-                {lvl.incomingQuantity > 0 && (
-                  <span className="shrink-0 text-[11px] text-indigo-600">
-                    (+{lvl.incomingQuantity} incoming)
-                  </span>
-                )}
-                <PermissionGate permission="inventory:write">
-                  <div className="flex items-center gap-0.5 pl-1">
-                    <button
-                      type="button"
-                      title="Decrease by 1"
-                      onClick={() =>
-                        adjustMutation.mutate({
-                          itemId: item.id,
-                          locationId: lvl.locationId,
-                          delta: -1,
-                        })
-                      }
-                      className="cursor-pointer rounded p-0.5 text-slate-500 hover:bg-slate-200"
-                    >
-                      <Minus className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      title="Increase by 5"
-                      onClick={() =>
-                        adjustMutation.mutate({
-                          itemId: item.id,
-                          locationId: lvl.locationId,
-                          delta: 5,
-                        })
-                      }
-                      className="cursor-pointer rounded p-0.5 text-slate-500 hover:bg-slate-200"
-                    >
-                      <Plus className="h-3 w-3" />
-                    </button>
+                <Warehouse className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <span>{locationMap.get(lvl.locationId) ?? lvl.locationId.slice(0, 8)}</span>
+              </div>
+            ))}
+          </div>
+        ),
+    },
+    {
+      key: "levels",
+      header: "Stock Levels",
+      render: (item) =>
+        item.levels.length === 0 ? (
+          <span className="text-xs text-slate-400">—</span>
+        ) : (
+          <div className="space-y-2">
+            {item.levels.map((lvl) => (
+              <div key={lvl.id} className="space-y-1 text-xs tabular-nums">
+                <div className="flex items-center gap-2 whitespace-nowrap">
+                  <PermissionGate permission="inventory:write">
+                    <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5">
+                      <button
+                        type="button"
+                        title="Decrease by 1"
+                        onClick={() =>
+                          adjustMutation.mutate({
+                            itemId: item.id,
+                            locationId: lvl.locationId,
+                            delta: -1,
+                          })
+                        }
+                        className="cursor-pointer rounded-md p-0.5 text-slate-600 transition hover:bg-white hover:text-slate-900"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Increase by 5"
+                        onClick={() =>
+                          adjustMutation.mutate({
+                            itemId: item.id,
+                            locationId: lvl.locationId,
+                            delta: 5,
+                          })
+                        }
+                        className="cursor-pointer rounded-md p-0.5 text-slate-600 transition hover:bg-white hover:text-slate-900"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </PermissionGate>
+                  <Badge variant={lvl.availableQuantity > 5 ? "success" : "warning"}>
+                    {lvl.availableQuantity} avail / {lvl.stockedQuantity} stocked
+                  </Badge>
+                </div>
+                {(lvl.reservedQuantity > 0 || lvl.incomingQuantity > 0) && (
+                  <div className="flex items-center gap-2 whitespace-nowrap text-[11px]">
+                    {lvl.reservedQuantity > 0 && (
+                      <span className="text-amber-600">({lvl.reservedQuantity} rsv)</span>
+                    )}
+                    {lvl.incomingQuantity > 0 && (
+                      <span className="text-indigo-600">(+{lvl.incomingQuantity} incoming)</span>
+                    )}
                   </div>
-                </PermissionGate>
+                )}
               </div>
             ))}
           </div>

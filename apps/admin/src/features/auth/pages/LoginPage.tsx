@@ -3,6 +3,7 @@ import { Button, Card, Field, Input, ZayLogo } from "@zay/ui";
 import { Sparkles } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
+import { APP_NAME } from "@/shared/constants/brand";
 import { useAuth } from "../context/AuthProvider";
 import { useLoginSubmit } from "../hooks/useAuthMutations";
 import { type SignUpFormValues, signInSchema, signUpSchema } from "../schemas/auth.schema";
@@ -36,7 +37,7 @@ export function LoginPage() {
         <div className="flex items-center gap-3">
           <ZayLogo variant="admin" size={40} />
           <div className="min-w-0">
-            <h1 className="text-lg font-semibold text-slate-900">Zay Commerce</h1>
+            <h1 className="text-lg font-semibold text-slate-900">{APP_NAME}</h1>
             <p className="text-xs text-slate-500">
               {isInitialSetup
                 ? "Create your Super Admin account to get started"

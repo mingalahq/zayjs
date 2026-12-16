@@ -233,11 +233,19 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
     },
 
     workflows: {
-      listExecutions(params: { limit?: number } = {}, options?: ZayRequestOptions) {
-        return client.get<{ executions: WorkflowExecutionDTO[]; count: number }>(
-          "/admin/workflows/executions",
-          { ...options, query: { limit: params.limit, ...options?.query } },
-        );
+      listExecutions(
+        params: { limit?: number; offset?: number } = {},
+        options?: ZayRequestOptions,
+      ) {
+        return client.get<{
+          executions: WorkflowExecutionDTO[];
+          count: number;
+          limit?: number;
+          offset?: number;
+        }>("/admin/workflows/executions", {
+          ...options,
+          query: { limit: params.limit, offset: params.offset, ...options?.query },
+        });
       },
 
       retrieveExecution(id: string, options?: ZayRequestOptions) {

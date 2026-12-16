@@ -162,8 +162,8 @@ export const settingsApi = {
     return adminSdk.admin.outbox.flush();
   },
 
-  listWorkflowExecutions(limit = 50) {
-    return adminSdk.admin.workflows.listExecutions({ limit });
+  listWorkflowExecutions(params: { limit?: number; offset?: number } = {}) {
+    return adminSdk.admin.workflows.listExecutions(params);
   },
 
   getKernelMeta() {

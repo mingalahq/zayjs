@@ -4,9 +4,11 @@ import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucid
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthProvider";
+import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { CommandPalette } from "@/shared/components/CommandPalette";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
+import { APP_NAME } from "@/shared/constants/brand";
 import { AppSidebar } from "./AppSidebar";
 import { CORE_NAV_ITEMS, SETTINGS_NAV_ITEMS } from "./navigation";
 
@@ -42,19 +44,22 @@ export function AppShell() {
     });
   }, []);
 
+  const { permissions } = useRbac();
+  const canSettings = hasPermissionMatch(permissions, "settings:read");
+  const storeQuery = useStoreSettings({ enabled: canSettings });
+  const appName = storeQuery.data?.store?.name?.trim() || APP_NAME;
+
   const handleRequestSignOut = useCallback(() => {
     void confirm({
-      title: "Sign out of Zay Commerce?",
+      title: `Sign out of ${appName}?`,
       description: `You will need to sign in again to access the admin console${user?.email ? ` as ${user.email}` : ""}.`,
       confirmLabel: "Sign out",
       onConfirm: async () => {
         await signOut();
       },
     });
-  }, [confirm, signOut, user?.email]);
+  }, [appName, confirm, signOut, user?.email]);
 
-  const { permissions } = useRbac();
-  const canSettings = hasPermissionMatch(permissions, "settings:read");
   const pluginRoutes = useAdminRoutes();
   const isSettingsMode = location.pathname.startsWith("/settings");
 
@@ -108,6 +113,7 @@ export function AppShell() {
         )}
       >
         <AppSidebar
+          appName={appName}
           collapsed={sidebarCollapsed}
           isSettingsMode={isSettingsMode}
           canSettings={canSettings}
@@ -129,6 +135,7 @@ export function AppShell() {
           />
           <aside className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col justify-between overflow-y-auto bg-white px-3.5 py-5 shadow-2xl">
             <AppSidebar
+              appName={appName}
               isSettingsMode={isSettingsMode}
               canSettings={canSettings}
               navItems={visibleNavItems}
@@ -169,17 +176,38 @@ export function AppShell() {
             </button>
 
             <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-xs font-medium text-slate-500">
-              <Link to="/" className="shrink-0 hover:text-slate-900">
+              <Link
+                to="/"
+                className={cn(
+                  "shrink-0 transition",
+                  breadcrumbs.length === 0 ? "text-slate-900" : "hover:text-slate-900",
+                )}
+              >
                 Home
               </Link>
-              {breadcrumbs.map((bc) => (
-                <span key={bc.path} className="flex shrink-0 items-center gap-1.5">
-                  <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-                  <Link to={bc.path} className="capitalize hover:text-slate-900">
-                    {bc.label}
-                  </Link>
-                </span>
-              ))}
+              {breadcrumbs.map((bc, idx) => {
+                const isLast = idx === breadcrumbs.length - 1;
+                return (
+                  <span key={bc.path} className="flex shrink-0 items-center gap-1.5">
+                    <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
+                    {isLast ? (
+                      <span
+                        title={bc.label}
+                        className="max-w-[160px] truncate capitalize text-slate-900 sm:max-w-[240px]"
+                      >
+                        {bc.label}
+                      </span>
+                    ) : (
+                      <Link
+                        to={bc.path}
+                        className="max-w-[140px] truncate capitalize hover:text-slate-900"
+                      >
+                        {bc.label}
+                      </Link>
+                    )}
+                  </span>
+                );
+              })}
             </div>
           </div>
 
@@ -197,7 +225,7 @@ export function AppShell() {
           </button>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">
           <ErrorBoundary resetKey={location.pathname}>
             <Outlet />
           </ErrorBoundary>

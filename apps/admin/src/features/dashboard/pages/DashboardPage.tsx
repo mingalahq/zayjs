@@ -82,49 +82,64 @@ export function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {canOrders && (
-          <Card>
-            <p className="text-xs font-medium text-slate-500">Orders</p>
-            {ordersQuery.isLoading ? (
-              <Skeleton className="mt-2 h-7 w-16" />
-            ) : (
-              <p className="mt-1 text-2xl font-semibold text-slate-900">
-                {ordersQuery.data?.count ?? 0}
+          <Link to="/orders" className="group block">
+            <Card className="h-full transition hover:border-slate-300 hover:shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-slate-500">Orders</p>
+                <ArrowRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-600" />
+              </div>
+              {ordersQuery.isLoading ? (
+                <Skeleton className="mt-2 h-7 w-16" />
+              ) : (
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+                  {ordersQuery.data?.count ?? 0}
+                </p>
+              )}
+              <p className="mt-1 text-xs tabular-nums text-slate-500">
+                Last {orders.length}: {recentTotalsSummary}
               </p>
-            )}
-            <p className="mt-1 text-xs text-slate-500">
-              Last {orders.length}: {recentTotalsSummary}
-            </p>
-          </Card>
+            </Card>
+          </Link>
         )}
 
         {canProducts && (
-          <Card>
-            <p className="text-xs font-medium text-slate-500">Products</p>
-            {productsQuery.isLoading ? (
-              <Skeleton className="mt-2 h-7 w-16" />
-            ) : (
-              <p className="mt-1 text-2xl font-semibold text-slate-900">
-                {productsQuery.data?.count ?? 0}
+          <Link to="/products" className="group block">
+            <Card className="h-full transition hover:border-slate-300 hover:shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-slate-500">Products</p>
+                <ArrowRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-600" />
+              </div>
+              {productsQuery.isLoading ? (
+                <Skeleton className="mt-2 h-7 w-16" />
+              ) : (
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+                  {productsQuery.data?.count ?? 0}
+                </p>
+              )}
+              <p className="mt-1 text-xs text-slate-500">
+                {channelsQuery.data?.sales_channels.length ?? 0} sales channel(s)
               </p>
-            )}
-            <p className="mt-1 text-xs text-slate-500">
-              {channelsQuery.data?.sales_channels.length ?? 0} sales channel(s)
-            </p>
-          </Card>
+            </Card>
+          </Link>
         )}
 
         {canSettings && (
-          <Card>
-            <p className="text-xs font-medium text-slate-500">Regions</p>
-            {regionsQuery.isLoading ? (
-              <Skeleton className="mt-2 h-7 w-16" />
-            ) : (
-              <p className="mt-1 text-2xl font-semibold text-slate-900">
-                {regionsQuery.data?.regions.length ?? 0}
-              </p>
-            )}
-            <p className="mt-1 text-xs text-slate-500">Multi-currency &amp; tax rules</p>
-          </Card>
+          <Link to="/settings/regions" className="group block">
+            <Card className="h-full transition hover:border-slate-300 hover:shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-slate-500">Regions</p>
+                <ArrowRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-600" />
+              </div>
+              {regionsQuery.isLoading ? (
+                <Skeleton className="mt-2 h-7 w-16" />
+              ) : (
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+                  {regionsQuery.data?.regions.length ?? 0}
+                </p>
+              )}
+              <p className="mt-1 text-xs text-slate-500">Multi-currency &amp; tax rules</p>
+            </Card>
+          </Link>
         )}
 
         {canSettings && (
@@ -133,7 +148,7 @@ export function DashboardPage() {
             {metaQuery.isLoading ? (
               <Skeleton className="mt-2 h-7 w-16" />
             ) : (
-              <p className="mt-1 text-2xl font-semibold text-slate-900">
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
                 {metaQuery.data?.links.length ?? 0}
               </p>
             )}

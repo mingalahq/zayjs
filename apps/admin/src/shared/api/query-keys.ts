@@ -49,7 +49,8 @@ export const queryKeys = {
     apiKeys: () => ["settings", "api-keys"] as const,
     webhooks: () => ["settings", "webhooks"] as const,
     outbox: () => ["settings", "outbox"] as const,
-    workflows: () => ["settings", "workflows"] as const,
+    workflows: (params?: { limit?: number; offset?: number }) =>
+      ["settings", "workflows", params ?? {}] as const,
     users: () => ["settings", "users"] as const,
     invites: () => ["settings", "invites"] as const,
     taxRegions: () => ["settings", "tax-regions"] as const,
