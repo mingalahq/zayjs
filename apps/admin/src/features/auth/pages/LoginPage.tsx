@@ -33,7 +33,7 @@ export function LoginPage() {
     defaultValues: {
       name: "",
       email: isDemoLogin && !isInitialSetup ? "admin@store.com" : "",
-      password: "",
+      password: isDemoLogin && !isInitialSetup ? "12345678" : "",
     },
   });
 
