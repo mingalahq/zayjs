@@ -18,7 +18,7 @@
     "fumadocs-mdx": "^11.10.1",
     "fumadocs-ui": "^15.8.5",
     "mermaid": "^12.4.1",
-    "next": "^15.1.7",
+    "next": "^16.5.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
