@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconGlobe as Globe, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { RegionDTO } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE, DEFAULT_CURRENCY_CODE, getCountryPreset } from "@zay/utils";
-import { Globe, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";

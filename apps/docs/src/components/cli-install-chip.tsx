@@ -1,6 +1,10 @@
 "use client";
 
-import { Check, Copy, Terminal } from "lucide-react";
+import {
+  IconCheck as Check,
+  IconCopy as Copy,
+  IconTerminal as Terminal,
+} from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 
 const INSTALL_COMMAND = "pnpm add -g github:mingalahq/zayjs-cli";

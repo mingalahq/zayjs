@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconSparkles as Sparkles } from "@tabler/icons-react";
 import { Button, Card, Field, Input, ZayLogo } from "@zay/ui";
-import { Sparkles } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Link, useSearchParams } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";

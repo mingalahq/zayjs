@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { IconChevronRight as ChevronRight } from "@tabler/icons-react";
 import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { cn } from "#utils";
 

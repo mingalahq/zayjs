@@ -1,6 +1,6 @@
+import { IconCircleCheck as CheckCircle2, IconRotate as RotateCcw } from "@tabler/icons-react";
 import type { OrderDTO, OrderReturnDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge } from "@zay/ui";
-import { CheckCircle2, RotateCcw } from "lucide-react";
 import { formatMinorAmount } from "@/shared/lib/format";
 
 export interface OrderReturnsCardProps {

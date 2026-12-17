@@ -1,6 +1,12 @@
+import {
+  IconChevronRight as ChevronRight,
+  IconMenu as Menu,
+  IconLayoutSidebarLeftCollapse as PanelLeftClose,
+  IconLayoutSidebarLeftExpand as PanelLeftOpen,
+  IconSearch as Search,
+} from "@tabler/icons-react";
 import { hasPermissionMatch, useAdminRoutes, useRbac } from "@zay/admin-sdk";
 import { cn } from "@zay/ui";
-import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthProvider";

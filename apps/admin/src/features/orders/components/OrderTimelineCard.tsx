@@ -1,15 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconCircleCheck as CheckCircle2,
+  IconClock as Clock,
+  IconMessagePlus as MessageSquarePlus,
+  IconPackage as Package,
+  IconRotate as RotateCcw,
+  IconTruck as Truck,
+  IconCircleX as XCircle,
+} from "@tabler/icons-react";
 import type { OrderEventDTO, OrderEventType } from "@zay/types";
 import { Button, Card, Skeleton, Textarea } from "@zay/ui";
-import {
-  CheckCircle2,
-  Clock,
-  MessageSquarePlus,
-  Package,
-  RotateCcw,
-  Truck,
-  XCircle,
-} from "lucide-react";
 import { useForm } from "react-hook-form";
 import { formatDateTime } from "@/shared/lib/format";
 import { type OrderNoteFormValues, orderNoteFormSchema } from "../schemas/order.schema";

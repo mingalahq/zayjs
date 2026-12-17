@@ -1,6 +1,6 @@
+import { IconArrowRight as ArrowRight } from "@tabler/icons-react";
 import type { OrderDTO } from "@zay/types";
 import { Button, Card } from "@zay/ui";
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { formatStorePrice } from "@/shared/lib/format";
 

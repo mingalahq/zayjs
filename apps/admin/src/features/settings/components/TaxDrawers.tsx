@@ -1,7 +1,7 @@
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { TaxRateDTO, TaxRegionDTO } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, Select } from "@zay/ui";
-import { Plus, Trash2 } from "lucide-react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import type { TaxRateFormValues, TaxRegionFormValues } from "../schemas/settings.schema";
 

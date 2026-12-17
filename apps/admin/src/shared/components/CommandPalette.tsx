@@ -1,6 +1,6 @@
+import { IconSearch as Search } from "@tabler/icons-react";
 import { hasPermissionMatch, useAdminRoutes, useRbac } from "@zay/admin-sdk";
 import { DialogModal } from "@zay/ui";
-import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { COMMAND_PALETTE_ITEMS } from "./layout/navigation";

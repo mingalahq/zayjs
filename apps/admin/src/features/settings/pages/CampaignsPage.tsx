@@ -1,4 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconSpeakerphone as Megaphone,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { CampaignDTO } from "@zay/types";
 import {
@@ -10,7 +15,6 @@ import {
   PageHeader,
   Select,
 } from "@zay/ui";
-import { Megaphone, Plus, Trash2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import {
   useCampaignMutations,

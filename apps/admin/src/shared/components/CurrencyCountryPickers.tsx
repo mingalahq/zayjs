@@ -1,6 +1,6 @@
+import { IconX as X } from "@tabler/icons-react";
 import { Combobox, type ComboboxOption } from "@zay/ui";
 import { COUNTRY_OPTIONS, CURRENCY_OPTIONS } from "@zay/utils";
-import { X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useActiveCurrencies } from "@/features/products/hooks/useActiveCurrencies";
 

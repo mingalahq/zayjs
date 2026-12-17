@@ -1,5 +1,12 @@
 import { Toast as BaseToast } from "@base-ui/react/toast";
-import { CheckCircle2, Info, Loader2, TriangleAlert, X, XCircle } from "lucide-react";
+import {
+  IconCircleCheck as CheckCircle2,
+  IconInfoCircle as Info,
+  IconLoader2 as Loader2,
+  IconAlertTriangle as TriangleAlert,
+  IconX as X,
+  IconCircleX as XCircle,
+} from "@tabler/icons-react";
 import { createContext, useContext, useMemo, useState } from "react";
 import { cn } from "#utils";
 import type {

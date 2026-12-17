@@ -1,7 +1,7 @@
+import { IconPlus as Plus } from "@tabler/icons-react";
 import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { ProductDTO } from "@zay/types";
 import { Badge, Button, PageHeader, StatusBadge } from "@zay/ui";
-import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";

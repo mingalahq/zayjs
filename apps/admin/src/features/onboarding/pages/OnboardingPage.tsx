@@ -1,6 +1,14 @@
+import {
+  IconArrowLeft as ArrowLeft,
+  IconArrowRight as ArrowRight,
+  IconCheck as Check,
+  IconGlobe as Globe,
+  IconPackage as Package,
+  IconSparkles as Sparkles,
+  IconBuildingStore as Store,
+} from "@tabler/icons-react";
 import { Badge, Button, Card, Field, Input, Select, ZayLogo } from "@zay/ui";
 import { getCurrencyDecimals } from "@zay/utils";
-import { ArrowLeft, ArrowRight, Check, Globe, Package, Sparkles, Store } from "lucide-react";
 import { Controller } from "react-hook-form";
 import { APP_NAME } from "@/shared/constants/brand";
 import { COUNTRY_OPTIONS, CURRENCY_OPTIONS } from "../constants/onboarding.constants";

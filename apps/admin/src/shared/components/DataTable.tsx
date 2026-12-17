@@ -1,5 +1,12 @@
+import {
+  IconAlertCircle as AlertCircle,
+  IconChevronLeft as ChevronLeft,
+  IconChevronRight as ChevronRight,
+  IconRefresh as RefreshCw,
+  IconSearch as Search,
+  IconX as X,
+} from "@tabler/icons-react";
 import { Button, Card, cn, EmptyState, Skeleton } from "@zay/ui";
-import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Search, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { getErrorMessage } from "@/shared/lib/format";

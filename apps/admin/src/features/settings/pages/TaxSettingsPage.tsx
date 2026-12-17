@@ -1,8 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconPercentage as Percent,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { TaxRegionDTO } from "@zay/types";
 import { Badge, Button, PageHeader } from "@zay/ui";
-import { Percent, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";

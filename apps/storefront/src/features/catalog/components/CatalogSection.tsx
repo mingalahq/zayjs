@@ -1,9 +1,9 @@
 "use client";
 
+import { IconSearch as Search, IconX as X } from "@tabler/icons-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ProductCategoryDTO, ProductCollectionDTO, ProductDTO } from "@zay/types";
 import { Button, EmptyState, Skeleton } from "@zay/ui";
-import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PRODUCTS_PAGE_SIZE } from "@/shared/constants/pagination";
 import { catalogApi } from "../api/catalog.api";

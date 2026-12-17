@@ -1,5 +1,9 @@
+import {
+  IconPhoto as ImageIcon,
+  IconTrash as Trash2,
+  IconUpload as Upload,
+} from "@tabler/icons-react";
 import { Button, Field, Input, useToast } from "@zay/ui";
-import { Image as ImageIcon, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { uploadAdminFile } from "@/shared/api/client";
 import { getErrorMessage } from "@/shared/lib/format";

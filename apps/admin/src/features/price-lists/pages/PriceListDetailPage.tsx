@@ -1,4 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconArrowLeft as ArrowLeft,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import {
@@ -13,19 +18,18 @@ import {
   Select,
   StatusBadge,
 } from "@zay/ui";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useProductDetail, useProductsList } from "@/features/products/hooks/useProducts";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
-import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import {
   DetailLoadingSkeleton,
   NotFoundCard,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount } from "@/shared/lib/format";

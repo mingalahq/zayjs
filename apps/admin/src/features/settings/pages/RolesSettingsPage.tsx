@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconPlus as Plus, IconShield as Shield, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { RoleDefinition } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
-import { Plus, Shield, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";

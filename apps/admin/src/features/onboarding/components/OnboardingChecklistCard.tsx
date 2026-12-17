@@ -1,6 +1,12 @@
+import {
+  IconArrowRight as ArrowRight,
+  IconCircleCheck as CheckCircle2,
+  IconCircle as Circle,
+  IconSparkles as Sparkles,
+  IconX as X,
+} from "@tabler/icons-react";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import { Button, Card } from "@zay/ui";
-import { ArrowRight, CheckCircle2, Circle, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 

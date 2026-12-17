@@ -1,7 +1,12 @@
 "use client";
 
+import {
+  IconLogout as LogOut,
+  IconMapPin as MapPin,
+  IconPackage as Package,
+  IconUser as User,
+} from "@tabler/icons-react";
 import { Button, Card, DialogModal, Skeleton } from "@zay/ui";
-import { LogOut, MapPin, Package, User } from "lucide-react";
 import { useState } from "react";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatPersonName } from "@/shared/lib/format";

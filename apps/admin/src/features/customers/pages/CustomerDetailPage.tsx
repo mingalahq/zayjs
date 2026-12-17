@@ -1,7 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconArrowLeft as ArrowLeft,
+  IconMapPin as MapPin,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { Badge, Button, Card, Drawer, Field, Input } from "@zay/ui";
-import { ArrowLeft, MapPin, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router-dom";

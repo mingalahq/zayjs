@@ -1,8 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconPackages as Boxes,
+  IconMinus as Minus,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+  IconBuildingWarehouse as Warehouse,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { InventoryItemDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
-import { Boxes, Minus, Plus, Trash2, Warehouse } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";

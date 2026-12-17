@@ -1,28 +1,28 @@
-import type { PermissionString } from "@zay/types";
 import {
-  Activity,
-  Blocks,
-  Boxes,
-  Globe,
-  KeyRound,
-  LayoutDashboard,
-  type LucideIcon,
-  MapPin,
-  Package,
-  Percent,
-  Shield,
-  ShoppingBag,
-  Store,
-  Tag,
-  Truck,
-  Users,
-  Webhook,
-} from "lucide-react";
+  IconActivity as Activity,
+  IconBlocks as Blocks,
+  IconPackages as Boxes,
+  IconGlobe as Globe,
+  IconKey as KeyRound,
+  IconLayoutDashboard as LayoutDashboard,
+  IconMapPin as MapPin,
+  IconPackage as Package,
+  IconPercentage as Percent,
+  IconShield as Shield,
+  IconShoppingBag as ShoppingBag,
+  IconBuildingStore as Store,
+  type TablerIcon,
+  IconTag as Tag,
+  IconTruck as Truck,
+  IconUsers as Users,
+  IconWebhook as Webhook,
+} from "@tabler/icons-react";
+import type { PermissionString } from "@zay/types";
 
 export interface NavItemConfig {
   to: string;
   label: string;
-  icon: LucideIcon;
+  icon: TablerIcon;
   permission?: PermissionString;
   children?: Array<{ to: string; label: string }>;
 }

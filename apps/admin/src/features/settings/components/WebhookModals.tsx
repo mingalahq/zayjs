@@ -1,6 +1,6 @@
+import { IconCheck as Check, IconCopy as Copy } from "@tabler/icons-react";
 import type { WebhookEndpointDTO } from "@zay/types";
 import { Button, Checkbox, DialogModal, Drawer, Field, Input } from "@zay/ui";
-import { Check, Copy } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
 import type { CreateWebhookFormValues } from "../schemas/settings.schema";
 

@@ -1,7 +1,12 @@
 "use client";
 
+import {
+  IconMenu as Menu,
+  IconShoppingBag as ShoppingBag,
+  IconUser as User,
+  IconX as X,
+} from "@tabler/icons-react";
 import { ZayLogo } from "@zay/ui";
-import { Menu, ShoppingBag, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";

@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconArrowLeft as ArrowLeft, IconCircleCheck as CheckCircle2 } from "@tabler/icons-react";
 import { Button, Card, Field, Input, ZayLogo } from "@zay/ui";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { useForgotPassword } from "../hooks/useAuthMutations";

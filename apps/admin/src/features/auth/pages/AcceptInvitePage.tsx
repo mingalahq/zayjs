@@ -1,6 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconAlertCircle as AlertCircle,
+  IconShieldCheck as ShieldCheck,
+} from "@tabler/icons-react";
 import { Badge, Button, Card, Field, Input, Skeleton, ZayLogo } from "@zay/ui";
-import { AlertCircle, ShieldCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Link, useSearchParams } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";

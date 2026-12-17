@@ -1,4 +1,8 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import {
+  IconArrowDown as ArrowDown,
+  IconArrowUp as ArrowUp,
+  IconArrowsSort as ArrowUpDown,
+} from "@tabler/icons-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { cn } from "#utils";
 import { Pagination } from "../pagination/pagination.js";

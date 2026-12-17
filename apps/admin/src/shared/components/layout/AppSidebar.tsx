@@ -1,6 +1,13 @@
+import {
+  IconArrowLeft as ArrowLeft,
+  IconBlocks as Blocks,
+  IconLogout as LogOut,
+  IconSettings as Settings,
+  IconShieldCheck as ShieldCheck,
+  IconX as X,
+} from "@tabler/icons-react";
 import type { ReactAdminRoute } from "@zay/admin-sdk";
 import { Badge, cn, Popover, PopoverClose, PopoverContent, PopoverTrigger, ZayLogo } from "@zay/ui";
-import { ArrowLeft, Blocks, LogOut, Settings, ShieldCheck, X } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
 import type { NavItemConfig } from "./navigation";

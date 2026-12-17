@@ -1,8 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconPlus as Plus,
+  IconUserPlus as UserPlus,
+  IconUsers as Users,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { CustomerGroupDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
-import { Plus, UserPlus, Users } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";

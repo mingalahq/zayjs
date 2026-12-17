@@ -1,8 +1,8 @@
+import { IconArrowRight as ArrowRight } from "@tabler/icons-react";
 import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { OrderDTO } from "@zay/types";
 import { Card, PageHeader, Skeleton, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { OnboardingChecklistCard } from "@/features/onboarding/components/OnboardingChecklistCard";
 import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding.constants";

@@ -1,5 +1,10 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
+import {
+  IconCalendar as Calendar,
+  IconChevronLeft as ChevronLeft,
+  IconChevronRight as ChevronRight,
+  IconX as X,
+} from "@tabler/icons-react";
 import { forwardRef, type InputHTMLAttributes, useEffect, useMemo, useState } from "react";
 import { CONTROL_BASE_CLASSES } from "#primitives/input/input";
 import { cn } from "#utils";

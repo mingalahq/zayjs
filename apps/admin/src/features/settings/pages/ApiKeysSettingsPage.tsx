@@ -1,4 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconCheck as Check,
+  IconCopy as Copy,
+  IconKey as KeyRound,
+  IconLink as Link2,
+  IconPlus as Plus,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import {
   Badge,
@@ -13,7 +20,6 @@ import {
   StatusBadge,
   useToast,
 } from "@zay/ui";
-import { Check, Copy, KeyRound, Link2, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";

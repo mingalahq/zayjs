@@ -1,5 +1,5 @@
+import { IconAlertTriangle as AlertTriangle } from "@tabler/icons-react";
 import { Button, DialogModal } from "@zay/ui";
-import { AlertTriangle } from "lucide-react";
 
 export interface ConfirmDialogProps {
   open: boolean;

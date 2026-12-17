@@ -1,5 +1,5 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
-import { Check, ChevronDown } from "lucide-react";
+import { IconCheck as Check, IconChevronDown as ChevronDown } from "@tabler/icons-react";
 import { Children, forwardRef, isValidElement, type ReactNode } from "react";
 import { cn } from "#utils";
 import type { ControlSize } from "../input/input.js";

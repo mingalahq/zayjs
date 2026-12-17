@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconBuildingStore as Store } from "@tabler/icons-react";
 import { PermissionGate, PluginSlot } from "@zay/admin-sdk";
 import { Button, Card, Field, Input, PageHeader, Select, Skeleton } from "@zay/ui";
 import { DEFAULT_CURRENCY_CODE, DEFAULT_SUPPORTED_CURRENCY_CODES } from "@zay/utils";
-import { Store } from "lucide-react";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { CurrencyChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";

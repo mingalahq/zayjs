@@ -1,5 +1,9 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
-import { Check, ChevronDown, Loader2 } from "lucide-react";
+import {
+  IconCheck as Check,
+  IconChevronDown as ChevronDown,
+  IconLoader2 as Loader2,
+} from "@tabler/icons-react";
 import { cn } from "#utils";
 
 export interface ComboboxOption {

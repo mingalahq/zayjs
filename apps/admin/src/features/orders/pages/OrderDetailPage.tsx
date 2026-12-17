@@ -1,8 +1,12 @@
+import {
+  IconArrowLeft as ArrowLeft,
+  IconFileText as FileText,
+  IconCircleX as XCircle,
+} from "@tabler/icons-react";
 import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { FulfillmentDTO, OrderDTO, OrderReturnDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import { ArrowLeft, FileText, XCircle } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";

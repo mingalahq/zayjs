@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconPercentage as Percent, IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { PriceListDTO } from "@zay/types";
 import {
@@ -13,7 +14,6 @@ import {
   StatusBadge,
   Textarea,
 } from "@zay/ui";
-import { Percent, Plus } from "lucide-react";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";

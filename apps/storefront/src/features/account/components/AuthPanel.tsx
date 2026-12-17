@@ -1,7 +1,7 @@
 "use client";
 
+import { IconCircleCheck as CheckCircle2 } from "@tabler/icons-react";
 import { Button, Card, Field, Input } from "@zay/ui";
-import { CheckCircle2 } from "lucide-react";
 import type { AuthPanelState } from "../hooks/useAccountAuth";
 
 function getAuthHeading(mode: AuthPanelState["mode"]): string {

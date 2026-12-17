@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { IconArrowRight as ArrowRight } from "@tabler/icons-react";
 import Link from "next/link";
 import { CliInstallChip } from "@/components/cli-install-chip";
 import { HeroShowcase } from "@/components/hero-showcase";

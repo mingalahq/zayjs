@@ -1,5 +1,5 @@
 import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
-import { ChevronDown } from "lucide-react";
+import { IconChevronDown as ChevronDown } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { cn } from "#utils";
 

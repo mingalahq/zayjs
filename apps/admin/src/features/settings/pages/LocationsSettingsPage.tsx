@@ -1,8 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconLink as Link2,
+  IconMapPin as MapPin,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+  IconUnlink as Unlink,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { StockLocationDTO } from "@zay/types";
 import { Badge, Button, Combobox, Drawer, Field, Input, PageHeader, StatusBadge } from "@zay/ui";
-import { Link2, MapPin, Plus, Trash2, Unlink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";

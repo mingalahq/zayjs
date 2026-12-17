@@ -1,7 +1,7 @@
 "use client";
 
+import { IconAlertTriangle as AlertTriangle, IconRotate as RotateCcw } from "@tabler/icons-react";
 import { Button, Card } from "@zay/ui";
-import { AlertTriangle, RotateCcw } from "lucide-react";
 import { useEffect } from "react";
 import { getErrorMessage } from "@/shared/lib/format";
 

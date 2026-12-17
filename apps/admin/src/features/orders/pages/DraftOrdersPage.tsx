@@ -1,10 +1,16 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconArrowRight as ArrowRight,
+  IconCircleCheck as CheckCircle2,
+  IconFileText as FileText,
+  IconPlus as Plus,
+  IconCircleX as XCircle,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { DraftOrderDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import { ArrowRight, CheckCircle2, FileText, Plus, XCircle } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import {

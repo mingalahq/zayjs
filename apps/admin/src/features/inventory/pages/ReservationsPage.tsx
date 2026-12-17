@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { ReservationItemDTO } from "@zay/types";
 import {
@@ -13,7 +14,6 @@ import {
   PageHeader,
   Select,
 } from "@zay/ui";
-import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";

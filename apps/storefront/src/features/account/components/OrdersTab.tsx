@@ -1,9 +1,9 @@
 "use client";
 
+import { IconArrowRight as ArrowRight, IconPackage as Package } from "@tabler/icons-react";
 import type { OrderDTO } from "@zay/types";
 import { Button, Card, EmptyState, Skeleton, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import { ArrowRight, Package } from "lucide-react";
 import Link from "next/link";
 import { formatStorePrice } from "@/shared/lib/format";
 

@@ -12,11 +12,11 @@
     "verify": "node scripts/verify-docs.mjs"
   },
   "dependencies": {
+    "@tabler/icons-react": "^3.59.0",
     "@zay/ui": "workspace:*",
     "fumadocs-core": "^15.8.5",
     "fumadocs-mdx": "^11.10.1",
     "fumadocs-ui": "^15.8.5",
-    "lucide-react": "^0.475.0",
     "mermaid": "^12.4.1",
     "next": "^15.1.7",
     "react": "^19.0.0",

@@ -1,6 +1,6 @@
+import { IconActivity as Activity, IconRefresh as RefreshCw } from "@tabler/icons-react";
 import type { WorkflowExecutionDTO } from "@zay/types";
 import { Badge, Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
-import { Activity, RefreshCw } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";

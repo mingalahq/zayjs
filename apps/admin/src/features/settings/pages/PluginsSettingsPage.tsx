@@ -1,6 +1,6 @@
+import { IconBlocks as Blocks, IconLink as Link2 } from "@tabler/icons-react";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import { Badge, Card, PageHeader, Skeleton } from "@zay/ui";
-import { Blocks, Link2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { QueryErrorCard } from "@/shared/components/QueryState";

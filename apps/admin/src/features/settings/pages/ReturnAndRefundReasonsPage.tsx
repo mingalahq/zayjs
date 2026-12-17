@@ -1,6 +1,6 @@
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { Button, Card, Input, PageHeader } from "@zay/ui";
-import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   useReasonMutations,

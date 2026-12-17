@@ -1,6 +1,11 @@
+import {
+  IconCircleCheck as CheckCircle2,
+  IconPackageImport as PackageCheck,
+  IconSend as Send,
+  IconTruck as Truck,
+} from "@tabler/icons-react";
 import type { FulfillmentDTO, OrderDTO } from "@zay/types";
 import { Button, Card, StatusBadge } from "@zay/ui";
-import { CheckCircle2, PackageCheck, Send, Truck } from "lucide-react";
 import { formatDateTime } from "@/shared/lib/format";
 
 export interface OrderFulfillmentsCardProps {

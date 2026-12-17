@@ -1,4 +1,11 @@
-import { Blocks, Cpu, Globe, Layers, ShieldCheck, Smartphone } from "lucide-react";
+import {
+  IconBlocks as Blocks,
+  IconCpu as Cpu,
+  IconGlobe as Globe,
+  IconStack2 as Layers,
+  IconShieldCheck as ShieldCheck,
+  IconDeviceMobile as Smartphone,
+} from "@tabler/icons-react";
 
 const CAPABILITIES = [
   {

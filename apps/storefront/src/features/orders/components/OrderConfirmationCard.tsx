@@ -1,16 +1,16 @@
+import {
+  IconArrowLeft as ArrowLeft,
+  IconCircleCheck as CheckCircle2,
+  IconCreditCard as CreditCard,
+  IconMail as Mail,
+  IconMapPin as MapPin,
+  IconPackage as Package,
+  IconTruck as Truck,
+  IconCircleX as XCircle,
+} from "@tabler/icons-react";
 import type { FulfillmentDTO, OrderDTO } from "@zay/types";
 import { Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  CreditCard,
-  Mail,
-  MapPin,
-  Package,
-  Truck,
-  XCircle,
-} from "lucide-react";
 import Link from "next/link";
 import { formatAddressLines, formatStorePrice, getInitials } from "@/shared/lib/format";
 import { OrderProgressBar } from "./OrderProgressBar";

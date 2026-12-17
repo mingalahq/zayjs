@@ -1,4 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconFolderOpen as FolderOpen,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { ProductCategoryDTO } from "@zay/types";
 import {
@@ -12,7 +17,6 @@ import {
   Select,
   StatusBadge,
 } from "@zay/ui";
-import { FolderOpen, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";

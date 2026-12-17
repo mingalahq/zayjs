@@ -1,7 +1,7 @@
+import { IconDownload as Download, IconPrinter as Printer } from "@tabler/icons-react";
 import type { OrderDTO } from "@zay/types";
 import { Button, Card, Drawer, StatusBadge, useToast } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import { Download, Printer } from "lucide-react";
 import { useState } from "react";
 import { formatDateTime, formatMinorAmount, getErrorMessage } from "@/shared/lib/format";
 import { getInvoiceNumber, getOrderAddressLines } from "../lib/invoice-utils";

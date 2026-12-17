@@ -1,9 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconGlobe as Globe,
+  IconMapPin as MapPin,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+  IconTruck as Truck,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { FulfillmentSetDTO, ServiceZoneDTO } from "@zay/types";
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton } from "@zay/ui";
-import { Globe, MapPin, Plus, Trash2, Truck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";

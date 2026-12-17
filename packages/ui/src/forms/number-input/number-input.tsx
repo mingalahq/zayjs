@@ -1,5 +1,5 @@
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
-import { Minus, Plus } from "lucide-react";
+import { IconMinus as Minus, IconPlus as Plus } from "@tabler/icons-react";
 import { cn } from "#utils";
 
 export interface NumberInputProps {

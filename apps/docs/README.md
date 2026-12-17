@@ -12,7 +12,7 @@ The site covers core commerce concepts, workflows, Remote Query, plugins, and de
 
 - Static MDX pages pre-rendered with `fumadocs-mdx` and the Next.js 15 App Router.
 - Full-text search through Fumadocs, with the index generated at build time.
-- Examples rendered with `@zay/ui` and `lucide-react`.
+- Examples rendered with `@zay/ui` and `@tabler-react`.
 - Independent deployment, configured in `vercel.json`.
 
 ## Development

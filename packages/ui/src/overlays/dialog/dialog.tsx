@@ -1,5 +1,5 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { X } from "lucide-react";
+import { IconX as X } from "@tabler/icons-react";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "#utils";
 

@@ -1,4 +1,9 @@
-import { AlertCircle, CheckCircle2, Info, TriangleAlert } from "lucide-react";
+import {
+  IconAlertCircle as AlertCircle,
+  IconCircleCheck as CheckCircle2,
+  IconInfoCircle as Info,
+  IconAlertTriangle as TriangleAlert,
+} from "@tabler/icons-react";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "#utils";
 

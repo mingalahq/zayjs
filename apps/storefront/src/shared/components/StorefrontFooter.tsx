@@ -1,8 +1,8 @@
 "use client";
 
+import { IconGlobe as Globe } from "@tabler/icons-react";
 import { STOREFRONT_DEFAULTS } from "@zay/config/client";
 import type { RegionDTO } from "@zay/types";
-import { Globe } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 

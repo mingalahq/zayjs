@@ -1,8 +1,13 @@
 "use client";
 
+import {
+  IconMinus as Minus,
+  IconPlus as Plus,
+  IconTag as Tag,
+  IconX as X,
+} from "@tabler/icons-react";
 import type { CartDTO } from "@zay/types";
 import { Badge, Button, Card, Input } from "@zay/ui";
-import { Minus, Plus, Tag, X } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";
 import type { PromoCodeFormValues } from "../schemas/checkout.schema";

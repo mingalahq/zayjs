@@ -1,4 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconLink as Link2,
+  IconPlus as Plus,
+  IconShoppingBag as ShoppingBag,
+  IconTrash as Trash2,
+  IconUnlink as Unlink,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { SalesChannelDTO } from "@zay/types";
 import {
@@ -14,7 +21,6 @@ import {
   StatusBadge,
   Textarea,
 } from "@zay/ui";
-import { Link2, Plus, ShoppingBag, Trash2, Unlink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useProductsList } from "@/features/products/hooks/useProducts";

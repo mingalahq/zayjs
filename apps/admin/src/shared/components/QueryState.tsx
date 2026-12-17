@@ -1,5 +1,9 @@
+import {
+  IconAlertCircle as AlertCircle,
+  IconRefresh as RefreshCw,
+  IconShieldExclamation as ShieldAlert,
+} from "@tabler/icons-react";
 import { Button, Card, Skeleton } from "@zay/ui";
-import { AlertCircle, RefreshCw, ShieldAlert } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ZayApiError } from "@/shared/api/client";
 import { getErrorMessage } from "@/shared/lib/format";

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconPencil as Edit2, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import type { CustomerDTO } from "@zay/types";
 import {
   Badge,
@@ -12,7 +13,6 @@ import {
   Input,
   Skeleton,
 } from "@zay/ui";
-import { Edit2, Plus, Trash2 } from "lucide-react";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatPersonName } from "@/shared/lib/format";
 import { useAddressEditor, useDeleteAddress } from "../hooks/useAddresses";

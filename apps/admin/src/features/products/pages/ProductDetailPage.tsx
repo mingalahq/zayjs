@@ -1,7 +1,14 @@
+import {
+  IconArrowLeft as ArrowLeft,
+  IconCurrencyDollar as DollarSign,
+  IconPhoto as ImageIcon,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+  IconUpload as Upload,
+} from "@tabler/icons-react";
 import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { ProductVariantDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge, useToast } from "@zay/ui";
-import { ArrowLeft, DollarSign, Image as ImageIcon, Plus, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { uploadAdminFile } from "@/shared/api/client";

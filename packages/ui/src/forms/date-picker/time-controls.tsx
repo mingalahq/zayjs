@@ -1,4 +1,4 @@
-import { Clock } from "lucide-react";
+import { IconClock as Clock } from "@tabler/icons-react";
 import { cn } from "#utils";
 import { normalizeHours, padTwoDigits } from "./date-value.js";
 

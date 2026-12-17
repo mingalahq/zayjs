@@ -1,8 +1,16 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  IconPlayerPause as Pause,
+  IconPlayerPlay as Play,
+  IconPlus as Plus,
+  IconRefresh as RefreshCw,
+  IconSend as Send,
+  IconTrash as Trash2,
+  IconWebhook as Webhook,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { OutboxEventDTO, OutboxStatus, WebhookEndpointDTO } from "@zay/types";
 import { Badge, Button, PageHeader, StatusBadge, useToast } from "@zay/ui";
-import { Pause, Play, Plus, RefreshCw, Send, Trash2, Webhook } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";

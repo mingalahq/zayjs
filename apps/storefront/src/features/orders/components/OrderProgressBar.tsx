@@ -1,5 +1,5 @@
+import { IconCheck as Check } from "@tabler/icons-react";
 import type { OrderDTO } from "@zay/types";
-import { Check } from "lucide-react";
 
 const PROGRESS_STEPS = [
   { key: "confirmed", label: "Confirmed" },

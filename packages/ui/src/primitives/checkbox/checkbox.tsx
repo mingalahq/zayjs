@@ -1,5 +1,5 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
-import { Check, Minus } from "lucide-react";
+import { IconCheck as Check, IconMinus as Minus } from "@tabler/icons-react";
 import { forwardRef, type ReactNode, useId } from "react";
 import { cn } from "#utils";
 

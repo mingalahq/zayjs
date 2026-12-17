@@ -1,7 +1,13 @@
 "use client";
 
+import {
+  IconArrowRight as ArrowRight,
+  IconMinus as Minus,
+  IconPlus as Plus,
+  IconShoppingBag as ShoppingBag,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { Button, Drawer, EmptyState } from "@zay/ui";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";

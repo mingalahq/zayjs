@@ -1,7 +1,7 @@
 "use client";
 
+import { IconShoppingBag as ShoppingBag } from "@tabler/icons-react";
 import { Button } from "@zay/ui";
-import { ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { useCart } from "../hooks/useCart";
 

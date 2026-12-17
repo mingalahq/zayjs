@@ -1,18 +1,18 @@
-import { ZayLogo } from "@zay/ui";
 import {
-  Box,
-  LayoutDashboard,
-  Menu,
-  Package,
-  Percent,
-  Search,
-  Settings,
-  Shield,
-  ShoppingBag,
-  Tag,
-  User,
-  Users,
-} from "lucide-react";
+  IconBox as Box,
+  IconLayoutDashboard as LayoutDashboard,
+  IconMenu as Menu,
+  IconPackage as Package,
+  IconPercentage as Percent,
+  IconSearch as Search,
+  IconSettings as Settings,
+  IconShield as Shield,
+  IconShoppingBag as ShoppingBag,
+  IconTag as Tag,
+  IconUser as User,
+  IconUsers as Users,
+} from "@tabler/icons-react";
+import { ZayLogo } from "@zay/ui";
 
 const KPIS = [
   { label: "Orders", value: "5", sub: "Recent USD: $35.70" },

@@ -1,7 +1,7 @@
+import { IconShieldExclamation as ShieldAlert } from "@tabler/icons-react";
 import { hasPermissionMatch, useAdminRoutes, useCanPermission, useRbac } from "@zay/admin-sdk";
 import type { PermissionString } from "@zay/types";
 import { Button, Card, ZayLogo } from "@zay/ui";
-import { ShieldAlert } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthProvider";

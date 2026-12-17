@@ -1,8 +1,16 @@
 "use client";
 
+import {
+  IconArrowLeft as ArrowLeft,
+  IconCheck as Check,
+  IconMinus as Minus,
+  IconPlus as Plus,
+  IconRotate as RotateCcw,
+  IconShoppingBag as ShoppingBag,
+  IconTruck as Truck,
+} from "@tabler/icons-react";
 import type { ProductDTO } from "@zay/types";
 import { Button } from "@zay/ui";
-import { ArrowLeft, Check, Minus, Plus, RotateCcw, ShoppingBag, Truck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";

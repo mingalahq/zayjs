@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconAlertCircle as AlertCircle } from "@tabler/icons-react";
 import { Button, Card, Field, Input } from "@zay/ui";
-import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
