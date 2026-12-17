@@ -1,8 +1,8 @@
 const STATS = [
-  { value: "TypeScript", label: "End-to-end type safety" },
-  { value: "Modular", label: "Isolated database schemas" },
-  { value: "Lightweight", label: "Minimal dependencies, maximum flexibility" },
-  { value: "MIT", label: "Open source, zero vendor lock-in" },
+  { value: "Modular", label: "Independent domains, isolated schemas" },
+  { value: "Extensible", label: "Custom modules, pluggable providers" },
+  { value: "Durable", label: "Reliable workflows, automatic compensation" },
+  { value: "Headless", label: "Flexible APIs, custom storefronts" },
 ];
 
 export function StatsSection() {

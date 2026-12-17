@@ -3,39 +3,39 @@ import { Blocks, Cpu, Globe, Layers, ShieldCheck, Smartphone } from "lucide-reac
 const CAPABILITIES = [
   {
     icon: Layers,
-    title: "Modular Commerce",
+    title: "Modular Commerce Architecture",
     description:
-      "Independent commerce domains connected through defineLink pivots and RemoteQueryEngine. Access related data across modules over explicit package boundaries without tightly coupling schemas or cross-module foreign keys.",
+      "Independent commerce domains connected through defineLink pivots and RemoteQueryEngine. Access related data across modules without tightly coupling database schemas or creating cross-module dependencies.",
   },
   {
     icon: Blocks,
     title: "Extensible Modules & Plugins",
     description:
-      "Build custom domains with @zay/module-sdk and @zay/admin-sdk, and wire providers or plugins through zay.config.ts. Extend commerce, payment, fulfillment, tax, storage, and notifications without modifying Core.",
+      "Build custom commerce domains with @zay/module-sdk and @zay/admin-sdk. Extend functionality through configurable providers and plugins without modifying Core or existing modules.",
   },
   {
     icon: Cpu,
     title: "Durable Saga Workflows",
     description:
-      "Orchestrate multi-step commerce operations with persisted execution checkpoints, configurable retries, timeouts, and reverse-order compensation. Support recovery and manual compensation for failed workflows.",
+      "Orchestrate multi-step commerce operations with persisted execution checkpoints, configurable retries, timeouts, and reverse-order compensation. Recover failed workflows with controlled execution and manual intervention.",
   },
   {
     icon: ShieldCheck,
     title: "Authentication & API Security",
     description:
-      "Separate Admin and Customer authentication boundaries with Better Auth, role-based access control, scoped API keys, rate limiting, and Idempotency-Key enforcement for safe request retries.",
+      "Secure Admin and Customer APIs with Better Auth, role-based access control, scoped API keys, rate limiting, and Idempotency-Key enforcement for reliable and safe request retries.",
   },
   {
     icon: Globe,
     title: "Multi-Currency, Tax & Shipping",
     description:
-      "Handle zero-, two-, and three-decimal currencies including MMK, JPY, USD, and KWD. Configure currencies, regional taxes, shipping options, stock locations, and service zones.",
+      "Support zero-, two-, and three-decimal currencies, including MMK, JPY, USD, and KWD. Configure regional tax rules, shipping options, stock locations, and service zones.",
   },
   {
     icon: Smartphone,
     title: "Typed SDK & Live OpenAPI 3.1",
     description:
-      "Integrate commerce functionality through the typed @zay/js-sdk (store, admin, and auth namespaces) or inspect the live OpenAPI 3.1 contract served directly at /openapi.json.",
+      "Integrate commerce functionality through the typed @zay/js-sdk with Store, Admin, and Auth namespaces. Explore the live OpenAPI 3.1 contract directly at /openapi.json.",
   },
 ];
 
