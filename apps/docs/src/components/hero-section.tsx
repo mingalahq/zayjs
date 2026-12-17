@@ -25,12 +25,14 @@ export function HeroSection() {
               Get Started
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link
-              href="/docs/why-zayjs"
+            <a
+              href="https://zay-console.vercel.app/login?demo=1"
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-fd-border bg-fd-card px-4 py-2.5 text-sm font-medium text-fd-foreground transition hover:bg-fd-accent sm:px-5"
             >
-              Why ZayJS
-            </Link>
+              View Demo
+            </a>
             <Link
               href="/docs/plugins"
               className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-fd-border bg-fd-card px-4 py-2.5 text-sm font-medium text-fd-muted-foreground transition hover:bg-fd-accent/60 hover:text-fd-foreground sm:border-transparent sm:bg-transparent"

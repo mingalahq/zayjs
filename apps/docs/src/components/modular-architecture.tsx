@@ -145,7 +145,7 @@ function LayerConnector({ label }: { label?: string }) {
 
 export function ModularArchitecture() {
   return (
-    <section className="mt-16 rounded-2xl border border-fd-border bg-fd-card p-6 sm:p-8">
+    <section className="mt-16 border-y border-fd-border bg-fd-card p-6 sm:p-8">
       <div className="mb-8 max-w-2xl">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-fd-border bg-fd-background px-3 py-1 text-[11px] font-medium tracking-wide text-fd-muted-foreground uppercase">
           <ShieldCheck className="h-3.5 w-3.5 text-fd-foreground" />
@@ -180,8 +180,12 @@ export function ModularArchitecture() {
                 <Icon className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-medium text-fd-foreground">{title}</div>
-                <div className="truncate text-[11px] text-fd-muted-foreground">{meta}</div>
+                <div className="truncate text-sm font-medium text-fd-foreground">
+                  {title}
+                </div>
+                <div className="truncate text-[11px] text-fd-muted-foreground">
+                  {meta}
+                </div>
               </div>
             </Link>
           ))}
@@ -196,7 +200,9 @@ export function ModularArchitecture() {
           <span className="text-[11px] font-semibold tracking-wider text-fd-foreground uppercase">
             2 · ZayJS Core Runtime
           </span>
-          <span className="text-[11px] text-fd-muted-foreground">@zay/core · @zay/module-sdk</span>
+          <span className="text-[11px] text-fd-muted-foreground">
+            @zay/core · @zay/module-sdk
+          </span>
         </div>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {CORE_CAPABILITIES.map(({ icon: Icon, label, href }) => (
@@ -214,27 +220,27 @@ export function ModularArchitecture() {
         <div className="mt-3 grid gap-2.5 border-t border-fd-border/70 pt-3 sm:grid-cols-2">
           <Link
             href="/docs/custom-modules"
-            className="flex min-w-0 flex-col items-start gap-2 rounded-lg border border-dashed border-fd-border bg-fd-card/60 px-3.5 py-2.5 transition hover:border-fd-foreground/30 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+            className="relative flex min-w-0 items-center gap-2.5 rounded-lg border border-dashed border-fd-border bg-fd-card/60 px-3.5 py-2.5 pr-24 transition hover:border-fd-foreground/30"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <Package className="h-4 w-4 shrink-0 text-fd-muted-foreground" />
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-fd-foreground sm:truncate">
-                  Custom Business Modules
+                  Custom Modules
                 </div>
                 <div className="text-[11px] text-fd-muted-foreground sm:truncate">
                   Private &amp; public modules via @zay/module-sdk
                 </div>
               </div>
             </div>
-            <span className="shrink-0 rounded bg-fd-muted px-2 py-0.5 text-[10px] font-medium text-fd-muted-foreground">
+            <span className="absolute top-2.5 right-3.5 shrink-0 rounded bg-fd-muted px-2 py-0.5 text-[10px] font-medium text-fd-muted-foreground">
               Developers
             </span>
           </Link>
 
           <Link
             href="/docs/plugins"
-            className="flex min-w-0 flex-col items-start gap-2 rounded-lg border border-dashed border-fd-border bg-fd-card/60 px-3.5 py-2.5 transition hover:border-fd-foreground/30 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+            className="relative flex min-w-0 items-center gap-2.5 rounded-lg border border-dashed border-fd-border bg-fd-card/60 px-3.5 py-2.5 pr-24 transition hover:border-fd-foreground/30"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <Plug className="h-4 w-4 shrink-0 text-fd-muted-foreground" />
@@ -247,7 +253,7 @@ export function ModularArchitecture() {
                 </div>
               </div>
             </div>
-            <span className="shrink-0 rounded bg-fd-muted px-2 py-0.5 text-[10px] font-medium text-fd-muted-foreground">
+            <span className="absolute top-2.5 right-3.5 shrink-0 rounded bg-fd-muted px-2 py-0.5 text-[10px] font-medium text-fd-muted-foreground">
               ZayCore
             </span>
           </Link>
@@ -262,7 +268,9 @@ export function ModularArchitecture() {
           <span className="text-[11px] font-semibold tracking-wider text-fd-muted-foreground uppercase">
             3 · Core Domain Modules
           </span>
-          <span className="text-[11px] text-fd-muted-foreground">Zero cross-module SQL FKs</span>
+          <span className="text-[11px] text-fd-muted-foreground">
+            Zero cross-module SQL FKs
+          </span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {DOMAIN_MODULES.map(({ icon: Icon, title, href, items }) => (
@@ -313,8 +321,12 @@ export function ModularArchitecture() {
             >
               <Icon className="mt-0.5 h-4 w-4 shrink-0 text-fd-muted-foreground transition group-hover:text-fd-foreground" />
               <div className="min-w-0">
-                <div className="truncate text-xs font-semibold text-fd-foreground">{title}</div>
-                <div className="mt-0.5 text-[11px] text-fd-muted-foreground">{detail}</div>
+                <div className="truncate text-xs font-semibold text-fd-foreground">
+                  {title}
+                </div>
+                <div className="mt-0.5 text-[11px] text-fd-muted-foreground">
+                  {detail}
+                </div>
               </div>
             </Link>
           ))}

@@ -297,7 +297,7 @@ export function HeroShowcase() {
             </div>
 
             {/* 2x2 Grid of 4 Square Product Cards */}
-            <div className="mt-2 grid grid-cols-2 gap-1.5 sm:gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-1 sm:gap-2">
               {STORE_PRODUCTS.map((product) => (
                 <div key={product.initials} className="min-w-0">
                   <div className="relative flex aspect-square w-full items-center justify-center rounded-lg bg-stone-100 sm:rounded-xl dark:bg-neutral-900">

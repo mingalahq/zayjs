@@ -41,12 +41,9 @@ const CAPABILITIES = [
 
 export function CapabilitiesSection() {
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid w-full gap-px overflow-hidden bg-fd-border sm:grid-cols-2 lg:grid-cols-3">
       {CAPABILITIES.map(({ icon: Icon, title, description }) => (
-        <div
-          key={title}
-          className="rounded-2xl border border-fd-border bg-fd-card p-6 transition hover:border-fd-foreground/25"
-        >
+        <div key={title} className="min-w-0 bg-fd-card p-6 transition hover:bg-fd-muted/60 sm:p-8">
           <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-fd-muted text-fd-foreground">
             <Icon className="h-5 w-5" />
           </div>

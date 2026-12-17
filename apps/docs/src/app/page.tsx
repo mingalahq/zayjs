@@ -4,6 +4,7 @@ import { BottomCtaSection } from "@/components/bottom-cta-section";
 import { CapabilitiesSection } from "@/components/capabilities-section";
 import { HeroSection } from "@/components/hero-section";
 import { ModularArchitecture } from "@/components/modular-architecture";
+import { SiteFooter } from "@/components/site-footer";
 import { StatsSection } from "@/components/stats-section";
 
 export default function HomePage() {
@@ -13,11 +14,12 @@ export default function HomePage() {
         <HeroSection />
         <StatsSection />
 
-        <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <section className="w-full px-0 py-16 sm:py-20">
           <CapabilitiesSection />
           <ModularArchitecture />
           <BottomCtaSection />
         </section>
+        <SiteFooter />
       </main>
     </HomeLayout>
   );

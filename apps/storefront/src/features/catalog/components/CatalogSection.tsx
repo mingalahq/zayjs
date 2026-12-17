@@ -91,7 +91,7 @@ export function CatalogSection({
 
     if (productsQuery.isLoading) {
       return (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-2 gap-y-4 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
           {["sk-1", "sk-2", "sk-3", "sk-4", "sk-5", "sk-6"].map((key) => (
             <div key={key} className="space-y-3">
               <Skeleton className="aspect-square w-full rounded-2xl" />
@@ -121,7 +121,7 @@ export function CatalogSection({
 
     return (
       <div className="space-y-8">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-2 gap-y-4 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
           {visibleProducts.map((product) => (
             <ProductCard
               key={product.id}
@@ -152,7 +152,7 @@ export function CatalogSection({
   }
 
   return (
-    <section id="catalog" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+    <section id="catalog" className="mx-auto w-full py-6 sm:px-6 sm:py-10">
       <div className="flex flex-col gap-4 border-b border-neutral-200/70 pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-5 sm:pb-6">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">

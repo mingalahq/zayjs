@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Card, Field, Input, ZayLogo } from "@zay/ui";
 import { Sparkles } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
 import { useAuth } from "../context/AuthProvider";
 import { useLoginSubmit } from "../hooks/useAuthMutations";
@@ -18,8 +18,10 @@ function getSubmitButtonLabel(isSubmitting: boolean, isInitialSetup: boolean): s
 
 export function LoginPage() {
   const { hasAdmin } = useAuth();
+  const [searchParams] = useSearchParams();
 
   const isInitialSetup = !hasAdmin;
+  const isDemoLogin = searchParams.get("demo") === "1";
   const onSubmit = useLoginSubmit(isInitialSetup);
 
   const {
@@ -28,7 +30,11 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<SignUpFormValues>({
     resolver: zodResolver(isInitialSetup ? signUpSchema : signInSchema),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: {
+      name: "",
+      email: isDemoLogin && !isInitialSetup ? "admin@store.com" : "",
+      password: "",
+    },
   });
 
   return (
