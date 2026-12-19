@@ -52,12 +52,15 @@ export function CartDrawer() {
                 {formatStorePrice(cart.subtotal, cart.currencyCode)}
               </span>
             </div>
-            <Link href="/checkout" onClick={closeDrawer} className="block w-full">
-              <Button size="lg" className="w-full">
-                Proceed to checkout
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+            <Button
+              render={<Link href="/checkout" onClick={closeDrawer} />}
+              nativeButton={false}
+              size="lg"
+              className="w-full"
+            >
+              Proceed to checkout
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
           </div>
         ) : undefined
       }
@@ -108,11 +111,11 @@ export function CartDrawer() {
                       <button
                         type="button"
                         disabled={Boolean(updatingItemId)}
-                        aria-label="Decrease quantity"
+                        aria-label={`Decrease quantity for ${item.title}`}
                         onClick={() => void handleUpdateQuantity(item.id, item.quantity - 1)}
                         className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <Minus className="h-3 w-3" />
+                        <Minus className="h-3 w-3" aria-hidden="true" />
                       </button>
                       <span className="w-6 text-center text-xs font-semibold tabular-nums">
                         {item.quantity}
@@ -120,22 +123,22 @@ export function CartDrawer() {
                       <button
                         type="button"
                         disabled={Boolean(updatingItemId)}
-                        aria-label="Increase quantity"
+                        aria-label={`Increase quantity for ${item.title}`}
                         onClick={() => void handleUpdateQuantity(item.id, item.quantity + 1)}
                         className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <Plus className="h-3 w-3" />
+                        <Plus className="h-3 w-3" aria-hidden="true" />
                       </button>
                     </div>
 
                     <button
                       type="button"
                       disabled={Boolean(updatingItemId)}
-                      aria-label="Remove item"
+                      aria-label={`Remove ${item.title}`}
                       onClick={() => void handleUpdateQuantity(item.id, 0)}
                       className="inline-flex cursor-pointer items-center gap-1 text-xs text-neutral-400 transition hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Remove
                     </button>
                   </div>

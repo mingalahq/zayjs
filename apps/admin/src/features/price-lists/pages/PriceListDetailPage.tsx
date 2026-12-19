@@ -119,18 +119,20 @@ export function PriceListDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-semibold text-slate-900">{priceList.title}</h1>
-            <StatusBadge status={priceList.status} />
-            <Badge variant="accent">{priceList.type}</Badge>
+        <div className="min-w-0">
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <h1 className="break-words text-2xl font-semibold text-slate-900">{priceList.title}</h1>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <StatusBadge status={priceList.status} />
+              <Badge variant="accent">{priceList.type}</Badge>
+            </div>
           </div>
           {priceList.description && (
-            <p className="text-xs text-slate-500">{priceList.description}</p>
+            <p className="mt-1.5 text-xs text-slate-500">{priceList.description}</p>
           )}
         </div>
         <PermissionGate permission="products:write">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
               onClick={() =>
@@ -143,7 +145,12 @@ export function PriceListDetailPage() {
               <Plus className="h-4 w-4" />
               Add Variant Price
             </Button>
-            <Button variant="danger" disabled={deleteMutation.isPending} onClick={handleDelete}>
+            <Button
+              variant="danger"
+              aria-label={`Delete price list ${priceList.title}`}
+              disabled={deleteMutation.isPending}
+              onClick={handleDelete}
+            >
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
@@ -162,11 +169,16 @@ export function PriceListDetailPage() {
         ) : (
           <div className="mt-4 divide-y divide-slate-100">
             {priceList.prices.map((pr) => (
-              <div key={pr.id} className="flex items-center justify-between py-3 text-sm">
-                <p className="font-mono text-xs text-slate-500">{pr.priceSetId}</p>
-                <div className="flex items-center gap-2">
+              <div
+                key={pr.id}
+                className="flex flex-col gap-1.5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+              >
+                <p className="min-w-0 break-all font-mono text-xs text-slate-500">
+                  {pr.priceSetId}
+                </p>
+                <div className="flex shrink-0 items-center gap-2">
                   <Badge variant="neutral">{pr.currencyCode.toUpperCase()}</Badge>
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold tabular-nums text-slate-900">
                     {formatMinorAmount(pr.amount, pr.currencyCode)}
                   </span>
                 </div>

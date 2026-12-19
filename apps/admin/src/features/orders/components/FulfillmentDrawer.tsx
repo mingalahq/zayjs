@@ -1,6 +1,12 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { OrderItemDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, Select } from "@zay/ui";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import {
+  type CreateFulfillmentFormValues,
+  createFulfillmentFormSchema,
+} from "@/features/orders/schemas/order.schema";
 import { useOrderStockLocations } from "../hooks/useOrders";
 
 export function FulfillmentDrawer({
@@ -19,8 +25,22 @@ export function FulfillmentDrawer({
     items: Array<{ orderItemId: string; quantity: number }>;
   }) => Promise<void>;
 }) {
-  const [locationId, setLocationId] = useState("");
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const {
+    watch,
+    setValue,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CreateFulfillmentFormValues>({
+    resolver: zodResolver(createFulfillmentFormSchema),
+    defaultValues: {
+      locationId: "",
+      quantities: {},
+    },
+  });
+
+  const locationId = watch("locationId");
+  const quantities = watch("quantities");
 
   const { data: locData } = useOrderStockLocations(open);
 
@@ -35,9 +55,11 @@ export function FulfillmentDrawer({
       initial[item.id] = item.quantity - item.fulfilledQuantity;
     }
 
-    setQuantities(initial);
-    setLocationId("");
-  }, [open, unfulfilledItems]);
+    reset({
+      locationId: "",
+      quantities: initial,
+    });
+  }, [open, unfulfilledItems, reset]);
 
   const locationOptions = [
     { value: "", label: "Default Warehouse" },
@@ -51,14 +73,14 @@ export function FulfillmentDrawer({
     .filter(([, qty]) => qty > 0)
     .map(([orderItemId, quantity]) => ({ orderItemId, quantity }));
 
-  async function handleSubmit() {
-    if (selectedItems.length === 0) {
-      return;
-    }
+  async function onSubmit(values: CreateFulfillmentFormValues) {
+    const items = Object.entries(values.quantities)
+      .filter(([, qty]) => qty > 0)
+      .map(([orderItemId, quantity]) => ({ orderItemId, quantity }));
 
     await onCreateShipment({
-      locationId: locationId || null,
-      items: selectedItems,
+      locationId: values.locationId || null,
+      items,
     });
     onClose();
   }
@@ -75,17 +97,27 @@ export function FulfillmentDrawer({
             Cancel
           </Button>
           <Button
+            type="submit"
+            form="create-fulfillment-form"
             disabled={isPending || selectedItems.length === 0}
-            onClick={() => void handleSubmit()}
           >
             {isPending ? "Shipping..." : "Create Shipment"}
           </Button>
         </>
       }
     >
-      <div className="space-y-4">
+      <form
+        id="create-fulfillment-form"
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-4"
+        noValidate
+      >
         <Field label="Stock Location">
-          <Select value={locationId} onValueChange={setLocationId} options={locationOptions} />
+          <Select
+            value={locationId}
+            onValueChange={(value) => setValue("locationId", String(value ?? ""))}
+            options={locationOptions}
+          />
         </Field>
 
         <div className="space-y-2">
@@ -97,31 +129,43 @@ export function FulfillmentDrawer({
                 key={item.id}
                 className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3 text-xs"
               >
-                <div>
-                  <p className="font-medium text-slate-900">{item.title}</p>
+                <div className="min-w-0">
+                  <p className="break-words font-medium text-slate-900">{item.title}</p>
                   <p className="text-slate-500">Remaining: {remaining}</p>
                 </div>
                 <Input
                   type="number"
+                  aria-label={`Quantity to ship for ${item.title}`}
                   min={0}
                   max={remaining}
                   value={quantities[item.id] ?? 0}
-                  onChange={(e) =>
-                    setQuantities((prev) => ({
-                      ...prev,
-                      [item.id]: Math.min(
-                        remaining,
-                        Math.max(0, Number.parseInt(e.target.value, 10) || 0),
-                      ),
-                    }))
-                  }
-                  className="w-20 text-center"
+                  onChange={(e) => {
+                    const parsed = Number.parseInt(e.target.value, 10);
+                    const nextQty = Number.isFinite(parsed)
+                      ? Math.min(remaining, Math.max(0, parsed))
+                      : 0;
+                    setValue(
+                      "quantities",
+                      {
+                        ...quantities,
+                        [item.id]: nextQty,
+                      },
+                      { shouldValidate: true },
+                    );
+                  }}
+                  className="w-20 shrink-0 text-center"
                 />
               </div>
             );
           })}
         </div>
-      </div>
+
+        {typeof errors.quantities?.message === "string" && (
+          <p role="alert" className="text-xs font-medium text-rose-600">
+            {errors.quantities.message}
+          </p>
+        )}
+      </form>
     </Drawer>
   );
 }

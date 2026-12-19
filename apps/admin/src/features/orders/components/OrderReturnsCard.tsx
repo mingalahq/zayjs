@@ -60,9 +60,9 @@ export function OrderReturnsCard({
             return (
               <div key={ret.id} className="space-y-2.5 rounded-xl bg-slate-50 px-4 py-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-mono font-semibold text-slate-900">{ret.id}</p>
-                    <p className="text-slate-500">
+                  <div className="min-w-0">
+                    <p className="break-all font-mono font-semibold text-slate-900">{ret.id}</p>
+                    <p className="break-words text-slate-500">
                       {itemCount} unit(s) · Value{" "}
                       {formatMinorAmount(ret.refundAmount, order.currencyCode)}
                       {ret.reason ? ` · ${ret.reason}` : ""}

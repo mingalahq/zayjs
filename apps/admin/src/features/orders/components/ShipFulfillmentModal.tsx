@@ -35,7 +35,7 @@ export function ShipFulfillmentModal({
   return (
     <DialogModal open={Boolean(fulfillment)} onClose={onClose} ariaLabel="Mark Shipment as Shipped">
       <div className="border-b border-slate-100 px-6 py-5">
-        <h3 className="text-base font-semibold text-slate-900">Mark Shipment as Shipped</h3>
+        <h2 className="text-base font-semibold text-slate-900">Mark Shipment as Shipped</h2>
         <p className="mt-0.5 text-xs text-slate-500">
           Enter or update the carrier tracking number.
         </p>

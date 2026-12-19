@@ -142,7 +142,7 @@ export function CreateProductDrawer({
               key={n}
               type="button"
               onClick={() => setStep(n)}
-              className={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
+              className={`flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold leading-tight transition ${
                 step === n
                   ? "bg-slate-900 text-white"
                   : "bg-slate-100 text-slate-500 hover:text-slate-900"
@@ -172,8 +172,9 @@ export function CreateProductDrawer({
             <Field label="Subtitle">
               <Input {...register("subtitle")} placeholder="e.g. Breathable summer weave" />
             </Field>
-            <Field label="Description">
+            <Field label="Description" htmlFor="create-product-description">
               <Textarea
+                id="create-product-description"
                 rows={3}
                 {...register("description")}
                 placeholder="Write product details..."

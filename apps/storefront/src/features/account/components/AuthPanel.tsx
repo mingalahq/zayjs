@@ -56,11 +56,15 @@ export function AuthPanel({ auth }: { auth: AuthPanelState }) {
     if (mode === "forgot") {
       if (forgotSentEmail) {
         return (
-          <div className="flex items-start gap-2.5 rounded-xl bg-emerald-50 p-3.5 text-xs text-emerald-800">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              If an account exists for <span className="font-semibold">{forgotSentEmail}</span>, a
-              password reset link has been sent.
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-xl bg-emerald-50 p-3.5 text-xs text-emerald-800"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="min-w-0 break-words">
+              If an account exists for{" "}
+              <span className="break-all font-semibold">{forgotSentEmail}</span>, a password reset
+              link has been sent.
             </p>
           </div>
         );

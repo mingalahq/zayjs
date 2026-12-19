@@ -158,6 +158,7 @@ export function RegionsSettingsPage() {
             <Button
               size="sm"
               variant="ghost"
+              aria-label={`Delete region ${r.name}`}
               disabled={deleteMutation.isPending}
               onClick={() => {
                 void confirm({

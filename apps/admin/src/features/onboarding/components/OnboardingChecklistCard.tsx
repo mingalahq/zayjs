@@ -93,12 +93,15 @@ export function OnboardingChecklistCard({
         </div>
 
         <div className="flex items-center gap-2">
-          <Link to="/onboarding">
-            <Button size="sm" variant="secondary">
-              Setup Wizard
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </Link>
+          <Button
+            render={<Link to="/onboarding" />}
+            nativeButton={false}
+            size="sm"
+            variant="secondary"
+          >
+            Setup Wizard
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
           <button
             type="button"
             aria-label="Dismiss setup checklist"

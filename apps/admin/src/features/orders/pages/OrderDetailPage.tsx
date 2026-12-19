@@ -20,7 +20,7 @@ import { OrderFulfillmentsCard } from "../components/OrderFulfillmentsCard";
 import { OrderInvoiceDrawer } from "../components/OrderInvoiceDrawer";
 import { OrderPaymentCard } from "../components/OrderPaymentCard";
 import { OrderReturnsCard } from "../components/OrderReturnsCard";
-import { OrderTimelineCard } from "../components/OrderTimelineCard";
+import { OrderTimelineTable } from "../components/OrderTimelineTable";
 import { ReceiveReturnModal } from "../components/ReceiveReturnModal";
 import { RefundDrawer } from "../components/RefundDrawer";
 import { computeReturnableLines, ReturnDrawer } from "../components/ReturnDrawer";
@@ -131,17 +131,23 @@ export function OrderDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <h1 className="text-2xl font-semibold text-slate-900">
               Order {formatOrderNumber(order.displayId)}
             </h1>
-            <StatusBadge status={order.status} />
-            <StatusBadge status={order.paymentStatus} />
-            <StatusBadge status={order.fulfillmentStatus} />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <StatusBadge status={order.status} />
+              <StatusBadge status={order.paymentStatus} />
+              <StatusBadge status={order.fulfillmentStatus} />
+            </div>
           </div>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {order.id} · Placed {formatDateTime(order.createdAt)}
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
+            <span className="break-all font-mono">{order.id}</span>
+            <span className="hidden sm:inline" aria-hidden="true">
+              ·
+            </span>
+            <span className="whitespace-nowrap">Placed {formatDateTime(order.createdAt)}</span>
           </p>
         </div>
 
@@ -181,10 +187,10 @@ export function OrderDetailPage() {
           <h2 className="text-sm font-semibold text-slate-900">Summary</h2>
           <div className="divide-y divide-slate-100">
             {order.items.map((item) => (
-              <div key={item.id} className="flex items-center justify-between py-3 text-sm">
+              <div key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-900">{item.title}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="break-words font-medium text-slate-900">{item.title}</p>
+                  <p className="break-words text-xs text-slate-500">
                     {item.variantTitle ?? "Standard"} {item.sku ? `· ${item.sku}` : ""} · Fulfilled{" "}
                     {item.fulfilledQuantity}/{item.quantity}
                   </p>
@@ -241,7 +247,7 @@ export function OrderDetailPage() {
 
         <Card className="space-y-3">
           <h2 className="text-sm font-semibold text-slate-900">Customer</h2>
-          <p className="text-sm text-slate-700">{order.email ?? "Guest Checkout"}</p>
+          <p className="break-all text-sm text-slate-700">{order.email ?? "Guest Checkout"}</p>
           <div className="flex flex-wrap gap-1.5">
             <Badge variant="neutral">Currency: {order.currencyCode.toUpperCase()}</Badge>
             <Badge variant="accent">Region: {order.regionId.slice(0, 12)}...</Badge>
@@ -323,7 +329,7 @@ export function OrderDetailPage() {
           onOpenRefundReturn={(amount, reason) => overlay.open({ kind: "refund", amount, reason })}
         />
 
-        <OrderTimelineCard
+        <OrderTimelineTable
           events={eventsQuery.data?.events ?? []}
           isLoading={eventsQuery.isLoading}
           canWrite={canWrite}

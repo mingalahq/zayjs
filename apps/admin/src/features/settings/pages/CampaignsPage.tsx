@@ -97,7 +97,12 @@ export function CampaignsPage() {
       align: "right",
       render: (c) => (
         <PermissionGate permission="products:write">
-          <Button size="sm" variant="danger" onClick={() => deleteMutation.mutate(c.id)}>
+          <Button
+            size="sm"
+            variant="danger"
+            aria-label={`Delete campaign ${c.name}`}
+            onClick={() => deleteMutation.mutate(c.id)}
+          >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         </PermissionGate>

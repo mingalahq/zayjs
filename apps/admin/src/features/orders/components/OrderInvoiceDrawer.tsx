@@ -147,29 +147,37 @@ export function OrderInvoiceDrawer({ open, onClose, order, storeName }: OrderInv
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  <th className="pb-2">Item</th>
-                  <th className="pb-2 text-right">Qty</th>
-                  <th className="pb-2 text-right">Unit</th>
-                  <th className="pb-2 text-right">Amount</th>
+                  <th scope="col" className="pb-2 pr-3">
+                    Item
+                  </th>
+                  <th scope="col" className="whitespace-nowrap pb-2 pl-3 text-right">
+                    Qty
+                  </th>
+                  <th scope="col" className="whitespace-nowrap pb-2 pl-3 text-right">
+                    Unit
+                  </th>
+                  <th scope="col" className="whitespace-nowrap pb-2 pl-3 text-right">
+                    Amount
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {order.items.map((item) => (
                   <tr key={item.id}>
-                    <td className="py-2.5 pr-3">
+                    <td className="min-w-[140px] py-2.5 pr-3">
                       <p className="font-medium text-slate-900">{item.title}</p>
                       <p className="text-[11px] text-slate-500">
                         {item.variantTitle ?? "Standard"}
                         {item.sku ? ` · ${item.sku}` : ""}
                       </p>
                     </td>
-                    <td className="py-2.5 text-right tabular-nums text-slate-600">
+                    <td className="whitespace-nowrap py-2.5 pl-3 text-right tabular-nums text-slate-600">
                       {item.quantity}
                     </td>
-                    <td className="py-2.5 text-right tabular-nums text-slate-600">
+                    <td className="whitespace-nowrap py-2.5 pl-3 text-right tabular-nums text-slate-600">
                       {formatMinorAmount(item.unitPrice, order.currencyCode)}
                     </td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                    <td className="whitespace-nowrap py-2.5 pl-3 text-right font-semibold tabular-nums text-slate-900">
                       {formatMinorAmount(item.subtotal, order.currencyCode)}
                     </td>
                   </tr>

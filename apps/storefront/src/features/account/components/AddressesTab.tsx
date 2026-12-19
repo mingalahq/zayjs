@@ -67,40 +67,42 @@ export function AddressesTab({
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {addresses.map((addr) => (
-          <Card key={addr.id} className="flex flex-col justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-neutral-950">
-                  {addr.addressName ||
-                    formatPersonName(addr.firstName, addr.lastName, "Shipping address")}
-                </p>
-                {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
+          <article key={addr.id}>
+            <Card className="flex h-full flex-col justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-neutral-950">
+                    {addr.addressName ||
+                      formatPersonName(addr.firstName, addr.lastName, "Shipping address")}
+                  </h3>
+                  {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
+                </div>
+                <div className="space-y-0.5 text-xs text-neutral-600">
+                  <p>{addr.address1}</p>
+                  {addr.address2 && <p>{addr.address2}</p>}
+                  <p>{[addr.city, addr.province, addr.postalCode].filter(Boolean).join(", ")}</p>
+                  <p className="uppercase">{addr.countryCode}</p>
+                  {addr.phone && <p className="text-neutral-500">{addr.phone}</p>}
+                </div>
               </div>
-              <div className="space-y-0.5 text-xs text-neutral-600">
-                <p>{addr.address1}</p>
-                {addr.address2 && <p>{addr.address2}</p>}
-                <p>{[addr.city, addr.province, addr.postalCode].filter(Boolean).join(", ")}</p>
-                <p className="uppercase">{addr.countryCode}</p>
-                {addr.phone && <p className="text-neutral-500">{addr.phone}</p>}
-              </div>
-            </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
-              <Button size="sm" variant="secondary" onClick={() => openEditAddressModal(addr)}>
-                <Edit2 className="h-3.5 w-3.5" />
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={deleteAddressMutation.isPending}
-                onClick={() => deleteConfirm.open(addr.id)}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-                Remove
-              </Button>
-            </div>
-          </Card>
+              <div className="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
+                <Button size="sm" variant="secondary" onClick={() => openEditAddressModal(addr)}>
+                  <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Edit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={deleteAddressMutation.isPending}
+                  onClick={() => deleteConfirm.open(addr.id)}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
+                  Remove
+                </Button>
+              </div>
+            </Card>
+          </article>
         ))}
       </div>
     );
@@ -108,7 +110,12 @@ export function AddressesTab({
 
   return (
     <>
-      <section className="space-y-4">
+      <section
+        id="account-panel-addresses"
+        role="tabpanel"
+        aria-labelledby="account-tab-addresses"
+        className="space-y-4"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-neutral-950">Saved addresses</h2>

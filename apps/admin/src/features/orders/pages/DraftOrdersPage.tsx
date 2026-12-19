@@ -183,6 +183,7 @@ export function DraftOrdersPage() {
                 <Button
                   size="sm"
                   variant="danger"
+                  aria-label={`Cancel draft order ${d.id}`}
                   disabled={cancelMutation.isPending}
                   onClick={() => handleCancel(d)}
                 >
@@ -195,12 +196,15 @@ export function DraftOrdersPage() {
 
         if (d.orderId) {
           return (
-            <Link to={`/orders/${d.orderId}`}>
-              <Button size="sm" variant="secondary">
-                View Order
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+            <Button
+              render={<Link to={`/orders/${d.orderId}`} />}
+              nativeButton={false}
+              size="sm"
+              variant="secondary"
+            >
+              View Order
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
           );
         }
 

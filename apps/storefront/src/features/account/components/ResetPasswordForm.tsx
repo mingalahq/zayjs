@@ -50,8 +50,11 @@ export function ResetPasswordForm() {
         </div>
 
         {!token || urlError ? (
-          <div className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p>
               {urlError === "INVALID_TOKEN"
                 ? "This password reset link is invalid or has expired."

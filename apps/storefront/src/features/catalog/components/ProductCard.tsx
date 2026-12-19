@@ -47,6 +47,7 @@ export function ProductCard({
       <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-neutral-200/80 bg-stone-100 transition-colors group-hover:border-neutral-300">
         <Link
           href={`/products/${product.id}`}
+          aria-label={product.title}
           className="flex h-full w-full items-center justify-center"
         >
           {product.thumbnail ? (
@@ -57,7 +58,10 @@ export function ProductCard({
               className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-6 text-center transition duration-500 group-hover:scale-[1.02]">
+            <div
+              aria-hidden="true"
+              className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-6 text-center transition duration-500 group-hover:scale-[1.02]"
+            >
               <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/80 text-lg font-semibold tracking-wider text-neutral-700 shadow-xs">
                 {getInitials(product.title)}
               </span>
@@ -76,10 +80,11 @@ export function ProductCard({
             <button
               type="button"
               disabled={adding}
+              aria-label={`Add ${product.title} to bag`}
               onClick={() => void handleQuickAdd()}
               className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full bg-neutral-950/92 px-3 py-1.5 text-[11px] font-medium text-white shadow-sm backdrop-blur-sm transition hover:bg-neutral-900 disabled:cursor-not-allowed disabled:opacity-60 sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
             >
-              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {adding ? "Adding..." : "Add"}
             </button>
           </div>
@@ -88,12 +93,14 @@ export function ProductCard({
 
       <div className="mt-2.5 flex flex-col gap-1 sm:mt-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="min-w-0">
-          <Link
-            href={`/products/${product.id}`}
-            className="block min-w-0 text-xs font-medium text-neutral-950 transition hover:text-neutral-600 sm:text-sm"
-          >
-            <TruncatedText>{product.title}</TruncatedText>
-          </Link>
+          <h2 className="min-w-0 text-xs font-medium text-neutral-950 sm:text-sm">
+            <Link
+              href={`/products/${product.id}`}
+              className="block min-w-0 transition hover:text-neutral-600"
+            >
+              <TruncatedText>{product.title}</TruncatedText>
+            </Link>
+          </h2>
           <TruncatedText className="mt-0.5 text-[11px] text-neutral-500 sm:text-xs">
             {product.subtitle || firstVariant?.title || "Standard"}
           </TruncatedText>

@@ -23,7 +23,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@zay/ui";
-import { isValidElement, type ReactNode, useEffect, useRef, useState } from "react";
+import { isValidElement, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { getErrorMessage } from "@/shared/lib/format";
 
@@ -105,8 +105,20 @@ export function DataTableTruncatedCell({
   maxWidth = 200,
   className,
 }: DataTableTruncatedCellProps) {
-  const textRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
+
+  const updateOverflow = useCallback(() => {
+    const element = textRef.current;
+    if (!element) {
+      return;
+    }
+
+    const hasOverflowingChild = Array.from(element.querySelectorAll<HTMLElement>("*")).some(
+      (child) => child.scrollWidth > child.clientWidth,
+    );
+    setIsOverflowing(element.scrollWidth > element.clientWidth || hasOverflowingChild);
+  }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: Reobserve replaced child nodes when content changes.
   useEffect(() => {
@@ -115,12 +127,6 @@ export function DataTableTruncatedCell({
       return;
     }
 
-    const updateOverflow = () => {
-      const hasOverflowingChild = Array.from(element.querySelectorAll<HTMLElement>("*")).some(
-        (child) => child.scrollWidth > child.clientWidth,
-      );
-      setIsOverflowing(element.scrollWidth > element.clientWidth || hasOverflowingChild);
-    };
     updateOverflow();
 
     const resizeObserver = new ResizeObserver(updateOverflow);
@@ -129,26 +135,31 @@ export function DataTableTruncatedCell({
       resizeObserver.observe(child);
     }
     return () => resizeObserver.disconnect();
-  }, [children]);
+  }, [children, updateOverflow]);
 
-  const content = (
-    <span
-      ref={textRef}
-      className={cn("block overflow-hidden text-ellipsis whitespace-nowrap", className)}
-      style={{ maxWidth }}
-    >
-      {children}
-    </span>
-  );
-
-  if (!isOverflowing || !tooltipText) {
-    return content;
-  }
+  const canShowTooltip = isOverflowing && Boolean(tooltipText);
 
   return (
     <Tooltip>
-      <TooltipTrigger>{content}</TooltipTrigger>
-      <TooltipContent side="top">{tooltipText}</TooltipContent>
+      <TooltipTrigger
+        disabled={!canShowTooltip}
+        onMouseEnter={updateOverflow}
+        onFocus={updateOverflow}
+        render={
+          <div
+            ref={textRef}
+            className={cn("overflow-hidden text-ellipsis whitespace-nowrap", className)}
+            style={{ maxWidth }}
+          />
+        }
+      >
+        {children}
+      </TooltipTrigger>
+      {canShowTooltip && (
+        <TooltipContent side="top" className="max-w-xs break-words">
+          {tooltipText}
+        </TooltipContent>
+      )}
     </Tooltip>
   );
 }
@@ -291,24 +302,26 @@ export function DataTable<T>({
         (filters && filters.length > 0) ||
         (onSortChange && sortableColumns.length > 0)) && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-3.5 py-3 sm:px-5 sm:py-3.5">
-          <div className="flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap">
-            {filters?.map((f) => (
-              <button
-                key={f.value}
-                type="button"
-                aria-pressed={activeFilter === f.value}
-                onClick={() => onFilterChange?.(f.value)}
-                className={cn(
-                  "shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition",
-                  activeFilter === f.value
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900",
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          {filters && filters.length > 0 && (
+            <div className="flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap">
+              {filters.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  aria-pressed={activeFilter === f.value}
+                  onClick={() => onFilterChange?.(f.value)}
+                  className={cn(
+                    "shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition",
+                    activeFilter === f.value
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900",
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="flex w-full items-center gap-2 sm:w-auto">
             {onSearchChange && (
@@ -406,6 +419,7 @@ export function DataTable<T>({
                 {columns.map((col) => (
                   <th
                     key={col.key}
+                    scope="col"
                     style={col.maxWidth ? { maxWidth: col.maxWidth } : undefined}
                     className={cn(
                       "whitespace-nowrap px-3.5 py-3 sm:px-5",

@@ -64,7 +64,9 @@ export function WebhookModals({
           <div className="space-y-2">
             <p className="text-xs font-medium text-slate-700">Subscribed Events</p>
             {form.formState.errors.events && (
-              <p className="text-xs text-rose-600">{form.formState.errors.events.message}</p>
+              <p role="alert" className="text-xs text-rose-600">
+                {form.formState.errors.events.message}
+              </p>
             )}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {eventPresets.map((ev) => {
@@ -98,7 +100,7 @@ export function WebhookModals({
         ariaLabel="Save Webhook Signing Secret"
       >
         <div className="border-b border-slate-100 px-6 py-5">
-          <h3 className="text-base font-semibold text-slate-900">Save Webhook Signing Secret</h3>
+          <h2 className="text-base font-semibold text-slate-900">Save Webhook Signing Secret</h2>
           <p className="mt-0.5 text-xs text-slate-500">
             This secret is shown only once. Store it securely to verify X-Zay-Signature headers.
           </p>
@@ -106,10 +108,11 @@ export function WebhookModals({
         {createdSecret && (
           <div className="space-y-3 px-6 py-5">
             <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-950 px-4 py-3 text-xs text-white">
-              <code className="truncate font-mono">{createdSecret.secret}</code>
+              <code className="min-w-0 flex-1 truncate font-mono">{createdSecret.secret}</code>
               <Button
                 size="sm"
                 variant="secondary"
+                className="shrink-0"
                 onClick={() => onCopySecret(createdSecret.secret)}
               >
                 {copiedSecret ? (
@@ -121,7 +124,7 @@ export function WebhookModals({
               </Button>
             </div>
             <p className="text-xs text-slate-500">
-              Endpoint: <span className="font-mono">{createdSecret.url}</span>
+              Endpoint: <span className="break-all font-mono">{createdSecret.url}</span>
             </p>
           </div>
         )}

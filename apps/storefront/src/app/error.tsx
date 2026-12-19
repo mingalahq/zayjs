@@ -23,9 +23,9 @@ export default function StorefrontError({
         className="mb-6"
         items={[{ label: "Shop", href: "/#catalog" }, { label: "Error" }]}
       />
-      <Card className="text-center">
+      <Card role="alert" className="text-center">
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-          <AlertTriangle className="h-5 w-5" />
+          <AlertTriangle className="h-5 w-5" aria-hidden="true" />
         </div>
         <h1 className="mt-4 text-base font-semibold text-slate-900">Something went wrong</h1>
         <p className="mt-1 text-xs text-slate-500">

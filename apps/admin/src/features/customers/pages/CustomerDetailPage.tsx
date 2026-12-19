@@ -6,7 +6,7 @@ import { Badge, Button, Card, Drawer, Field, Input } from "@zay/ui";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
-import { OrderEventIcon } from "@/features/orders/components/OrderTimelineCard";
+import { OrderEventIcon } from "@/features/orders/components/OrderTimelineTable";
 import { useCustomerOrderActivity } from "@/features/orders/hooks/useOrders";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";

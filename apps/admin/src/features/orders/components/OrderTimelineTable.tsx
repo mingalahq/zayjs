@@ -34,7 +34,7 @@ export function OrderEventIcon({ type }: { type: OrderEventType }) {
   }
 }
 
-export function OrderTimelineCard({
+export function OrderTimelineTable({
   events,
   isLoading,
   canWrite,
@@ -66,9 +66,16 @@ export function OrderTimelineCard({
 
       {canWrite && (
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-2" noValidate>
-          <Textarea rows={2} placeholder="Add an internal note..." {...form.register("message")} />
+          <Textarea
+            rows={2}
+            aria-label="Internal note"
+            placeholder="Add an internal note..."
+            {...form.register("message")}
+          />
           {form.formState.errors.message && (
-            <p className="text-xs text-rose-600">{form.formState.errors.message.message}</p>
+            <p role="alert" className="text-xs text-rose-600">
+              {form.formState.errors.message.message}
+            </p>
           )}
           <div className="flex justify-end">
             <Button type="submit" size="sm" variant="secondary" disabled={isAddingNote}>
@@ -108,15 +115,21 @@ export function OrderEventsTable({
       <table className="w-full text-left text-xs">
         <thead className="border-b border-slate-100 text-slate-500">
           <tr>
-            <th className="px-3 py-2 font-medium">Activity</th>
-            <th className="px-3 py-2 font-medium">Actor</th>
-            <th className="whitespace-nowrap px-3 py-2 text-right font-medium">Date</th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Activity
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Actor
+            </th>
+            <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-medium">
+              Date
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {events.map((event) => (
             <tr key={event.id}>
-              <td className="min-w-0 px-3 py-3">
+              <td className="max-w-[260px] px-3 py-3">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100">
                     <OrderEventIcon type={event.type} />
@@ -126,7 +139,12 @@ export function OrderEventsTable({
                   </span>
                 </div>
               </td>
-              <td className="break-all px-3 py-3 text-slate-500">{event.actor ?? "—"}</td>
+              <td
+                title={event.actor ?? undefined}
+                className="max-w-[140px] truncate px-3 py-3 text-slate-500"
+              >
+                {event.actor ?? "—"}
+              </td>
               <td className="whitespace-nowrap px-3 py-3 text-right text-slate-500">
                 {formatDateTime(event.createdAt)}
               </td>

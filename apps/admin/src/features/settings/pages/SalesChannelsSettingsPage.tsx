@@ -164,6 +164,7 @@ export function SalesChannelsSettingsPage() {
               <Button
                 size="sm"
                 variant="ghost"
+                aria-label={`Delete sales channel ${sc.name}`}
                 disabled={deleteMutation.isPending}
                 onClick={() => {
                   void confirm({
@@ -207,7 +208,7 @@ export function SalesChannelsSettingsPage() {
           >
             <div className="min-w-0">
               <p className="truncate font-medium text-slate-900">{product.title}</p>
-              <p className="font-mono text-[11px] text-slate-400">{product.handle}</p>
+              <p className="truncate font-mono text-[11px] text-slate-400">{product.handle}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <StatusBadge status={product.status} />
@@ -283,8 +284,8 @@ export function SalesChannelsSettingsPage() {
           <Field label="Channel Name" required error={form.formState.errors.name?.message}>
             <Input {...form.register("name")} placeholder="e.g. Mobile App Storefront" />
           </Field>
-          <Field label="Description">
-            <Textarea rows={2} {...form.register("description")} />
+          <Field label="Description" htmlFor="sales-channel-description">
+            <Textarea id="sales-channel-description" rows={2} {...form.register("description")} />
           </Field>
           <Controller
             control={form.control}

@@ -68,7 +68,7 @@ export function AccountView() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200/70 pb-6">
-        <div className="flex items-center gap-3.5">
+        <div className="flex min-w-0 items-center gap-3.5">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-neutral-950 text-white">
             <User className="h-5 w-5" />
           </div>
@@ -109,9 +109,11 @@ export function AccountView() {
           return (
             <button
               key={tab.id}
+              id={`account-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={active}
+              aria-controls={`account-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition ${
                 active
@@ -119,7 +121,7 @@ export function AccountView() {
                   : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/80 hover:text-neutral-950"
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               {tab.label}
             </button>
           );

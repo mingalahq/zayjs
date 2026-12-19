@@ -101,6 +101,7 @@ export function CollectionsPage() {
             <Button
               size="sm"
               variant="ghost"
+              aria-label={`Delete collection ${col.title}`}
               disabled={deleteMutation.isPending}
               onClick={() => {
                 void confirm({

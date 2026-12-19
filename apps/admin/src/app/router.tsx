@@ -201,9 +201,9 @@ function RequirePermission({ permission }: { permission: PermissionString }) {
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
           <ShieldAlert className="h-5 w-5" aria-hidden="true" />
         </div>
-        <h2 className="mt-4 text-base font-semibold text-[var(--zay-fg,#0f172a)]">
+        <h1 className="mt-4 text-base font-semibold text-[var(--zay-fg,#0f172a)]">
           Access Restricted
-        </h2>
+        </h1>
         <p className="mt-1 text-xs text-[var(--zay-fg-muted,#64748b)]">
           Your role does not include the required permission ({permission}) to view this section.
         </p>

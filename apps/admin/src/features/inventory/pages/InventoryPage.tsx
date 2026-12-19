@@ -236,7 +236,12 @@ export function InventoryPage() {
             >
               Set Stock
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => deleteMutation.mutate(item.id)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Delete inventory item ${item.title ?? item.sku}`}
+              onClick={() => deleteMutation.mutate(item.id)}
+            >
               <Trash2 className="h-3.5 w-3.5 text-rose-500" />
             </Button>
           </div>
@@ -251,10 +256,14 @@ export function InventoryPage() {
         title="Inventory"
         description="Track stock levels across warehouses."
         actions={
-          <div className="flex items-center gap-2">
-            <Link to="/inventory/reservations">
-              <Button variant="secondary">Reservations</Button>
-            </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              render={<Link to="/inventory/reservations" />}
+              nativeButton={false}
+              variant="secondary"
+            >
+              Reservations
+            </Button>
             <PermissionGate permission="inventory:write">
               <Button onClick={() => overlay.open({ type: "create" })}>
                 <Plus className="h-4 w-4" />

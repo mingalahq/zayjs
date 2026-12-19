@@ -23,7 +23,7 @@ export function ResetPasswordPage() {
   });
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
       <Card className="w-full max-w-md space-y-6">
         <div className="flex items-center gap-3">
           <ZayLogo variant="admin" size={40} />
@@ -35,7 +35,10 @@ export function ResetPasswordPage() {
 
         {!token || urlError ? (
           <div className="space-y-4">
-            <div className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700">
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700"
+            >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
                 {urlError === "INVALID_TOKEN"
@@ -43,11 +46,14 @@ export function ResetPasswordPage() {
                   : "Missing reset token. Please request a new password reset link."}
               </p>
             </div>
-            <Link to="/forgot-password" className="block w-full">
-              <Button variant="secondary" className="w-full">
-                Request new link
-              </Button>
-            </Link>
+            <Button
+              render={<Link to="/forgot-password" />}
+              nativeButton={false}
+              variant="secondary"
+              className="w-full"
+            >
+              Request new link
+            </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -73,6 +79,6 @@ export function ResetPasswordPage() {
           </form>
         )}
       </Card>
-    </div>
+    </main>
   );
 }

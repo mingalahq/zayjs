@@ -196,8 +196,8 @@ export function PriceListsPage() {
           <Field label="Title" required error={form.formState.errors.title?.message}>
             <Input {...form.register("title")} placeholder="e.g. Black Friday Sale" />
           </Field>
-          <Field label="Description">
-            <Textarea rows={2} {...form.register("description")} />
+          <Field label="Description" htmlFor="price-list-description">
+            <Textarea id="price-list-description" rows={2} {...form.register("description")} />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Type">

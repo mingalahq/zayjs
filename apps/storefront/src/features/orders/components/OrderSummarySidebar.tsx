@@ -12,7 +12,7 @@ export function OrderSummarySidebar({ order }: { order: OrderDTO }) {
   const netTotal = Math.max(0, order.total - refundedTotal);
 
   return (
-    <div className="lg:sticky lg:top-24 lg:col-span-5">
+    <aside aria-label="Order summary" className="lg:sticky lg:top-24 lg:col-span-5">
       <Card className="space-y-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-neutral-950">Order summary</h2>
@@ -80,19 +80,26 @@ export function OrderSummarySidebar({ order }: { order: OrderDTO }) {
         </div>
 
         <div className="space-y-2.5 border-t border-neutral-100 pt-4">
-          <Link href="/#catalog" className="block w-full">
-            <Button size="lg" className="w-full">
-              Continue shopping
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-          <Link href="/account" className="block w-full">
-            <Button size="lg" variant="secondary" className="w-full">
-              View my orders
-            </Button>
-          </Link>
+          <Button
+            render={<Link href="/#catalog" />}
+            nativeButton={false}
+            size="lg"
+            className="w-full"
+          >
+            Continue shopping
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            render={<Link href="/account" />}
+            nativeButton={false}
+            size="lg"
+            variant="secondary"
+            className="w-full"
+          >
+            View my orders
+          </Button>
         </div>
       </Card>
-    </div>
+    </aside>
   );
 }

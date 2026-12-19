@@ -126,10 +126,14 @@ export function CustomersPage() {
         title="Customers"
         description="Manage customers and saved addresses."
         actions={
-          <div className="flex items-center gap-2">
-            <Link to="/customers/groups">
-              <Button variant="secondary">Customer Groups</Button>
-            </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              render={<Link to="/customers/groups" />}
+              nativeButton={false}
+              variant="secondary"
+            >
+              Customer Groups
+            </Button>
             <PermissionGate permission="customers:write">
               <Button onClick={createDrawer.open}>
                 <Plus className="h-4 w-4" />

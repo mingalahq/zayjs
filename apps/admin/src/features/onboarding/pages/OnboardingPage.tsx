@@ -60,7 +60,7 @@ export function OnboardingPage() {
   } = useOnboarding();
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-8 sm:px-6 sm:py-12">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-8 sm:px-6 sm:py-12">
       <div className="w-full max-w-xl space-y-6">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -328,6 +328,6 @@ export function OnboardingPage() {
           </Card>
         )}
       </div>
-    </div>
+    </main>
   );
 }

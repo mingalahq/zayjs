@@ -55,22 +55,22 @@ export function CheckoutOrderSummary({
             <div className="flex shrink-0 items-center gap-1 rounded-lg bg-neutral-100 p-0.5">
               <button
                 type="button"
-                aria-label="Decrease quantity"
+                aria-label={`Decrease quantity for ${item.title}`}
                 onClick={() => void onUpdateQuantity(item.id, item.quantity - 1)}
                 className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-700 hover:bg-white"
               >
-                <Minus className="h-3 w-3" />
+                <Minus className="h-3 w-3" aria-hidden="true" />
               </button>
               <span className="w-5 text-center text-xs font-semibold tabular-nums">
                 {item.quantity}
               </span>
               <button
                 type="button"
-                aria-label="Increase quantity"
+                aria-label={`Increase quantity for ${item.title}`}
                 onClick={() => void onUpdateQuantity(item.id, item.quantity + 1)}
                 className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-700 hover:bg-white"
               >
-                <Plus className="h-3 w-3" />
+                <Plus className="h-3 w-3" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -86,11 +86,15 @@ export function CheckoutOrderSummary({
           <Input
             {...promoForm.register("code")}
             aria-label="Promo code"
+            aria-describedby={promoForm.formState.errors.code ? "promo-code-error" : undefined}
+            invalid={Boolean(promoForm.formState.errors.code)}
             placeholder="Promo code (e.g. WELCOME10)"
             className="py-2 text-xs uppercase"
           />
           {promoForm.formState.errors.code && (
-            <p className="mt-1 text-xs text-rose-600">{promoForm.formState.errors.code.message}</p>
+            <p id="promo-code-error" role="alert" className="mt-1 text-xs text-rose-600">
+              {promoForm.formState.errors.code.message}
+            </p>
           )}
         </div>
         <Button
@@ -127,36 +131,42 @@ export function CheckoutOrderSummary({
       )}
 
       <div className="space-y-2 border-t border-neutral-100 pt-4 text-xs text-neutral-600">
-        <div className="flex justify-between">
+        <div className="flex items-start justify-between gap-3">
           <span>Subtotal</span>
-          <span className="tabular-nums">{formatStorePrice(cart.subtotal, cart.currencyCode)}</span>
+          <span className="shrink-0 whitespace-nowrap tabular-nums">
+            {formatStorePrice(cart.subtotal, cart.currencyCode)}
+          </span>
         </div>
         {cart.discountTotal > 0 && (
-          <div className="flex justify-between text-emerald-700">
+          <div className="flex items-start justify-between gap-3 text-emerald-700">
             <span>Discount</span>
-            <span className="tabular-nums">
+            <span className="shrink-0 whitespace-nowrap tabular-nums">
               -{formatStorePrice(cart.discountTotal, cart.currencyCode)}
             </span>
           </div>
         )}
-        <div className="flex justify-between">
-          <span>
+        <div className="flex items-start justify-between gap-3">
+          <span className="min-w-0 break-words">
             Shipping
             {cart.shippingMethods[0]?.name ? ` (${cart.shippingMethods[0].name})` : ""}
           </span>
-          <span className="tabular-nums">
+          <span className="shrink-0 whitespace-nowrap tabular-nums">
             {cart.shippingTotal === 0
               ? "Free"
               : formatStorePrice(cart.shippingTotal, cart.currencyCode)}
           </span>
         </div>
-        <div className="flex justify-between">
+        <div className="flex items-start justify-between gap-3">
           <span>Tax</span>
-          <span className="tabular-nums">{formatStorePrice(cart.taxTotal, cart.currencyCode)}</span>
+          <span className="shrink-0 whitespace-nowrap tabular-nums">
+            {formatStorePrice(cart.taxTotal, cart.currencyCode)}
+          </span>
         </div>
-        <div className="flex justify-between border-t border-neutral-100 pt-3 text-base font-semibold text-neutral-950">
+        <div className="flex items-start justify-between gap-3 border-t border-neutral-100 pt-3 text-base font-semibold text-neutral-950">
           <span>Total</span>
-          <span className="tabular-nums">{formatStorePrice(cart.total, cart.currencyCode)}</span>
+          <span className="shrink-0 whitespace-nowrap tabular-nums">
+            {formatStorePrice(cart.total, cart.currencyCode)}
+          </span>
         </div>
       </div>
     </Card>

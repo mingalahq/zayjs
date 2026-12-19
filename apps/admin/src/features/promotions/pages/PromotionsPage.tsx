@@ -165,6 +165,7 @@ export function PromotionsPage() {
             <Button
               size="sm"
               variant="ghost"
+              aria-label={`Delete promotion ${p.code}`}
               disabled={deleteMutation.isPending}
               onClick={() => {
                 void confirm({

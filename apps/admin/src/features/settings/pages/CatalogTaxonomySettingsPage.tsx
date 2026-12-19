@@ -1,40 +1,41 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconTag as Tag, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { Button, Card, Input, PageHeader } from "@zay/ui";
-import { useState } from "react";
+import { useForm } from "react-hook-form";
 import {
   useCatalogTaxonomyMutations,
   useProductTypesAndTags,
 } from "@/features/settings/hooks/useCatalogAndOperations";
+import {
+  type ProductTagFormValues,
+  type ProductTypeFormValues,
+  productTagFormSchema,
+  productTypeFormSchema,
+} from "@/features/settings/schemas/settings.schema";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 
 export function CatalogTaxonomySettingsPage() {
   const confirm = useConfirm();
-  const [typeInput, setTypeInput] = useState("");
-  const [tagInput, setTagInput] = useState("");
+  const productTypeForm = useForm<ProductTypeFormValues>({
+    resolver: zodResolver(productTypeFormSchema),
+    defaultValues: { value: "" },
+  });
+  const productTagForm = useForm<ProductTagFormValues>({
+    resolver: zodResolver(productTagFormSchema),
+    defaultValues: { value: "" },
+  });
   const { typesQuery, tagsQuery } = useProductTypesAndTags();
   const { createType, deleteType, createTag, deleteTag } = useCatalogTaxonomyMutations();
 
-  async function addType(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (!typeInput.trim()) {
-      return;
-    }
-
-    await createType.mutateAsync(typeInput.trim());
-    setTypeInput("");
+  async function addType(values: ProductTypeFormValues) {
+    await createType.mutateAsync(values.value);
+    productTypeForm.reset();
   }
 
-  async function addTag(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (!tagInput.trim()) {
-      return;
-    }
-
-    await createTag.mutateAsync(tagInput.trim());
-    setTagInput("");
+  async function addTag(values: ProductTagFormValues) {
+    await createTag.mutateAsync(values.value);
+    productTagForm.reset();
   }
 
   return (
@@ -48,16 +49,32 @@ export function CatalogTaxonomySettingsPage() {
         <Card className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">Product Types</h2>
           <PermissionGate permission="products:write">
-            <form onSubmit={addType} className="flex gap-2">
-              <Input
-                value={typeInput}
-                onChange={(e) => setTypeInput(e.target.value)}
-                placeholder="e.g. Apparel, Accessories"
-              />
-              <Button type="submit" size="sm" disabled={createType.isPending}>
-                <Plus className="h-3.5 w-3.5" />
-                Add
-              </Button>
+            <form
+              onSubmit={productTypeForm.handleSubmit(addType)}
+              className="space-y-1.5"
+              noValidate
+            >
+              <div className="flex gap-2">
+                <Input
+                  {...productTypeForm.register("value")}
+                  aria-label="New product type name"
+                  placeholder="e.g. Apparel, Accessories"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="shrink-0"
+                  disabled={createType.isPending}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add
+                </Button>
+              </div>
+              {productTypeForm.formState.errors.value && (
+                <p role="alert" className="text-xs text-rose-600">
+                  {productTypeForm.formState.errors.value.message}
+                </p>
+              )}
             </form>
           </PermissionGate>
           <div className="flex flex-wrap gap-2">
@@ -70,6 +87,7 @@ export function CatalogTaxonomySettingsPage() {
                 <PermissionGate permission="products:write">
                   <button
                     type="button"
+                    aria-label={`Delete product type ${t.value}`}
                     disabled={deleteType.isPending}
                     onClick={() => {
                       void confirm({
@@ -94,16 +112,23 @@ export function CatalogTaxonomySettingsPage() {
         <Card className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">Product Tags</h2>
           <PermissionGate permission="products:write">
-            <form onSubmit={addTag} className="flex gap-2">
-              <Input
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                placeholder="e.g. Organic, Bestseller"
-              />
-              <Button type="submit" size="sm" disabled={createTag.isPending}>
-                <Tag className="h-3.5 w-3.5" />
-                Add
-              </Button>
+            <form onSubmit={productTagForm.handleSubmit(addTag)} className="space-y-1.5" noValidate>
+              <div className="flex gap-2">
+                <Input
+                  {...productTagForm.register("value")}
+                  aria-label="New product tag name"
+                  placeholder="e.g. Organic, Bestseller"
+                />
+                <Button type="submit" size="sm" className="shrink-0" disabled={createTag.isPending}>
+                  <Tag className="h-3.5 w-3.5" />
+                  Add
+                </Button>
+              </div>
+              {productTagForm.formState.errors.value && (
+                <p role="alert" className="text-xs text-rose-600">
+                  {productTagForm.formState.errors.value.message}
+                </p>
+              )}
             </form>
           </PermissionGate>
           <div className="flex flex-wrap gap-2">
@@ -116,6 +141,7 @@ export function CatalogTaxonomySettingsPage() {
                 <PermissionGate permission="products:write">
                   <button
                     type="button"
+                    aria-label={`Delete product tag ${t.value}`}
                     disabled={deleteTag.isPending}
                     onClick={() => {
                       void confirm({

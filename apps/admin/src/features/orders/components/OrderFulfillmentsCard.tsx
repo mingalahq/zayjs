@@ -66,13 +66,13 @@ export function OrderFulfillmentsCard({
             return (
               <div key={ful.id} className="space-y-2.5 rounded-xl bg-slate-50 px-4 py-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <PackageCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                    <div>
-                      <p className="font-mono font-semibold text-slate-900">
+                    <div className="min-w-0">
+                      <p className="break-all font-mono font-semibold text-slate-900">
                         {ful.trackingNumber ?? ful.id}
                       </p>
-                      <p className="text-slate-500">
+                      <p className="break-words text-slate-500">
                         Provider: {ful.providerId} · {ful.items.length} item line(s)
                         {ful.shippedAt ? ` · Shipped ${formatDateTime(ful.shippedAt)}` : ""}
                         {ful.deliveredAt ? ` · Delivered ${formatDateTime(ful.deliveredAt)}` : ""}

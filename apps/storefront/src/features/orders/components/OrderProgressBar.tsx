@@ -56,13 +56,17 @@ export function OrderProgressBar({ order }: { order: OrderDTO }) {
 
   return (
     <div className="border-t border-neutral-100 pt-5">
-      <ol className="grid grid-cols-4 gap-2 sm:gap-4" aria-label="Order progress">
+      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4" aria-label="Order progress">
         {PROGRESS_STEPS.map((step, idx) => {
           const completed = idx <= activeStep;
           const isCurrent = idx === activeStep;
 
           return (
-            <li key={step.key} className="space-y-2">
+            <li
+              key={step.key}
+              aria-current={isCurrent ? "step" : undefined}
+              className="min-w-0 space-y-2"
+            >
               <div
                 className={
                   completed
@@ -70,7 +74,7 @@ export function OrderProgressBar({ order }: { order: OrderDTO }) {
                     : "h-1.5 w-full rounded-full bg-neutral-200 transition-colors"
                 }
               />
-              <div className="flex items-center gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5">
                 <span
                   className={
                     completed

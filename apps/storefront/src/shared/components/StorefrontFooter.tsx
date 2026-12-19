@@ -38,7 +38,7 @@ export function StorefrontFooter({
             </p>
           </div>
 
-          <div className="space-y-2.5">
+          <nav aria-label="Store" className="space-y-2.5">
             <p className="text-xs font-semibold text-neutral-900">Store</p>
             <ul className="space-y-2 text-xs text-neutral-500">
               <li>
@@ -52,7 +52,7 @@ export function StorefrontFooter({
                 </Link>
               </li>
             </ul>
-          </div>
+          </nav>
 
           <div className="space-y-2.5">
             <p className="text-xs font-semibold text-neutral-900">Customer care</p>
@@ -71,17 +71,17 @@ export function StorefrontFooter({
           {regions.length > 1 && (
             <label
               htmlFor="storefront-region"
-              className="inline-flex items-center gap-2 text-xs text-neutral-600"
+              className="inline-flex max-w-full flex-wrap items-center gap-2 text-xs text-neutral-600"
             >
-              <Globe className="h-3.5 w-3.5 text-neutral-400" />
-              <span>Shipping to</span>
+              <Globe className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+              <span className="shrink-0">Shipping to</span>
               <select
                 id="storefront-region"
                 name="regionId"
                 aria-label="Shipping region"
                 value={activeRegionId ?? regions[0]?.id ?? ""}
                 onChange={(e) => handleRegionChange(e.target.value)}
-                className="cursor-pointer rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-900 outline-none transition hover:border-neutral-300 focus:border-neutral-900"
+                className="min-w-0 max-w-full cursor-pointer rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-900 outline-none transition hover:border-neutral-300 focus:border-neutral-900"
               >
                 {regions.map((region) => (
                   <option key={region.id} value={region.id}>

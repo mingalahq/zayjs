@@ -115,6 +115,7 @@ export function RolesSettingsPage() {
               <Button
                 size="sm"
                 variant="ghost"
+                aria-label={`Delete role ${r.name}`}
                 disabled={deleteMutation.isPending}
                 onClick={() => {
                   void confirm({

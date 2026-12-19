@@ -72,7 +72,7 @@ export function ProductDetailView({
                 <span className="flex h-24 w-24 items-center justify-center rounded-3xl bg-white/85 text-2xl font-semibold tracking-wider text-neutral-700 shadow-xs">
                   {getInitials(product.title)}
                 </span>
-                <span className="mt-5 text-xs font-medium uppercase tracking-[0.2em] text-neutral-400">
+                <span className="mt-5 max-w-full truncate text-xs font-medium uppercase tracking-[0.2em] text-neutral-400">
                   {product.handle}
                 </span>
               </div>
@@ -101,12 +101,12 @@ export function ProductDetailView({
 
           {product.variants.length > 0 && (
             <div className="space-y-3 border-t border-neutral-200/70 pt-6">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-neutral-500">
                   Select option
                 </span>
                 {selectedVariant?.sku && (
-                  <span className="font-mono text-[11px] text-neutral-400">
+                  <span className="min-w-0 break-all font-mono text-[11px] text-neutral-400">
                     SKU: {selectedVariant.sku}
                   </span>
                 )}
@@ -119,6 +119,7 @@ export function ProductDetailView({
                     <button
                       key={variant.id}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedVariantId(variant.id)}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-medium transition ${
                         isSelected
@@ -126,7 +127,7 @@ export function ProductDetailView({
                           : "bg-neutral-100 text-neutral-800 hover:bg-neutral-200/80"
                       }`}
                     >
-                      {isSelected && <Check className="h-3.5 w-3.5" />}
+                      {isSelected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                       {variant.title}
                     </button>
                   );

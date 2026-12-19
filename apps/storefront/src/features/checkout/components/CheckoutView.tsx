@@ -185,6 +185,7 @@ export function CheckoutView() {
             <button
               key={opt.id}
               type="button"
+              aria-pressed={selected}
               disabled={selectShippingMutation.isPending}
               onClick={() => handleSelectShipping(opt)}
               className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition ${
@@ -245,9 +246,9 @@ export function CheckoutView() {
   if (placeOrderMutation.isSuccess) {
     return (
       <main className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6 sm:pb-20 sm:pt-4">
-        <Card className="flex flex-col items-center gap-3 py-12 text-center">
+        <Card role="status" className="flex flex-col items-center gap-3 py-12 text-center">
           <Spinner size="md" />
-          <p className="text-base font-semibold text-neutral-950">Order placed</p>
+          <h1 className="text-base font-semibold text-neutral-950">Order placed</h1>
           <p className="text-sm text-neutral-500">Redirecting to your order confirmation…</p>
         </Card>
       </main>
@@ -257,14 +258,15 @@ export function CheckoutView() {
   if (!cart || cart.items.length === 0) {
     return (
       <main className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6 sm:pb-20 sm:pt-4">
+        <h1 className="sr-only">Checkout</h1>
         <Card>
           <EmptyState
             title="Your bag is empty"
             description="Add items from the catalog before checkout."
             action={
-              <Link href="/#catalog">
-                <Button>Browse catalog</Button>
-              </Link>
+              <Button render={<Link href="/#catalog" />} nativeButton={false}>
+                Browse catalog
+              </Button>
             }
           />
         </Card>
@@ -328,6 +330,7 @@ export function CheckoutView() {
                       <button
                         key={addr.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => applySavedAddress(addr)}
                         className={`flex cursor-pointer items-start justify-between gap-2 rounded-xl border p-3 text-left text-xs transition ${
                           active
@@ -403,6 +406,7 @@ export function CheckoutView() {
                     <button
                       key={provider.id}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => setSelectedPaymentProviderId(provider.id)}
                       className={`flex w-full items-start gap-3 rounded-xl p-3.5 text-left transition ${
                         selected

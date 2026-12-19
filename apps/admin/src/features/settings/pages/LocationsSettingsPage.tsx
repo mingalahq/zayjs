@@ -170,6 +170,7 @@ export function LocationsSettingsPage() {
             <Button
               size="sm"
               variant="ghost"
+              aria-label={`Delete stock location ${loc.name}`}
               disabled={deleteMutation.isPending}
               onClick={() => {
                 void confirm({

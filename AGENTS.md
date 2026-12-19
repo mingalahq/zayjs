@@ -160,7 +160,9 @@ Responsibilities:
 - `schemas/`: Zod validation schemas.
 - `hooks/`: TanStack Query and feature state hooks.
 - `pages/`: One page component per file (for clean lazy code splitting).
-- **Admin State Standard (`apps/admin`)**: Use `useListParams()` for URL-backed table search/filter/offset, a single discriminated-union `useDisclosure<TOverlay>()` per page for drawers/modals (keeping drawer-only state inside the drawer component), `useConfirm()` for confirmations, and `react-hook-form` + Zod for forms and wizards.
+- **Admin State & List Standard (`apps/admin`)**: Use `useListParams()` for URL-backed server-side search/filter/sort/offset, a single discriminated-union `useDisclosure<TOverlay>()` per page for drawers/modals (keeping drawer-only state inside the drawer component), `useConfirm()` for confirmations, `react-hook-form` + `zodResolver` backed by `features/<domain>/schemas/*.schema.ts` for **every** form (including inline forms, modals, and drawers — zero raw `useState` + manual `e.preventDefault()` forms), and page-specific loading skeletons in `shared/components/QueryState.tsx`. Mount `<TooltipProvider>` at the app root and use `<TooltipTrigger render={<div ... />} />` for non-button/truncated-cell triggers.
+- **Storefront List & Shared UI Standard (`apps/storefront`)**: Use server-side `useInfiniteQuery` ("Load more") for catalog and customer order lists, shared `TruncatedText` / `ZayBreadcrumbs` helpers, and mobile-safe container padding (`px-4 sm:px-6`).
+- **Semantic HTML & Accessibility Standard (Admin & Storefront)**: Never nest `<Button>` inside `<Link>` (use `<Button render={<Link ... />} nativeButton={false} />`) or `<div>` inside `<span>`. Every route must render `<main>` and a single `<h1>` without skipped heading levels; use `<nav aria-label="...">` (with `<ol><li>` + `aria-current="page"` for breadcrumbs), `<aside>`, `<article>`, `<th scope="col">`, `aria-label` on icon-only buttons and standalone inputs, `<Field htmlFor>` + `<Textarea id>`, `aria-pressed` on toggle groups, and `role="alert"` / `role="status"` on error and status banners.
 - `hooks/`: React Query queries and mutations.
 - `components/`: UI components.
 - `pages/`: feature screens.
@@ -169,9 +171,10 @@ Components should not contain duplicated API logic or unnecessary business logic
 
 All Admin, Storefront, and Docs screens must be responsive and mobile-first (`360px` phones, `768px` tablets, `1280px+` desktops) with **zero horizontal overflow**:
 
-- Always put `min-w-0` on CSS Grid and Flex children containing text or badges so intrinsic widths never push cards or badges outside their container.
-- Stack left/right header rows and badge cards vertically on mobile (`flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between`) instead of squeezing them on a single line.
-- Pair multi-button CTA groups cleanly on mobile (e.g., full-width primary CTA + 2-column secondary row via `grid-cols-2` on `< sm`, inline `sm:flex` on desktop) so buttons never wrap into orphaned floating links.
+- Always put `min-w-0` on CSS Grid and Flex children containing text, IDs, emails, URLs, or badges so intrinsic widths never push cards or badges outside their container; use `break-all` on unbroken identifiers (`ord_*`, `paycol_*`, `ful_*`, tracking numbers, emails, webhook URLs) and `shrink-0 whitespace-nowrap tabular-nums` on amounts and action controls.
+- Group multiple status/type badges inside a dedicated `flex flex-wrap items-center gap-1.5` container and stack them below `<h1>` on mobile (`flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3`) so badges never split across lines; render ID + timestamp metadata in a `mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5` row.
+- Stack left/right key-value rows (`flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3`) and multi-input inline forms (`flex-col gap-2 sm:flex-row`) vertically on mobile instead of squeezing them on a single line.
+- Pair multi-button CTA groups cleanly on mobile (e.g., `flex-wrap` in `PageHeader` actions, or full-width primary CTA + 2-column secondary row via `grid-cols-2` on `< sm`, inline `sm:flex` on desktop) so buttons never overflow or wrap into orphaned floating links.
 
 ---
 

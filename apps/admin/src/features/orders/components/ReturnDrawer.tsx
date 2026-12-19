@@ -1,7 +1,13 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { OrderDTO, ReturnReasonDTO } from "@zay/types";
 import { Button, Drawer, Field, Input } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
+import {
+  type CreateReturnFormValues,
+  createReturnFormSchema,
+} from "@/features/orders/schemas/order.schema";
 import { formatMinorAmount } from "@/shared/lib/format";
 
 export interface ReturnableOrderLine {
@@ -70,9 +76,22 @@ export function ReturnDrawer({
     reason?: string;
   }) => Promise<void>;
 }) {
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [reason, setReason] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
+  const {
+    register,
+    watch,
+    setValue,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CreateReturnFormValues>({
+    resolver: zodResolver(createReturnFormSchema),
+    defaultValues: {
+      quantities: {},
+      reason: "",
+    },
+  });
+
+  const quantities = watch("quantities");
 
   useEffect(() => {
     if (!open) {
@@ -85,10 +104,11 @@ export function ReturnDrawer({
       defaults[line.orderItemId] = line.returnableQuantity;
     }
 
-    setQuantities(defaults);
-    setReason("");
-    setFormError(null);
-  }, [open, returnableLines]);
+    reset({
+      quantities: defaults,
+      reason: "",
+    });
+  }, [open, returnableLines, reset]);
 
   const selectedItems = useMemo(
     () =>
@@ -110,18 +130,20 @@ export function ReturnDrawer({
     0,
   );
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function onSubmit(values: CreateReturnFormValues) {
+    const items = returnableLines
+      .map((line) => ({
+        orderItemId: line.orderItemId,
+        quantity: Math.min(
+          line.returnableQuantity,
+          Math.max(0, values.quantities[line.orderItemId] ?? 0),
+        ),
+      }))
+      .filter((item) => item.quantity > 0);
 
-    if (selectedItems.length === 0) {
-      setFormError("Select at least one item quantity to return.");
-      return;
-    }
-
-    setFormError(null);
     await onSubmitReturn({
-      items: selectedItems.map(({ orderItemId, quantity }) => ({ orderItemId, quantity })),
-      reason: reason.trim() || undefined,
+      items,
+      reason: values.reason || undefined,
     });
     onClose();
   }
@@ -147,7 +169,12 @@ export function ReturnDrawer({
         </>
       }
     >
-      <form id="create-return-form" onSubmit={handleSubmit} className="space-y-4">
+      <form
+        id="create-return-form"
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-4"
+        noValidate
+      >
         <div className="space-y-2.5">
           {returnableLines.map((line) => (
             <div
@@ -164,30 +191,36 @@ export function ReturnDrawer({
               </div>
               <Input
                 type="number"
+                aria-label={`Quantity to return for ${line.title}`}
                 min={0}
                 max={line.returnableQuantity}
                 value={quantities[line.orderItemId] ?? 0}
                 onChange={(e) => {
                   const next = Number.parseInt(e.target.value, 10);
-                  setQuantities((prev) => ({
-                    ...prev,
-                    [line.orderItemId]: Number.isFinite(next)
-                      ? Math.min(line.returnableQuantity, Math.max(0, next))
-                      : 0,
-                  }));
+                  const nextQty = Number.isFinite(next)
+                    ? Math.min(line.returnableQuantity, Math.max(0, next))
+                    : 0;
+                  setValue(
+                    "quantities",
+                    {
+                      ...quantities,
+                      [line.orderItemId]: nextQty,
+                    },
+                    { shouldValidate: true },
+                  );
                 }}
-                className="w-20 text-center"
+                className="w-20 shrink-0 text-center"
               />
             </div>
           ))}
         </div>
 
-        <Field label="Return Reason" hint="Optional — helps track damaged vs. sellable returns">
-          <Input
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Wrong size, Damaged in transit"
-          />
+        <Field
+          label="Return Reason"
+          hint="Optional — helps track damaged vs. sellable returns"
+          error={errors.reason?.message}
+        >
+          <Input {...register("reason")} placeholder="e.g. Wrong size, Damaged in transit" />
         </Field>
 
         {returnReasons.length > 0 && (
@@ -198,7 +231,7 @@ export function ReturnDrawer({
                 <button
                   key={r.id}
                   type="button"
-                  onClick={() => setReason(r.label)}
+                  onClick={() => setValue("reason", r.label, { shouldValidate: true })}
                   className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-200"
                 >
                   {r.label}
@@ -215,7 +248,11 @@ export function ReturnDrawer({
           </span>
         </div>
 
-        {formError && <p className="text-xs font-medium text-rose-600">{formError}</p>}
+        {typeof errors.quantities?.message === "string" && (
+          <p role="alert" className="text-xs font-medium text-rose-600">
+            {errors.quantities.message}
+          </p>
+        )}
       </form>
     </Drawer>
   );

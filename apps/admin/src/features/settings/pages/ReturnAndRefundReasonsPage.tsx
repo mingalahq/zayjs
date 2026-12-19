@@ -1,47 +1,43 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { Button, Card, Input, PageHeader } from "@zay/ui";
-import { useState } from "react";
+import { useForm } from "react-hook-form";
 import {
   useReasonMutations,
   useReturnAndRefundReasons,
 } from "@/features/settings/hooks/useCatalogAndOperations";
+import {
+  type RefundReasonFormValues,
+  type ReturnReasonFormValues,
+  refundReasonFormSchema,
+  returnReasonFormSchema,
+} from "@/features/settings/schemas/settings.schema";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 
 export function ReturnAndRefundReasonsPage() {
   const confirm = useConfirm();
-  const [retValue, setRetValue] = useState("");
-  const [retLabel, setRetLabel] = useState("");
-  const [refLabel, setRefLabel] = useState("");
+  const returnReasonForm = useForm<ReturnReasonFormValues>({
+    resolver: zodResolver(returnReasonFormSchema),
+    defaultValues: { value: "", label: "" },
+  });
+  const refundReasonForm = useForm<RefundReasonFormValues>({
+    resolver: zodResolver(refundReasonFormSchema),
+    defaultValues: { label: "" },
+  });
 
   const { returnQuery, refundQuery } = useReturnAndRefundReasons();
   const { createReturnReason, deleteReturnReason, createRefundReason, deleteRefundReason } =
     useReasonMutations();
 
-  async function onAddReturn(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (!retValue.trim() || !retLabel.trim()) {
-      return;
-    }
-
-    await createReturnReason.mutateAsync({
-      value: retValue.trim(),
-      label: retLabel.trim(),
-    });
-    setRetValue("");
-    setRetLabel("");
+  async function onAddReturn(values: ReturnReasonFormValues) {
+    await createReturnReason.mutateAsync(values);
+    returnReasonForm.reset();
   }
 
-  async function onAddRefund(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (!refLabel.trim()) {
-      return;
-    }
-
-    await createRefundReason.mutateAsync({ label: refLabel.trim() });
-    setRefLabel("");
+  async function onAddRefund(values: RefundReasonFormValues) {
+    await createRefundReason.mutateAsync(values);
+    refundReasonForm.reset();
   }
 
   return (
@@ -55,22 +51,40 @@ export function ReturnAndRefundReasonsPage() {
         <Card className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">Return Reasons</h2>
           <PermissionGate permission="settings:manage">
-            <form onSubmit={onAddReturn} className="flex gap-2">
-              <Input
-                value={retValue}
-                onChange={(e) => setRetValue(e.target.value)}
-                placeholder="code (wrong_size)"
-                className="w-36"
-              />
-              <Input
-                value={retLabel}
-                onChange={(e) => setRetLabel(e.target.value)}
-                placeholder="Label (Wrong Size)"
-              />
-              <Button type="submit" size="sm" disabled={createReturnReason.isPending}>
-                <Plus className="h-3.5 w-3.5" />
-                Add
-              </Button>
+            <form
+              onSubmit={returnReasonForm.handleSubmit(onAddReturn)}
+              className="space-y-1.5"
+              noValidate
+            >
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  {...returnReasonForm.register("value")}
+                  aria-label="Return reason code"
+                  placeholder="code (wrong_size)"
+                  className="w-full shrink-0 sm:w-36"
+                />
+                <Input
+                  {...returnReasonForm.register("label")}
+                  aria-label="Return reason label"
+                  placeholder="Label (Wrong Size)"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="shrink-0"
+                  disabled={createReturnReason.isPending}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add
+                </Button>
+              </div>
+              {(returnReasonForm.formState.errors.value ||
+                returnReasonForm.formState.errors.label) && (
+                <p role="alert" className="text-xs text-rose-600">
+                  {returnReasonForm.formState.errors.value?.message ??
+                    returnReasonForm.formState.errors.label?.message}
+                </p>
+              )}
             </form>
           </PermissionGate>
           <div className="divide-y divide-slate-100">
@@ -83,6 +97,7 @@ export function ReturnAndRefundReasonsPage() {
                 <PermissionGate permission="settings:manage">
                   <button
                     type="button"
+                    aria-label={`Delete return reason ${r.label}`}
                     disabled={deleteReturnReason.isPending}
                     onClick={() => {
                       void confirm({
@@ -107,16 +122,32 @@ export function ReturnAndRefundReasonsPage() {
         <Card className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">Refund Reasons</h2>
           <PermissionGate permission="settings:manage">
-            <form onSubmit={onAddRefund} className="flex gap-2">
-              <Input
-                value={refLabel}
-                onChange={(e) => setRefLabel(e.target.value)}
-                placeholder="Label (Damaged in transit)"
-              />
-              <Button type="submit" size="sm" disabled={createRefundReason.isPending}>
-                <Plus className="h-3.5 w-3.5" />
-                Add
-              </Button>
+            <form
+              onSubmit={refundReasonForm.handleSubmit(onAddRefund)}
+              className="space-y-1.5"
+              noValidate
+            >
+              <div className="flex gap-2">
+                <Input
+                  {...refundReasonForm.register("label")}
+                  aria-label="Refund reason label"
+                  placeholder="Label (Damaged in transit)"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="shrink-0"
+                  disabled={createRefundReason.isPending}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add
+                </Button>
+              </div>
+              {refundReasonForm.formState.errors.label && (
+                <p role="alert" className="text-xs text-rose-600">
+                  {refundReasonForm.formState.errors.label.message}
+                </p>
+              )}
             </form>
           </PermissionGate>
           <div className="divide-y divide-slate-100">
@@ -126,6 +157,7 @@ export function ReturnAndRefundReasonsPage() {
                 <PermissionGate permission="settings:manage">
                   <button
                     type="button"
+                    aria-label={`Delete refund reason ${r.label}`}
                     disabled={deleteRefundReason.isPending}
                     onClick={() => {
                       void confirm({

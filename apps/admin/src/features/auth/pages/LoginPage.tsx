@@ -38,7 +38,7 @@ export function LoginPage() {
   });
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
       <Card className="w-full max-w-md space-y-6">
         <div className="flex items-center gap-3">
           <ZayLogo variant="admin" size={40} />
@@ -101,6 +101,6 @@ export function LoginPage() {
           </div>
         )}
       </Card>
-    </div>
+    </main>
   );
 }

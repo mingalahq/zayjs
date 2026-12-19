@@ -132,7 +132,12 @@ export function AppShell() {
       </aside>
 
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation"
+          className="fixed inset-0 z-40 flex lg:hidden"
+        >
           <button
             type="button"
             aria-label="Close navigation backdrop"
@@ -181,40 +186,49 @@ export function AppShell() {
               )}
             </button>
 
-            <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-xs font-medium text-slate-500">
-              <Link
-                to="/"
-                className={cn(
-                  "shrink-0 transition",
-                  breadcrumbs.length === 0 ? "text-slate-900" : "hover:text-slate-900",
-                )}
-              >
-                Home
-              </Link>
-              {breadcrumbs.map((bc, idx) => {
-                const isLast = idx === breadcrumbs.length - 1;
-                return (
-                  <span key={bc.path} className="flex shrink-0 items-center gap-1.5">
-                    <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-                    {isLast ? (
-                      <span
-                        title={bc.label}
-                        className="max-w-[160px] truncate capitalize text-slate-900 sm:max-w-[240px]"
-                      >
-                        {bc.label}
-                      </span>
-                    ) : (
-                      <Link
-                        to={bc.path}
-                        className="max-w-[140px] truncate capitalize hover:text-slate-900"
-                      >
-                        {bc.label}
-                      </Link>
+            <nav
+              aria-label="Breadcrumb"
+              className="min-w-0 overflow-x-auto whitespace-nowrap text-xs font-medium text-slate-500"
+            >
+              <ol className="flex items-center gap-1.5">
+                <li className="shrink-0">
+                  <Link
+                    to="/"
+                    aria-current={breadcrumbs.length === 0 ? "page" : undefined}
+                    className={cn(
+                      "transition",
+                      breadcrumbs.length === 0 ? "text-slate-900" : "hover:text-slate-900",
                     )}
-                  </span>
-                );
-              })}
-            </div>
+                  >
+                    Home
+                  </Link>
+                </li>
+                {breadcrumbs.map((bc, idx) => {
+                  const isLast = idx === breadcrumbs.length - 1;
+                  return (
+                    <li key={bc.path} className="flex shrink-0 items-center gap-1.5">
+                      <ChevronRight className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
+                      {isLast ? (
+                        <span
+                          aria-current="page"
+                          title={bc.label}
+                          className="max-w-[160px] truncate capitalize text-slate-900 sm:max-w-[240px]"
+                        >
+                          {bc.label}
+                        </span>
+                      ) : (
+                        <Link
+                          to={bc.path}
+                          className="max-w-[140px] truncate capitalize hover:text-slate-900"
+                        >
+                          {bc.label}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
           </div>
 
           <button

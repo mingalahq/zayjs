@@ -126,19 +126,21 @@ export function TaxDrawers({
                       key={rate.id}
                       className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs"
                     >
-                      <div>
-                        <p className="font-medium text-slate-900">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-medium text-slate-900">
                           {rate.name}{" "}
                           <Badge variant="accent" className="ml-1">
                             {rate.rate}%
                           </Badge>
                         </p>
-                        <p className="mt-0.5 text-slate-500">{rateDescription}</p>
+                        <p className="mt-0.5 break-all text-slate-500">{rateDescription}</p>
                       </div>
                       <PermissionGate permission="settings:manage">
                         <Button
                           size="sm"
                           variant="danger"
+                          aria-label={`Delete tax rate ${rate.name}`}
+                          className="shrink-0"
                           disabled={isDeletingRate}
                           onClick={() => onRequestDeleteRate(activeRegion, rate)}
                         >

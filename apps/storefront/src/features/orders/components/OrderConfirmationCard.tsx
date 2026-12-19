@@ -82,9 +82,16 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
                 <h1 className="mt-1 text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">
                   Order {formatOrderNumber(order.displayId)}
                 </h1>
-                <p className="mt-1 text-xs text-neutral-500">
+                <p className="mt-1 break-words text-xs text-neutral-500">
                   Placed on {formatOrderDate(order.createdAt)}
-                  {order.email ? ` · Confirmation sent to ${order.email}` : ""}
+                  {order.email ? (
+                    <>
+                      {" · Confirmation sent to "}
+                      <span className="break-all">{order.email}</span>
+                    </>
+                  ) : (
+                    ""
+                  )}
                 </p>
               </div>
             </div>
@@ -205,7 +212,7 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-neutral-50 px-3.5 py-2.5 text-xs"
                       >
                         <div className="min-w-0">
-                          <p className="font-medium text-neutral-900">
+                          <p className="break-all font-medium text-neutral-900">
                             {ful.trackingNumber
                               ? `Tracking #${ful.trackingNumber}`
                               : `Shipment via ${ful.providerId}`}

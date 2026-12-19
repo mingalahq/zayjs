@@ -123,8 +123,8 @@ export function EditProductDrawer({
             )}
           />
         </Field>
-        <Field label="Description">
-          <Textarea rows={4} {...register("description")} />
+        <Field label="Description" htmlFor="edit-product-description">
+          <Textarea id="edit-product-description" rows={4} {...register("description")} />
         </Field>
         <Controller
           control={control}

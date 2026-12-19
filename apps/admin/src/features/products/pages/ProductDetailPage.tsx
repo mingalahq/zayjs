@@ -115,12 +115,16 @@ export function ProductDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div className="min-w-0">
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <h1 className="break-words text-2xl font-semibold text-slate-900">{product.title}</h1>
             <StatusBadge status={product.status} />
           </div>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {product.id} · /{product.handle}
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
+            <span className="break-all font-mono">{product.id}</span>
+            <span className="hidden sm:inline" aria-hidden="true">
+              ·
+            </span>
+            <span className="break-all">/{product.handle}</span>
           </p>
         </div>
 

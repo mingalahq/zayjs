@@ -183,6 +183,7 @@ export function TaxSettingsPage() {
             <Button
               size="sm"
               variant="danger"
+              aria-label={`Delete tax region ${r.countryCode.toUpperCase()}`}
               disabled={deleteRegionMutation.isPending}
               onClick={() => {
                 void confirm({

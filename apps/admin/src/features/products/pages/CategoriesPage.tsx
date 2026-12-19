@@ -157,6 +157,7 @@ export function CategoriesPage() {
             <Button
               size="sm"
               variant="ghost"
+              aria-label={`Delete category ${cat.name}`}
               disabled={deleteMutation.isPending}
               onClick={() => {
                 void confirm({

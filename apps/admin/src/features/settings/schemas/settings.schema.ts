@@ -108,6 +108,23 @@ export const campaignFormSchema = z.object({
   ),
 });
 
+export const returnReasonFormSchema = z.object({
+  value: z.string().trim().min(1, "Code is required").max(64),
+  label: z.string().trim().min(1, "Label is required").max(120),
+});
+
+export const refundReasonFormSchema = z.object({
+  label: z.string().trim().min(1, "Label is required").max(120),
+});
+
+export const productTypeFormSchema = z.object({
+  value: z.string().trim().min(1, "Type name is required").max(120),
+});
+
+export const productTagFormSchema = z.object({
+  value: z.string().trim().min(1, "Tag name is required").max(120),
+});
+
 export type StoreFormValues = z.infer<typeof storeFormSchema>;
 export type RegionFormValues = z.infer<typeof regionFormSchema>;
 export type SalesChannelFormValues = z.infer<typeof salesChannelFormSchema>;
@@ -123,3 +140,7 @@ export type ServiceZoneFormValues = z.infer<typeof serviceZoneFormSchema>;
 export type ShippingOptionFormValues = z.infer<typeof shippingOptionFormSchema>;
 export type CreateWebhookFormValues = z.infer<typeof createWebhookFormSchema>;
 export type CampaignFormValues = z.infer<typeof campaignFormSchema>;
+export type ReturnReasonFormValues = z.infer<typeof returnReasonFormSchema>;
+export type RefundReasonFormValues = z.infer<typeof refundReasonFormSchema>;
+export type ProductTypeFormValues = z.infer<typeof productTypeFormSchema>;
+export type ProductTagFormValues = z.infer<typeof productTagFormSchema>;

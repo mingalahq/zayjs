@@ -39,7 +39,10 @@ export function AcceptInvitePage() {
 
     if (loadError || !invite) {
       return (
-        <div className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700">
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700"
+        >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <p>{loadError ?? "Invite link is invalid."}</p>
         </div>
@@ -88,7 +91,7 @@ export function AcceptInvitePage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
       <Card className="w-full max-w-md space-y-6">
         <div className="flex items-center gap-3">
           <ZayLogo variant="admin" size={40} />
@@ -100,6 +103,6 @@ export function AcceptInvitePage() {
 
         {renderContent()}
       </Card>
-    </div>
+    </main>
   );
 }

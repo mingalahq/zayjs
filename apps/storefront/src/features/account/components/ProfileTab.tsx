@@ -15,7 +15,7 @@ export function ProfileTab({
   const profileMutation = useUpdateProfile();
 
   return (
-    <section>
+    <section id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile">
       <Card className="max-w-xl space-y-5">
         <div>
           <h2 className="text-base font-semibold text-neutral-950">Profile details</h2>

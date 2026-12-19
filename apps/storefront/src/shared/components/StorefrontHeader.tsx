@@ -24,7 +24,7 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200/70 bg-white/85 backdrop-blur-md">
-      <div className="mx-auto grid h-14 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:h-16 sm:px-6">
+      <div className="mx-auto grid h-14 max-w-6xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 sm:h-16 sm:grid-cols-[1fr_auto_1fr] sm:px-6">
         <div className="flex items-center">
           <button
             type="button"
@@ -36,9 +36,13 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-neutral-600 sm:flex">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-6 text-sm font-medium text-neutral-600 sm:flex"
+          >
             <Link
               href="/#catalog"
+              aria-current={isShop ? "page" : undefined}
               className={
                 isShop
                   ? "text-neutral-950 transition"
@@ -49,6 +53,7 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
             </Link>
             <Link
               href="/checkout"
+              aria-current={isCheckout ? "page" : undefined}
               className={
                 isCheckout
                   ? "text-neutral-950 transition"
@@ -66,8 +71,8 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
             onClick={() => setMobileMenuOpen(false)}
             className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-950 transition hover:opacity-75 sm:text-sm sm:tracking-[0.2em]"
           >
-            <ZayLogo variant="storefront" size={22} />
-            <TruncatedText maxWidth={160}>{storeName}</TruncatedText>
+            <ZayLogo variant="storefront" size={22} className="shrink-0" />
+            <TruncatedText className="max-w-[130px] sm:max-w-[160px]">{storeName}</TruncatedText>
           </Link>
         </div>
 
@@ -75,16 +80,18 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
           <Link
             href="/account"
             aria-label="Account"
+            aria-current={isAccount ? "page" : undefined}
             className={
               isAccount
                 ? "inline-flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-950 transition sm:hidden"
                 : "inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950 sm:hidden"
             }
           >
-            <User className="h-4 w-4" />
+            <User className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link
             href="/account"
+            aria-current={isAccount ? "page" : undefined}
             className={
               isAccount
                 ? "hidden text-xs font-semibold text-neutral-950 transition sm:inline-block"
@@ -95,10 +102,11 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
           </Link>
           <button
             type="button"
+            aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`}
             onClick={openDrawer}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-900 transition hover:bg-neutral-200/80 sm:gap-2 sm:px-3.5"
           >
-            <ShoppingBag className="h-3.5 w-3.5" />
+            <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Bag</span>
             <span
               className={

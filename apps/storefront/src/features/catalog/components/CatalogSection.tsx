@@ -152,12 +152,19 @@ export function CatalogSection({
   }
 
   return (
-    <section id="catalog" className="mx-auto w-full py-6 sm:px-6 sm:py-10">
+    <section
+      id="catalog"
+      aria-labelledby="catalog-heading"
+      className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10"
+    >
       <div className="flex flex-col gap-4 border-b border-neutral-200/70 pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-5 sm:pb-6">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">
+          <h1
+            id="catalog-heading"
+            className="text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl"
+          >
             Latest arrivals
-          </h2>
+          </h1>
           <p className="mt-1 text-sm text-neutral-500">
             {totalCount} {totalCount === 1 ? "product" : "products"} available
           </p>
@@ -196,6 +203,7 @@ export function CatalogSection({
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <button
             type="button"
+            aria-pressed={selectedCollectionId === "all"}
             onClick={() => setSelectedCollectionId("all")}
             className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
               selectedCollectionId === "all"
@@ -211,6 +219,7 @@ export function CatalogSection({
               <button
                 key={col.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setSelectedCollectionId(col.id)}
                 className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                   active

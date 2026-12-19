@@ -18,7 +18,7 @@ export function ForgotPasswordPage() {
   });
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
       <Card className="w-full max-w-md space-y-6">
         <div className="flex items-center gap-3">
           <ZayLogo variant="admin" size={40} />
@@ -31,7 +31,10 @@ export function ForgotPasswordPage() {
         </div>
 
         {submittedEmail ? (
-          <div className="flex items-start gap-2.5 rounded-xl bg-emerald-50 p-3.5 text-xs text-emerald-800">
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-xl bg-emerald-50 p-3.5 text-xs text-emerald-800"
+          >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
               If an admin account exists for <span className="font-semibold">{submittedEmail}</span>
@@ -54,6 +57,6 @@ export function ForgotPasswordPage() {
           </form>
         )}
       </Card>
-    </div>
+    </main>
   );
 }

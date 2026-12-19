@@ -174,7 +174,7 @@ export function WorkflowExecutionsPage() {
             {selected.errorMessage && (
               <div className="rounded-xl bg-rose-50 p-3.5 text-rose-800">
                 <p className="font-semibold">Error</p>
-                <p className="mt-1 font-mono">{selected.errorMessage}</p>
+                <p className="mt-1 break-words font-mono">{selected.errorMessage}</p>
               </div>
             )}
 
@@ -188,8 +188,8 @@ export function WorkflowExecutionsPage() {
                     key={step}
                     className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 font-mono text-slate-700"
                   >
-                    <span className="text-slate-400">{idx + 1}.</span>
-                    {step}
+                    <span className="shrink-0 text-slate-400">{idx + 1}.</span>
+                    <span className="min-w-0 break-all">{step}</span>
                   </li>
                 ))}
               </ol>
@@ -204,10 +204,15 @@ export function WorkflowExecutionsPage() {
                   {selected.compensations.map((comp) => (
                     <li
                       key={`${comp.stepName}-${comp.status}`}
-                      className="flex items-center justify-between rounded-lg bg-amber-50/70 px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-lg bg-amber-50/70 px-3 py-2"
                     >
-                      <span className="font-mono text-slate-800">{comp.stepName}</span>
-                      <Badge variant={comp.status === "compensated" ? "warning" : "danger"}>
+                      <span className="min-w-0 break-all font-mono text-slate-800">
+                        {comp.stepName}
+                      </span>
+                      <Badge
+                        variant={comp.status === "compensated" ? "warning" : "danger"}
+                        className="shrink-0"
+                      >
                         {comp.status}
                       </Badge>
                     </li>

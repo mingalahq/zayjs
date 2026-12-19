@@ -37,7 +37,7 @@ export function ConfirmDialog({
             </div>
           )}
           <div className="min-w-0 space-y-1">
-            <h3 className="text-base font-semibold text-[var(--zay-fg,#0f172a)]">{title}</h3>
+            <h2 className="text-base font-semibold text-[var(--zay-fg,#0f172a)]">{title}</h2>
             <p className="text-xs leading-relaxed text-[var(--zay-fg-muted,#64748b)]">
               {description}
             </p>

@@ -37,9 +37,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
             <AlertTriangle className="h-5 w-5" />
           </div>
-          <h2 className="mt-4 text-base font-semibold text-slate-900">
+          <h1 className="mt-4 text-base font-semibold text-slate-900">
             {this.props.title ?? "Something went wrong"}
-          </h2>
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
             {getErrorMessage(
               this.state.error,

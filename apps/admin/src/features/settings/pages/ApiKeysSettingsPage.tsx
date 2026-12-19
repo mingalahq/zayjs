@@ -370,7 +370,7 @@ export function ApiKeysSettingsPage() {
         className="max-w-lg"
       >
         <div className="border-b border-slate-100 px-6 py-5">
-          <h3 className="text-base font-semibold text-[var(--zay-fg,#0f172a)]">API Key Created</h3>
+          <h2 className="text-base font-semibold text-[var(--zay-fg,#0f172a)]">API Key Created</h2>
           <p className="mt-0.5 text-xs text-[var(--zay-fg-muted,#64748b)]">
             Copy the token for &ldquo;{createdKey?.title}&rdquo; now and store it securely.
           </p>

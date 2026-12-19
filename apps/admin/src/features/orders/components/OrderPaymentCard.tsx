@@ -47,27 +47,27 @@ export function OrderPaymentCard({
 
       {paymentCollections.map((col) => (
         <div key={col.id} className="space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-slate-600">{col.id}</span>
-            <span className="font-semibold tabular-nums text-slate-900">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <span className="min-w-0 break-all font-mono text-slate-600">{col.id}</span>
+            <span className="shrink-0 font-semibold tabular-nums text-slate-900">
               Captured: {formatMinorAmount(col.capturedAmount, col.currencyCode)} /{" "}
               {formatMinorAmount(col.amount, col.currencyCode)}
             </span>
           </div>
           {col.payments.map((p) => (
             <div key={p.id} className="space-y-1 border-t border-slate-200/70 pt-2">
-              <div className="flex justify-between text-slate-600">
-                <span>
+              <div className="flex flex-col gap-1 text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                <span className="min-w-0 break-all">
                   Provider: <strong>{p.providerId}</strong> ({p.externalTransactionId})
                 </span>
-                <span className="tabular-nums">
+                <span className="shrink-0 tabular-nums">
                   Refunded: {formatMinorAmount(p.refundedAmount, p.currencyCode)}
                 </span>
               </div>
               {p.refunds.map((r) => (
-                <div key={r.id} className="flex justify-between text-rose-700">
-                  <span>Refund ({r.reason ?? "No reason"})</span>
-                  <span className="tabular-nums">
+                <div key={r.id} className="flex items-start justify-between gap-2 text-rose-700">
+                  <span className="min-w-0 break-words">Refund ({r.reason ?? "No reason"})</span>
+                  <span className="shrink-0 tabular-nums">
                     -{formatMinorAmount(r.amount, p.currencyCode)}
                   </span>
                 </div>
