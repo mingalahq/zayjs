@@ -333,4 +333,74 @@ describe("parseJsonBody and order capture input validation", () => {
     const malformedCaptureBody = (await malformedCaptureRes.json()) as ErrorBody;
     expect(malformedCaptureBody.error.code).toBe("INVALID_JSON");
   });
+
+  it("filters admin orders by customer_id", async () => {
+    const app = new Hono<ZayHonoEnv>();
+    app.onError(handleKernelError);
+    app.use("*", async (c, next) => {
+      c.set("principal", {
+        id: "usr_admin",
+        email: "admin@zay.dev",
+        roles: ["admin"],
+      });
+      await next();
+    });
+
+    let receivedCustomerId: string | undefined;
+    const stubDeps = {
+      orderService: {
+        listPaginated: async (filters: { customerId?: string }) => {
+          receivedCustomerId = filters.customerId;
+          return { orders: [], count: 0, limit: 20, offset: 0 };
+        },
+      },
+      rbac: {
+        hasPermission: () => true,
+      },
+    } as unknown as OrderAdminRouteDeps;
+    app.route("/orders", createOrderAdminRouter(stubDeps));
+
+    const response = await app.request("/orders?customer_id=cus_123");
+
+    expect(response.status).toBe(200);
+    expect(receivedCustomerId).toBe("cus_123");
+  });
+
+  it("uses customer_id, limit, and offset for the paginated customer event route", async () => {
+    const app = new Hono<ZayHonoEnv>();
+    app.onError(handleKernelError);
+    app.use("*", async (c, next) => {
+      c.set("principal", {
+        id: "usr_admin",
+        email: "admin@zay.dev",
+        roles: ["admin"],
+      });
+      await next();
+    });
+
+    let receivedCustomerId: string | undefined;
+    let receivedPagination: { limit?: number; offset?: number } | undefined;
+    const stubDeps = {
+      orderService: {
+        listCustomerEvents: async (
+          customerId: string,
+          pagination: { limit?: number; offset?: number },
+        ) => {
+          receivedCustomerId = customerId;
+          receivedPagination = pagination;
+          return { events: [], count: 0, limit: 1, offset: 2 };
+        },
+      },
+      rbac: {
+        hasPermission: () => true,
+      },
+    } as unknown as OrderAdminRouteDeps;
+    app.route("/orders", createOrderAdminRouter(stubDeps));
+
+    const response = await app.request("/orders/events?customer_id=cus_123&limit=1&offset=2");
+
+    expect(response.status).toBe(200);
+    expect(receivedCustomerId).toBe("cus_123");
+    expect(receivedPagination).toEqual({ limit: 1, offset: 2 });
+  });
 });

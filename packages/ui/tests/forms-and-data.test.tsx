@@ -78,6 +78,47 @@ describe("ZayUI Phase 3 Forms & Data Display", () => {
     expect(onRange).toHaveBeenCalledWith({ from: "2026-12-01" });
   });
 
+  it("renders leading selected content inside the Combobox input shell", () => {
+    render(
+      <Combobox
+        aria-label="Supported currencies"
+        leadingContent={<span>MMK default</span>}
+        options={[]}
+      />,
+    );
+
+    const input = screen.getByRole("combobox", { name: "Supported currencies" });
+    expect(input.parentElement).toContainElement(screen.getByText("MMK default"));
+  });
+
+  it("sizes the Combobox popup to the full input group width", async () => {
+    const user = userEvent.setup();
+    const rect = {
+      x: 0,
+      y: 0,
+      width: 480,
+      height: 36,
+      top: 0,
+      right: 480,
+      bottom: 36,
+      left: 0,
+      toJSON: () => ({}),
+    } as DOMRect;
+    const getBoundingClientRect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(() => rect);
+
+    try {
+      render(<Combobox aria-label="Currency" options={[{ value: "mmk", label: "MMK" }]} />);
+
+      await user.click(screen.getByRole("combobox", { name: "Currency" }));
+      const listbox = await screen.findByRole("listbox");
+      expect(listbox.parentElement?.parentElement).toHaveStyle({ width: "480px" });
+    } finally {
+      getBoundingClientRect.mockRestore();
+    }
+  });
+
   it("selects date and time via custom ZayUI DateTimePicker popover and supports clearing", async () => {
     const user = userEvent.setup();
     const onDateTime = vi.fn();

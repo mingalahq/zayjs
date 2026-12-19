@@ -7,6 +7,8 @@ export const queryKeys = {
     list: (params: Record<string, unknown>) => ["orders", "list", params] as const,
     detail: (id: string) => ["orders", "detail", id] as const,
     events: (id: string) => ["orders", "events", id] as const,
+    customerEvents: (customerId: string, params: { limit: number; offset: number }) =>
+      ["orders", "customer-events", customerId, params] as const,
   },
   products: {
     all: () => ["products"] as const,

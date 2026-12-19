@@ -35,6 +35,24 @@ export function useOrderEvents(id: string | undefined) {
   });
 }
 
+export function useCustomerOrderActivity(
+  customerId: string | undefined,
+  pagination: { limit: number; offset: number },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.orders.customerEvents(customerId ?? "", pagination),
+    queryFn: () => {
+      if (!customerId) {
+        throw new Error("A customer ID is required to load order activity.");
+      }
+
+      return ordersApi.listCustomerEvents(customerId, pagination);
+    },
+    enabled: enabled && Boolean(customerId),
+  });
+}
+
 export function useOrderStockLocations(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.settings.stockLocations(),

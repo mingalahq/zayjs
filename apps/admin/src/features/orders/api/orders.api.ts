@@ -3,6 +3,7 @@ import { adminSdk } from "@/shared/api/client";
 export interface OrdersListParams {
   q?: string;
   paymentStatus?: string;
+  customerId?: string;
   limit?: number;
   offset?: number;
   sort?: string;
@@ -24,6 +25,7 @@ export const ordersApi = {
       offset: params.offset ?? 0,
       q: params.q,
       payment_status: params.paymentStatus,
+      customer_id: params.customerId,
       sort: params.sort,
       direction: params.direction,
     });
@@ -45,6 +47,10 @@ export const ordersApi = {
 
   listEvents(id: string) {
     return adminSdk.admin.orders.listEvents(id);
+  },
+
+  listCustomerEvents(customerId: string, params: { limit: number; offset: number }) {
+    return adminSdk.admin.orders.listCustomerEvents(customerId, params);
   },
 
   addNote(id: string, message: string) {

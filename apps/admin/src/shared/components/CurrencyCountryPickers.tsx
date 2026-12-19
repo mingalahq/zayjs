@@ -142,43 +142,45 @@ export function CurrencyChipSelect({
   }
 
   return (
-    <div className="space-y-2.5">
-      {normalized.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {normalized.map((code) => {
-            const isLocked = lockedSet.has(code);
-            return (
-              <span
-                key={code}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800"
-              >
-                <span className="font-mono font-semibold uppercase">{code}</span>
-                {isLocked ? (
-                  <span className="text-[10px] text-slate-500">default</span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleRemove(code)}
-                    aria-label={`Remove ${code.toUpperCase()}`}
-                    className="rounded p-0.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
-              </span>
-            );
-          })}
-        </div>
-      )}
-      <Combobox
-        options={availableOptions}
-        value={pickerValue}
-        onValueChange={handleAdd}
-        placeholder={placeholder}
-        emptyMessage="All preset currencies selected."
-        aria-label={ariaLabel}
-      />
-    </div>
+    <Combobox
+      options={availableOptions}
+      value={pickerValue}
+      onValueChange={handleAdd}
+      leadingContent={
+        normalized.length > 0 ? (
+          <div className="flex min-w-0 max-w-[65%] flex-nowrap gap-1.5 overflow-x-auto">
+            {normalized.map((code) => {
+              const isLocked = lockedSet.has(code);
+              return (
+                <span
+                  key={code}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800"
+                >
+                  <span className="font-mono font-semibold uppercase">{code}</span>
+                  {isLocked ? (
+                    <span className="text-[10px] text-slate-500">default</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleRemove(code)}
+                      aria-label={`Remove ${code.toUpperCase()}`}
+                      className="rounded p-0.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        ) : undefined
+      }
+      placeholder={placeholder}
+      emptyMessage="All preset currencies selected."
+      aria-label={ariaLabel}
+      className="h-9 flex-nowrap gap-1.5 px-2.5 pr-9"
+      inputClassName="h-8 min-w-0 w-auto flex-1 pl-1 pr-0"
+    />
   );
 }
 

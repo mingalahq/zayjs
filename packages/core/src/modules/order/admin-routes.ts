@@ -63,11 +63,13 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const pagination = parsePagination(c);
     const paymentStatus = c.req.query("payment_status")?.trim() || undefined;
     const fulfillmentStatus = c.req.query("fulfillment_status")?.trim() || undefined;
+    const customerId = c.req.query("customer_id")?.trim() || undefined;
 
     const page = await deps.orderService.listPaginated({
       q: pagination.q,
       paymentStatus,
       fulfillmentStatus,
+      customerId,
       limit: pagination.limit,
       offset: pagination.offset,
       sort: pagination.sort,
@@ -82,6 +84,22 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
       limit: page.limit,
       offset: page.offset,
     });
+  });
+
+  router.get("/events", requirePermission(deps.rbac, "orders:read"), async (c) => {
+    const customerId = c.req.query("customer_id")?.trim();
+
+    if (!customerId) {
+      throw new ZayHttpError(400, "VALIDATION_ERROR", "customer_id query parameter is required");
+    }
+
+    const pagination = parsePagination(c);
+    const page = await deps.orderService.listCustomerEvents(customerId, {
+      limit: pagination.limit,
+      offset: pagination.offset,
+    });
+
+    return respond.ok(c, page);
   });
 
   router.get("/:id", requirePermission(deps.rbac, "orders:read"), async (c) => {

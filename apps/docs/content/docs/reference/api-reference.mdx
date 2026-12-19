@@ -254,6 +254,7 @@ Admin list endpoints used by tables support server-side search and sorting. `q` 
 | Method | Path | Permission |
 | --- | --- | --- |
 | `GET` | `/admin/orders` | `orders:read` |
+| `GET` | `/admin/orders/events?customer_id=:id` | `orders:read` |
 | `GET` | `/admin/orders/:id` | `orders:read` |
 | `GET` | `/admin/orders/:id/events` | `orders:read` |
 | `POST` | `/admin/orders/:id/notes` | `orders:write` |
@@ -267,6 +268,10 @@ Admin list endpoints used by tables support server-side search and sorting. `q` 
 | `POST` | `/admin/orders/:id/edits` | `orders:write` |
 | `GET` | `/admin/orders/:id/exchanges` | `orders:read` |
 | `POST` | `/admin/orders/:id/exchanges` | `orders:write` |
+
+`GET /admin/orders` supports the `customer_id` query parameter to filter orders.
+Use `GET /admin/orders/events?customer_id=:id&limit=20&offset=0` to retrieve a
+customer's order activity using server-side pagination.
 | `POST` | `/admin/orders/:id/exchanges/:exchangeId/cancel` | `orders:write` |
 | `GET` | `/admin/orders/:id/claims` | `orders:read` |
 | `POST` | `/admin/orders/:id/claims` | `orders:write` |

@@ -1,17 +1,23 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconMapPin as MapPin, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate, useCanPermission } from "@zay/admin-sdk";
+import type { OrderEventDTO } from "@zay/types";
 import { Badge, Button, Card, Drawer, Field, Input } from "@zay/ui";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
+import { OrderEventIcon } from "@/features/orders/components/OrderTimelineCard";
+import { useCustomerOrderActivity } from "@/features/orders/hooks/useOrders";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
+import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import {
   DetailLoadingSkeleton,
   NotFoundCard,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
+import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatPersonName } from "@/shared/lib/format";
 import { useCustomerDetail, useCustomerDetailActions } from "../hooks/useCustomers";
 import {
@@ -23,11 +29,46 @@ import {
 
 type CustomerDetailOverlay = { type: "edit" } | { type: "address" };
 
+const ACTIVITY_COLUMNS: DataTableColumn<OrderEventDTO>[] = [
+  {
+    key: "activity",
+    header: "Activity",
+    render: (event) => (
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100">
+          <OrderEventIcon type={event.type} />
+        </span>
+        <span className="min-w-0 break-words font-medium text-slate-800">{event.message}</span>
+      </div>
+    ),
+  },
+  {
+    key: "actor",
+    header: "Actor",
+    render: (event) => (
+      <span className="break-all text-xs text-slate-500">{event.actor ?? "—"}</span>
+    ),
+  },
+  {
+    key: "date",
+    header: "Date",
+    align: "right",
+    nowrap: true,
+    render: (event) => (
+      <span className="text-xs text-slate-500">{formatDateTime(event.createdAt)}</span>
+    ),
+  },
+];
+
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const confirm = useConfirm();
   const overlay = useDisclosure<CustomerDetailOverlay>();
+  const canReadOrders = useCanPermission("orders:read");
+  const activityList = useListParams({
+    queryPrefix: id ? `customer_${id}_activity` : "customer_activity",
+  });
 
   const isEditOpen = overlay.isOpen && overlay.data?.type === "edit";
   const isAddressOpen = overlay.isOpen && overlay.data?.type === "address";
@@ -36,6 +77,18 @@ export function CustomerDetailPage() {
   const { updateMutation, addAddressMutation, deleteMutation } = useCustomerDetailActions(id ?? "");
 
   const customer = data?.customer;
+  const activity = useCustomerOrderActivity(
+    customer?.id,
+    { limit: DEFAULT_PAGE_SIZE, offset: activityList.offset },
+    canReadOrders,
+  );
+  const activityCount = activity.data?.count ?? 0;
+  const activityOffset = clampPaginationOffset(
+    activityList.offset,
+    activityCount,
+    DEFAULT_PAGE_SIZE,
+  );
+  const activityEvents = activity.data?.events ?? [];
 
   const editForm = useForm<EditCustomerFormValues>({
     resolver: zodResolver(editCustomerFormSchema),
@@ -75,6 +128,18 @@ export function CustomerDetailPage() {
       });
     }
   }, [addrForm, isAddressOpen]);
+
+  useEffect(() => {
+    if (!activity.isLoading && !activity.error && activityList.offset !== activityOffset) {
+      activityList.setOffset(activityOffset);
+    }
+  }, [
+    activity.error,
+    activity.isLoading,
+    activityList.offset,
+    activityList.setOffset,
+    activityOffset,
+  ]);
 
   async function onUpdate(vals: EditCustomerFormValues) {
     await updateMutation.mutateAsync({
@@ -131,17 +196,17 @@ export function CustomerDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 space-y-1">
           <h1 className="text-2xl font-semibold text-slate-900">
             {formatPersonName(customer.firstName, customer.lastName, customer.email)}
           </h1>
           <p className="text-xs text-slate-500">{customer.email}</p>
         </div>
         <PermissionGate permission="customers:write">
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Button variant="secondary" onClick={() => overlay.open({ type: "edit" })}>
-              Edit Profile
+              Edit Customer
             </Button>
             <Button variant="danger" disabled={deleteMutation.isPending} onClick={handleDelete}>
               <Trash2 className="h-4 w-4" />
@@ -151,87 +216,129 @@ export function CustomerDetailPage() {
         </PermissionGate>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Saved Addresses ({customer.addresses.length})
-              </h2>
-              <PermissionGate permission="customers:write">
-                <Button size="sm" onClick={() => overlay.open({ type: "address" })}>
-                  <Plus className="h-3.5 w-3.5" />
-                  Add Address
-                </Button>
-              </PermissionGate>
+      <div className="space-y-6">
+        <Card className="space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900">Profile Details</h2>
+          <dl className="space-y-3 text-xs">
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <dt className="text-slate-500">Account</dt>
+              <dd>
+                <Badge variant={customer.hasAccount ? "success" : "neutral"}>
+                  {customer.hasAccount ? "Registered" : "Guest"}
+                </Badge>
+              </dd>
             </div>
-            {customer.addresses.length === 0 ? (
-              <p className="mt-4 text-xs text-slate-500">No saved addresses yet.</p>
-            ) : (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {customer.addresses.map((addr) => (
-                  <div key={addr.id} className="rounded-xl bg-slate-50 p-4 text-xs text-slate-700">
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 font-semibold text-slate-900">
-                        <MapPin className="h-3.5 w-3.5 text-indigo-600" />
-                        {addr.addressName ?? "Address"}
-                      </span>
-                      {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
-                    </div>
-                    <p>{addr.address1}</p>
-                    <p>
-                      {addr.city} {addr.postalCode ?? ""}
-                    </p>
-                    <p className="uppercase text-slate-500">{addr.countryCode}</p>
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <dt className="text-slate-500">Phone</dt>
+              <dd className="break-words text-right text-slate-800">{customer.phone ?? "—"}</dd>
+            </div>
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <dt className="text-slate-500">Company</dt>
+              <dd className="break-words text-right text-slate-800">
+                {customer.companyName ?? "—"}
+              </dd>
+            </div>
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <dt className="text-slate-500">Joined</dt>
+              <dd className="text-right text-slate-800">{formatDateTime(customer.createdAt)}</dd>
+            </div>
+          </dl>
+        </Card>
+
+        <Card>
+          <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Saved Addresses ({customer.addresses.length})
+            </h2>
+            <PermissionGate permission="customers:write">
+              <Button size="sm" onClick={() => overlay.open({ type: "address" })}>
+                <Plus className="h-3.5 w-3.5" />
+                Add Address
+              </Button>
+            </PermissionGate>
+          </div>
+          {customer.addresses.length === 0 ? (
+            <p className="mt-4 text-xs text-slate-500">No saved addresses yet.</p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {customer.addresses.map((addr) => (
+                <div
+                  key={addr.id}
+                  className="min-w-0 rounded-xl bg-slate-50 p-4 text-xs text-slate-700"
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-900">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+                      {addr.addressName ?? "Address"}
+                    </span>
+                    {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
                   </div>
-                ))}
-              </div>
-            )}
-          </Card>
-        </div>
+                  {addr.company && <p>{addr.company}</p>}
+                  <p>{addr.address1}</p>
+                  {addr.address2 && <p>{addr.address2}</p>}
+                  <p>
+                    {addr.city}
+                    {addr.province ? `, ${addr.province}` : ""}
+                    {addr.postalCode ? ` ${addr.postalCode}` : ""}
+                  </p>
+                  <p className="uppercase text-slate-500">{addr.countryCode}</p>
+                  {addr.phone && <p>{addr.phone}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
 
-        <div className="space-y-6">
-          <Card className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">Profile Details</h2>
-            <dl className="space-y-2 text-xs">
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Account</dt>
-                <dd>
-                  <Badge variant={customer.hasAccount ? "success" : "neutral"}>
-                    {customer.hasAccount ? "Registered" : "Guest"}
-                  </Badge>
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Phone</dt>
-                <dd className="text-slate-800">{customer.phone ?? "—"}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Company</dt>
-                <dd className="text-slate-800">{customer.companyName ?? "—"}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Joined</dt>
-                <dd className="text-slate-800">{formatDateTime(customer.createdAt)}</dd>
-              </div>
-            </dl>
-          </Card>
+        <Card className="space-y-3">
+          <h2 className="text-sm font-semibold text-slate-900">Customer Groups</h2>
+          {customer.groups.length === 0 ? (
+            <p className="text-xs text-slate-500">Not assigned to any group.</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {customer.groups.map((g) => (
+                <Badge key={g.id} variant="accent">
+                  {g.name}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </Card>
 
-          <Card className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">Customer Groups</h2>
-            {customer.groups.length === 0 ? (
-              <p className="text-xs text-slate-500">Not assigned to any group.</p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {customer.groups.map((g) => (
-                  <Badge key={g.id} variant="accent">
-                    {g.name}
-                  </Badge>
-                ))}
-              </div>
+        <Card className="space-y-3">
+          <h2 className="text-sm font-semibold text-slate-900">Orders</h2>
+          <p className="text-xs text-slate-500">
+            Order history is not available on this profile yet.
+          </p>
+        </Card>
+
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-slate-900">Activity</h2>
+            {canReadOrders && !activity.isLoading && !activity.error && (
+              <span className="text-xs text-slate-400">{activityCount} events</span>
             )}
-          </Card>
-        </div>
+          </div>
+          {canReadOrders ? (
+            <DataTable
+              rows={activityEvents}
+              columns={ACTIVITY_COLUMNS}
+              rowKey={(event) => event.id}
+              loading={activity.isLoading}
+              error={activity.error}
+              onRetry={() => void activity.refetch()}
+              count={activityCount}
+              limit={DEFAULT_PAGE_SIZE}
+              offset={activityOffset}
+              onPageChange={activityList.setOffset}
+              emptyTitle="No activity yet"
+              emptyDescription="Order events will appear here."
+            />
+          ) : (
+            <Card className="text-xs text-slate-500">
+              Order activity requires orders:read permission.
+            </Card>
+          )}
+        </section>
       </div>
 
       <Drawer

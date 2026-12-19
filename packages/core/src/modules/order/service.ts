@@ -252,6 +252,13 @@ export class OrderService {
     return this.repo.listEvents(orderId);
   }
 
+  listCustomerEvents(
+    customerId: string,
+    pagination: { limit?: number; offset?: number },
+  ): Promise<{ events: OrderEventDTO[]; count: number; limit: number; offset: number }> {
+    return this.repo.listCustomerEvents(customerId, pagination);
+  }
+
   async addNote(orderId: string, message: string, actor?: string | null): Promise<OrderEventDTO> {
     const order = await this.repo.findById(orderId);
 

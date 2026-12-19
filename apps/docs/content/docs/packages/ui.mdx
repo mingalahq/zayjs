@@ -66,7 +66,7 @@ Compound components also export their parts and prop types (for example `DialogC
 | `Button` / `IconButton` | `variant` (`"primary" \| "secondary" \| "outline" \| "ghost" \| "danger" \| "link"`), `size` (`"sm" \| "md" \| "lg"`), `loading`, `disabled`; `IconButton` requires `aria-label` |
 | `DialogModal` | Modal wrapper for forms: `open`, `onClose`, `ariaLabel`, `children` |
 | `AlertDialog` | Confirmation dialog for destructive actions: `open`, `defaultOpen`, `onOpenChange`, composed with `AlertDialogContent`, `AlertDialogTitle`, `AlertDialogAction`, and related parts |
-| `Combobox` | Supports `filterMode="client"` or `filterMode="server"` with `onInputValueChange` and `loading` for async pickers |
+| `Combobox` | Supports `filterMode="client"` or `filterMode="server"` with `onInputValueChange` and `loading` for async pickers; `leadingContent` and `inputClassName` support inline selected tokens |
 | `DataTable` | Typed `columns: DataTableColumn<T>[]`, `data`, `getRowKey`, `sort`, `onSortChange`, `loading`, `emptyState` |
 | `ToastProvider` / `useToast()` | `toast.success()`, `toast.error()`, `toast.warning()`, `toast.info()`, `toast.loading()`, `toast.promise()`, `toast.dismiss()` |
 | `StatusBadge` / `ZayLogo` | Semantic status indicator and the ZayJS brand mark |

@@ -99,6 +99,10 @@ export interface OrderRepository {
   cancelReturn(orderId: string, returnId: string): Promise<boolean>;
   addEvent(orderId: string, input: AddOrderEventInput): Promise<OrderEventDTO>;
   listEvents(orderId: string): Promise<OrderEventDTO[]>;
+  listCustomerEvents(
+    customerId: string,
+    pagination?: { limit?: number; offset?: number },
+  ): Promise<{ events: OrderEventDTO[]; count: number; limit: number; offset: number }>;
   hardDelete(id: string): Promise<boolean>;
 }
 
@@ -535,6 +539,55 @@ export class PostgresOrderRepository implements OrderRepository {
       metadata: row.metadata ?? null,
       createdAt: row.createdAt.toISOString(),
     }));
+  }
+
+  async listCustomerEvents(
+    customerId: string,
+    pagination: { limit?: number; offset?: number } = {},
+  ): Promise<{ events: OrderEventDTO[]; count: number; limit: number; offset: number }> {
+    const limit = pagination.limit ?? 20;
+    const offset = pagination.offset ?? 0;
+    const conditions = and(eq(orders.customerId, customerId), isNull(orders.deletedAt));
+    const joinCondition = eq(orderEvents.orderId, orders.id);
+
+    const [totalRows, eventRows] = await Promise.all([
+      this.db
+        .select({ value: count() })
+        .from(orderEvents)
+        .innerJoin(orders, joinCondition)
+        .where(conditions),
+      this.db
+        .select({
+          id: orderEvents.id,
+          orderId: orderEvents.orderId,
+          type: orderEvents.type,
+          actor: orderEvents.actor,
+          message: orderEvents.message,
+          metadata: orderEvents.metadata,
+          createdAt: orderEvents.createdAt,
+        })
+        .from(orderEvents)
+        .innerJoin(orders, joinCondition)
+        .where(conditions)
+        .orderBy(desc(orderEvents.createdAt), desc(orderEvents.id))
+        .limit(limit)
+        .offset(offset),
+    ]);
+
+    return {
+      events: eventRows.map((row) => ({
+        id: row.id,
+        orderId: row.orderId,
+        type: row.type as OrderEventType,
+        actor: row.actor ?? null,
+        message: row.message,
+        metadata: row.metadata ?? null,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      count: Number(totalRows[0]?.value ?? 0),
+      limit,
+      offset,
+    };
   }
 
   async hardDelete(id: string): Promise<boolean> {

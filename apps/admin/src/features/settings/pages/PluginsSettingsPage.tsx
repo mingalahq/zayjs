@@ -89,17 +89,17 @@ export function PluginsSettingsPage() {
                 <Badge variant="success">v{data.version}</Badge>
               </div>
               <dl className="space-y-2 text-xs">
-                <div className="flex justify-between">
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2">
                   <dt className="text-slate-500">Framework</dt>
                   <dd className="font-medium text-slate-900">
                     {data.framework === "zay" ? ADMIN_DEFAULTS.brandName : data.framework}
                   </dd>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2">
                   <dt className="text-slate-500">Persistence</dt>
                   <dd className="font-mono text-slate-900">{data.persistence}</dd>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2">
                   <dt className="text-slate-500">Authentication</dt>
                   <dd>
                     <Badge variant={data.authEnabled ? "success" : "neutral"}>
@@ -141,23 +141,21 @@ export function PluginsSettingsPage() {
 
           <Card className="space-y-3">
             <h2 className="text-sm font-semibold text-slate-900">Registered Providers</h2>
-            <div className="space-y-2">
-              {Object.entries(data.providers).map(([kind, ids]) => (
-                <div
-                  key={kind}
-                  className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs"
-                >
-                  <span className="font-medium capitalize text-slate-700">{kind}</span>
-                  <div className="flex flex-wrap gap-1">
-                    {ids.map((id) => (
-                      <Badge key={id} variant="accent">
-                        {id}
-                      </Badge>
-                    ))}
+            <dl className="space-y-2 text-xs">
+              {Object.entries(data.providers).flatMap(([kind, ids]) =>
+                ids.map((id) => (
+                  <div
+                    key={`${kind}:${id}`}
+                    className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2"
+                  >
+                    <dt className="min-w-0 capitalize font-medium text-slate-700">{kind}</dt>
+                    <dd className="shrink-0">
+                      <Badge variant="accent">{id}</Badge>
+                    </dd>
                   </div>
-                </div>
-              ))}
-            </div>
+                )),
+              )}
+            </dl>
           </Card>
         </div>
 

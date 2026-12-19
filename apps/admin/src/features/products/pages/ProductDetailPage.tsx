@@ -9,7 +9,7 @@ import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { ProductVariantDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge, useToast } from "@zay/ui";
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { uploadAdminFile } from "@/shared/api/client";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
@@ -38,6 +38,7 @@ export function ProductDetailPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
   const canWrite = useCanPermission("products:write");
+  const canReadInventory = useCanPermission("inventory:read");
   const overlay = useDisclosure<ProductDetailOverlay>();
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
 
@@ -66,12 +67,12 @@ export function ProductDetailPage() {
 
   const salesChannels = product.salesChannels ?? [];
 
-  let thumbnailUploadLabel = "Upload";
+  let thumbnailUploadLabel = "Upload Image";
 
   if (uploadingThumbnail) {
     thumbnailUploadLabel = "Uploading...";
   } else if (product.thumbnail) {
-    thumbnailUploadLabel = "Replace";
+    thumbnailUploadLabel = "Replace Image";
   }
 
   function handleDelete() {
@@ -112,10 +113,10 @@ export function ProductDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-slate-900">{product.title}</h1>
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="break-words text-2xl font-semibold text-slate-900">{product.title}</h1>
             <StatusBadge status={product.status} />
           </div>
           <p className="mt-0.5 text-xs text-slate-400">
@@ -123,7 +124,7 @@ export function ProductDetailPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Button
             variant="secondary"
             disabled={!canWrite}
@@ -142,51 +143,114 @@ export function ProductDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <PluginSlot name="product.details.before" context={{ productId: product.id, product }} />
+      <div className="space-y-6">
+        <PluginSlot name="product.details.before" context={{ productId: product.id, product }} />
+        <PluginSlot
+          name="product.details.side.before"
+          context={{ productId: product.id, product }}
+        />
 
-          <Card className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">General Information</h2>
-            {product.subtitle && (
-              <p className="text-sm font-medium text-slate-700">{product.subtitle}</p>
-            )}
-            <p className="text-sm text-slate-600">
-              {product.description ?? "No description provided."}
-            </p>
-          </Card>
-
-          <Card className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Variants &amp; Multi-Currency Pricing ({product.variants.length})
-              </h2>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!canWrite}
-                onClick={() => overlay.open({ type: "add-variant" })}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Variant
-              </Button>
+        <Card className="space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900">General Information</h2>
+          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_2fr]">
+            <div className="min-w-0 space-y-3">
+              <h3 className="text-xs font-medium text-slate-500">Thumbnail</h3>
+              <div className="flex flex-col items-start gap-3">
+                {product.thumbnail ? (
+                  <div className="h-40 w-40 shrink-0 overflow-hidden rounded-xl border border-slate-100">
+                    <img
+                      src={product.thumbnail}
+                      alt={product.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-40 w-40 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400">
+                    <ImageIcon className="h-5 w-5" />
+                    <span>No product image yet</span>
+                  </div>
+                )}
+                {canWrite && (
+                  <label
+                    className={`inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-200 ${
+                      uploadingThumbnail || updateMutation.isPending
+                        ? "pointer-events-none opacity-60"
+                        : "cursor-pointer"
+                    }`}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {thumbnailUploadLabel}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingThumbnail || updateMutation.isPending}
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        void handleQuickThumbnailUpload(file);
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
             </div>
 
+            <div className="min-w-0 space-y-4">
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-xs font-medium text-slate-500">Title</h3>
+                <p className="break-words text-sm text-slate-900">{product.title}</p>
+              </div>
+              {product.subtitle && (
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-xs font-medium text-slate-500">Subtitle</h3>
+                  <p className="break-words text-sm text-slate-700">{product.subtitle}</p>
+                </div>
+              )}
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-xs font-medium text-slate-500">Description</h3>
+                <p className="whitespace-pre-wrap break-words text-sm text-slate-700">
+                  {product.description ?? "No description provided."}
+                </p>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="space-y-4">
+          <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Variants &amp; Multi-Currency Pricing ({product.variants.length})
+            </h2>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!canWrite}
+              onClick={() => overlay.open({ type: "add-variant" })}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Variant
+            </Button>
+          </div>
+
+          {product.variants.length === 0 ? (
+            <p className="text-xs text-slate-400">No variants have been added.</p>
+          ) : (
             <div className="divide-y divide-slate-100">
               {product.variants.map((v) => {
                 const basePrices = extractVariantPrices(v).filter((p) => !p.priceListId);
                 return (
                   <div
                     key={v.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3.5"
                   >
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">{v.title}</p>
-                      <p className="text-xs text-slate-400">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-medium text-slate-900">{v.title}</p>
+                      <p className="break-all text-xs text-slate-400">
                         {v.sku ? `SKU: ${v.sku}` : "No SKU"} · {v.id}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       {basePrices.length > 0 ? (
                         basePrices.map((p) => (
                           <Badge key={p.id} variant="neutral">
@@ -212,81 +276,72 @@ export function ProductDetailPage() {
                 );
               })}
             </div>
-          </Card>
+          )}
+        </Card>
 
-          <PluginSlot name="product.details.after" context={{ productId: product.id, product }} />
-        </div>
-
-        <div className="space-y-6">
-          <PluginSlot
-            name="product.details.side.before"
-            context={{ productId: product.id, product }}
-          />
-
-          <Card className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">Thumbnail</h2>
-              {canWrite && (
-                <label
-                  className={`inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-200 ${
-                    uploadingThumbnail || updateMutation.isPending
-                      ? "pointer-events-none opacity-60"
-                      : "cursor-pointer"
-                  }`}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  {thumbnailUploadLabel}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    disabled={uploadingThumbnail || updateMutation.isPending}
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      void handleQuickThumbnailUpload(file);
-                    }}
-                  />
-                </label>
-              )}
-            </div>
-
-            {product.thumbnail ? (
-              <div className="relative overflow-hidden rounded-xl border border-slate-100">
-                <img
-                  src={product.thumbnail}
-                  alt={product.title}
-                  className="h-48 w-full object-cover"
-                />
-              </div>
+        <Card className="space-y-3">
+          <h2 className="text-sm font-semibold text-slate-900">Sales Channels</h2>
+          <div className="flex flex-wrap gap-1.5">
+            {salesChannels.length === 0 ? (
+              <p className="text-xs text-slate-400">Not linked to any sales channel.</p>
             ) : (
-              <div className="flex h-36 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400">
-                <ImageIcon className="h-5 w-5" />
-                <span>No product image yet</span>
-              </div>
+              salesChannels.map((sc) => (
+                <Badge key={sc.id} variant="accent">
+                  {sc.name}
+                </Badge>
+              ))
             )}
-          </Card>
+          </div>
+        </Card>
 
-          <Card className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">Sales Channels</h2>
-            <div className="flex flex-wrap gap-1.5">
-              {salesChannels.length === 0 ? (
-                <p className="text-xs text-slate-400">Not linked to any sales channel.</p>
-              ) : (
-                salesChannels.map((sc) => (
-                  <Badge key={sc.id} variant="accent">
-                    {sc.name}
-                  </Badge>
-                ))
-              )}
+        <Card className="space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900">Inventory</h2>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-800">Inventory information</p>
+              <p className="text-xs text-slate-500">Stock availability and location details</p>
             </div>
-          </Card>
+            {canReadInventory && (
+              <Link
+                to="/inventory"
+                className="text-sm font-medium text-indigo-700 hover:text-indigo-800"
+              >
+                View inventory
+              </Link>
+            )}
+          </div>
+          {product.variants.length > 0 && (
+            <div className="divide-y divide-slate-100">
+              {product.variants.map((variant) => (
+                <div
+                  key={variant.id}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-medium text-slate-900">
+                      {variant.title}
+                    </p>
+                    <p className="break-all text-xs text-slate-400">
+                      {variant.sku ? `SKU: ${variant.sku}` : "No SKU"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge variant={variant.manageInventory ? "accent" : "neutral"}>
+                      {variant.manageInventory ? "Inventory tracked" : "Not tracked"}
+                    </Badge>
+                    {variant.allowBackorder && <Badge variant="neutral">Backorders allowed</Badge>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
 
-          <PluginSlot
-            name="product.details.side.after"
-            context={{ productId: product.id, product }}
-          />
-        </div>
+        <PluginSlot name="product.details.after" context={{ productId: product.id, product }} />
+        <PluginSlot
+          name="product.details.side.after"
+          context={{ productId: product.id, product }}
+        />
       </div>
 
       <EditProductDrawer

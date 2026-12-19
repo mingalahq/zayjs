@@ -173,176 +173,168 @@ export function OrderDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <PluginSlot name="order.details.before" context={{ orderId: order.id, order }} />
+      <div className="space-y-6">
+        <PluginSlot name="order.details.before" context={{ orderId: order.id, order }} />
+        <PluginSlot name="order.details.side.before" context={{ orderId: order.id, order }} />
 
-          <Card className="space-y-4">
-            <h2 className="text-sm font-semibold text-slate-900">Summary</h2>
-            <div className="divide-y divide-slate-100">
-              {order.items.map((item) => (
-                <div key={item.id} className="flex items-center justify-between py-3 text-sm">
-                  <div>
-                    <p className="font-medium text-slate-900">{item.title}</p>
-                    <p className="text-xs text-slate-500">
-                      {item.variantTitle ?? "Standard"} {item.sku ? `· ${item.sku}` : ""} ·
-                      Fulfilled {item.fulfilledQuantity}/{item.quantity}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs text-slate-500">
-                      {formatMinorAmount(item.unitPrice, order.currencyCode)} × {item.quantity}
-                    </p>
-                    <p className="font-semibold text-slate-900">
-                      {formatMinorAmount(item.subtotal, order.currencyCode)}
-                    </p>
-                  </div>
+        <Card className="space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900">Summary</h2>
+          <div className="divide-y divide-slate-100">
+            {order.items.map((item) => (
+              <div key={item.id} className="flex items-center justify-between py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-900">{item.title}</p>
+                  <p className="text-xs text-slate-500">
+                    {item.variantTitle ?? "Standard"} {item.sku ? `· ${item.sku}` : ""} · Fulfilled{" "}
+                    {item.fulfilledQuantity}/{item.quantity}
+                  </p>
                 </div>
-              ))}
-            </div>
-
-            <div className="space-y-1.5 border-t border-slate-100 pt-4 text-xs text-slate-600">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span>{formatMinorAmount(order.subtotal, order.currencyCode)}</span>
-              </div>
-              {order.discountTotal > 0 && (
-                <div className="flex justify-between text-emerald-700">
-                  <span>Discount</span>
-                  <span>-{formatMinorAmount(order.discountTotal, order.currencyCode)}</span>
+                <div className="shrink-0 text-right">
+                  <p className="text-xs text-slate-500">
+                    {formatMinorAmount(item.unitPrice, order.currencyCode)} × {item.quantity}
+                  </p>
+                  <p className="font-semibold text-slate-900">
+                    {formatMinorAmount(item.subtotal, order.currencyCode)}
+                  </p>
                 </div>
-              )}
-              <div className="flex justify-between">
-                <span>Shipping</span>
-                <span>{formatMinorAmount(order.shippingTotal, order.currencyCode)}</span>
               </div>
-              <div className="flex justify-between">
-                <span>Tax</span>
-                <span>{formatMinorAmount(order.taxTotal, order.currencyCode)}</span>
-              </div>
-              <div className="flex justify-between pt-2 text-sm font-semibold text-slate-900">
-                <span>Total</span>
-                <span>{formatMinorAmount(order.total, order.currencyCode)}</span>
-              </div>
-              {refundedTotal > 0 && (
-                <>
-                  <div className="flex justify-between text-rose-700">
-                    <span>Refunded</span>
-                    <span>-{formatMinorAmount(refundedTotal, order.currencyCode)}</span>
-                  </div>
-                  <div className="flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-900">
-                    <span>Net Total</span>
-                    <span>{formatMinorAmount(netTotal, order.currencyCode)}</span>
-                  </div>
-                </>
-              )}
+            ))}
+          </div>
+
+          <div className="space-y-1.5 border-t border-slate-100 pt-4 text-xs text-slate-600">
+            <div className="flex justify-between">
+              <span>Subtotal</span>
+              <span>{formatMinorAmount(order.subtotal, order.currencyCode)}</span>
             </div>
-          </Card>
-
-          <OrderPaymentCard
-            order={order}
-            canWrite={canWrite}
-            isCapturing={captureMutation.isPending}
-            onCapture={() => captureMutation.mutate()}
-            onOpenRefund={() => overlay.open({ kind: "refund" })}
-          />
-
-          <OrderFulfillmentsCard
-            order={order}
-            canFulfill={canFulfill}
-            canCreateShipment={
-              canFulfill && unfulfilledItems.length > 0 && order.status !== "canceled"
-            }
-            isShipping={shipFulfillmentMutation.isPending}
-            isDelivering={deliverFulfillmentMutation.isPending}
-            isCanceling={cancelFulfillmentMutation.isPending}
-            onCreateShipment={() => overlay.open({ kind: "fulfill" })}
-            onOpenShip={(ful) => overlay.open({ kind: "ship", fulfillment: ful })}
-            onMarkDelivered={(fulId) => deliverFulfillmentMutation.mutate(fulId)}
-            onRequestCancel={(fulId) => {
-              void confirm({
-                title: "Cancel Shipment",
-                description:
-                  "Cancel this fulfillment shipment and return its items to unfulfilled status?",
-                confirmLabel: "Cancel Shipment",
-                onConfirm: async () => {
-                  await cancelFulfillmentMutation.mutateAsync(fulId);
-                },
-              });
-            }}
-          />
-
-          <OrderReturnsCard
-            order={order}
-            canWrite={canWrite}
-            canCreateReturn={canWrite && returnableLines.length > 0 && order.status !== "canceled"}
-            remainingRefundable={remainingRefundable}
-            isReceiving={receiveReturnMutation.isPending}
-            isCanceling={cancelReturnMutation.isPending}
-            onCreateReturn={() => overlay.open({ kind: "return" })}
-            onOpenReceiveReturn={(orderReturn) =>
-              overlay.open({ kind: "receive-return", orderReturn })
-            }
-            onRequestCancelReturn={(returnId) => {
-              void confirm({
-                title: "Cancel Return Request",
-                description:
-                  "Cancel this pending return request? No stock or payment changes will be made.",
-                confirmLabel: "Cancel Return",
-                onConfirm: async () => {
-                  await cancelReturnMutation.mutateAsync(returnId);
-                },
-              });
-            }}
-            onOpenRefundReturn={(amount, reason) =>
-              overlay.open({ kind: "refund", amount, reason })
-            }
-          />
-
-          <PluginSlot name="order.details.after" context={{ orderId: order.id, order }} />
-        </div>
-
-        <div className="space-y-6">
-          <PluginSlot name="order.details.side.before" context={{ orderId: order.id, order }} />
-
-          <Card className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">Customer</h2>
-            <p className="text-sm text-slate-700">{order.email ?? "Guest Checkout"}</p>
-            <div className="flex flex-wrap gap-1.5">
-              <Badge variant="neutral">Currency: {order.currencyCode.toUpperCase()}</Badge>
-              <Badge variant="accent">Region: {order.regionId.slice(0, 12)}...</Badge>
-            </div>
-          </Card>
-
-          <Card className="space-y-2">
-            <h2 className="text-sm font-semibold text-slate-900">Shipping Address</h2>
-            {order.shippingAddress ? (
-              <div className="text-xs leading-relaxed text-slate-600">
-                <p>{order.shippingAddress.address1}</p>
-                {order.shippingAddress.address2 && <p>{order.shippingAddress.address2}</p>}
-                <p>
-                  {order.shippingAddress.city}
-                  {order.shippingAddress.postalCode ? `, ${order.shippingAddress.postalCode}` : ""}
-                </p>
-                <p className="uppercase">{order.shippingAddress.countryCode}</p>
+            {order.discountTotal > 0 && (
+              <div className="flex justify-between text-emerald-700">
+                <span>Discount</span>
+                <span>-{formatMinorAmount(order.discountTotal, order.currencyCode)}</span>
               </div>
-            ) : (
-              <p className="text-xs text-slate-400">No shipping address recorded.</p>
             )}
-          </Card>
+            <div className="flex justify-between">
+              <span>Shipping</span>
+              <span>{formatMinorAmount(order.shippingTotal, order.currencyCode)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Tax</span>
+              <span>{formatMinorAmount(order.taxTotal, order.currencyCode)}</span>
+            </div>
+            <div className="flex justify-between pt-2 text-sm font-semibold text-slate-900">
+              <span>Total</span>
+              <span>{formatMinorAmount(order.total, order.currencyCode)}</span>
+            </div>
+            {refundedTotal > 0 && (
+              <>
+                <div className="flex justify-between text-rose-700">
+                  <span>Refunded</span>
+                  <span>-{formatMinorAmount(refundedTotal, order.currencyCode)}</span>
+                </div>
+                <div className="flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-900">
+                  <span>Net Total</span>
+                  <span>{formatMinorAmount(netTotal, order.currencyCode)}</span>
+                </div>
+              </>
+            )}
+          </div>
+        </Card>
 
-          <OrderTimelineCard
-            events={eventsQuery.data?.events ?? []}
-            isLoading={eventsQuery.isLoading}
-            canWrite={canWrite}
-            isAddingNote={addNoteMutation.isPending}
-            onAddNote={async (message) => {
-              await addNoteMutation.mutateAsync(message);
-            }}
-          />
+        <Card className="space-y-3">
+          <h2 className="text-sm font-semibold text-slate-900">Customer</h2>
+          <p className="text-sm text-slate-700">{order.email ?? "Guest Checkout"}</p>
+          <div className="flex flex-wrap gap-1.5">
+            <Badge variant="neutral">Currency: {order.currencyCode.toUpperCase()}</Badge>
+            <Badge variant="accent">Region: {order.regionId.slice(0, 12)}...</Badge>
+          </div>
+        </Card>
 
-          <PluginSlot name="order.details.side.after" context={{ orderId: order.id, order }} />
-        </div>
+        <Card className="space-y-2">
+          <h2 className="text-sm font-semibold text-slate-900">Shipping Address</h2>
+          {order.shippingAddress ? (
+            <div className="text-xs leading-relaxed text-slate-600">
+              <p>{order.shippingAddress.address1}</p>
+              {order.shippingAddress.address2 && <p>{order.shippingAddress.address2}</p>}
+              <p>
+                {order.shippingAddress.city}
+                {order.shippingAddress.postalCode ? `, ${order.shippingAddress.postalCode}` : ""}
+              </p>
+              <p className="uppercase">{order.shippingAddress.countryCode}</p>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400">No shipping address recorded.</p>
+          )}
+        </Card>
+
+        <OrderPaymentCard
+          order={order}
+          canWrite={canWrite}
+          isCapturing={captureMutation.isPending}
+          onCapture={() => captureMutation.mutate()}
+          onOpenRefund={() => overlay.open({ kind: "refund" })}
+        />
+
+        <OrderFulfillmentsCard
+          order={order}
+          canFulfill={canFulfill}
+          canCreateShipment={
+            canFulfill && unfulfilledItems.length > 0 && order.status !== "canceled"
+          }
+          isShipping={shipFulfillmentMutation.isPending}
+          isDelivering={deliverFulfillmentMutation.isPending}
+          isCanceling={cancelFulfillmentMutation.isPending}
+          onCreateShipment={() => overlay.open({ kind: "fulfill" })}
+          onOpenShip={(ful) => overlay.open({ kind: "ship", fulfillment: ful })}
+          onMarkDelivered={(fulId) => deliverFulfillmentMutation.mutate(fulId)}
+          onRequestCancel={(fulId) => {
+            void confirm({
+              title: "Cancel Shipment",
+              description:
+                "Cancel this fulfillment shipment and return its items to unfulfilled status?",
+              confirmLabel: "Cancel Shipment",
+              onConfirm: async () => {
+                await cancelFulfillmentMutation.mutateAsync(fulId);
+              },
+            });
+          }}
+        />
+
+        <OrderReturnsCard
+          order={order}
+          canWrite={canWrite}
+          canCreateReturn={canWrite && returnableLines.length > 0 && order.status !== "canceled"}
+          remainingRefundable={remainingRefundable}
+          isReceiving={receiveReturnMutation.isPending}
+          isCanceling={cancelReturnMutation.isPending}
+          onCreateReturn={() => overlay.open({ kind: "return" })}
+          onOpenReceiveReturn={(orderReturn) =>
+            overlay.open({ kind: "receive-return", orderReturn })
+          }
+          onRequestCancelReturn={(returnId) => {
+            void confirm({
+              title: "Cancel Return Request",
+              description:
+                "Cancel this pending return request? No stock or payment changes will be made.",
+              confirmLabel: "Cancel Return",
+              onConfirm: async () => {
+                await cancelReturnMutation.mutateAsync(returnId);
+              },
+            });
+          }}
+          onOpenRefundReturn={(amount, reason) => overlay.open({ kind: "refund", amount, reason })}
+        />
+
+        <OrderTimelineCard
+          events={eventsQuery.data?.events ?? []}
+          isLoading={eventsQuery.isLoading}
+          canWrite={canWrite}
+          isAddingNote={addNoteMutation.isPending}
+          onAddNote={async (message) => {
+            await addNoteMutation.mutateAsync(message);
+          }}
+        />
+
+        <PluginSlot name="order.details.after" context={{ orderId: order.id, order }} />
+        <PluginSlot name="order.details.side.after" context={{ orderId: order.id, order }} />
       </div>
 
       <RefundDrawer

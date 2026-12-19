@@ -4,6 +4,8 @@ import {
   IconChevronDown as ChevronDown,
   IconLoader2 as Loader2,
 } from "@tabler/icons-react";
+import type { ReactNode } from "react";
+import { useLayoutEffect, useState } from "react";
 import { cn } from "#utils";
 
 export interface ComboboxOption {
@@ -25,6 +27,7 @@ export interface ComboboxProps {
   loading?: boolean;
   /** Preserves the currently selected option when server-side search results replace `options`. */
   selectedOption?: ComboboxOption | null;
+  leadingContent?: ReactNode;
   placeholder?: string;
   emptyMessage?: string;
   loadingMessage?: string;
@@ -32,6 +35,7 @@ export interface ComboboxProps {
   invalid?: boolean;
   id?: string;
   name?: string;
+  inputClassName?: string;
   "aria-label"?: string;
   className?: string;
 }
@@ -45,6 +49,7 @@ export function Combobox({
   filterMode = "client",
   loading = false,
   selectedOption,
+  leadingContent,
   placeholder = "Search...",
   emptyMessage = "No results found.",
   loadingMessage = "Searching...",
@@ -52,6 +57,7 @@ export function Combobox({
   invalid,
   id,
   name,
+  inputClassName,
   "aria-label": ariaLabel,
   className,
 }: ComboboxProps) {
@@ -60,6 +66,25 @@ export function Combobox({
       ? (options.find((o) => o.value === value) ??
         (selectedOption && selectedOption.value === value ? selectedOption : null))
       : undefined;
+  const [anchorElement, setAnchorElement] = useState<HTMLDivElement | null>(null);
+  const [anchorWidth, setAnchorWidth] = useState<number>();
+
+  useLayoutEffect(() => {
+    if (!anchorElement) {
+      return;
+    }
+
+    const updateAnchorWidth = () => setAnchorWidth(anchorElement.getBoundingClientRect().width);
+    updateAnchorWidth();
+
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const resizeObserver = new ResizeObserver(updateAnchorWidth);
+    resizeObserver.observe(anchorElement);
+    return () => resizeObserver.disconnect();
+  }, [anchorElement]);
 
   return (
     <BaseCombobox.Root
@@ -84,19 +109,24 @@ export function Combobox({
       name={name}
       disabled={disabled}
     >
-      <div
+      <BaseCombobox.InputGroup
+        ref={setAnchorElement}
         data-invalid={invalid ? "" : undefined}
         className={cn(
           "relative flex w-full items-center rounded-xl bg-slate-50 ring-1 ring-slate-900/10 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900 data-[invalid]:ring-rose-500",
           className,
         )}
       >
+        {leadingContent}
         <BaseCombobox.Input
           id={id}
           placeholder={placeholder}
           aria-label={ariaLabel}
           aria-invalid={invalid || undefined}
-          className="h-9 w-full bg-transparent pr-8 pl-3.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className={cn(
+            "h-9 w-full bg-transparent pr-8 pl-3.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-50",
+            inputClassName,
+          )}
         />
         <BaseCombobox.Trigger
           aria-label="Toggle options"
@@ -108,11 +138,16 @@ export function Combobox({
             <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
           )}
         </BaseCombobox.Trigger>
-      </div>
+      </BaseCombobox.InputGroup>
 
       <BaseCombobox.Portal>
-        <BaseCombobox.Positioner sideOffset={6} className="z-50 outline-none">
-          <BaseCombobox.Popup className="max-h-64 min-w-[var(--anchor-width)] overflow-y-auto rounded-xl bg-white p-1.5 shadow-xl ring-1 ring-slate-900/10 outline-none">
+        <BaseCombobox.Positioner
+          anchor={anchorElement}
+          sideOffset={6}
+          className="z-50 outline-none"
+          style={anchorWidth ? { width: anchorWidth } : undefined}
+        >
+          <BaseCombobox.Popup className="max-h-64 w-full overflow-y-auto rounded-xl bg-white p-1.5 shadow-xl ring-1 ring-slate-900/10 outline-none">
             <BaseCombobox.Empty className="px-3 py-2 text-xs text-slate-400">
               {loading ? loadingMessage : emptyMessage}
             </BaseCombobox.Empty>

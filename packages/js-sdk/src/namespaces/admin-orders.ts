@@ -25,6 +25,7 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
           q?: string;
           status?: string;
           payment_status?: string;
+          customer_id?: string;
           limit?: number;
           offset?: number;
           sort?: string;
@@ -47,6 +48,26 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
           `/admin/orders/${encodeURIComponent(id)}/events`,
           options,
         );
+      },
+
+      listCustomerEvents(
+        customerId: string,
+        params: { limit?: number; offset?: number } = {},
+        options?: ZayRequestOptions,
+      ) {
+        return client.get<{
+          events: OrderEventDTO[];
+          count: number;
+          limit: number;
+          offset: number;
+        }>("/admin/orders/events", {
+          ...options,
+          query: {
+            customer_id: customerId,
+            ...params,
+            ...options?.query,
+          },
+        });
       },
 
       addNote(id: string, payload: { message: string }, options?: ZayRequestOptions) {

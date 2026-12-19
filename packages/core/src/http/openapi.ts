@@ -185,7 +185,45 @@ export function buildOpenApiSpec(meta: OpenApiBuildMeta) {
           tags: ["Admin Orders"],
           summary: "Search & paginate orders (SQL-backed + batched hydration)",
           security: [{ SessionCookie: [] }, { BearerSecretKey: [] }],
+          parameters: [
+            {
+              name: "customer_id",
+              in: "query",
+              required: false,
+              schema: { type: "string" },
+              description: "Filter orders by customer ID",
+            },
+          ],
           responses: { "200": { description: "Paginated orders" } },
+        },
+      },
+      "/admin/orders/events": {
+        get: {
+          tags: ["Admin Orders"],
+          summary: "List customer order events with pagination",
+          security: [{ SessionCookie: [] }, { BearerSecretKey: [] }],
+          parameters: [
+            {
+              name: "customer_id",
+              in: "query",
+              required: true,
+              schema: { type: "string" },
+              description: "Customer whose order events should be listed",
+            },
+            {
+              name: "limit",
+              in: "query",
+              required: false,
+              schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+            },
+            {
+              name: "offset",
+              in: "query",
+              required: false,
+              schema: { type: "integer", minimum: 0, default: 0 },
+            },
+          ],
+          responses: { "200": { description: "Paginated customer order events" } },
         },
       },
       "/admin/orders/{id}/capture": {

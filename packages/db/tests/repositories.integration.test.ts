@@ -139,6 +139,85 @@ describe("Postgres repositories integration (PGlite)", () => {
     expect(remainingEvents).toHaveLength(0);
   });
 
+  it("returns customer order events with stable server-side pagination", async () => {
+    const regionRepo = new PostgresRegionRepository(db);
+    const orderRepo = new PostgresOrderRepository(db);
+    const region = await regionRepo.create({
+      name: "Customer Activity Region",
+      currencyCode: "usd",
+      countries: [{ iso2: "us", iso3: "usa", name: "United States" }],
+    });
+
+    const firstOrder = await orderRepo.create({
+      regionId: region.id,
+      customerId: "cus_activity",
+      currencyCode: "usd",
+      subtotal: 100,
+      discountTotal: 0,
+      shippingTotal: 0,
+      taxTotal: 0,
+      total: 100,
+      items: [],
+    });
+    const secondOrder = await orderRepo.create({
+      regionId: region.id,
+      customerId: "cus_activity",
+      currencyCode: "usd",
+      subtotal: 200,
+      discountTotal: 0,
+      shippingTotal: 0,
+      taxTotal: 0,
+      total: 200,
+      items: [],
+    });
+    const unrelatedOrder = await orderRepo.create({
+      regionId: region.id,
+      customerId: "cus_other",
+      currencyCode: "usd",
+      subtotal: 300,
+      discountTotal: 0,
+      shippingTotal: 0,
+      taxTotal: 0,
+      total: 300,
+      items: [],
+    });
+
+    const olderEvent = await orderRepo.addEvent(firstOrder.id, {
+      type: "order.placed",
+      message: "Earlier customer event",
+    });
+    const newerEvent = await orderRepo.addEvent(secondOrder.id, {
+      type: "payment.captured",
+      message: "Later customer event",
+    });
+    await orderRepo.addEvent(unrelatedOrder.id, {
+      type: "order.placed",
+      message: "Other customer's event",
+    });
+
+    await db
+      .update(orderEvents)
+      .set({ createdAt: new Date("2026-12-19T10:00:00.000Z") })
+      .where(eq(orderEvents.id, olderEvent.id));
+    await db
+      .update(orderEvents)
+      .set({ createdAt: new Date("2026-12-19T11:00:00.000Z") })
+      .where(eq(orderEvents.id, newerEvent.id));
+
+    const firstPage = await orderRepo.listCustomerEvents("cus_activity", {
+      limit: 1,
+      offset: 0,
+    });
+    const secondPage = await orderRepo.listCustomerEvents("cus_activity", {
+      limit: 1,
+      offset: 1,
+    });
+
+    expect(firstPage.count).toBe(2);
+    expect(firstPage.events.map((event) => event.id)).toEqual([newerEvent.id]);
+    expect(secondPage.events.map((event) => event.id)).toEqual([olderEvent.id]);
+  });
+
   it("normalises duplicate writes across product, inventory, and customer repositories", async () => {
     const productRepo = new PostgresProductRepository(db);
     const inventoryRepo = new PostgresInventoryRepository(db);
