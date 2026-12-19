@@ -4,12 +4,16 @@ import { useDebouncedValue } from "./useDebouncedValue";
 
 export interface UseListParamsOptions {
   debounceMs?: number;
+  queryPrefix?: string;
 }
 
 export interface ListParamsController {
   search: string;
   debouncedSearch: string;
   offset: number;
+  sortKey: string;
+  sortDirection: "asc" | "desc";
+  setSort: (key: string, direction: "asc" | "desc") => void;
   setSearch: (value: string) => void;
   setOffset: (nextOffset: number) => void;
   getFilter: (key: string, fallback?: string) => string;
@@ -21,34 +25,58 @@ export interface ListParamsController {
  * `useSearchParams`. Automatically resets `offset` to `0` when search or filters change.
  */
 export function useListParams(options: UseListParamsOptions = {}): ListParamsController {
-  const { debounceMs = 250 } = options;
+  const { debounceMs = 250, queryPrefix } = options;
   const [searchParams, setSearchParams] = useSearchParams();
+  const getQueryKey = useCallback(
+    (key: string) => (queryPrefix ? `${queryPrefix}_${key}` : key),
+    [queryPrefix],
+  );
 
-  const search = searchParams.get("q") ?? "";
+  const search = searchParams.get(getQueryKey("q")) ?? "";
   const debouncedSearch = useDebouncedValue(search.trim(), debounceMs);
-  const rawOffset = Number(searchParams.get("offset") ?? "0");
+  const rawOffset = Number(searchParams.get(getQueryKey("offset")) ?? "0");
   const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? Math.floor(rawOffset) : 0;
+  const sortKey = searchParams.get(getQueryKey("sort")) ?? "";
+  const rawDirection = searchParams.get(getQueryKey("direction"));
+  const sortDirection = rawDirection === "desc" ? "desc" : "asc";
+
+  const setSort = useCallback(
+    (key: string, direction: "asc" | "desc") => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set(getQueryKey("sort"), key);
+          next.set(getQueryKey("direction"), direction);
+          next.delete(getQueryKey("offset"));
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [getQueryKey, setSearchParams],
+  );
 
   const setSearch = useCallback(
     (value: string) => {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
+          const searchKey = getQueryKey("q");
 
           if (value) {
-            next.set("q", value);
+            next.set(searchKey, value);
           } else {
-            next.delete("q");
+            next.delete(searchKey);
           }
 
-          next.delete("offset");
+          next.delete(getQueryKey("offset"));
 
           return next;
         },
         { replace: true },
       );
     },
-    [setSearchParams],
+    [getQueryKey, setSearchParams],
   );
 
   const setOffset = useCallback(
@@ -57,11 +85,12 @@ export function useListParams(options: UseListParamsOptions = {}): ListParamsCon
         (prev) => {
           const next = new URLSearchParams(prev);
           const safeOffset = Math.max(0, Math.floor(nextOffset));
+          const offsetKey = getQueryKey("offset");
 
           if (safeOffset > 0) {
-            next.set("offset", String(safeOffset));
+            next.set(offsetKey, String(safeOffset));
           } else {
-            next.delete("offset");
+            next.delete(offsetKey);
           }
 
           return next;
@@ -69,14 +98,14 @@ export function useListParams(options: UseListParamsOptions = {}): ListParamsCon
         { replace: true },
       );
     },
-    [setSearchParams],
+    [getQueryKey, setSearchParams],
   );
 
   const getFilter = useCallback(
     (key: string, fallback = ""): string => {
-      return searchParams.get(key) ?? fallback;
+      return searchParams.get(getQueryKey(key)) ?? fallback;
     },
-    [searchParams],
+    [getQueryKey, searchParams],
   );
 
   const setFilter = useCallback(
@@ -84,27 +113,31 @@ export function useListParams(options: UseListParamsOptions = {}): ListParamsCon
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
+          const filterKey = getQueryKey(key);
 
           if (value && value !== fallback) {
-            next.set(key, value);
+            next.set(filterKey, value);
           } else {
-            next.delete(key);
+            next.delete(filterKey);
           }
 
-          next.delete("offset");
+          next.delete(getQueryKey("offset"));
 
           return next;
         },
         { replace: true },
       );
     },
-    [setSearchParams],
+    [getQueryKey, setSearchParams],
   );
 
   return {
     search,
     debouncedSearch,
     offset,
+    sortKey,
+    sortDirection,
+    setSort,
     setSearch,
     setOffset,
     getFilter,

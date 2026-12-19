@@ -3,7 +3,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { parseJsonBody } from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { batchProductsSchema } from "./schemas.js";
 import type { SalesChannelService } from "./service.js";
@@ -16,7 +16,17 @@ export function createSalesChannelAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "products:read"), async (c) => {
-    const sales_channels = await salesChannelService.list();
+    const params = parsePagination(c);
+    const sales_channels = applyListQuery(await salesChannelService.list(), params, {
+      searchText: (channel) =>
+        `${channel.name} ${channel.description ?? ""} ${channel.isDefault ? "default" : ""} ${channel.isDisabled ? "disabled" : "active"}`,
+      sortFields: {
+        name: (channel) => channel.name,
+        createdAt: (channel) => channel.createdAt,
+        isDefault: (channel) => channel.isDefault,
+        isDisabled: (channel) => channel.isDisabled,
+      },
+    });
     return respond.ok(c, { sales_channels, count: sales_channels.length });
   });
 

@@ -12,6 +12,7 @@ import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { TaxDrawers } from "../components/TaxDrawers";
 import { useTaxMutations, useTaxRegions } from "../hooks/useOperations";
 import {
@@ -26,12 +27,17 @@ type TaxOverlay = { type: "create-region" } | { type: "manage-rates"; region: Ta
 export function TaxSettingsPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<TaxOverlay>();
+  const list = useListParams();
 
   const activeOverlay = overlay.data;
   const regionDrawerOpen = activeOverlay?.type === "create-region";
   const ratesTarget = activeOverlay?.type === "manage-rates" ? activeOverlay.region : null;
 
-  const query = useTaxRegions();
+  const query = useTaxRegions({
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const { createRegionMutation, deleteRegionMutation, createRateMutation, deleteRateMutation } =
     useTaxMutations();
 
@@ -118,8 +124,14 @@ export function TaxSettingsPage() {
 
   const columns: DataTableColumn<TaxRegionDTO>[] = [
     {
-      key: "country",
+      key: "countryCode",
       header: "Tax Region",
+      sortable: true,
+      maxWidth: 220,
+      text: (r) =>
+        r.provinceCode
+          ? `${r.countryCode.toUpperCase()} - ${r.provinceCode}`
+          : r.countryCode.toUpperCase(),
       render: (r) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold uppercase text-slate-700">
@@ -138,6 +150,7 @@ export function TaxSettingsPage() {
     {
       key: "defaultRate",
       header: "Default Rate",
+      sortable: true,
       render: (r) => <Badge variant="accent">{r.defaultRate}%</Badge>,
     },
     {
@@ -212,6 +225,12 @@ export function TaxSettingsPage() {
         loading={query.isLoading}
         error={query.error}
         onRetry={() => void query.refetch()}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="tax region"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No tax regions configured"
         emptyDescription="Add a country tax region for checkout."
       />

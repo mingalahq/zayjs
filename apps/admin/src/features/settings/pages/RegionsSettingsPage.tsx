@@ -10,6 +10,7 @@ import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CountryChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { useRegionMutations, useRegionsList } from "../hooks/useSettings";
 import { type RegionFormValues, regionFormSchema } from "../schemas/settings.schema";
 
@@ -38,12 +39,17 @@ type RegionOverlay = { type: "create" } | { type: "edit"; region: RegionDTO };
 export function RegionsSettingsPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<RegionOverlay>();
+  const list = useListParams();
 
   const activeOverlay = overlay.data;
   const drawerOpen = overlay.isOpen;
   const editing = activeOverlay?.type === "edit" ? activeOverlay.region : null;
 
-  const { data, isLoading, error, refetch } = useRegionsList();
+  const { data, isLoading, error, refetch } = useRegionsList(undefined, {
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const { saveMutation, deleteMutation } = useRegionMutations();
 
   const form = useForm<RegionFormValues>({
@@ -91,6 +97,9 @@ export function RegionsSettingsPage() {
     {
       key: "name",
       header: "Region",
+      sortable: true,
+      maxWidth: 220,
+      text: (r) => r.name,
       render: (r) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
@@ -106,8 +115,9 @@ export function RegionsSettingsPage() {
       ),
     },
     {
-      key: "currency",
+      key: "currencyCode",
       header: "Currency",
+      sortable: true,
       render: (r) => <Badge variant="accent">{r.currencyCode.toUpperCase()}</Badge>,
     },
     {
@@ -190,6 +200,12 @@ export function RegionsSettingsPage() {
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="region"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No regions configured"
         emptyDescription="Add a region to configure store currencies."
       />

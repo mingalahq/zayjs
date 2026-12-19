@@ -87,6 +87,10 @@ describe("Workflow Reliability (Late-Timeout Compensation & Crash Recovery)", ()
       metadata: { __workflowVersion: "1.0.0" },
     });
 
+    expect((await repo.listAll()).map((execution) => execution.id)).toEqual(
+      expect.arrayContaining(["wfr_crashed_v1", "wfr_crashed_v2"]),
+    );
+
     const summary = await engine.recoverStaleRuns(0);
     expect(summary.recovered).toBe(1);
     expect(summary.skipped).toBe(1);

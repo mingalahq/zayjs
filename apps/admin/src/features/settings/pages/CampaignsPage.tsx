@@ -6,15 +6,7 @@ import {
 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { CampaignDTO } from "@zay/types";
-import {
-  Badge,
-  Button,
-  Drawer,
-  Field,
-  Input,
-  PageHeader,
-  Select,
-} from "@zay/ui";
+import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
 import { Controller, useForm } from "react-hook-form";
 import {
   useCampaignMutations,
@@ -22,14 +14,17 @@ import {
 } from "@/features/settings/hooks/useCatalogAndOperations";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
-import {
-  type CampaignFormValues,
-  campaignFormSchema,
-} from "../schemas/settings.schema";
+import { type CampaignFormValues, campaignFormSchema } from "../schemas/settings.schema";
 
 export function CampaignsPage() {
-  const query = useCampaigns();
+  const list = useListParams();
+  const query = useCampaigns({
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const createDrawer = useDisclosure();
   const { createMutation, deleteMutation } = useCampaignMutations();
 
@@ -60,6 +55,10 @@ export function CampaignsPage() {
     {
       key: "name",
       header: "Campaign",
+      maxWidth: 220,
+      sortable: true,
+      sortValue: (c) => c.name,
+      text: (c) => `${c.name} ${c.campaignIdentifier} ${c.description ?? ""}`,
       render: (c) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -67,9 +66,7 @@ export function CampaignsPage() {
           </div>
           <div>
             <p className="font-medium text-slate-900">{c.name}</p>
-            <p className="font-mono text-xs text-slate-400">
-              {c.campaignIdentifier}
-            </p>
+            <p className="font-mono text-xs text-slate-400">{c.campaignIdentifier}</p>
           </div>
         </div>
       ),
@@ -77,6 +74,9 @@ export function CampaignsPage() {
     {
       key: "budget",
       header: "Budget",
+      sortable: true,
+      sortValue: (c) => c.budgetUsed,
+      text: (c) => `${c.budgetUsed} ${c.budgetLimit ?? "unlimited"} ${c.budgetType}`,
       render: (c) => (
         <Badge variant="accent">
           {c.budgetUsed} / {c.budgetLimit ?? "∞"} ({c.budgetType})
@@ -86,11 +86,10 @@ export function CampaignsPage() {
     {
       key: "createdAt",
       header: "Created",
-      render: (c) => (
-        <span className="text-xs text-slate-500">
-          {formatDateTime(c.createdAt)}
-        </span>
-      ),
+      nowrap: true,
+      sortable: true,
+      sortValue: (c) => c.createdAt,
+      render: (c) => <span className="text-xs text-slate-500">{formatDateTime(c.createdAt)}</span>,
     },
     {
       key: "actions",
@@ -98,11 +97,7 @@ export function CampaignsPage() {
       align: "right",
       render: (c) => (
         <PermissionGate permission="products:write">
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() => deleteMutation.mutate(c.id)}
-          >
+          <Button size="sm" variant="danger" onClick={() => deleteMutation.mutate(c.id)}>
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         </PermissionGate>
@@ -132,6 +127,13 @@ export function CampaignsPage() {
         loading={query.isLoading}
         error={query.error}
         onRetry={() => void query.refetch()}
+        count={query.data?.count ?? query.data?.campaigns.length ?? 0}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="campaign name or identifier"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No campaigns yet"
         emptyDescription="Group promo codes under campaigns with budgets."
       />
@@ -145,11 +147,7 @@ export function CampaignsPage() {
             <Button variant="secondary" onClick={createDrawer.close}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              form="campaign-form"
-              disabled={createMutation.isPending}
-            >
+            <Button type="submit" form="campaign-form" disabled={createMutation.isPending}>
               Create Campaign
             </Button>
           </>
@@ -161,11 +159,7 @@ export function CampaignsPage() {
           className="space-y-4"
           noValidate
         >
-          <Field
-            label="Campaign Name"
-            required
-            error={form.formState.errors.name?.message}
-          >
+          <Field label="Campaign Name" required error={form.formState.errors.name?.message}>
             <Input {...form.register("name")} placeholder="e.g. Launch Sale" />
           </Field>
           <Field
@@ -173,10 +167,7 @@ export function CampaignsPage() {
             required
             error={form.formState.errors.campaignIdentifier?.message}
           >
-            <Input
-              {...form.register("campaignIdentifier")}
-              placeholder="launch-2026"
-            />
+            <Input {...form.register("campaignIdentifier")} placeholder="launch-2026" />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Budget Type">
@@ -204,10 +195,7 @@ export function CampaignsPage() {
             </Field>
           </div>
           <Field label="Description">
-            <Input
-              {...form.register("description")}
-              placeholder="Optional notes"
-            />
+            <Input {...form.register("description")} placeholder="Optional notes" />
           </Field>
         </form>
       </Drawer>

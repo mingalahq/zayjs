@@ -180,12 +180,8 @@ export function ModularArchitecture() {
                 <Icon className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-medium text-fd-foreground">
-                  {title}
-                </div>
-                <div className="truncate text-[11px] text-fd-muted-foreground">
-                  {meta}
-                </div>
+                <div className="truncate text-sm font-medium text-fd-foreground">{title}</div>
+                <div className="truncate text-[11px] text-fd-muted-foreground">{meta}</div>
               </div>
             </Link>
           ))}
@@ -200,9 +196,7 @@ export function ModularArchitecture() {
           <span className="text-[11px] font-semibold tracking-wider text-fd-foreground uppercase">
             2 · ZayJS Core Runtime
           </span>
-          <span className="text-[11px] text-fd-muted-foreground">
-            @zay/core · @zay/module-sdk
-          </span>
+          <span className="text-[11px] text-fd-muted-foreground">@zay/core · @zay/module-sdk</span>
         </div>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {CORE_CAPABILITIES.map(({ icon: Icon, label, href }) => (
@@ -268,9 +262,7 @@ export function ModularArchitecture() {
           <span className="text-[11px] font-semibold tracking-wider text-fd-muted-foreground uppercase">
             3 · Core Domain Modules
           </span>
-          <span className="text-[11px] text-fd-muted-foreground">
-            Zero cross-module SQL FKs
-          </span>
+          <span className="text-[11px] text-fd-muted-foreground">Zero cross-module SQL FKs</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {DOMAIN_MODULES.map(({ icon: Icon, title, href, items }) => (
@@ -321,12 +313,8 @@ export function ModularArchitecture() {
             >
               <Icon className="mt-0.5 h-4 w-4 shrink-0 text-fd-muted-foreground transition group-hover:text-fd-foreground" />
               <div className="min-w-0">
-                <div className="truncate text-xs font-semibold text-fd-foreground">
-                  {title}
-                </div>
-                <div className="mt-0.5 text-[11px] text-fd-muted-foreground">
-                  {detail}
-                </div>
+                <div className="truncate text-xs font-semibold text-fd-foreground">{title}</div>
+                <div className="mt-0.5 text-[11px] text-fd-muted-foreground">{detail}</div>
               </div>
             </Link>
           ))}

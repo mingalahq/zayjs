@@ -24,6 +24,7 @@ export interface NavItemConfig {
   label: string;
   icon: TablerIcon;
   permission?: PermissionString;
+  section?: "General" | "Developer";
   children?: Array<{ to: string; label: string }>;
 }
 
@@ -71,49 +72,103 @@ export const CORE_NAV_ITEMS: NavItemConfig[] = [
 ];
 
 export const SETTINGS_NAV_ITEMS: NavItemConfig[] = [
-  { to: "/settings/store", label: "Store", icon: Store, permission: "settings:read" },
-  { to: "/settings/regions", label: "Regions", icon: Globe, permission: "settings:read" },
-  { to: "/settings/taxes", label: "Taxes", icon: Percent, permission: "settings:read" },
+  {
+    to: "/settings/store",
+    label: "Store",
+    icon: Store,
+    permission: "settings:read",
+    section: "General",
+  },
+  {
+    to: "/settings/regions",
+    label: "Regions",
+    icon: Globe,
+    permission: "settings:read",
+    section: "General",
+  },
+  {
+    to: "/settings/taxes",
+    label: "Taxes",
+    icon: Percent,
+    permission: "settings:read",
+    section: "General",
+  },
   {
     to: "/settings/product-types",
     label: "Types & Tags",
     icon: Tag,
     permission: "products:read",
+    section: "General",
   },
   {
     to: "/settings/reasons",
     label: "Refund Reasons",
     icon: Package,
     permission: "settings:read",
+    section: "General",
   },
   {
     to: "/settings/sales-channels",
     label: "Sales Channels",
     icon: ShoppingBag,
     permission: "products:read",
+    section: "General",
   },
   {
     to: "/settings/locations",
     label: "Stock Locations",
     icon: MapPin,
     permission: "inventory:read",
+    section: "General",
   },
   {
     to: "/settings/shipping",
     label: "Shipping Zones",
     icon: Truck,
     permission: "inventory:read",
+    section: "General",
   },
-  { to: "/settings/users", label: "Team & Invites", icon: Users, permission: "settings:read" },
-  { to: "/settings/roles", label: "Roles & RBAC", icon: Shield, permission: "settings:read" },
-  { to: "/settings/api-keys", label: "API Keys", icon: KeyRound, permission: "settings:read" },
-  { to: "/settings/webhooks", label: "Webhooks", icon: Webhook, permission: "settings:read" },
-  { to: "/settings/workflows", label: "Workflows", icon: Activity, permission: "settings:read" },
+  {
+    to: "/settings/users",
+    label: "Team & Invites",
+    icon: Users,
+    permission: "settings:read",
+    section: "General",
+  },
+  {
+    to: "/settings/roles",
+    label: "Roles & RBAC",
+    icon: Shield,
+    permission: "settings:read",
+    section: "General",
+  },
+  {
+    to: "/settings/api-keys",
+    label: "API Keys",
+    icon: KeyRound,
+    permission: "settings:read",
+    section: "Developer",
+  },
+  {
+    to: "/settings/webhooks",
+    label: "Webhooks",
+    icon: Webhook,
+    permission: "settings:read",
+    section: "Developer",
+  },
+  {
+    to: "/settings/workflows",
+    label: "Workflows",
+    icon: Activity,
+    permission: "settings:read",
+    section: "Developer",
+  },
   {
     to: "/settings/plugins",
     label: "Kernel & Plugins",
     icon: Blocks,
     permission: "settings:read",
+    section: "Developer",
   },
 ];
 

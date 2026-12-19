@@ -1,9 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconArrowLeft as ArrowLeft,
-  IconPlus as Plus,
-  IconTrash as Trash2,
-} from "@tabler/icons-react";
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import {
@@ -20,7 +16,7 @@ import {
 } from "@zay/ui";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useProductDetail, useProductsList } from "@/features/products/hooks/useProducts";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
@@ -110,13 +106,7 @@ export function PriceListDetailPage() {
   }
 
   if (!priceList) {
-    return (
-      <NotFoundCard
-        label="Price list not found."
-        backTo="/price-lists"
-        backLabel="Back to Price Lists"
-      />
-    );
+    return <NotFoundCard label="Price list not found." />;
   }
 
   const variantOptions = (selectedProductQuery.data?.product.variants ?? [])
@@ -129,20 +119,15 @@ export function PriceListDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link to="/price-lists" className="rounded-xl p-2 text-slate-500 hover:bg-slate-200/60">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-semibold text-slate-900">{priceList.title}</h1>
-              <StatusBadge status={priceList.status} />
-              <Badge variant="accent">{priceList.type}</Badge>
-            </div>
-            {priceList.description && (
-              <p className="text-xs text-slate-500">{priceList.description}</p>
-            )}
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-semibold text-slate-900">{priceList.title}</h1>
+            <StatusBadge status={priceList.status} />
+            <Badge variant="accent">{priceList.type}</Badge>
           </div>
+          {priceList.description && (
+            <p className="text-xs text-slate-500">{priceList.description}</p>
+          )}
         </div>
         <PermissionGate permission="products:write">
           <div className="flex items-center gap-2">

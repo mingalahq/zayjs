@@ -4,7 +4,6 @@ import {
   IconShieldExclamation as ShieldAlert,
 } from "@tabler/icons-react";
 import { Button, Card, Skeleton } from "@zay/ui";
-import { Link } from "react-router-dom";
 import { ZayApiError } from "@/shared/api/client";
 import { getErrorMessage } from "@/shared/lib/format";
 
@@ -66,24 +65,10 @@ export function DetailLoadingSkeleton() {
   );
 }
 
-export function NotFoundCard({
-  label,
-  backTo,
-  backLabel,
-}: {
-  label: string;
-  backTo: string;
-  backLabel: string;
-}) {
+export function NotFoundCard({ label }: { label: string }) {
   return (
     <Card className="py-10 text-center">
       <p className="text-sm font-semibold text-slate-900">{label}</p>
-      <Link
-        to={backTo}
-        className="mt-3 inline-block text-xs font-medium text-indigo-600 hover:underline"
-      >
-        ← {backLabel}
-      </Link>
     </Card>
   );
 }

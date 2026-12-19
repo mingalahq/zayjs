@@ -9,7 +9,7 @@ import type {
   OrderStatus,
   PaymentCollectionStatus,
 } from "@zay/types";
-import { and, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { generateEntityId } from "../id.js";
 import { orderEvents, orderItems, orderReturns, orders } from "../schemas/order.js";
@@ -49,6 +49,8 @@ export interface OrderListFilters {
   email?: string;
   limit?: number;
   offset?: number;
+  sort?: string;
+  direction?: "asc" | "desc";
 }
 
 export interface AddOrderEventInput {
@@ -233,7 +235,30 @@ export class PostgresOrderRepository implements OrderRepository {
         .select()
         .from(orders)
         .where(whereClause)
-        .orderBy(desc(orders.displayId))
+        .orderBy(
+          ...(() => {
+            const direction = filters.direction === "asc" ? asc : desc;
+            if (filters.sort === "displayId") {
+              return [direction(orders.displayId)];
+            }
+            if (filters.sort === "date") {
+              return [direction(orders.createdAt), asc(orders.id)];
+            }
+            if (filters.sort === "customer") {
+              return [direction(orders.email), asc(orders.id)];
+            }
+            if (filters.sort === "payment") {
+              return [direction(orders.paymentStatus), asc(orders.id)];
+            }
+            if (filters.sort === "fulfillment") {
+              return [direction(orders.fulfillmentStatus), asc(orders.id)];
+            }
+            if (filters.sort === "total") {
+              return [direction(orders.total), asc(orders.id)];
+            }
+            return [desc(orders.displayId)];
+          })(),
+        )
         .limit(limit)
         .offset(offset),
     ]);

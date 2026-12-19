@@ -11,7 +11,16 @@ export interface UpsertPromotionPayload {
 }
 
 export const promotionsApi = {
-  list(params: { limit?: number; offset?: number; q?: string; status?: string } = {}) {
+  list(
+    params: {
+      limit?: number;
+      offset?: number;
+      q?: string;
+      status?: string;
+      sort?: string;
+      direction?: "asc" | "desc";
+    } = {},
+  ) {
     return adminSdk.admin.promotions.list(params);
   },
 

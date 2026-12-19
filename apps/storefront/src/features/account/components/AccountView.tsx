@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { Button, Card, DialogModal, Skeleton } from "@zay/ui";
 import { useState } from "react";
+import { TruncatedText } from "@/shared/components/TruncatedText";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatPersonName } from "@/shared/lib/format";
 import { useCustomerOrders, useCustomerProfile, useCustomerSession } from "../hooks/useAccount";
@@ -72,10 +73,10 @@ export function AccountView() {
             <User className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">
-              {displayName}
+            <h1 className="min-w-0 text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">
+              <TruncatedText>{displayName}</TruncatedText>
             </h1>
-            <p className="truncate text-xs text-neutral-500">{user.email}</p>
+            <TruncatedText className="text-xs text-neutral-500">{user.email}</TruncatedText>
           </div>
         </div>
 

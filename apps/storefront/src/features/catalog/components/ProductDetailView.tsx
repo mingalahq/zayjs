@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  IconArrowLeft as ArrowLeft,
   IconCheck as Check,
   IconMinus as Minus,
   IconPlus as Plus,
@@ -11,9 +10,9 @@ import {
 } from "@tabler/icons-react";
 import type { ProductDTO } from "@zay/types";
 import { Button } from "@zay/ui";
-import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";
 
 export function ProductDetailView({
@@ -54,15 +53,11 @@ export function ProductDetailView({
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <Link
-        href="/#catalog"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 transition hover:text-neutral-950"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to shop
-      </Link>
-
-      <div className="mt-6 grid items-start gap-8 sm:mt-8 lg:grid-cols-12 lg:gap-12">
+      <ZayBreadcrumbs
+        className="mb-6"
+        items={[{ label: "Shop", href: "/#catalog" }, { label: product.title }]}
+      />
+      <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-stone-100 lg:col-span-7">
           <div className="flex aspect-square w-full items-center justify-center">
             {product.thumbnail ? (

@@ -2,7 +2,7 @@ import type { CampaignRepository } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import { createCampaignSchema, createPromotionRuleSchema, type RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 
 export function createCampaignsAdminRouter(
@@ -12,7 +12,17 @@ export function createCampaignsAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "products:read"), async (c) => {
-    const campaigns = await repo.listCampaigns();
+    const params = parsePagination(c);
+    const campaigns = applyListQuery(await repo.listCampaigns(), params, {
+      searchText: (campaign) =>
+        `${campaign.name} ${campaign.campaignIdentifier} ${campaign.description ?? ""} ${campaign.budgetType} ${campaign.budgetUsed} ${campaign.budgetLimit ?? ""} ${campaign.currencyCode ?? ""} ${campaign.startsAt ?? ""} ${campaign.endsAt ?? ""}`,
+      sortFields: {
+        name: (campaign) => campaign.name,
+        budget: (campaign) => campaign.budgetUsed,
+        createdAt: (campaign) => campaign.createdAt,
+      },
+    });
+
     return respond.ok(c, { campaigns, count: campaigns.length });
   });
 

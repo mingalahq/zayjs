@@ -1,7 +1,4 @@
-type SaveButtonLabelResolver = (
-  isPending: boolean,
-  isEditing: boolean,
-) => string;
+type SaveButtonLabelResolver = (isPending: boolean, isEditing: boolean) => string;
 
 interface SaveButtonLabels {
   pending: string;
@@ -9,9 +6,7 @@ interface SaveButtonLabels {
   create: string;
 }
 
-export function saveButtonLabelResolver(
-  labels: SaveButtonLabels,
-): SaveButtonLabelResolver {
+export function saveButtonLabelResolver(labels: SaveButtonLabels): SaveButtonLabelResolver {
   return (isPending, isEditing) => {
     if (isPending) {
       return labels.pending;
@@ -25,9 +20,8 @@ export function saveButtonLabelResolver(
   };
 }
 
-export const getSaveButtonLabel: SaveButtonLabelResolver =
-  saveButtonLabelResolver({
-    pending: "Saving...",
-    editing: "Save Changes",
-    create: "Create",
-  });
+export const getSaveButtonLabel: SaveButtonLabelResolver = saveButtonLabelResolver({
+  pending: "Saving...",
+  editing: "Save Changes",
+  create: "Create",
+});

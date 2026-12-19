@@ -1,7 +1,7 @@
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { TaxService } from "./service.js";
 
@@ -12,7 +12,17 @@ export function createTaxAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
-    const tax_regions = await taxService.listRegions();
+    const params = parsePagination(c);
+    const tax_regions = applyListQuery(await taxService.listRegions(), params, {
+      searchText: (region) =>
+        `${region.countryCode} ${region.provinceCode ?? ""} ${region.rates.map((rate) => `${rate.name} ${rate.code ?? ""}`).join(" ")}`,
+      sortFields: {
+        countryCode: (region) => region.countryCode,
+        provinceCode: (region) => region.provinceCode,
+        defaultRate: (region) => region.defaultRate,
+        isTaxInclusive: (region) => region.isTaxInclusive,
+      },
+    });
     return respond.ok(c, { tax_regions, count: tax_regions.length });
   });
 

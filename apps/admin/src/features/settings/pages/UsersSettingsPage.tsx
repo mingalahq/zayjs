@@ -27,6 +27,7 @@ import { useAuth } from "@/features/auth/context/AuthProvider";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { useStaffInvites, useStaffUsers, useTeamMutations } from "../hooks/useOperations";
 import { useRbacRoles } from "../hooks/useSettings";
@@ -39,6 +40,8 @@ export function UsersSettingsPage() {
   const { user: currentUser } = useAuth();
   const confirm = useConfirm();
   const overlay = useDisclosure<UsersOverlay>();
+  const usersList = useListParams({ queryPrefix: "users" });
+  const invitesList = useListParams({ queryPrefix: "invites" });
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const wasInviteOpenRef = useRef(false);
@@ -47,8 +50,16 @@ export function UsersSettingsPage() {
   const inviteOpen = activeOverlay?.type === "invite";
   const roleTarget = activeOverlay?.type === "roles" ? activeOverlay.user : null;
 
-  const usersQuery = useStaffUsers();
-  const invitesQuery = useStaffInvites();
+  const usersQuery = useStaffUsers({
+    q: usersList.debouncedSearch || undefined,
+    sort: usersList.sortKey || undefined,
+    direction: usersList.sortDirection,
+  });
+  const invitesQuery = useStaffInvites({
+    q: invitesList.debouncedSearch || undefined,
+    sort: invitesList.sortKey || undefined,
+    direction: invitesList.sortDirection,
+  });
   const rolesQuery = useRbacRoles();
   const { updateRolesMutation, deleteUserMutation, createInviteMutation, deleteInviteMutation } =
     useTeamMutations();
@@ -101,8 +112,11 @@ export function UsersSettingsPage() {
 
   const userColumns: DataTableColumn<StaffUserDTO>[] = [
     {
-      key: "user",
+      key: "name",
       header: "Member",
+      sortable: true,
+      maxWidth: 220,
+      text: (u) => (u.name ? `${u.name} - ${u.email}` : u.email),
       render: (u) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -118,6 +132,7 @@ export function UsersSettingsPage() {
     {
       key: "roles",
       header: "Assigned Roles",
+      sortable: true,
       render: (u) => (
         <div className="flex flex-wrap gap-1">
           {u.roles.map((r) => (
@@ -131,6 +146,8 @@ export function UsersSettingsPage() {
     {
       key: "createdAt",
       header: "Joined",
+      sortable: true,
+      nowrap: true,
       render: (u) => <span className="text-xs text-slate-500">{formatDateTime(u.createdAt)}</span>,
     },
     {
@@ -172,6 +189,8 @@ export function UsersSettingsPage() {
     {
       key: "email",
       header: "Email",
+      maxWidth: 220,
+      text: (inv) => inv.email,
       render: (inv) => (
         <div>
           <p className="font-medium text-slate-900">{inv.email}</p>
@@ -180,8 +199,9 @@ export function UsersSettingsPage() {
       ),
     },
     {
-      key: "role",
+      key: "roleId",
       header: "Role",
+      sortable: true,
       render: (inv) => <Badge variant="neutral">{inv.roleId}</Badge>,
     },
     {
@@ -192,6 +212,8 @@ export function UsersSettingsPage() {
     {
       key: "expiresAt",
       header: "Expires",
+      sortable: true,
+      nowrap: true,
       render: (inv) => (
         <span className="text-xs text-slate-500">{formatDateTime(inv.expiresAt)}</span>
       ),
@@ -258,6 +280,13 @@ export function UsersSettingsPage() {
         loading={usersQuery.isLoading}
         error={usersQuery.error}
         onRetry={() => void usersQuery.refetch()}
+        count={usersQuery.data?.count ?? 0}
+        searchValue={usersList.search}
+        onSearchChange={usersList.setSearch}
+        searchableName="staff name or email"
+        sortKey={usersList.sortKey}
+        sortDirection={usersList.sortDirection}
+        onSortChange={(sort) => usersList.setSort(sort.key, sort.direction)}
         emptyTitle="No staff users yet"
         emptyDescription="Invite team members with role-scoped admin access."
       />
@@ -277,6 +306,13 @@ export function UsersSettingsPage() {
           loading={invitesQuery.isLoading}
           error={invitesQuery.error}
           onRetry={() => void invitesQuery.refetch()}
+          count={invitesQuery.data?.count ?? 0}
+          searchValue={invitesList.search}
+          onSearchChange={invitesList.setSearch}
+          searchableName="invitation email"
+          sortKey={invitesList.sortKey}
+          sortDirection={invitesList.sortDirection}
+          onSortChange={(sort) => invitesList.setSort(sort.key, sort.direction)}
           emptyTitle="No pending invites"
           emptyDescription="Pending team invitations appear here until accepted."
         />

@@ -25,6 +25,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import type { ApiKeyWithChannelsDTO } from "../api/settings.api";
 import { useApiKeyMutations, useApiKeysList, useSalesChannelsList } from "../hooks/useSettings";
@@ -44,6 +45,7 @@ export function ApiKeysSettingsPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
   const overlay = useDisclosure<ApiKeyOverlay>();
+  const list = useListParams();
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const activeOverlay = overlay.data;
@@ -51,7 +53,11 @@ export function ApiKeysSettingsPage() {
   const channelTarget = activeOverlay?.type === "channels" ? activeOverlay.apiKey : null;
   const createdKey = activeOverlay?.type === "created" ? activeOverlay : null;
 
-  const keysQuery = useApiKeysList();
+  const keysQuery = useApiKeysList({
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const channelsQuery = useSalesChannelsList(true);
   const { createMutation, revokeMutation, syncChannelsMutation } = useApiKeyMutations();
 
@@ -119,6 +125,9 @@ export function ApiKeysSettingsPage() {
     {
       key: "title",
       header: "API Key",
+      sortable: true,
+      maxWidth: 220,
+      text: (k) => k.title,
       render: (k) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -134,6 +143,7 @@ export function ApiKeysSettingsPage() {
     {
       key: "type",
       header: "Type",
+      sortable: true,
       render: (k) => (
         <Badge variant={k.type === "publishable" ? "accent" : "warning"}>{k.type}</Badge>
       ),
@@ -164,13 +174,15 @@ export function ApiKeysSettingsPage() {
       },
     },
     {
-      key: "status",
+      key: "revokedAt",
       header: "Status",
       render: (k) => <StatusBadge status={k.revokedAt ? "canceled" : "active"} />,
     },
     {
       key: "createdAt",
       header: "Created",
+      sortable: true,
+      nowrap: true,
       render: (k) => <span className="text-xs text-slate-500">{formatDateTime(k.createdAt)}</span>,
     },
     {
@@ -245,6 +257,13 @@ export function ApiKeysSettingsPage() {
         loading={keysQuery.isLoading}
         error={keysQuery.error}
         onRetry={() => void keysQuery.refetch()}
+        count={keysQuery.data?.count ?? 0}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="API key"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No API keys yet"
         emptyDescription="Create an API key for storefront access."
       />

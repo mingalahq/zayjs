@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  IconArrowLeft as ArrowLeft,
   IconCheck as Check,
   IconCreditCard as CreditCard,
   IconMapPin as MapPin,
@@ -14,6 +13,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { TruncatedText } from "@/shared/components/TruncatedText";
 import { formatStorePrice } from "@/shared/lib/format";
 import type { StoreShippingOptionDTO } from "../api/checkout.api";
 import {
@@ -204,7 +204,9 @@ export function CheckoutView() {
                   {selected && <Check className="h-2.5 w-2.5" />}
                 </span>
                 <div className="min-w-0 text-xs">
-                  <p className="truncate font-semibold text-neutral-950">{opt.name}</p>
+                  <TruncatedText className="font-semibold text-neutral-950">
+                    {opt.name}
+                  </TruncatedText>
                   <p className="mt-0.5 text-neutral-500">
                     {opt.estimatedDays
                       ? `Estimated ${opt.estimatedDays} business day(s)`
@@ -224,7 +226,7 @@ export function CheckoutView() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-12 sm:pt-4">
         <div className="grid gap-10 lg:grid-cols-12">
           <Card className="space-y-4 lg:col-span-7">
             <Skeleton className="h-6 w-48" />
@@ -242,7 +244,7 @@ export function CheckoutView() {
 
   if (placeOrderMutation.isSuccess) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-20">
+      <main className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6 sm:pb-20 sm:pt-4">
         <Card className="flex flex-col items-center gap-3 py-12 text-center">
           <Spinner size="md" />
           <p className="text-base font-semibold text-neutral-950">Order placed</p>
@@ -254,7 +256,7 @@ export function CheckoutView() {
 
   if (!cart || cart.items.length === 0) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-20">
+      <main className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6 sm:pb-20 sm:pt-4">
         <Card>
           <EmptyState
             title="Your bag is empty"
@@ -271,16 +273,8 @@ export function CheckoutView() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <Link
-        href="/#catalog"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 transition hover:text-neutral-950"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Continue shopping
-      </Link>
-
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
+    <main className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-12 sm:pt-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight text-neutral-950 sm:text-3xl">
           Checkout
         </h1>
@@ -342,12 +336,12 @@ export function CheckoutView() {
                         }`}
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-neutral-950">
+                          <TruncatedText className="font-semibold text-neutral-950">
                             {addr.addressName || addr.address1}
-                          </p>
-                          <p className="mt-0.5 truncate text-neutral-500">
+                          </TruncatedText>
+                          <TruncatedText className="mt-0.5 text-neutral-500">
                             {addr.address1}, {addr.city} ({addr.countryCode.toUpperCase()})
-                          </p>
+                          </TruncatedText>
                         </div>
                         {active && (
                           <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white">

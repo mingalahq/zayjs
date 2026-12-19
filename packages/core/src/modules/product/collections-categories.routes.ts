@@ -14,7 +14,10 @@ export function createCollectionsAdminRouter(
   router.get("/", requirePermission(rbac, "products:read"), async (c) => {
     const pagination = parsePagination(c);
     const items = await productService.listCollections();
-    const page = applyPagination(items, pagination, (col) => `${col.title} ${col.handle}`);
+    const page = applyPagination(items, pagination, (col) => `${col.title} ${col.handle}`, {
+      title: (col) => col.title,
+      handle: (col) => col.handle,
+    });
 
     return respond.ok(c, {
       collections: page.items,
@@ -64,7 +67,10 @@ export function createCategoriesAdminRouter(
   router.get("/", requirePermission(rbac, "products:read"), async (c) => {
     const pagination = parsePagination(c);
     const items = await productService.listCategories();
-    const page = applyPagination(items, pagination, (cat) => `${cat.name} ${cat.handle}`);
+    const page = applyPagination(items, pagination, (cat) => `${cat.name} ${cat.handle}`, {
+      name: (cat) => cat.name,
+      handle: (cat) => cat.handle,
+    });
 
     return respond.ok(c, {
       product_categories: page.items,

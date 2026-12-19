@@ -14,17 +14,19 @@ import { queryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { operationsApi } from "../api/operations.api";
 
-export function useStaffUsers() {
+type ListParams = { q?: string; sort?: string; direction?: "asc" | "desc" };
+
+export function useStaffUsers(params: ListParams = {}) {
   return useQuery({
-    queryKey: queryKeys.settings.users(),
-    queryFn: operationsApi.listUsers,
+    queryKey: [...queryKeys.settings.users(), params],
+    queryFn: () => operationsApi.listUsers(params),
   });
 }
 
-export function useStaffInvites() {
+export function useStaffInvites(params: ListParams = {}) {
   return useQuery({
-    queryKey: queryKeys.settings.invites(),
-    queryFn: operationsApi.listInvites,
+    queryKey: [...queryKeys.settings.invites(), params],
+    queryFn: () => operationsApi.listInvites(params),
   });
 }
 
@@ -80,10 +82,10 @@ export function useTeamMutations() {
   };
 }
 
-export function useTaxRegions() {
+export function useTaxRegions(params: ListParams = {}) {
   return useQuery({
-    queryKey: queryKeys.settings.taxRegions(),
-    queryFn: operationsApi.listTaxRegions,
+    queryKey: [...queryKeys.settings.taxRegions(), params],
+    queryFn: () => operationsApi.listTaxRegions(params),
   });
 }
 

@@ -114,11 +114,7 @@ export function CreateProductDrawer({
       width="max-w-xl"
       footer={
         <>
-          {step > 1 ? (
-            <Button variant="secondary" onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}>
-              Back
-            </Button>
-          ) : (
+          {step === 1 && (
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>

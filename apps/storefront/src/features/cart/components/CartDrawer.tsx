@@ -10,6 +10,7 @@ import {
 import { Button, Drawer, EmptyState } from "@zay/ui";
 import Link from "next/link";
 import { useState } from "react";
+import { TruncatedText } from "@/shared/components/TruncatedText";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";
 import { useCart } from "../hooks/useCart";
 
@@ -90,7 +91,9 @@ export function CartDrawer() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-neutral-950">{item.title}</p>
+                      <TruncatedText className="text-sm font-medium text-neutral-950">
+                        {item.title}
+                      </TruncatedText>
                       <p className="mt-0.5 text-xs text-neutral-500">
                         {item.variantTitle ?? "Standard"}
                       </p>

@@ -30,6 +30,8 @@ export interface ProductListFilters {
   ids?: string[];
   handle?: string;
   collectionId?: string;
+  sort?: string;
+  direction?: "asc" | "desc";
 }
 
 export interface AddVariantRecordInput {
@@ -255,7 +257,24 @@ export class PostgresProductRepository implements ProductRepository {
         .select()
         .from(products)
         .where(whereClause)
-        .orderBy(desc(products.createdAt), asc(products.id))
+        .orderBy(
+          ...(() => {
+            const direction = filters.direction === "asc" ? asc : desc;
+            if (filters.sort === "title") {
+              return [direction(products.title), asc(products.id)];
+            }
+            if (filters.sort === "handle") {
+              return [direction(products.handle), asc(products.id)];
+            }
+            if (filters.sort === "status") {
+              return [direction(products.status), asc(products.id)];
+            }
+            if (filters.sort === "updatedAt") {
+              return [direction(products.updatedAt), asc(products.id)];
+            }
+            return [desc(products.createdAt), asc(products.id)];
+          })(),
+        )
         .limit(filters.limit)
         .offset(filters.offset),
     ]);

@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  saveButtonLabelResolver,
-  getSaveButtonLabel,
-} from "../src/shared/lib/button-label";
+import { saveButtonLabelResolver, getSaveButtonLabel } from "../src/shared/lib/button-label";
 
 describe("getSaveButtonLabel", () => {
   it("shows Saving while a mutation is pending", () => {

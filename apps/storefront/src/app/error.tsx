@@ -3,6 +3,7 @@
 import { IconAlertTriangle as AlertTriangle, IconRotate as RotateCcw } from "@tabler/icons-react";
 import { Button, Card } from "@zay/ui";
 import { useEffect } from "react";
+import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
 import { getErrorMessage } from "@/shared/lib/format";
 
 export default function StorefrontError({
@@ -18,6 +19,10 @@ export default function StorefrontError({
 
   return (
     <main className="mx-auto max-w-lg px-6 py-20">
+      <ZayBreadcrumbs
+        className="mb-6"
+        items={[{ label: "Shop", href: "/#catalog" }, { label: "Error" }]}
+      />
       <Card className="text-center">
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
           <AlertTriangle className="h-5 w-5" />

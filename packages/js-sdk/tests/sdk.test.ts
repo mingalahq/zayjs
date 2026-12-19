@@ -304,6 +304,7 @@ describe("@zay/js-sdk", () => {
       await sdk.admin.rbac.listRoles();
       await sdk.admin.kernel.meta();
       await sdk.admin.campaigns.list();
+      await sdk.admin.campaigns.list({ q: "holiday", sort: "name", direction: "desc" });
 
       expect(calls).toEqual([
         {
@@ -338,6 +339,11 @@ describe("@zay/js-sdk", () => {
         },
         {
           url: "http://localhost:9000/admin/campaigns",
+          method: "GET",
+          body: null,
+        },
+        {
+          url: "http://localhost:9000/admin/campaigns?q=holiday&sort=name&direction=desc",
           method: "GET",
           body: null,
         },

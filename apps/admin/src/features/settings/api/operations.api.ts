@@ -9,11 +9,12 @@ import type {
   UpdateTaxRegionInput,
 } from "@zay/types";
 import { adminSdk } from "@/shared/api/client";
+import type { SettingsListParams } from "./settings.api";
 
 export const operationsApi = {
   // Team Users & Invites
-  listUsers() {
-    return adminSdk.admin.users.list();
+  listUsers(params: SettingsListParams = {}) {
+    return adminSdk.admin.users.list(params);
   },
 
   updateUserRoles(id: string, roleIds: string[]) {
@@ -24,8 +25,8 @@ export const operationsApi = {
     return adminSdk.admin.users.delete(id);
   },
 
-  listInvites() {
-    return adminSdk.admin.invites.list();
+  listInvites(params: SettingsListParams = {}) {
+    return adminSdk.admin.invites.list(params);
   },
 
   createInvite(payload: CreateInviteInput) {
@@ -37,8 +38,8 @@ export const operationsApi = {
   },
 
   // Tax Regions & Rates
-  listTaxRegions() {
-    return adminSdk.admin.taxes.listRegions();
+  listTaxRegions(params: SettingsListParams = {}) {
+    return adminSdk.admin.taxes.listRegions(params);
   },
 
   createTaxRegion(payload: CreateTaxRegionInput) {

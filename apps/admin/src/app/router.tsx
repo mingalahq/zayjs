@@ -1,9 +1,9 @@
 import { IconShieldExclamation as ShieldAlert } from "@tabler/icons-react";
 import { hasPermissionMatch, useAdminRoutes, useCanPermission, useRbac } from "@zay/admin-sdk";
 import type { PermissionString } from "@zay/types";
-import { Button, Card, ZayLogo } from "@zay/ui";
+import { Card, ZayLogo } from "@zay/ui";
 import { lazy, Suspense } from "react";
-import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthProvider";
 import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding.constants";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
@@ -207,11 +207,6 @@ function RequirePermission({ permission }: { permission: PermissionString }) {
         <p className="mt-1 text-xs text-[var(--zay-fg-muted,#64748b)]">
           Your role does not include the required permission ({permission}) to view this section.
         </p>
-        <div className="mt-5 flex justify-center">
-          <Link to="/">
-            <Button variant="secondary">Back to Dashboard</Button>
-          </Link>
-        </div>
       </Card>
     );
   }

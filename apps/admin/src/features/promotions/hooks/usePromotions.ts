@@ -6,7 +6,14 @@ import { getErrorMessage } from "@/shared/lib/format";
 import { promotionsApi, type UpsertPromotionPayload } from "../api/promotions.api";
 
 export function usePromotionsList(
-  params: { limit?: number; offset?: number; q?: string; status?: string } = {},
+  params: {
+    limit?: number;
+    offset?: number;
+    q?: string;
+    status?: string;
+    sort?: string;
+    direction?: "asc" | "desc";
+  } = {},
 ) {
   return useQuery({
     queryKey: [...queryKeys.promotions.all(), params],

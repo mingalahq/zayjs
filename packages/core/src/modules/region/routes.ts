@@ -2,7 +2,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { parseJsonBody } from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RegionService } from "./service.js";
 
@@ -13,7 +13,17 @@ export function createRegionAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
-    const regions = await regionService.list();
+    const params = parsePagination(c);
+    const regions = applyListQuery(await regionService.list(), params, {
+      searchText: (region) =>
+        `${region.name} ${region.currencyCode} ${region.countries.map((country) => `${country.iso2} ${country.name} ${country.displayName}`).join(" ")}`,
+      sortFields: {
+        name: (region) => region.name,
+        currencyCode: (region) => region.currencyCode,
+        createdAt: (region) => region.createdAt,
+        updatedAt: (region) => region.updatedAt,
+      },
+    });
     return respond.ok(c, { regions, count: regions.length });
   });
 

@@ -18,7 +18,12 @@ export function createPromotionAdminRouter(
     const statusFiltered = params.status
       ? allPromotions.filter((p) => p.status === params.status)
       : allPromotions;
-    const page = applyPagination(statusFiltered, params, (p) => `${p.code} ${p.type} ${p.status}`);
+    const page = applyPagination(statusFiltered, params, (p) => `${p.code} ${p.type} ${p.status}`, {
+      code: (promotion) => promotion.code,
+      discount: (promotion) => promotion.value,
+      usage: (promotion) => promotion.usageCount,
+      status: (promotion) => promotion.status,
+    });
 
     return respond.ok(c, {
       promotions: page.items,

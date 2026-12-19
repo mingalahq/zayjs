@@ -101,6 +101,42 @@ describe("Catalog Extensions, Campaigns, Draft Orders & Order Edits", () => {
     });
     expect(campRes.status).toBe(201);
 
+    const secondCampaignRes = await kernel.app.request("/admin/campaigns", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-test-role": "super_admin" },
+      body: JSON.stringify({
+        name: "Black Friday",
+        campaignIdentifier: "black-friday-2026",
+        budgetType: "usage",
+        budgetLimit: 50,
+      }),
+    });
+    expect(secondCampaignRes.status).toBe(201);
+
+    const sortedCampaignsRes = await kernel.app.request(
+      "/admin/campaigns?sort=name&direction=asc",
+      { headers: { "x-test-role": "super_admin" } },
+    );
+    expect(sortedCampaignsRes.status).toBe(200);
+    const { data: sortedCampaigns } = (await sortedCampaignsRes.json()) as {
+      data: { campaigns: Array<{ name: string }>; count: number };
+    };
+    expect(sortedCampaigns.count).toBe(2);
+    expect(sortedCampaigns.campaigns.map((campaign) => campaign.name)).toEqual([
+      "Black Friday",
+      "Holiday Sale",
+    ]);
+
+    const searchedCampaignsRes = await kernel.app.request("/admin/campaigns?q=holiday-2026", {
+      headers: { "x-test-role": "super_admin" },
+    });
+    expect(searchedCampaignsRes.status).toBe(200);
+    const { data: searchedCampaigns } = (await searchedCampaignsRes.json()) as {
+      data: { campaigns: Array<{ campaignIdentifier: string }>; count: number };
+    };
+    expect(searchedCampaigns.count).toBe(1);
+    expect(searchedCampaigns.campaigns[0]?.campaignIdentifier).toBe("holiday-2026");
+
     const promo = await kernel.modules.promotion.create({
       code: "HOLIDAY20",
       valueType: "percentage",
@@ -164,6 +200,46 @@ describe("Catalog Extensions, Campaigns, Draft Orders & Order Edits", () => {
       data: { draft_order: { id: string; total: number } };
     };
     expect(draft_order.total).toBe(12500);
+
+    const secondDraftRes = await kernel.app.request("/admin/draft-orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-test-role": "super_admin" },
+      body: JSON.stringify({
+        regionId: region.id,
+        email: "other@zay.test",
+        currencyCode: "usd",
+        shippingTotal: 0,
+        note: "Online request",
+        items: [{ title: "Linen Shirt", unitPrice: 4500, quantity: 1 }],
+      }),
+    });
+    expect(secondDraftRes.status).toBe(201);
+    const {
+      data: { draft_order: secondDraft },
+    } = (await secondDraftRes.json()) as {
+      data: { draft_order: { id: string } };
+    };
+
+    const sortedDraftsRes = await kernel.app.request(
+      "/admin/draft-orders?sort=displayId&direction=desc",
+      { headers: { "x-test-role": "super_admin" } },
+    );
+    expect(sortedDraftsRes.status).toBe(200);
+    const { data: sortedDrafts } = (await sortedDraftsRes.json()) as {
+      data: { draft_orders: Array<{ id: string }>; count: number };
+    };
+    expect(sortedDrafts.count).toBe(2);
+    expect(sortedDrafts.draft_orders[0]?.id).toBe(secondDraft.id);
+
+    const searchedDraftsRes = await kernel.app.request("/admin/draft-orders?q=vip", {
+      headers: { "x-test-role": "super_admin" },
+    });
+    expect(searchedDraftsRes.status).toBe(200);
+    const { data: searchedDrafts } = (await searchedDraftsRes.json()) as {
+      data: { draft_orders: Array<{ id: string }>; count: number };
+    };
+    expect(searchedDrafts.count).toBe(1);
+    expect(searchedDrafts.draft_orders[0]?.id).toBe(draft_order.id);
 
     const convertRes = await kernel.app.request(`/admin/draft-orders/${draft_order.id}/convert`, {
       method: "POST",

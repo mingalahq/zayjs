@@ -16,9 +16,7 @@ export interface FormattableAddress {
   phone?: string | null;
 }
 
-export function formatAddressLines(
-  addr: FormattableAddress | null | undefined,
-): string[] {
+export function formatAddressLines(addr: FormattableAddress | null | undefined): string[] {
   if (!addr) {
     return [];
   }
@@ -38,9 +36,7 @@ export function formatAddressLines(
     lines.push(addr.address2);
   }
 
-  const locality = [addr.city, addr.province, addr.postalCode]
-    .filter(Boolean)
-    .join(", ");
+  const locality = [addr.city, addr.province, addr.postalCode].filter(Boolean).join(", ");
 
   if (locality) {
     lines.push(locality);

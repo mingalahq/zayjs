@@ -3,7 +3,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { parseJsonBody } from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { batchSalesChannelsSchema } from "./schemas.js";
 import type { StockLocationService } from "./service.js";
@@ -16,6 +16,7 @@ export function createStockLocationAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "inventory:read"), async (c) => {
+    const params = parsePagination(c);
     const rawLocations = await stockLocationService.list();
 
     if (rawLocations.length === 0) {
@@ -27,10 +28,20 @@ export function createStockLocationAdminRouter(
       "sales_channel",
       rawLocations.map((loc) => loc.id),
     );
-    const stock_locations = rawLocations.map((loc) => ({
+    const allLocations = rawLocations.map((loc) => ({
       ...loc,
       salesChannelIds: map.get(loc.id) ?? [],
     }));
+    const stock_locations = applyListQuery(allLocations, params, {
+      searchText: (location) =>
+        `${location.name} ${location.address?.address1 ?? ""} ${location.address?.city ?? ""} ${location.address?.countryCode ?? ""} ${(location.salesChannelIds ?? []).join(" ")}`,
+      sortFields: {
+        name: (location) => location.name,
+        city: (location) => location.address?.city,
+        countryCode: (location) => location.address?.countryCode,
+        createdAt: (location) => location.createdAt,
+      },
+    });
 
     return respond.ok(c, { stock_locations, count: stock_locations.length });
   });

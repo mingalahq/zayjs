@@ -1,7 +1,13 @@
 import { adminSdk } from "@/shared/api/client";
 
 export const inventoryApi = {
-  listItems(params?: { q?: string; limit?: number }) {
+  listItems(params?: {
+    q?: string;
+    limit?: number;
+    offset?: number;
+    sort?: string;
+    direction?: "asc" | "desc";
+  }) {
     return adminSdk.admin.inventory.listItems(params);
   },
 
@@ -33,8 +39,8 @@ export const inventoryApi = {
     return adminSdk.admin.inventory.adjustLevel(itemId, locationId, { delta });
   },
 
-  listReservations() {
-    return adminSdk.admin.inventory.listReservations();
+  listReservations(params: { q?: string; sort?: string; direction?: "asc" | "desc" } = {}) {
+    return adminSdk.admin.inventory.listReservations(params);
   },
 
   createReservation(payload: {

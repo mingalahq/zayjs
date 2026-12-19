@@ -14,6 +14,7 @@ import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import {
   useSalesChannelsList,
   useStockLocationMutations,
@@ -27,13 +28,18 @@ type LocationOverlay = { type: "create" } | { type: "link-channels"; locationId:
 export function LocationsSettingsPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<LocationOverlay>();
+  const list = useListParams();
   const [selectedChannelId, setSelectedChannelId] = useState("");
 
   const activeOverlay = overlay.data;
   const isCreateOpen = activeOverlay?.type === "create";
   const linkLocationId = activeOverlay?.type === "link-channels" ? activeOverlay.locationId : null;
 
-  const locationsQuery = useStockLocationsList();
+  const locationsQuery = useStockLocationsList({
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const channelsQuery = useSalesChannelsList(true);
   const { createMutation, linkChannelMutation, unlinkChannelMutation, deleteMutation } =
     useStockLocationMutations();
@@ -100,6 +106,12 @@ export function LocationsSettingsPage() {
     {
       key: "name",
       header: "Warehouse / Location",
+      sortable: true,
+      maxWidth: 220,
+      text: (loc) =>
+        loc.address
+          ? `${loc.name} - ${loc.address.address1}, ${loc.address.city} (${loc.address.countryCode.toUpperCase()})`
+          : loc.name,
       render: (loc) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -200,6 +212,12 @@ export function LocationsSettingsPage() {
         loading={locationsQuery.isLoading}
         error={locationsQuery.error}
         onRetry={() => void locationsQuery.refetch()}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="stock location"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No stock locations"
         emptyDescription="Add a warehouse location to track inventory."
       />

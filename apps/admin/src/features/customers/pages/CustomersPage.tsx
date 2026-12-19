@@ -21,6 +21,10 @@ const CUSTOMER_COLUMNS: DataTableColumn<CustomerDTO>[] = [
   {
     key: "email",
     header: "Customer",
+    maxWidth: 220,
+    text: (c) => formatPersonName(c.firstName, c.lastName, c.email),
+    sortable: true,
+    sortValue: (c) => c.email,
     render: (c) => (
       <div>
         <p className="font-medium text-slate-900">
@@ -58,32 +62,32 @@ const CUSTOMER_COLUMNS: DataTableColumn<CustomerDTO>[] = [
   {
     key: "addresses",
     header: "Addresses",
-    render: (c) => (
-      <span className="text-xs text-slate-600">{c.addresses.length} saved</span>
-    ),
+    render: (c) => <span className="text-xs text-slate-600">{c.addresses.length} saved</span>,
   },
   {
     key: "created",
     header: "Created",
     align: "right",
-    render: (c) => (
-      <span className="text-xs text-slate-500">
-        {formatDateTime(c.createdAt)}
-      </span>
-    ),
+    nowrap: true,
+    sortable: true,
+    sortValue: (c) => c.createdAt,
+    render: (c) => <span className="text-xs text-slate-500">{formatDateTime(c.createdAt)}</span>,
   },
 ];
 
 export function CustomersPage() {
   const navigate = useNavigate();
   const createDrawer = useDisclosure();
-  const { search, debouncedSearch, offset, setSearch, setOffset } =
-    useListParams();
+  const list = useListParams();
+  const { search, debouncedSearch, offset, sortKey, sortDirection, setSearch, setOffset, setSort } =
+    list;
 
   const { data, isLoading, error, refetch } = useCustomersList({
     q: debouncedSearch,
     limit: DEFAULT_PAGE_SIZE,
     offset,
+    sort: sortKey,
+    direction: sortDirection,
   });
   const createMutation = useCreateCustomer();
 
@@ -144,13 +148,16 @@ export function CustomersPage() {
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search by email or name..."
         count={data?.count}
-        limit={20}
+        limit={DEFAULT_PAGE_SIZE}
         offset={offset}
         onPageChange={setOffset}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchableName="customer name or email"
+        sortKey={sortKey}
+        sortDirection={sortDirection}
+        onSortChange={(sort) => setSort(sort.key, sort.direction)}
         emptyTitle="No customers found"
         emptyDescription="Customers appear here after checkout or creation."
       />
@@ -164,11 +171,7 @@ export function CustomersPage() {
             <Button variant="secondary" onClick={createDrawer.close}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              form="create-customer-form"
-              disabled={createMutation.isPending}
-            >
+            <Button type="submit" form="create-customer-form" disabled={createMutation.isPending}>
               {createMutation.isPending ? "Creating..." : "Create Customer"}
             </Button>
           </>
@@ -180,16 +183,8 @@ export function CustomersPage() {
           className="space-y-4"
           noValidate
         >
-          <Field
-            label="Email"
-            required
-            error={form.formState.errors.email?.message}
-          >
-            <Input
-              type="email"
-              {...form.register("email")}
-              placeholder="kyawkyaw@example.com"
-            />
+          <Field label="Email" required error={form.formState.errors.email?.message}>
+            <Input type="email" {...form.register("email")} placeholder="kyawkyaw@example.com" />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="First Name">

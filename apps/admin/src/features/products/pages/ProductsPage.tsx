@@ -21,8 +21,12 @@ const PRODUCT_COLUMNS: DataTableColumn<ProductDTO>[] = [
   {
     key: "product",
     header: "Product",
+    maxWidth: 220,
+    text: (p) => `${p.title} /${p.handle}`,
+    sortable: true,
+    sortValue: (p) => p.title,
     render: (p) => (
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         {p.thumbnail ? (
           <img
             src={p.thumbnail}
@@ -34,9 +38,9 @@ const PRODUCT_COLUMNS: DataTableColumn<ProductDTO>[] = [
             {p.title.charAt(0).toUpperCase()}
           </div>
         )}
-        <div>
-          <p className="font-medium text-slate-900">{p.title}</p>
-          <p className="text-xs text-slate-400">/{p.handle}</p>
+        <div className="min-w-0">
+          <p className="truncate font-medium text-slate-900">{p.title}</p>
+          <p className="truncate text-xs text-slate-400">/{p.handle}</p>
         </div>
       </div>
     ),
@@ -88,6 +92,8 @@ export function ProductsPage() {
     status: statusFilter,
     limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
+    sort: list.sortKey,
+    direction: list.sortDirection,
   });
 
   return (
@@ -107,24 +113,27 @@ export function ProductsPage() {
 
       <DataTable
         rows={data?.products ?? []}
-        count={data?.count ?? 0}
-        limit={DEFAULT_PAGE_SIZE}
-        offset={list.offset}
+        columns={PRODUCT_COLUMNS}
+        rowKey={(p) => p.id}
+        onRowClick={(p) => navigate(`/products/${p.id}`)}
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
-        rowKey={(p) => p.id}
-        onRowClick={(p) => navigate(`/products/${p.id}`)}
+        count={data?.count ?? 0}
+        limit={DEFAULT_PAGE_SIZE}
+        offset={list.offset}
+        onPageChange={list.setOffset}
         searchValue={list.search}
         onSearchChange={list.setSearch}
-        searchPlaceholder="Search products by title, handle, SKU..."
+        searchableName="product title, handle, or SKU"
         filters={STATUS_FILTERS}
         activeFilter={statusFilter}
         onFilterChange={(val) => list.setFilter("status", val)}
-        onPageChange={list.setOffset}
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No products found"
         emptyDescription="Add your first product to get started."
-        columns={PRODUCT_COLUMNS}
       />
 
       <PluginSlot name="product.list.after" />

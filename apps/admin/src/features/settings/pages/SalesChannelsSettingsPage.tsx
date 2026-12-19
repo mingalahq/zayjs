@@ -29,6 +29,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { useSalesChannelMutations, useSalesChannelsList } from "../hooks/useSettings";
 import { type SalesChannelFormValues, salesChannelFormSchema } from "../schemas/settings.schema";
 
@@ -37,6 +38,7 @@ type SalesChannelOverlay = { type: "create" } | { type: "link-products"; channel
 export function SalesChannelsSettingsPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<SalesChannelOverlay>();
+  const list = useListParams();
   const [selectedProductOption, setSelectedProductOption] = useState<ComboboxOption | null>(null);
   const [productSearch, setProductSearch] = useState("");
   const debouncedProductSearch = useDebouncedValue(productSearch.trim(), 250);
@@ -46,7 +48,11 @@ export function SalesChannelsSettingsPage() {
   const linkChannel = activeOverlay?.type === "link-products" ? activeOverlay.channel : null;
   const selectedProductId = selectedProductOption?.value ?? "";
 
-  const channelsQuery = useSalesChannelsList();
+  const channelsQuery = useSalesChannelsList(true, {
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const productsQuery = useProductsList(
     { q: debouncedProductSearch || undefined, limit: DEFAULT_PAGE_SIZE },
     Boolean(linkChannel),
@@ -109,6 +115,9 @@ export function SalesChannelsSettingsPage() {
     {
       key: "name",
       header: "Sales Channel",
+      sortable: true,
+      maxWidth: 220,
+      text: (sc) => (sc.description ? `${sc.name} - ${sc.description}` : sc.name),
       render: (sc) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -122,8 +131,9 @@ export function SalesChannelsSettingsPage() {
       ),
     },
     {
-      key: "status",
+      key: "isDisabled",
       header: "Status",
+      sortable: true,
       render: (sc) => (
         <div className="flex gap-1.5">
           <StatusBadge status={sc.isDisabled ? "inactive" : "active"} />
@@ -239,6 +249,12 @@ export function SalesChannelsSettingsPage() {
         loading={channelsQuery.isLoading}
         error={channelsQuery.error}
         onRetry={() => void channelsQuery.refetch()}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="sales channel"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No sales channels"
         emptyDescription="Create a sales channel to publish products."
       />

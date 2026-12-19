@@ -4,7 +4,16 @@ import { queryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { inventoryApi } from "../api/inventory.api";
 
-export function useInventoryItems(params?: { q?: string; limit?: number }, enabled = true) {
+export function useInventoryItems(
+  params?: {
+    q?: string;
+    limit?: number;
+    offset?: number;
+    sort?: string;
+    direction?: "asc" | "desc";
+  },
+  enabled = true,
+) {
   return useQuery({
     queryKey: params ? [...queryKeys.inventory.items(), params] : queryKeys.inventory.items(),
     queryFn: () => inventoryApi.listItems(params),
@@ -81,10 +90,12 @@ export function useInventoryMutations() {
   };
 }
 
-export function useReservationsList() {
+export function useReservationsList(
+  params: { q?: string; sort?: string; direction?: "asc" | "desc" } = {},
+) {
   return useQuery({
-    queryKey: queryKeys.inventory.reservations(),
-    queryFn: inventoryApi.listReservations,
+    queryKey: [...queryKeys.inventory.reservations(), params],
+    queryFn: () => inventoryApi.listReservations(params),
   });
 }
 

@@ -6,7 +6,7 @@ import {
   updateRoleSchema,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
 
@@ -20,7 +20,17 @@ export function createRbacAdminRouter(rbac: RbacService): Hono<ZayHonoEnv> {
   });
 
   router.get("/roles", requirePermission(rbac, "settings:read"), (c) => {
-    const roles = rbac.listRoles();
+    const params = parsePagination(c);
+    const roles = applyListQuery(rbac.listRoles(), params, {
+      searchText: (role) =>
+        `${role.name} ${role.description} ${role.id} ${role.permissions.join(" ")}`,
+      sortFields: {
+        name: (role) => role.name,
+        id: (role) => role.id,
+        isSystem: (role) => role.isSystem,
+        permissions: (role) => role.permissions.join(" "),
+      },
+    });
 
     return respond.ok(c, { roles, count: roles.length });
   });

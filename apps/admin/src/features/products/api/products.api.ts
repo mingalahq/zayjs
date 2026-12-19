@@ -9,6 +9,8 @@ export interface ProductsListParams {
   limit?: number;
   offset?: number;
   currencyCode?: string;
+  sort?: string;
+  direction?: "asc" | "desc";
 }
 
 export function extractVariantPrices(variant: ProductVariantDTO): PriceDTO[] {
@@ -33,6 +35,8 @@ export const productsApi = {
       q: params.q,
       status: params.status,
       sales_channel_id: params.salesChannelId,
+      sort: params.sort,
+      direction: params.direction,
     });
   },
 
@@ -96,11 +100,21 @@ export const productsApi = {
     return adminSdk.admin.products.replaceVariantPrices(productId, variantId, { prices });
   },
 
-  listCollections(params: { q?: string; limit?: number; offset?: number } = {}) {
+  listCollections(
+    params: {
+      q?: string;
+      limit?: number;
+      offset?: number;
+      sort?: string;
+      direction?: "asc" | "desc";
+    } = {},
+  ) {
     return adminSdk.admin.collections.list({
       limit: params.limit ?? 20,
       offset: params.offset ?? 0,
       q: params.q,
+      sort: params.sort,
+      direction: params.direction,
     });
   },
 
@@ -116,11 +130,21 @@ export const productsApi = {
     return adminSdk.admin.collections.delete(id);
   },
 
-  listCategories(params: { q?: string; limit?: number; offset?: number } = {}) {
+  listCategories(
+    params: {
+      q?: string;
+      limit?: number;
+      offset?: number;
+      sort?: string;
+      direction?: "asc" | "desc";
+    } = {},
+  ) {
     return adminSdk.admin.categories.list({
       limit: params.limit ?? 20,
       offset: params.offset ?? 0,
       q: params.q,
+      sort: params.sort,
+      direction: params.direction,
     });
   },
 

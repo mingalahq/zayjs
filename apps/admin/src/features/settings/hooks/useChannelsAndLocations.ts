@@ -4,10 +4,12 @@ import { queryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { settingsApi } from "../api/settings.api";
 
-export function useSalesChannelsList(enabled = true) {
+type ListParams = { q?: string; sort?: string; direction?: "asc" | "desc" };
+
+export function useSalesChannelsList(enabled = true, params: ListParams = {}) {
   return useQuery({
-    queryKey: queryKeys.settings.salesChannels(),
-    queryFn: settingsApi.listSalesChannels,
+    queryKey: [...queryKeys.settings.salesChannels(), params],
+    queryFn: () => settingsApi.listSalesChannelsWithQuery(params),
     enabled,
   });
 }
@@ -73,10 +75,10 @@ export function useSalesChannelMutations() {
   return { createMutation, linkProductMutation, unlinkProductMutation, deleteMutation };
 }
 
-export function useStockLocationsList() {
+export function useStockLocationsList(params: ListParams = {}) {
   return useQuery({
-    queryKey: queryKeys.settings.stockLocations(),
-    queryFn: settingsApi.listLocations,
+    queryKey: [...queryKeys.settings.stockLocations(), params],
+    queryFn: () => settingsApi.listLocations(params),
   });
 }
 

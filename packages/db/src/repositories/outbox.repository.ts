@@ -28,6 +28,7 @@ export interface OutboxRepository {
     maxAttempts?: number,
   ): Promise<void>;
   list(limit?: number): Promise<OutboxEventDTO[]>;
+  listAll(status?: OutboxStatus): Promise<OutboxEventDTO[]>;
   listPaginated(params?: OutboxListParams): Promise<{ events: OutboxEventDTO[]; count: number }>;
 }
 
@@ -175,6 +176,18 @@ export class PostgresOutboxRepository implements OutboxRepository {
     const { events } = await this.listPaginated({ limit, offset: 0 });
 
     return events;
+  }
+
+  async listAll(status?: OutboxStatus): Promise<OutboxEventDTO[]> {
+    const rows = status
+      ? await this.db
+          .select()
+          .from(eventOutbox)
+          .where(eq(eventOutbox.status, status))
+          .orderBy(desc(eventOutbox.createdAt))
+      : await this.db.select().from(eventOutbox).orderBy(desc(eventOutbox.createdAt));
+
+    return rows.map((row) => this.toDTO(row));
   }
 
   async listPaginated(

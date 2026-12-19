@@ -9,6 +9,7 @@ import {
 import type { CartDTO } from "@zay/types";
 import { Badge, Button, Card, Input } from "@zay/ui";
 import type { UseFormReturn } from "react-hook-form";
+import { TruncatedText } from "@/shared/components/TruncatedText";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";
 import type { PromoCodeFormValues } from "../schemas/checkout.schema";
 
@@ -43,7 +44,7 @@ export function CheckoutOrderSummary({
                 {getInitials(item.title)}
               </div>
               <div className="min-w-0">
-                <p className="truncate font-medium text-neutral-950">{item.title}</p>
+                <TruncatedText className="font-medium text-neutral-950">{item.title}</TruncatedText>
                 <p className="text-xs text-neutral-500">
                   {item.variantTitle ?? "Standard"} ·{" "}
                   {formatStorePrice(item.unitPrice, cart.currencyCode)}

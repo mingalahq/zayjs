@@ -18,9 +18,6 @@ export function formatMinorAmount(
   return formatCurrencyAmount(amount, currencyCode);
 }
 
-export function getErrorMessage(
-  error: unknown,
-  fallback = "Unexpected error",
-): string {
+export function getErrorMessage(error: unknown, fallback = "Unexpected error"): string {
   return getErrorMessageUtil(error, fallback);
 }

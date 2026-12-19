@@ -6,6 +6,12 @@ import type {
 } from "@zay/types";
 import { adminSdk } from "@/shared/api/client";
 
+export interface CampaignsListParams {
+  q?: string;
+  sort?: string;
+  direction?: "asc" | "desc";
+}
+
 export const catalogAndOperationsApi = {
   // Product Types & Tags
   listProductTypes() {
@@ -29,8 +35,8 @@ export const catalogAndOperationsApi = {
   },
 
   // Campaigns
-  listCampaigns() {
-    return adminSdk.admin.campaigns.list();
+  listCampaigns(params: CampaignsListParams = {}) {
+    return adminSdk.admin.campaigns.list(params);
   },
   createCampaign(payload: CreateCampaignInput) {
     return adminSdk.admin.campaigns.create(payload);

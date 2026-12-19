@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { useRbacPermissions, useRbacRoleMutations, useRbacRoles } from "../hooks/useSettings";
 import { type RoleFormValues, roleFormSchema } from "../schemas/settings.schema";
 
@@ -16,12 +17,17 @@ type RoleOverlay = { type: "create" } | { type: "edit"; role: RoleDefinition };
 export function RolesSettingsPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<RoleOverlay>();
+  const list = useListParams();
 
   const activeOverlay = overlay.data;
   const drawerOpen = overlay.isOpen;
   const editing = activeOverlay?.type === "edit" ? activeOverlay.role : null;
 
-  const rolesQuery = useRbacRoles();
+  const rolesQuery = useRbacRoles({
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const permsQuery = useRbacPermissions(drawerOpen);
   const { saveMutation, deleteMutation } = useRbacRoleMutations();
 
@@ -58,6 +64,7 @@ export function RolesSettingsPage() {
     {
       key: "name",
       header: "Role",
+      sortable: true,
       render: (r) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
@@ -76,6 +83,7 @@ export function RolesSettingsPage() {
     {
       key: "permissions",
       header: "Permissions",
+      sortable: true,
       render: (r) => (
         <div className="flex flex-wrap gap-1">
           {r.permissions.slice(0, 5).map((p) => (
@@ -150,6 +158,13 @@ export function RolesSettingsPage() {
         loading={rolesQuery.isLoading}
         error={rolesQuery.error}
         onRetry={() => void rolesQuery.refetch()}
+        count={rolesQuery.data?.count ?? 0}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="role name"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No roles defined"
         emptyDescription="Create custom roles to manage team permissions."
       />

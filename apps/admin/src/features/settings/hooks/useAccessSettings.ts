@@ -4,10 +4,12 @@ import { queryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { settingsApi } from "../api/settings.api";
 
-export function useRbacRoles() {
+export function useRbacRoles(
+  params: { q?: string; sort?: string; direction?: "asc" | "desc" } = {},
+) {
   return useQuery({
-    queryKey: queryKeys.settings.roles(),
-    queryFn: settingsApi.listRoles,
+    queryKey: [...queryKeys.settings.roles(), params],
+    queryFn: () => settingsApi.listRoles(params),
   });
 }
 
@@ -52,10 +54,12 @@ export function useRbacRoleMutations() {
   return { saveMutation, deleteMutation };
 }
 
-export function useApiKeysList() {
+export function useApiKeysList(
+  params: { q?: string; sort?: string; direction?: "asc" | "desc" } = {},
+) {
   return useQuery({
-    queryKey: queryKeys.settings.apiKeys(),
-    queryFn: settingsApi.listApiKeys,
+    queryKey: [...queryKeys.settings.apiKeys(), params],
+    queryFn: () => settingsApi.listApiKeys(params),
   });
 }
 

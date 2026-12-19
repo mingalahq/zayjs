@@ -8,7 +8,10 @@ import type {
 import { useToast } from "@zay/ui";
 import { queryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
-import { catalogAndOperationsApi } from "../api/catalog-and-operations.api";
+import {
+  type CampaignsListParams,
+  catalogAndOperationsApi,
+} from "../api/catalog-and-operations.api";
 
 export function useProductTypesAndTags() {
   const typesQuery = useQuery({
@@ -70,10 +73,10 @@ export function useCatalogTaxonomyMutations() {
   return { createType, deleteType, createTag, deleteTag };
 }
 
-export function useCampaigns() {
+export function useCampaigns(params: CampaignsListParams) {
   return useQuery({
-    queryKey: queryKeys.settings.campaigns(),
-    queryFn: catalogAndOperationsApi.listCampaigns,
+    queryKey: [...queryKeys.settings.campaigns(), params],
+    queryFn: () => catalogAndOperationsApi.listCampaigns(params),
   });
 }
 

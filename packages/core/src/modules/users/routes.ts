@@ -1,7 +1,7 @@
 import { respond } from "@zay/module-sdk";
 import type { ProviderRegistryLike, RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { UserInviteService } from "./service.js";
 
@@ -12,7 +12,17 @@ export function createUsersAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
-    const users = await service.listUsers();
+    const params = parsePagination(c);
+    const users = applyListQuery(await service.listUsers(), params, {
+      searchText: (user) => `${user.name} ${user.email} ${user.role} ${user.roles.join(" ")}`,
+      sortFields: {
+        name: (user) => user.name,
+        email: (user) => user.email,
+        role: (user) => user.role,
+        roles: (user) => user.roles.join(" "),
+        createdAt: (user) => user.createdAt,
+      },
+    });
     return respond.ok(c, { users, count: users.length });
   });
 
@@ -56,7 +66,18 @@ export function createInvitesAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
-    const invites = await service.listInvites();
+    const params = parsePagination(c);
+    const invites = applyListQuery(await service.listInvites(), params, {
+      searchText: (invite) =>
+        `${invite.email} ${invite.roleId} ${invite.acceptedAt ? "accepted" : "pending"}`,
+      sortFields: {
+        email: (invite) => invite.email,
+        roleId: (invite) => invite.roleId,
+        createdAt: (invite) => invite.createdAt,
+        expiresAt: (invite) => invite.expiresAt,
+        acceptedAt: (invite) => invite.acceptedAt,
+      },
+    });
     return respond.ok(c, { invites, count: invites.length });
   });
 

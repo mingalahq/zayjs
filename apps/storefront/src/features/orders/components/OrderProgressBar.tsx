@@ -1,5 +1,6 @@
 import { IconCheck as Check } from "@tabler/icons-react";
 import type { OrderDTO } from "@zay/types";
+import { TruncatedText } from "@/shared/components/TruncatedText";
 
 const PROGRESS_STEPS = [
   { key: "confirmed", label: "Confirmed" },
@@ -79,9 +80,9 @@ export function OrderProgressBar({ order }: { order: OrderDTO }) {
                 >
                   {completed ? <Check className="h-2.5 w-2.5" /> : idx + 1}
                 </span>
-                <span className={getProgressStepLabelClass(isCurrent, completed)}>
+                <TruncatedText className={getProgressStepLabelClass(isCurrent, completed)}>
                   {step.label}
-                </span>
+                </TruncatedText>
               </div>
             </li>
           );

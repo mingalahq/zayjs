@@ -5,10 +5,12 @@ import { queryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { settingsApi } from "../api/settings.api";
 
-export function useWebhooksList() {
+type ListParams = { q?: string; sort?: string; direction?: "asc" | "desc" };
+
+export function useWebhooksList(params: ListParams = {}) {
   return useQuery({
-    queryKey: queryKeys.settings.webhooks(),
-    queryFn: settingsApi.listWebhooks,
+    queryKey: [...queryKeys.settings.webhooks(), params],
+    queryFn: () => settingsApi.listWebhooks(params),
   });
 }
 
@@ -53,7 +55,7 @@ export function useWebhookMutations() {
 }
 
 export function useOutboxEvents(
-  params: { limit?: number; offset?: number; status?: OutboxStatus } = {},
+  params: ListParams & { limit?: number; offset?: number; status?: OutboxStatus } = {},
 ) {
   return useQuery({
     queryKey: [...queryKeys.settings.outbox(), params],
@@ -75,16 +77,18 @@ export function useFlushOutbox() {
   });
 }
 
-export function useWorkflowExecutions(params: { limit?: number; offset?: number } = {}) {
+export function useWorkflowExecutions(
+  params: ListParams & { limit?: number; offset?: number } = {},
+) {
   return useQuery({
     queryKey: queryKeys.settings.workflows(params),
     queryFn: () => settingsApi.listWorkflowExecutions(params),
   });
 }
 
-export function useKernelMeta() {
+export function useKernelMeta(params: ListParams = {}) {
   return useQuery({
-    queryKey: queryKeys.kernel.meta(),
-    queryFn: settingsApi.getKernelMeta,
+    queryKey: [...queryKeys.kernel.meta(), params],
+    queryFn: () => settingsApi.getKernelMetaWithQuery(params),
   });
 }

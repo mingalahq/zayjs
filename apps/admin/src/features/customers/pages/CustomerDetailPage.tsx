@@ -1,15 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconArrowLeft as ArrowLeft,
-  IconMapPin as MapPin,
-  IconPlus as Plus,
-  IconTrash as Trash2,
-} from "@tabler/icons-react";
+import { IconMapPin as MapPin, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { Badge, Button, Card, Drawer, Field, Input } from "@zay/ui";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
   DetailLoadingSkeleton,
@@ -131,24 +126,17 @@ export function CustomerDetailPage() {
   }
 
   if (!customer) {
-    return (
-      <NotFoundCard label="Customer not found." backTo="/customers" backLabel="Back to Customers" />
-    );
+    return <NotFoundCard label="Customer not found." />;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link to="/customers" className="rounded-xl p-2 text-slate-500 hover:bg-slate-200/60">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">
-              {formatPersonName(customer.firstName, customer.lastName, customer.email)}
-            </h1>
-            <p className="text-xs text-slate-500">{customer.email}</p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">
+            {formatPersonName(customer.firstName, customer.lastName, customer.email)}
+          </h1>
+          <p className="text-xs text-slate-500">{customer.email}</p>
         </div>
         <PermissionGate permission="customers:write">
           <div className="flex items-center gap-2">

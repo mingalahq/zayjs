@@ -5,6 +5,16 @@ export interface OrdersListParams {
   paymentStatus?: string;
   limit?: number;
   offset?: number;
+  sort?: string;
+  direction?: "asc" | "desc";
+}
+
+export interface DraftOrdersListParams {
+  q?: string;
+  limit?: number;
+  offset?: number;
+  sort?: string;
+  direction?: "asc" | "desc";
 }
 
 export const ordersApi = {
@@ -14,6 +24,18 @@ export const ordersApi = {
       offset: params.offset ?? 0,
       q: params.q,
       payment_status: params.paymentStatus,
+      sort: params.sort,
+      direction: params.direction,
+    });
+  },
+
+  listDrafts(params: DraftOrdersListParams = {}) {
+    return adminSdk.admin.draftOrders.list({
+      limit: params.limit,
+      offset: params.offset,
+      q: params.q,
+      sort: params.sort,
+      direction: params.direction,
     });
   },
 

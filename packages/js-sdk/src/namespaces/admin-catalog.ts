@@ -24,6 +24,8 @@ export function createAdminCatalogNamespace(client: ZayHttpClient) {
           currency_code?: string;
           limit?: number;
           offset?: number;
+          sort?: string;
+          direction?: "asc" | "desc";
         } = {},
         options?: ZayRequestOptions,
       ) {
@@ -94,7 +96,13 @@ export function createAdminCatalogNamespace(client: ZayHttpClient) {
 
     collections: {
       list(
-        params: { q?: string; limit?: number; offset?: number } = {},
+        params: {
+          q?: string;
+          limit?: number;
+          offset?: number;
+          sort?: string;
+          direction?: "asc" | "desc";
+        } = {},
         options?: ZayRequestOptions,
       ) {
         return client.get<{ collections: ProductCollectionDTO[]; count: number }>(
@@ -133,7 +141,13 @@ export function createAdminCatalogNamespace(client: ZayHttpClient) {
 
     categories: {
       list(
-        params: { q?: string; limit?: number; offset?: number } = {},
+        params: {
+          q?: string;
+          limit?: number;
+          offset?: number;
+          sort?: string;
+          direction?: "asc" | "desc";
+        } = {},
         options?: ZayRequestOptions,
       ) {
         return client.get<{ product_categories: ProductCategoryDTO[]; count: number }>(

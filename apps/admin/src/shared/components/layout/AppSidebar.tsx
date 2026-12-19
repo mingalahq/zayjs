@@ -1,5 +1,4 @@
 import {
-  IconArrowLeft as ArrowLeft,
   IconBlocks as Blocks,
   IconLogout as LogOut,
   IconSettings as Settings,
@@ -8,7 +7,7 @@ import {
 } from "@tabler/icons-react";
 import type { ReactAdminRoute } from "@zay/admin-sdk";
 import { Badge, cn, Popover, PopoverClose, PopoverContent, PopoverTrigger, ZayLogo } from "@zay/ui";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
 import type { NavItemConfig } from "./navigation";
 
@@ -38,8 +37,6 @@ export function AppSidebar({
   onRequestSignOut,
 }: AppSidebarProps) {
   const location = useLocation();
-  const navigate = useNavigate();
-
   return (
     <>
       <div className="space-y-5">
@@ -50,22 +47,19 @@ export function AppSidebar({
           )}
         >
           {isSettingsMode ? (
-            <button
-              type="button"
-              title={collapsed ? "Back to Dashboard" : undefined}
-              aria-label="Back to Dashboard"
-              onClick={() => {
-                navigate("/");
-                onNavigate?.();
-              }}
+            <Link
+              to="/"
+              title={collapsed ? "Dashboard" : undefined}
+              aria-label="Dashboard"
+              onClick={onNavigate}
               className={cn(
-                "flex cursor-pointer items-center gap-2 rounded-xl py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900",
+                "flex items-center gap-2 rounded-xl py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900",
                 collapsed ? "justify-center px-2.5" : "flex-1 px-3",
               )}
             >
-              <ArrowLeft className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Settings</span>}
-            </button>
+              <Blocks className="h-4 w-4 shrink-0" />
+              {!collapsed && <span>Dashboard</span>}
+            </Link>
           ) : (
             <Link
               to="/"
@@ -96,8 +90,10 @@ export function AppSidebar({
         </div>
 
         <nav className="space-y-0.5" aria-label={isSettingsMode ? "Settings" : "Primary"}>
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const Icon = item.icon;
+            const startsSection =
+              isSettingsMode && item.section && navItems[index - 1]?.section !== item.section;
             const isBranchActive =
               item.to === "/"
                 ? location.pathname === "/"
@@ -105,6 +101,19 @@ export function AppSidebar({
 
             return (
               <div key={item.to}>
+                {startsSection && !collapsed && (
+                  <p
+                    className={cn(
+                      "px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400",
+                      index === 0 ? "pt-1.5" : "pt-4",
+                    )}
+                  >
+                    {item.section}
+                  </p>
+                )}
+                {startsSection && collapsed && index > 0 && (
+                  <div aria-hidden="true" className="mx-3 my-2 border-t border-slate-200" />
+                )}
                 {collapsed && item.children ? (
                   <Popover>
                     <PopoverTrigger

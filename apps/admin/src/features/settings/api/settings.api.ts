@@ -2,6 +2,12 @@ import type { ApiKeyWithChannelsDTO, KernelMetaDTO, PublicWebhookDTO } from "@za
 import type { ApiKeyType, OutboxStatus, UpdateStoreInput } from "@zay/types";
 import { adminSdk } from "@/shared/api/client";
 
+export interface SettingsListParams {
+  q?: string;
+  sort?: string;
+  direction?: "asc" | "desc";
+}
+
 export type { ApiKeyWithChannelsDTO, KernelMetaDTO, PublicWebhookDTO };
 
 export const settingsApi = {
@@ -15,6 +21,10 @@ export const settingsApi = {
 
   listRegions() {
     return adminSdk.admin.regions.list();
+  },
+
+  listRegionsWithQuery(params: SettingsListParams) {
+    return adminSdk.admin.regions.list(params);
   },
 
   createRegion(payload: {
@@ -48,6 +58,10 @@ export const settingsApi = {
     return adminSdk.admin.salesChannels.list();
   },
 
+  listSalesChannelsWithQuery(params: SettingsListParams) {
+    return adminSdk.admin.salesChannels.list(params);
+  },
+
   createSalesChannel(payload: { name: string; description: string | null; isDefault: boolean }) {
     return adminSdk.admin.salesChannels.create(payload);
   },
@@ -64,8 +78,8 @@ export const settingsApi = {
     return adminSdk.admin.salesChannels.updateProducts(channelId, { remove: [productId] });
   },
 
-  listLocations() {
-    return adminSdk.admin.inventory.listLocations();
+  listLocations(params: SettingsListParams = {}) {
+    return adminSdk.admin.inventory.listLocations(params);
   },
 
   createLocation(payload: {
@@ -89,8 +103,8 @@ export const settingsApi = {
     });
   },
 
-  listRoles() {
-    return adminSdk.admin.rbac.listRoles();
+  listRoles(params: SettingsListParams = {}) {
+    return adminSdk.admin.rbac.listRoles(params);
   },
 
   listPermissions() {
@@ -109,8 +123,8 @@ export const settingsApi = {
     return adminSdk.admin.rbac.deleteRole(id);
   },
 
-  listApiKeys() {
-    return adminSdk.admin.apiKeys.list();
+  listApiKeys(params: SettingsListParams = {}) {
+    return adminSdk.admin.apiKeys.list(params);
   },
 
   createApiKey(payload: { title: string; type: ApiKeyType }) {
@@ -125,8 +139,8 @@ export const settingsApi = {
     return adminSdk.admin.apiKeys.updateSalesChannels(id, payload);
   },
 
-  listWebhooks() {
-    return adminSdk.admin.webhooks.list();
+  listWebhooks(params: SettingsListParams = {}) {
+    return adminSdk.admin.webhooks.list(params);
   },
 
   createWebhook(payload: {
@@ -154,7 +168,9 @@ export const settingsApi = {
     return adminSdk.admin.webhooks.delete(id);
   },
 
-  listOutbox(params: { limit?: number; offset?: number; status?: OutboxStatus } = {}) {
+  listOutbox(
+    params: SettingsListParams & { limit?: number; offset?: number; status?: OutboxStatus } = {},
+  ) {
     return adminSdk.admin.outbox.list(params);
   },
 
@@ -162,11 +178,15 @@ export const settingsApi = {
     return adminSdk.admin.outbox.flush();
   },
 
-  listWorkflowExecutions(params: { limit?: number; offset?: number } = {}) {
+  listWorkflowExecutions(params: SettingsListParams & { limit?: number; offset?: number } = {}) {
     return adminSdk.admin.workflows.listExecutions(params);
   },
 
   getKernelMeta() {
     return adminSdk.admin.kernel.meta();
+  },
+
+  getKernelMetaWithQuery(params: SettingsListParams) {
+    return adminSdk.admin.kernel.meta(params);
   },
 };

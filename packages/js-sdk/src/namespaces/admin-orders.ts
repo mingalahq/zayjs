@@ -27,6 +27,8 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
           payment_status?: string;
           limit?: number;
           offset?: number;
+          sort?: string;
+          direction?: "asc" | "desc";
         } = {},
         options?: ZayRequestOptions,
       ) {
@@ -230,8 +232,16 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
     },
 
     draftOrders: {
-      list(options?: ZayRequestOptions & { limit?: number; offset?: number; q?: string }) {
-        const { limit, offset, q, ...requestOptions } = options ?? {};
+      list(
+        options?: ZayRequestOptions & {
+          limit?: number;
+          offset?: number;
+          q?: string;
+          sort?: string;
+          direction?: "asc" | "desc";
+        },
+      ) {
+        const { limit, offset, q, sort, direction, ...requestOptions } = options ?? {};
         return client.get<{
           draft_orders: DraftOrderDTO[];
           count?: number;
@@ -243,6 +253,8 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
             ...(limit !== undefined ? { limit } : {}),
             ...(offset !== undefined ? { offset } : {}),
             ...(q ? { q } : {}),
+            ...(sort ? { sort } : {}),
+            ...(direction ? { direction } : {}),
             ...requestOptions.query,
           },
         });

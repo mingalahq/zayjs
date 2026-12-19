@@ -226,6 +226,7 @@ describe("createZayKernel & PluginLoader Integration", () => {
         markDelivered: txOutboxRepo.markDelivered.bind(txOutboxRepo),
         markRetryOrFailed: txOutboxRepo.markRetryOrFailed.bind(txOutboxRepo),
         list: txOutboxRepo.list.bind(txOutboxRepo),
+        listAll: txOutboxRepo.listAll.bind(txOutboxRepo),
         listPaginated: txOutboxRepo.listPaginated.bind(txOutboxRepo),
       },
       webhookRepo: txWebhookRepo,

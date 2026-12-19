@@ -13,6 +13,7 @@ import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { CreateInventoryItemDrawer } from "../components/CreateInventoryItemDrawer";
@@ -30,13 +31,19 @@ import {
 type InventoryOverlay = { type: "create" } | { type: "level"; item: InventoryItemDTO };
 
 export function InventoryPage() {
-  const { search, setSearch } = useListParams();
+  const list = useListParams();
   const overlay = useDisclosure<InventoryOverlay>();
 
   const isCreateOpen = overlay.isOpen && overlay.data?.type === "create";
   const levelItem = overlay.isOpen && overlay.data?.type === "level" ? overlay.data.item : null;
 
-  const itemsQuery = useInventoryItems();
+  const itemsQuery = useInventoryItems({
+    q: list.debouncedSearch || undefined,
+    limit: DEFAULT_PAGE_SIZE,
+    offset: list.offset,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const locationsQuery = useInventoryLocations();
   const { createItemMutation, upsertLevelMutation, adjustMutation, deleteMutation } =
     useInventoryMutations();
@@ -59,20 +66,6 @@ export function InventoryPage() {
     () => locations.map((l) => ({ value: l.id, label: l.name })),
     [locations],
   );
-
-  const filteredItems = useMemo(() => {
-    const items = itemsQuery.data?.inventory_items ?? [];
-    const q = search.trim().toLowerCase();
-
-    if (!q) {
-      return items;
-    }
-
-    return items.filter(
-      (it) =>
-        (it.sku ?? "").toLowerCase().includes(q) || (it.title ?? "").toLowerCase().includes(q),
-    );
-  }, [itemsQuery.data, search]);
 
   const levelForm = useForm<StockLevelFormValues>({
     resolver: zodResolver(stockLevelFormSchema),
@@ -114,6 +107,9 @@ export function InventoryPage() {
     {
       key: "sku",
       header: "Item / SKU",
+      sortable: true,
+      maxWidth: 220,
+      text: (item) => `${item.title ?? item.sku ?? item.id}${item.sku ? ` - ${item.sku}` : ""}`,
       render: (item) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -270,15 +266,22 @@ export function InventoryPage() {
       />
 
       <DataTable
-        rows={filteredItems}
+        rows={itemsQuery.data?.inventory_items ?? []}
         columns={columns}
         rowKey={(i) => i.id}
         loading={itemsQuery.isLoading}
         error={itemsQuery.error}
         onRetry={() => void itemsQuery.refetch()}
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search by SKU or title..."
+        count={itemsQuery.data?.count}
+        limit={DEFAULT_PAGE_SIZE}
+        offset={list.offset}
+        onPageChange={list.setOffset}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
+        searchableName="SKU or item title"
         emptyTitle="No inventory items"
         emptyDescription="Add an item to track warehouse stock."
       />

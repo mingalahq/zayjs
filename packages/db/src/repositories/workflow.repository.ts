@@ -67,6 +67,7 @@ export interface WorkflowExecutionRepository {
   listSteps(executionId: string): Promise<WorkflowStepExecutionDTO[]>;
   listRecoverableRuns(staleBefore: Date, limit?: number): Promise<WorkflowExecutionDTO[]>;
   list(limit?: number, offset?: number): Promise<WorkflowExecutionDTO[]>;
+  listAll(): Promise<WorkflowExecutionDTO[]>;
   count?(): Promise<number>;
   findById(id: string): Promise<WorkflowExecutionDTO | null>;
 }
@@ -306,6 +307,15 @@ export class PostgresWorkflowExecutionRepository implements WorkflowExecutionRep
       .orderBy(desc(workflowExecutions.createdAt))
       .limit(limit)
       .offset(offset);
+
+    return rows.map((r) => this.toDTO(r));
+  }
+
+  async listAll(): Promise<WorkflowExecutionDTO[]> {
+    const rows = await this.db
+      .select()
+      .from(workflowExecutions)
+      .orderBy(desc(workflowExecutions.createdAt));
 
     return rows.map((r) => this.toDTO(r));
   }

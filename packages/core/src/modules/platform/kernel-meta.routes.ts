@@ -9,7 +9,7 @@ import type {
   RbacServiceLike,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parsePagination, ZayHttpError } from "#http/utils";
+import { applyListQuery, applyPagination, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
 import type { WorkflowEngine } from "#workflow/engine";
@@ -18,7 +18,7 @@ export interface KernelMetaRouterDeps {
   version: string;
   getQueueMode: () => string;
   workerMode: string;
-  getPlugins: () => unknown[];
+  getPlugins: () => Array<{ name: string; version: string }>;
   getCustomModules: () => LoadedModuleSummary[];
   getMigrationPlans: () => ModuleMigrationPlan[];
   adminExtensions: ModuleAdminMetadata[];
@@ -31,8 +31,34 @@ export interface KernelMetaRouterDeps {
 export function createKernelMetaAdminRouter(deps: KernelMetaRouterDeps): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
-  router.get("/meta", requirePermission(deps.rbac, "settings:read"), (c) =>
-    respond.ok(c, {
+  router.get("/meta", requirePermission(deps.rbac, "settings:read"), (c) => {
+    const params = parsePagination(c);
+    const plugins = applyListQuery(deps.getPlugins(), params, {
+      searchText: (plugin) => `${plugin.name} ${plugin.version}`,
+      sortFields: {
+        name: (plugin) => plugin.name,
+        version: (plugin) => plugin.version,
+      },
+    });
+    const links = applyListQuery(
+      deps.linkRegistry.list().map((l) => ({
+        name: l.name,
+        tableName: l.tableName,
+        left: l.left,
+        right: l.right,
+      })),
+      params,
+      {
+        searchText: (link) =>
+          `${link.tableName} ${link.left?.module ?? ""} ${link.left?.entity ?? ""} ${link.right?.module ?? ""} ${link.right?.entity ?? ""}`,
+        sortFields: {
+          tableName: (link) => link.tableName,
+          name: (link) => link.name,
+        },
+      },
+    );
+
+    return respond.ok(c, {
       framework: "zay",
       version: deps.version,
       persistence: "postgres",
@@ -41,22 +67,17 @@ export function createKernelMetaAdminRouter(deps: KernelMetaRouterDeps): Hono<Za
         queueMode: deps.getQueueMode(),
         workerMode: deps.workerMode,
       },
-      plugins: deps.getPlugins(),
+      plugins,
       customModules: deps.getCustomModules(),
       moduleMigrationPlans: deps.getMigrationPlans(),
       adminExtensions: deps.adminExtensions,
       providers: deps.providers.list(),
       permissions: deps.rbac.listPermissions(),
       roles: deps.rbac.listRoles(),
-      links: deps.linkRegistry.list().map((l) => ({
-        name: l.name,
-        tableName: l.tableName,
-        left: l.left,
-        right: l.right,
-      })),
+      links,
       cronJobs: deps.cron.list(),
-    }),
-  );
+    });
+  });
 
   return router;
 }
@@ -69,18 +90,34 @@ export function createWorkflowExecutionsAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
-    const { limit, offset } = parsePagination(c);
-
-    const [executions, total] = await Promise.all([
-      workflowRepo.list(limit, offset),
-      workflowRepo.count ? workflowRepo.count() : Promise.resolve(null),
-    ]);
+    const params = parsePagination(c);
+    const executions = await workflowRepo.listAll();
+    const page = applyPagination(
+      executions,
+      params,
+      (execution) =>
+        [
+          execution.id,
+          execution.workflowName,
+          execution.status,
+          execution.activeStep ?? "",
+          execution.executedSteps.join(" "),
+          execution.errorMessage ?? "",
+        ].join(" "),
+      {
+        workflowName: (execution) => execution.workflowName,
+        status: (execution) => execution.status,
+        durationMs: (execution) => execution.durationMs,
+        createdAt: (execution) => execution.createdAt,
+        finishedAt: (execution) => execution.finishedAt,
+      },
+    );
 
     return respond.ok(c, {
-      executions,
-      count: total ?? executions.length,
-      limit,
-      offset,
+      executions: page.items,
+      count: page.count,
+      limit: page.limit,
+      offset: page.offset,
     });
   });
 

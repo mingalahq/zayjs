@@ -20,6 +20,13 @@ export function createPriceListAdminRouter(
       allPriceLists,
       params,
       (pl) => `${pl.title} ${pl.description ?? ""} ${pl.type} ${pl.status}`,
+      {
+        title: (pl) => pl.title,
+        type: (pl) => pl.type,
+        status: (pl) => pl.status,
+        prices: (pl) => pl.prices.length,
+        window: (pl) => pl.startsAt,
+      },
     );
 
     return respond.ok(c, {

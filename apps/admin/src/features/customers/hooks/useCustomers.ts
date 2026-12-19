@@ -5,7 +5,13 @@ import { getErrorMessage } from "@/shared/lib/format";
 import { customersApi } from "../api/customers.api";
 
 export function useCustomersList(
-  params: { q?: string; limit?: number; offset?: number },
+  params: {
+    q?: string;
+    limit?: number;
+    offset?: number;
+    sort?: string;
+    direction?: "asc" | "desc";
+  },
   enabled = true,
 ) {
   return useQuery({
@@ -76,10 +82,12 @@ export function useCustomerDetailActions(id: string) {
   return { updateMutation, addAddressMutation, deleteMutation };
 }
 
-export function useCustomerGroups() {
+export function useCustomerGroups(
+  params: { q?: string; sort?: string; direction?: "asc" | "desc" } = {},
+) {
   return useQuery({
-    queryKey: queryKeys.customers.groups(),
-    queryFn: customersApi.listGroups,
+    queryKey: [...queryKeys.customers.groups(), params],
+    queryFn: () => customersApi.listGroups(params),
   });
 }
 

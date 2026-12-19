@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { AssignCustomerDrawer } from "../components/AssignCustomerDrawer";
 import { useCustomerGroupMutations, useCustomerGroups } from "../hooks/useCustomers";
@@ -19,12 +20,17 @@ import { type CustomerGroupFormValues, customerGroupFormSchema } from "../schema
 type CustomerGroupOverlay = { type: "create" } | { type: "assign"; group: CustomerGroupDTO };
 
 export function CustomerGroupsPage() {
+  const list = useListParams();
   const overlay = useDisclosure<CustomerGroupOverlay>();
 
   const isCreateOpen = overlay.isOpen && overlay.data?.type === "create";
   const assignGroup = overlay.isOpen && overlay.data?.type === "assign" ? overlay.data.group : null;
 
-  const groupsQuery = useCustomerGroups();
+  const groupsQuery = useCustomerGroups({
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const { createGroupMutation, assignMutation } = useCustomerGroupMutations();
 
   const form = useForm<CustomerGroupFormValues>({
@@ -52,6 +58,9 @@ export function CustomerGroupsPage() {
     {
       key: "name",
       header: "Group Name",
+      sortable: true,
+      maxWidth: 220,
+      text: (g) => g.name,
       render: (g) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -64,6 +73,8 @@ export function CustomerGroupsPage() {
     {
       key: "createdAt",
       header: "Created",
+      nowrap: true,
+      sortable: true,
       render: (g) => <span className="text-xs text-slate-500">{formatDateTime(g.createdAt)}</span>,
     },
     {
@@ -107,6 +118,12 @@ export function CustomerGroupsPage() {
         loading={groupsQuery.isLoading}
         error={groupsQuery.error}
         onRetry={() => void groupsQuery.refetch()}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="customer group name"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No customer groups"
         emptyDescription="Create customer groups for targeted pricing rules."
       />

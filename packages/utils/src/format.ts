@@ -48,8 +48,8 @@ export function formatPersonName(
   lastName: string | null | undefined,
   fallback = "",
 ): string {
-  const nameParts = [firstName?.trim(), lastName?.trim()].filter(
-    (part): part is string => Boolean(part),
+  const nameParts = [firstName?.trim(), lastName?.trim()].filter((part): part is string =>
+    Boolean(part),
   );
 
   return nameParts.join(" ") || fallback.trim();

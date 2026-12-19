@@ -1,11 +1,21 @@
 import { adminSdk } from "@/shared/api/client";
 
 export const customersApi = {
-  list(params: { q?: string; limit?: number; offset?: number } = {}) {
+  list(
+    params: {
+      q?: string;
+      limit?: number;
+      offset?: number;
+      sort?: string;
+      direction?: "asc" | "desc";
+    } = {},
+  ) {
     return adminSdk.admin.customers.list({
       limit: params.limit ?? 20,
       offset: params.offset ?? 0,
       q: params.q,
+      sort: params.sort,
+      direction: params.direction,
     });
   },
 
@@ -53,8 +63,8 @@ export const customersApi = {
     return adminSdk.admin.customers.addAddress(customerId, payload);
   },
 
-  listGroups() {
-    return adminSdk.admin.customers.listGroups();
+  listGroups(params: { q?: string; sort?: string; direction?: "asc" | "desc" } = {}) {
+    return adminSdk.admin.customers.listGroups(params);
   },
 
   createGroup(name: string) {

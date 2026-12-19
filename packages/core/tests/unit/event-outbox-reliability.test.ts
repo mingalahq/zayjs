@@ -4,6 +4,20 @@ import { DurableEventBus } from "#events/durable-event-bus";
 import { createTestDbClient } from "../helpers/test-db.js";
 
 describe("Event Outbox Claiming, Deduplication & Critical-Event Policy", () => {
+  it("lists all outbox records with an optional status filter", async () => {
+    const dbClient = await createTestDbClient();
+    const outboxRepo = new PostgresOutboxRepository(dbClient.db);
+    const pending = await outboxRepo.enqueue("order.placed", { orderId: "ord_pending" });
+    const delivered = await outboxRepo.enqueue("order.refunded", { orderId: "ord_delivered" });
+    await outboxRepo.markDelivered(delivered.id);
+
+    expect((await outboxRepo.listAll("pending")).map((event) => event.id)).toEqual([pending.id]);
+    expect((await outboxRepo.listAll("delivered")).map((event) => event.id)).toEqual([
+      delivered.id,
+    ]);
+    expect(await outboxRepo.listAll()).toHaveLength(2);
+  });
+
   it("claims due outbox rows atomically with FOR UPDATE SKIP LOCKED so concurrent workers never double-claim", async () => {
     const dbClient = await createTestDbClient();
     const outboxRepo = new PostgresOutboxRepository(dbClient.db);
@@ -100,6 +114,7 @@ describe("Event Outbox Claiming, Deduplication & Critical-Event Policy", () => {
         markDelivered: outboxRepo.markDelivered.bind(outboxRepo),
         markRetryOrFailed: outboxRepo.markRetryOrFailed.bind(outboxRepo),
         list: outboxRepo.list.bind(outboxRepo),
+        listAll: outboxRepo.listAll.bind(outboxRepo),
         listPaginated: outboxRepo.listPaginated.bind(outboxRepo),
       },
       webhookRepo,

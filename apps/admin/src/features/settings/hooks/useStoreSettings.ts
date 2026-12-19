@@ -30,10 +30,13 @@ export function useUpdateStoreSettings() {
   });
 }
 
-export function useRegionsList(options?: { enabled?: boolean }) {
+export function useRegionsList(
+  options?: { enabled?: boolean },
+  params: { q?: string; sort?: string; direction?: "asc" | "desc" } = {},
+) {
   return useQuery({
-    queryKey: queryKeys.settings.regions(),
-    queryFn: settingsApi.listRegions,
+    queryKey: [...queryKeys.settings.regions(), params],
+    queryFn: () => settingsApi.listRegionsWithQuery(params),
     enabled: options?.enabled ?? true,
   });
 }

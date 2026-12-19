@@ -117,7 +117,13 @@ export function useProductDetailActions(id: string) {
   };
 }
 
-export function useCollectionsList(params: { q?: string; limit?: number; offset?: number }) {
+export function useCollectionsList(params: {
+  q?: string;
+  limit?: number;
+  offset?: number;
+  sort?: string;
+  direction?: "asc" | "desc";
+}) {
   return useQuery({
     queryKey: queryKeys.collections.list(params as Record<string, unknown>),
     queryFn: () => productsApi.listCollections(params),
@@ -158,7 +164,13 @@ export function useCollectionMutations() {
   return { saveMutation, deleteMutation };
 }
 
-export function useCategoriesList(params: { q?: string; limit?: number; offset?: number }) {
+export function useCategoriesList(params: {
+  q?: string;
+  limit?: number;
+  offset?: number;
+  sort?: string;
+  direction?: "asc" | "desc";
+}) {
   return useQuery({
     queryKey: queryKeys.categories.list(params as Record<string, unknown>),
     queryFn: () => productsApi.listCategories(params),

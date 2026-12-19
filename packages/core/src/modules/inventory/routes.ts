@@ -4,7 +4,7 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { parseJsonBody, parsePagination } from "#http/utils";
+import { applyListQuery, applyPagination, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { InventoryService } from "./service.js";
 
@@ -17,11 +17,18 @@ export function createInventoryAdminRouter(
 
   router.get("/", requirePermission(rbac, "inventory:read"), async (c) => {
     const pagination = parsePagination(c);
-    const page = await inventoryService.listItemsPaginated({
-      q: pagination.q,
-      limit: pagination.limit,
-      offset: pagination.offset,
-    });
+    const items = (await inventoryService.listItems()).sort(
+      (left, right) =>
+        right.createdAt.localeCompare(left.createdAt) || left.id.localeCompare(right.id),
+    );
+    const page = applyPagination(
+      items,
+      pagination,
+      (item) => `${item.title ?? ""} ${item.sku ?? ""}`,
+      {
+        sku: (item) => `${item.title ?? item.sku ?? item.id} ${item.sku ?? ""}`,
+      },
+    );
 
     return respond.ok(c, {
       inventory_items: page.items,
@@ -146,14 +153,43 @@ export function createReservationAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "inventory:read"), async (c) => {
+    const params = parsePagination(c);
     const inventoryItemId = c.req.query("inventory_item_id");
     const lineItemId = c.req.query("line_item_id");
     const reservations = await inventoryService.listReservations({
       inventoryItemId,
       lineItemId,
     });
+    const items = await inventoryService.findItemsByIds([
+      ...new Set(reservations.map((reservation) => reservation.inventoryItemId)),
+    ]);
+    const itemById = new Map(items.map((item) => [item.id, item]));
+    const queriedReservations = applyListQuery(reservations, params, {
+      searchText: (reservation) => {
+        const item = itemById.get(reservation.inventoryItemId);
+        return [
+          item?.title,
+          item?.sku,
+          reservation.description,
+          reservation.inventoryItemId,
+          reservation.locationId,
+          reservation.lineItemId,
+        ]
+          .filter(Boolean)
+          .join(" ");
+      },
+      sortFields: {
+        item: (reservation) => {
+          const item = itemById.get(reservation.inventoryItemId);
+          return item?.title ?? item?.sku ?? reservation.inventoryItemId;
+        },
+        location: (reservation) => reservation.locationId,
+        quantity: (reservation) => reservation.quantity,
+        createdAt: (reservation) => reservation.createdAt,
+      },
+    });
 
-    return respond.ok(c, { reservations, count: reservations.length });
+    return respond.ok(c, { reservations: queriedReservations, count: queriedReservations.length });
   });
 
   router.post("/", requirePermission(rbac, "inventory:write"), async (c) => {

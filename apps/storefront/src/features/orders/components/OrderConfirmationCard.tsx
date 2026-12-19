@@ -1,5 +1,4 @@
 import {
-  IconArrowLeft as ArrowLeft,
   IconCircleCheck as CheckCircle2,
   IconCreditCard as CreditCard,
   IconMail as Mail,
@@ -11,7 +10,8 @@ import {
 import type { FulfillmentDTO, OrderDTO } from "@zay/types";
 import { Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import Link from "next/link";
+import { TruncatedText } from "@/shared/components/TruncatedText";
+import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
 import { formatAddressLines, formatStorePrice, getInitials } from "@/shared/lib/format";
 import { OrderProgressBar } from "./OrderProgressBar";
 import { OrderSummarySidebar } from "./OrderSummarySidebar";
@@ -52,15 +52,15 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-12">
+      <ZayBreadcrumbs
+        className="mb-6"
+        items={[
+          { label: "Shop", href: "/#catalog" },
+          { label: "Account", href: "/account" },
+          { label: `Order ${formatOrderNumber(order.displayId)}` },
+        ]}
+      />
       <div className="space-y-6">
-        <Link
-          href="/account"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 transition hover:text-neutral-950"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to orders
-        </Link>
-
         <Card className="space-y-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3.5 sm:gap-4">
@@ -125,7 +125,9 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-neutral-950">{item.title}</p>
+                      <TruncatedText className="text-sm font-medium text-neutral-950">
+                        {item.title}
+                      </TruncatedText>
                       <p className="mt-0.5 text-xs text-neutral-500">
                         {item.variantTitle ?? "Standard"} · Qty {item.quantity}
                       </p>

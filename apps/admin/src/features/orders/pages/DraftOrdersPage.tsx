@@ -13,10 +13,7 @@ import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } 
 import { formatOrderNumber } from "@zay/utils";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  useDraftOrderMutations,
-  useDraftOrders,
-} from "@/features/settings/hooks/useCatalogAndOperations";
+import { useDraftOrderMutations } from "@/features/settings/hooks/useCatalogAndOperations";
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -24,18 +21,22 @@ import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
+import { useDraftOrdersList } from "../hooks/useOrders";
 import { type DraftOrderFormValues, draftOrderFormSchema } from "../schemas/order.schema";
 
 export function DraftOrdersPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const createDrawer = useDisclosure();
-  const { search, debouncedSearch, offset, setSearch, setOffset } = useListParams();
+  const { search, debouncedSearch, offset, sortKey, sortDirection, setSearch, setOffset, setSort } =
+    useListParams();
 
-  const draftsQuery = useDraftOrders({
+  const draftsQuery = useDraftOrdersList({
     limit: DEFAULT_PAGE_SIZE,
     offset,
     q: debouncedSearch || undefined,
+    sort: sortKey || undefined,
+    direction: sortDirection,
   });
   const regionsQuery = useRegionsList();
   const { createMutation, convertMutation, cancelMutation } = useDraftOrderMutations();
@@ -100,6 +101,10 @@ export function DraftOrdersPage() {
     {
       key: "displayId",
       header: "Draft",
+      maxWidth: 220,
+      text: (d) => `Draft ${formatOrderNumber(d.displayId)} - ${d.email ?? "No email"}`,
+      sortable: true,
+      sortValue: (d) => d.displayId,
       render: (d) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -115,6 +120,8 @@ export function DraftOrdersPage() {
     {
       key: "status",
       header: "Status",
+      sortable: true,
+      sortValue: (d) => d.status,
       render: (d) => {
         let badgeStatus: "completed" | "canceled" | "pending" = "pending";
         if (d.status === "completed") {
@@ -129,6 +136,8 @@ export function DraftOrdersPage() {
     {
       key: "items",
       header: "Items",
+      sortable: true,
+      sortValue: (d) => d.items.length,
       render: (d) => (
         <span className="text-xs text-slate-600">
           {d.items.length} line(s) · {d.note || "—"}
@@ -138,6 +147,8 @@ export function DraftOrdersPage() {
     {
       key: "total",
       header: "Total",
+      sortable: true,
+      sortValue: (d) => d.total,
       render: (d) => (
         <span className="font-semibold text-slate-900">
           {formatMinorAmount(d.total, d.currencyCode)}
@@ -147,6 +158,9 @@ export function DraftOrdersPage() {
     {
       key: "createdAt",
       header: "Created",
+      nowrap: true,
+      sortable: true,
+      sortValue: (d) => d.createdAt,
       render: (d) => <span className="text-xs text-slate-500">{formatDateTime(d.createdAt)}</span>,
     },
     {
@@ -217,18 +231,21 @@ export function DraftOrdersPage() {
 
       <DataTable
         rows={draftsQuery.data?.draft_orders ?? []}
+        columns={columns}
+        rowKey={(d) => d.id}
+        loading={draftsQuery.isLoading}
+        error={draftsQuery.error}
+        onRetry={() => void draftsQuery.refetch()}
         count={draftsQuery.data?.count ?? draftsQuery.data?.draft_orders.length ?? 0}
         limit={DEFAULT_PAGE_SIZE}
         offset={offset}
         onPageChange={setOffset}
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search draft orders..."
-        columns={columns}
-        rowKey={(d) => d.id}
-        loading={draftsQuery.isLoading}
-        error={draftsQuery.error}
-        onRetry={() => void draftsQuery.refetch()}
+        searchableName="draft order number or email"
+        sortKey={sortKey}
+        sortDirection={sortDirection}
+        onSortChange={(sort) => setSort(sort.key, sort.direction)}
         emptyTitle="No draft orders yet"
         emptyDescription="Create a draft order for custom quotes."
       />

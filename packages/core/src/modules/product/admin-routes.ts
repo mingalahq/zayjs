@@ -48,6 +48,8 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
       q: pagination.q,
       limit: pagination.limit,
       offset: pagination.offset,
+      sort: pagination.sort,
+      direction: pagination.direction,
     });
     const hydrated = await hydrateProducts(page.items, deps, { currencyCode });
     const fields = c.req.query("fields");

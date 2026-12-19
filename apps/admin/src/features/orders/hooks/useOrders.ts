@@ -2,13 +2,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@zay/ui";
 import { queryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
-import { type OrdersListParams, ordersApi } from "../api/orders.api";
+import { type DraftOrdersListParams, type OrdersListParams, ordersApi } from "../api/orders.api";
 
 export function useOrdersList(params: OrdersListParams, enabled = true) {
   return useQuery({
     queryKey: queryKeys.orders.list(params as Record<string, unknown>),
     queryFn: () => ordersApi.list(params),
     enabled,
+  });
+}
+
+export function useDraftOrdersList(params: DraftOrdersListParams) {
+  return useQuery({
+    queryKey: [...queryKeys.settings.draftOrders(), params],
+    queryFn: () => ordersApi.listDrafts(params),
   });
 }
 

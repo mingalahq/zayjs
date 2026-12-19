@@ -3,9 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconAlertCircle as AlertCircle } from "@tabler/icons-react";
 import { Button, Card, Field, Input } from "@zay/ui";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
 import { useResetPassword } from "../hooks/useAccountAuth";
 import { type ResetPasswordFormValues, resetPasswordSchema } from "../schemas/account.schema";
 
@@ -31,6 +31,14 @@ export function ResetPasswordForm() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-10 sm:px-6 sm:py-16">
+      <ZayBreadcrumbs
+        className="mb-6"
+        items={[
+          { label: "Shop", href: "/#catalog" },
+          { label: "Account", href: "/account" },
+          { label: "Reset password" },
+        ]}
+      />
       <Card className="space-y-6 p-5 sm:p-8">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
@@ -42,20 +50,13 @@ export function ResetPasswordForm() {
         </div>
 
         {!token || urlError ? (
-          <div className="space-y-4">
-            <div className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                {urlError === "INVALID_TOKEN"
-                  ? "This password reset link is invalid or has expired."
-                  : "Missing reset token. Request a new password reset link."}
-              </p>
-            </div>
-            <Link href="/account" className="block w-full">
-              <Button variant="secondary" className="w-full">
-                Back to Account
-              </Button>
-            </Link>
+          <div className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              {urlError === "INVALID_TOKEN"
+                ? "This password reset link is invalid or has expired."
+                : "Missing reset token. Request a new password reset link."}
+            </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

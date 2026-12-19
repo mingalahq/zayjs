@@ -23,11 +23,43 @@ import type { ZayHttpClient } from "../client.js";
 import type { ZayRequestOptions } from "../types.js";
 import type { UploadedFileDTO } from "./admin-types.js";
 
+type AdminListQuery = {
+  q?: string;
+  sort?: string;
+  direction?: "asc" | "desc";
+};
+
+function getListQuery(
+  paramsOrOptions: AdminListQuery | ZayRequestOptions,
+  options?: ZayRequestOptions,
+): { params: AdminListQuery; options?: ZayRequestOptions } {
+  const isRequestOptions = (
+    value: AdminListQuery | ZayRequestOptions,
+  ): value is ZayRequestOptions =>
+    "headers" in value ||
+    "query" in value ||
+    "signal" in value ||
+    "timeoutMs" in value ||
+    "cache" in value ||
+    "idempotencyKey" in value;
+
+  if (isRequestOptions(paramsOrOptions)) {
+    return { params: {}, options: paramsOrOptions };
+  }
+
+  return { params: paramsOrOptions, options };
+}
+
 export function createAdminSettingsNamespace(client: ZayHttpClient) {
   return {
     regions: {
-      list(options?: ZayRequestOptions) {
-        return client.get<{ regions: RegionDTO[] }>("/admin/regions", options);
+      list(paramsOrOptions: AdminListQuery | ZayRequestOptions = {}, options?: ZayRequestOptions) {
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
+
+        return client.get<{ regions: RegionDTO[]; count: number }>("/admin/regions", {
+          ...requestOptions,
+          query: { ...params, ...requestOptions?.query },
+        });
       },
 
       create(payload: CreateRegionInput, options?: ZayRequestOptions) {
@@ -51,8 +83,16 @@ export function createAdminSettingsNamespace(client: ZayHttpClient) {
     },
 
     salesChannels: {
-      list(options?: ZayRequestOptions) {
-        return client.get<{ sales_channels: SalesChannelDTO[] }>("/admin/sales-channels", options);
+      list(paramsOrOptions: AdminListQuery | ZayRequestOptions = {}, options?: ZayRequestOptions) {
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
+
+        return client.get<{ sales_channels: SalesChannelDTO[]; count: number }>(
+          "/admin/sales-channels",
+          {
+            ...requestOptions,
+            query: { ...params, ...requestOptions?.query },
+          },
+        );
       },
 
       create(payload: CreateSalesChannelInput, options?: ZayRequestOptions) {
@@ -174,11 +214,16 @@ export function createAdminSettingsNamespace(client: ZayHttpClient) {
     },
 
     taxes: {
-      listRegions(options?: ZayRequestOptions) {
-        return client.get<{ tax_regions: TaxRegionDTO[]; count: number }>(
-          "/admin/tax-regions",
-          options,
-        );
+      listRegions(
+        paramsOrOptions: AdminListQuery | ZayRequestOptions = {},
+        options?: ZayRequestOptions,
+      ) {
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
+
+        return client.get<{ tax_regions: TaxRegionDTO[]; count: number }>("/admin/tax-regions", {
+          ...requestOptions,
+          query: { ...params, ...requestOptions?.query },
+        });
       },
 
       createRegion(payload: CreateTaxRegionInput, options?: ZayRequestOptions) {

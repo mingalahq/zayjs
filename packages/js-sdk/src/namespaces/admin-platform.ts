@@ -21,11 +21,43 @@ import type {
   QueueStatsDTO,
 } from "./admin-types.js";
 
+type AdminListQuery = {
+  q?: string;
+  sort?: string;
+  direction?: "asc" | "desc";
+};
+
+function getListQuery(
+  paramsOrOptions: AdminListQuery | ZayRequestOptions,
+  options?: ZayRequestOptions,
+): { params: AdminListQuery; options?: ZayRequestOptions } {
+  const isRequestOptions = (
+    value: AdminListQuery | ZayRequestOptions,
+  ): value is ZayRequestOptions =>
+    "headers" in value ||
+    "query" in value ||
+    "signal" in value ||
+    "timeoutMs" in value ||
+    "cache" in value ||
+    "idempotencyKey" in value;
+
+  if (isRequestOptions(paramsOrOptions)) {
+    return { params: {}, options: paramsOrOptions };
+  }
+
+  return { params: paramsOrOptions, options };
+}
+
 export function createAdminPlatformNamespace(client: ZayHttpClient) {
   return {
     users: {
-      list(options?: ZayRequestOptions) {
-        return client.get<{ users: StaffUserDTO[]; count: number }>("/admin/users", options);
+      list(paramsOrOptions: AdminListQuery | ZayRequestOptions = {}, options?: ZayRequestOptions) {
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
+
+        return client.get<{ users: StaffUserDTO[]; count: number }>("/admin/users", {
+          ...requestOptions,
+          query: { ...params, ...requestOptions?.query },
+        });
       },
 
       updateRoles(userId: string, payload: UpdateUserRolesInput, options?: ZayRequestOptions) {
@@ -45,8 +77,16 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
     },
 
     rbac: {
-      listRoles(options?: ZayRequestOptions) {
-        return client.get<{ roles: RoleDefinition[] }>("/admin/rbac/roles", options);
+      listRoles(
+        paramsOrOptions: AdminListQuery | ZayRequestOptions = {},
+        options?: ZayRequestOptions,
+      ) {
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
+
+        return client.get<{ roles: RoleDefinition[]; count: number }>("/admin/rbac/roles", {
+          ...requestOptions,
+          query: { ...params, ...requestOptions?.query },
+        });
       },
 
       listPermissions(options?: ZayRequestOptions) {
@@ -84,8 +124,13 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
     },
 
     invites: {
-      list(options?: ZayRequestOptions) {
-        return client.get<{ invites: StaffInviteDTO[]; count: number }>("/admin/invites", options);
+      list(paramsOrOptions: AdminListQuery | ZayRequestOptions = {}, options?: ZayRequestOptions) {
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
+
+        return client.get<{ invites: StaffInviteDTO[]; count: number }>("/admin/invites", {
+          ...requestOptions,
+          query: { ...params, ...requestOptions?.query },
+        });
       },
 
       create(payload: CreateInviteInput, options?: ZayRequestOptions) {
@@ -101,8 +146,13 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
     },
 
     apiKeys: {
-      list(options?: ZayRequestOptions) {
-        return client.get<{ api_keys: ApiKeyWithChannelsDTO[] }>("/admin/api-keys", options);
+      list(paramsOrOptions: AdminListQuery | ZayRequestOptions = {}, options?: ZayRequestOptions) {
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
+
+        return client.get<{ api_keys: ApiKeyWithChannelsDTO[]; count: number }>("/admin/api-keys", {
+          ...requestOptions,
+          query: { ...params, ...requestOptions?.query },
+        });
       },
 
       create(payload: CreateApiKeyInput, options?: ZayRequestOptions) {
@@ -131,11 +181,13 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
     },
 
     webhooks: {
-      list(options?: ZayRequestOptions) {
-        return client.get<{ webhooks: PublicWebhookDTO[]; count: number }>(
-          "/admin/webhooks",
-          options,
-        );
+      list(paramsOrOptions: AdminListQuery | ZayRequestOptions = {}, options?: ZayRequestOptions) {
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
+
+        return client.get<{ webhooks: PublicWebhookDTO[]; count: number }>("/admin/webhooks", {
+          ...requestOptions,
+          query: { ...params, ...requestOptions?.query },
+        });
       },
 
       create(payload: CreateWebhookInput, options?: ZayRequestOptions) {
@@ -169,7 +221,14 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
 
     outbox: {
       list(
-        params: { limit?: number; offset?: number; status?: OutboxStatus } = {},
+        params: {
+          limit?: number;
+          offset?: number;
+          status?: OutboxStatus;
+          q?: string;
+          sort?: string;
+          direction?: "asc" | "desc";
+        } = {},
         options?: ZayRequestOptions,
       ) {
         return client.get<{
@@ -183,6 +242,9 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
             limit: params.limit,
             offset: params.offset,
             status: params.status,
+            q: params.q,
+            sort: params.sort,
+            direction: params.direction,
             ...options?.query,
           },
         });
@@ -234,7 +296,13 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
 
     workflows: {
       listExecutions(
-        params: { limit?: number; offset?: number } = {},
+        params: {
+          limit?: number;
+          offset?: number;
+          q?: string;
+          sort?: string;
+          direction?: "asc" | "desc";
+        } = {},
         options?: ZayRequestOptions,
       ) {
         return client.get<{
@@ -244,7 +312,14 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
           offset?: number;
         }>("/admin/workflows/executions", {
           ...options,
-          query: { limit: params.limit, offset: params.offset, ...options?.query },
+          query: {
+            limit: params.limit,
+            offset: params.offset,
+            q: params.q,
+            sort: params.sort,
+            direction: params.direction,
+            ...options?.query,
+          },
         });
       },
 
@@ -265,8 +340,13 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
     },
 
     kernel: {
-      meta(options?: ZayRequestOptions) {
-        return client.get<KernelMetaDTO>("/admin/kernel/meta", options);
+      meta(paramsOrOptions: AdminListQuery | ZayRequestOptions = {}, options?: ZayRequestOptions) {
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
+
+        return client.get<KernelMetaDTO>("/admin/kernel/meta", {
+          ...requestOptions,
+          query: { ...params, ...requestOptions?.query },
+        });
       },
     },
   };

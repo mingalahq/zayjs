@@ -42,6 +42,9 @@ const COLUMNS: DataTableColumn<PriceListDTO>[] = [
   {
     key: "title",
     header: "Price List",
+    sortable: true,
+    maxWidth: 220,
+    text: (pl) => (pl.description ? `${pl.title} - ${pl.description}` : pl.title),
     render: (pl) => (
       <div className="flex items-center gap-2.5">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -57,22 +60,27 @@ const COLUMNS: DataTableColumn<PriceListDTO>[] = [
   {
     key: "type",
     header: "Type",
+    sortable: true,
     render: (pl) => <Badge variant={pl.type === "sale" ? "accent" : "neutral"}>{pl.type}</Badge>,
   },
   {
     key: "status",
     header: "Status",
+    sortable: true,
     render: (pl) => <StatusBadge status={pl.status} />,
   },
   {
     key: "prices",
     header: "Overrides",
+    sortable: true,
     render: (pl) => <span className="text-xs text-slate-600">{pl.prices.length} price(s)</span>,
   },
   {
     key: "window",
     header: "Schedule",
     align: "right",
+    nowrap: true,
+    sortable: true,
     render: (pl) => (
       <span className="text-xs text-slate-500">
         {pl.startsAt ? formatDateTime(pl.startsAt) : "Immediate"} →{" "}
@@ -85,12 +93,14 @@ const COLUMNS: DataTableColumn<PriceListDTO>[] = [
 export function PriceListsPage() {
   const navigate = useNavigate();
   const createDrawer = useDisclosure();
-  const { search, debouncedSearch, offset, setSearch, setOffset } = useListParams();
+  const list = useListParams();
 
   const { data, isLoading, error, refetch } = usePriceLists({
     limit: DEFAULT_PAGE_SIZE,
-    offset,
-    q: debouncedSearch || undefined,
+    offset: list.offset,
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
   });
   const createMutation = useCreatePriceList();
 
@@ -142,19 +152,22 @@ export function PriceListsPage() {
 
       <DataTable
         rows={data?.price_lists ?? []}
-        count={data?.count ?? data?.price_lists.length ?? 0}
-        limit={DEFAULT_PAGE_SIZE}
-        offset={offset}
-        onPageChange={setOffset}
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search price lists..."
         columns={COLUMNS}
         rowKey={(p) => p.id}
         onRowClick={(p) => navigate(`/price-lists/${p.id}`)}
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
+        count={data?.count ?? data?.price_lists.length ?? 0}
+        limit={DEFAULT_PAGE_SIZE}
+        offset={list.offset}
+        onPageChange={list.setOffset}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
+        searchableName="price list name"
         emptyTitle="No price lists yet"
         emptyDescription="Create a price list to discount products."
       />

@@ -42,6 +42,8 @@ export function CategoriesPage() {
     q: list.debouncedSearch,
     limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
   });
   const { saveMutation, deleteMutation } = useCategoryMutations();
   const categories = data?.product_categories ?? [];
@@ -98,6 +100,9 @@ export function CategoriesPage() {
     {
       key: "name",
       header: "Category",
+      sortable: true,
+      maxWidth: 220,
+      text: (cat) => cat.name,
       render: (cat) => {
         const parent = categories.find((c) => c.id === cat.parentCategoryId);
         return (
@@ -116,6 +121,9 @@ export function CategoriesPage() {
     {
       key: "handle",
       header: "Handle",
+      sortable: true,
+      maxWidth: 180,
+      text: (cat) => `/${cat.handle}`,
       render: (cat) => <span className="font-mono text-xs text-slate-500">/{cat.handle}</span>,
     },
     {
@@ -191,13 +199,16 @@ export function CategoriesPage() {
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
-        searchValue={list.search}
-        onSearchChange={list.setSearch}
-        searchPlaceholder="Search categories..."
         count={data?.count}
-        limit={20}
+        limit={DEFAULT_PAGE_SIZE}
         offset={list.offset}
         onPageChange={list.setOffset}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
+        searchableName="category name"
         emptyTitle="No categories yet"
         emptyDescription="Create a category to structure your catalog."
       />

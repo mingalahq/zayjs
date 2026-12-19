@@ -5,7 +5,7 @@ import {
 } from "@tabler/icons-react";
 import { Badge, Button, Card, Field, Input, Skeleton, ZayLogo } from "@zay/ui";
 import { useForm } from "react-hook-form";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
 import { useAcceptInvite, useInvitePreview } from "../hooks/useInvite";
 import { type AcceptInviteFormValues, acceptInviteSchema } from "../schemas/auth.schema";
@@ -39,16 +39,9 @@ export function AcceptInvitePage() {
 
     if (loadError || !invite) {
       return (
-        <div className="space-y-4">
-          <div className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{loadError ?? "Invite link is invalid."}</p>
-          </div>
-          <Link to="/login" className="block w-full">
-            <Button variant="secondary" className="w-full">
-              Back to Sign In
-            </Button>
-          </Link>
+        <div className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs text-rose-700">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>{loadError ?? "Invite link is invalid."}</p>
         </div>
       );
     }

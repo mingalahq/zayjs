@@ -2,7 +2,7 @@ import { apiKeySalesChannelLink, type LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { syncApiKeyChannelsSchema } from "./schemas.js";
 import type { PlatformService } from "./service.js";
@@ -16,9 +16,21 @@ export function createApiKeysAdminRouter(
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
     const rawKeys = await platformService.listApiKeys();
+    const params = parsePagination(c);
 
     if (!linkRegistry || rawKeys.length === 0) {
-      return respond.ok(c, { api_keys: rawKeys, count: rawKeys.length });
+      const api_keys = applyListQuery(rawKeys, params, {
+        searchText: (key) =>
+          `${key.title} ${key.redacted} ${key.type} ${key.revokedAt ? "revoked" : "active"}`,
+        sortFields: {
+          title: (key) => key.title,
+          type: (key) => key.type,
+          createdAt: (key) => key.createdAt,
+          revokedAt: (key) => key.revokedAt,
+        },
+      });
+
+      return respond.ok(c, { api_keys, count: api_keys.length });
     }
 
     const { map } = await linkRegistry.findLinkedIds(
@@ -26,10 +38,20 @@ export function createApiKeysAdminRouter(
       "sales_channel",
       rawKeys.map((k) => k.id),
     );
-    const api_keys = rawKeys.map((k) => ({
+    const allApiKeys = rawKeys.map((k) => ({
       ...k,
       salesChannelIds: map.get(k.id) ?? [],
     }));
+    const api_keys = applyListQuery(allApiKeys, params, {
+      searchText: (key) =>
+        `${key.title} ${key.redacted} ${key.type} ${key.revokedAt ? "revoked" : "active"} ${key.salesChannelIds.join(" ")}`,
+      sortFields: {
+        title: (key) => key.title,
+        type: (key) => key.type,
+        createdAt: (key) => key.createdAt,
+        revokedAt: (key) => key.revokedAt,
+      },
+    });
 
     return respond.ok(c, { api_keys, count: api_keys.length });
   });

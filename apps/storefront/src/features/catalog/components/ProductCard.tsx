@@ -5,6 +5,7 @@ import type { ProductDTO } from "@zay/types";
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { TruncatedText } from "@/shared/components/TruncatedText";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";
 
 export function ProductCard({
@@ -89,13 +90,13 @@ export function ProductCard({
         <div className="min-w-0">
           <Link
             href={`/products/${product.id}`}
-            className="block truncate text-xs font-medium text-neutral-950 transition hover:text-neutral-600 sm:text-sm"
+            className="block min-w-0 text-xs font-medium text-neutral-950 transition hover:text-neutral-600 sm:text-sm"
           >
-            {product.title}
+            <TruncatedText>{product.title}</TruncatedText>
           </Link>
-          <p className="mt-0.5 truncate text-[11px] text-neutral-500 sm:text-xs">
+          <TruncatedText className="mt-0.5 text-[11px] text-neutral-500 sm:text-xs">
             {product.subtitle || firstVariant?.title || "Standard"}
-          </p>
+          </TruncatedText>
         </div>
 
         <div className="shrink-0 sm:text-right">

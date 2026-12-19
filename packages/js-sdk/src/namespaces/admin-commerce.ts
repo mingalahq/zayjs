@@ -24,7 +24,13 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
   return {
     customers: {
       list(
-        params: { q?: string; limit?: number; offset?: number } = {},
+        params: {
+          q?: string;
+          limit?: number;
+          offset?: number;
+          sort?: string;
+          direction?: "asc" | "desc";
+        } = {},
         options?: ZayRequestOptions,
       ) {
         return client.get<{ customers: CustomerDTO[]; count: number }>("/admin/customers", {
@@ -71,10 +77,25 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
         );
       },
 
-      listGroups(options?: ZayRequestOptions) {
-        return client.get<{ customer_groups: CustomerGroupDTO[] }>(
+      listGroups(
+        options?: ZayRequestOptions & {
+          q?: string;
+          sort?: string;
+          direction?: "asc" | "desc";
+        },
+      ) {
+        const { q, sort, direction, ...requestOptions } = options ?? {};
+        return client.get<{ customer_groups: CustomerGroupDTO[]; count: number }>(
           "/admin/customers/groups",
-          options,
+          {
+            ...requestOptions,
+            query: {
+              ...(q ? { q } : {}),
+              ...(sort ? { sort } : {}),
+              ...(direction ? { direction } : {}),
+              ...requestOptions.query,
+            },
+          },
         );
       },
 
@@ -97,10 +118,21 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
 
     inventory: {
       listItems(
-        params: { q?: string; limit?: number; offset?: number } = {},
+        params: {
+          q?: string;
+          limit?: number;
+          offset?: number;
+          sort?: string;
+          direction?: "asc" | "desc";
+        } = {},
         options?: ZayRequestOptions,
       ) {
-        return client.get<{ inventory_items: InventoryItemDTO[] }>("/admin/inventory-items", {
+        return client.get<{
+          inventory_items: InventoryItemDTO[];
+          count: number;
+          limit: number;
+          offset: number;
+        }>("/admin/inventory-items", {
           ...options,
           query: { ...params, ...options?.query },
         });
@@ -154,8 +186,31 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
         );
       },
 
-      listReservations(options?: ZayRequestOptions) {
-        return client.get<{ reservations: ReservationItemDTO[] }>("/admin/reservations", options);
+      listReservations(
+        options?: ZayRequestOptions & {
+          inventory_item_id?: string;
+          line_item_id?: string;
+          q?: string;
+          sort?: string;
+          direction?: "asc" | "desc";
+        },
+      ) {
+        const { inventory_item_id, line_item_id, q, sort, direction, ...requestOptions } =
+          options ?? {};
+        return client.get<{ reservations: ReservationItemDTO[]; count: number }>(
+          "/admin/reservations",
+          {
+            ...requestOptions,
+            query: {
+              ...(inventory_item_id ? { inventory_item_id } : {}),
+              ...(line_item_id ? { line_item_id } : {}),
+              ...(q ? { q } : {}),
+              ...(sort ? { sort } : {}),
+              ...(direction ? { direction } : {}),
+              ...requestOptions.query,
+            },
+          },
+        );
       },
 
       createReservation(
@@ -178,10 +233,29 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
         );
       },
 
-      listLocations(options?: ZayRequestOptions) {
+      listLocations(
+        paramsOrOptions:
+          | { q?: string; sort?: string; direction?: "asc" | "desc" }
+          | ZayRequestOptions = {},
+        options?: ZayRequestOptions,
+      ) {
+        const isRequestOptions = (value: typeof paramsOrOptions): value is ZayRequestOptions =>
+          "headers" in value ||
+          "query" in value ||
+          "signal" in value ||
+          "timeoutMs" in value ||
+          "cache" in value ||
+          "idempotencyKey" in value;
+        const params = isRequestOptions(paramsOrOptions) ? {} : paramsOrOptions;
+        const requestOptions = isRequestOptions(paramsOrOptions) ? paramsOrOptions : options;
+
         return client.get<{
           stock_locations: Array<StockLocationDTO & { salesChannelIds?: string[] }>;
-        }>("/admin/stock-locations", options);
+          count: number;
+        }>("/admin/stock-locations", {
+          ...requestOptions,
+          query: { ...params, ...requestOptions?.query },
+        });
       },
 
       createLocation(payload: CreateStockLocationInput, options?: ZayRequestOptions) {
@@ -226,9 +300,11 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
           offset?: number;
           q?: string;
           status?: string;
+          sort?: string;
+          direction?: "asc" | "desc";
         },
       ) {
-        const { limit, offset, q, status, ...requestOptions } = options ?? {};
+        const { limit, offset, q, status, sort, direction, ...requestOptions } = options ?? {};
         return client.get<{
           promotions: PromotionDTO[];
           count?: number;
@@ -241,6 +317,8 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
             ...(offset !== undefined ? { offset } : {}),
             ...(q ? { q } : {}),
             ...(status ? { status } : {}),
+            ...(sort ? { sort } : {}),
+            ...(direction ? { direction } : {}),
             ...requestOptions.query,
           },
         });
@@ -267,8 +345,16 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
     },
 
     priceLists: {
-      list(options?: ZayRequestOptions & { limit?: number; offset?: number; q?: string }) {
-        const { limit, offset, q, ...requestOptions } = options ?? {};
+      list(
+        options?: ZayRequestOptions & {
+          limit?: number;
+          offset?: number;
+          q?: string;
+          sort?: string;
+          direction?: "asc" | "desc";
+        },
+      ) {
+        const { limit, offset, q, sort, direction, ...requestOptions } = options ?? {};
         return client.get<{
           price_lists: PriceListDTO[];
           count?: number;
@@ -280,6 +366,8 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
             ...(limit !== undefined ? { limit } : {}),
             ...(offset !== undefined ? { offset } : {}),
             ...(q ? { q } : {}),
+            ...(sort ? { sort } : {}),
+            ...(direction ? { direction } : {}),
             ...requestOptions.query,
           },
         });
@@ -325,8 +413,23 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
     },
 
     campaigns: {
-      list(options?: ZayRequestOptions) {
-        return client.get<{ campaigns: CampaignDTO[] }>("/admin/campaigns", options);
+      list(
+        options?: ZayRequestOptions & {
+          q?: string;
+          sort?: string;
+          direction?: "asc" | "desc";
+        },
+      ) {
+        const { q, sort, direction, ...requestOptions } = options ?? {};
+        return client.get<{ campaigns: CampaignDTO[]; count: number }>("/admin/campaigns", {
+          ...requestOptions,
+          query: {
+            ...(q ? { q } : {}),
+            ...(sort ? { sort } : {}),
+            ...(direction ? { direction } : {}),
+            ...requestOptions.query,
+          },
+        });
       },
 
       create(payload: CreateCampaignInput, options?: ZayRequestOptions) {

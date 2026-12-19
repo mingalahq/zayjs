@@ -23,13 +23,22 @@ function getWorkflowStatusVariant(status: string): "success" | "warning" | "dang
 export function WorkflowExecutionsPage() {
   const detailDrawer = useDisclosure<WorkflowExecutionDTO>();
   const selected = detailDrawer.data;
-  const { offset, setOffset } = useListParams();
-  const query = useWorkflowExecutions({ limit: DEFAULT_PAGE_SIZE, offset });
+  const list = useListParams();
+  const query = useWorkflowExecutions({
+    limit: DEFAULT_PAGE_SIZE,
+    offset: list.offset,
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
 
   const columns: DataTableColumn<WorkflowExecutionDTO>[] = [
     {
-      key: "workflow",
+      key: "workflowName",
       header: "Workflow",
+      sortable: true,
+      maxWidth: 220,
+      text: (w) => `${w.workflowName} - ${w.id}`,
       render: (w) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -45,6 +54,7 @@ export function WorkflowExecutionsPage() {
     {
       key: "status",
       header: "Status",
+      sortable: true,
       render: (w) => {
         let badgeStatus: "completed" | "pending" | "canceled" | "active" = "active";
         if (w.status === "completed") {
@@ -76,8 +86,9 @@ export function WorkflowExecutionsPage() {
       ),
     },
     {
-      key: "duration",
+      key: "durationMs",
       header: "Duration",
+      sortable: true,
       render: (w) => (
         <span className="font-mono text-xs text-slate-600">
           {w.durationMs !== null ? `${w.durationMs}ms` : "—"}
@@ -87,7 +98,9 @@ export function WorkflowExecutionsPage() {
     {
       key: "createdAt",
       header: "Started",
+      sortable: true,
       align: "right",
+      nowrap: true,
       render: (w) => <span className="text-xs text-slate-500">{formatDateTime(w.createdAt)}</span>,
     },
   ];
@@ -107,16 +120,22 @@ export function WorkflowExecutionsPage() {
 
       <DataTable
         rows={query.data?.executions ?? []}
-        count={query.data?.count ?? 0}
-        limit={DEFAULT_PAGE_SIZE}
-        offset={offset}
-        onPageChange={setOffset}
         columns={columns}
         rowKey={(w) => w.id}
         onRowClick={(w) => detailDrawer.open(w)}
         loading={query.isLoading}
         error={query.error}
         onRetry={() => void query.refetch()}
+        count={query.data?.count ?? 0}
+        limit={DEFAULT_PAGE_SIZE}
+        offset={list.offset}
+        onPageChange={list.setOffset}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="workflow execution"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No workflow executions yet"
         emptyDescription="Recent checkouts, shipments, and refunds appear here."
       />

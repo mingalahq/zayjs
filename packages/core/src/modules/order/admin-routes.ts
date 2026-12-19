@@ -70,6 +70,8 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
       fulfillmentStatus,
       limit: pagination.limit,
       offset: pagination.offset,
+      sort: pagination.sort,
+      direction: pagination.direction,
     });
 
     const hydrated = await hydrateOrders(page.orders, deps);

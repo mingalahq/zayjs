@@ -30,6 +30,8 @@ export class CustomerService {
     q?: string;
     limit: number;
     offset: number;
+    sort?: string;
+    direction?: "asc" | "desc";
   }): Promise<{ items: CustomerDTO[]; count: number }> {
     return this.repo.listPaginated(params);
   }

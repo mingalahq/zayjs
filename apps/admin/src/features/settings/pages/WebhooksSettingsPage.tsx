@@ -54,20 +54,28 @@ export function WebhooksSettingsPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
   const overlay = useDisclosure<WebhookOverlay>();
-  const list = useListParams();
+  const webhookList = useListParams({ queryPrefix: "webhooks" });
+  const outboxList = useListParams({ queryPrefix: "outbox" });
   const [copiedSecret, setCopiedSecret] = useState(false);
 
   const activeOverlay = overlay.data;
   const isCreateOpen = activeOverlay?.type === "create";
   const createdSecret = activeOverlay?.type === "secret" ? activeOverlay.webhook : null;
-  const outboxStatus = list.getFilter("status");
+  const outboxStatus = outboxList.getFilter("status");
   const outboxLimit = 20;
 
-  const webhooksQuery = useWebhooksList();
+  const webhooksQuery = useWebhooksList({
+    q: webhookList.debouncedSearch || undefined,
+    sort: webhookList.sortKey || undefined,
+    direction: webhookList.sortDirection,
+  });
   const outboxQuery = useOutboxEvents({
     limit: outboxLimit,
-    offset: list.offset,
+    offset: outboxList.offset,
     status: parseOutboxStatus(outboxStatus),
+    q: outboxList.debouncedSearch || undefined,
+    sort: outboxList.sortKey || undefined,
+    direction: outboxList.sortDirection,
   });
   const { createMutation, toggleMutation, deleteMutation } = useWebhookMutations();
   const flushMutation = useFlushOutbox();
@@ -106,6 +114,9 @@ export function WebhooksSettingsPage() {
     {
       key: "url",
       header: "Endpoint",
+      sortable: true,
+      maxWidth: 220,
+      text: (w) => (w.description ? `${w.url} - ${w.description}` : w.url),
       render: (w) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -132,8 +143,9 @@ export function WebhooksSettingsPage() {
       ),
     },
     {
-      key: "status",
+      key: "isActive",
       header: "Status",
+      sortable: true,
       render: (w) => <StatusBadge status={w.isActive ? "active" : "canceled"} />,
     },
     {
@@ -187,8 +199,11 @@ export function WebhooksSettingsPage() {
 
   const outboxColumns: DataTableColumn<OutboxEventDTO>[] = [
     {
-      key: "event",
+      key: "eventName",
       header: "Event",
+      sortable: true,
+      maxWidth: 220,
+      text: (e) => `${e.eventName} - ${e.id}`,
       render: (e) => (
         <div>
           <p className="font-mono text-xs font-semibold text-slate-900">{e.eventName}</p>
@@ -199,6 +214,7 @@ export function WebhooksSettingsPage() {
     {
       key: "status",
       header: "Delivery",
+      sortable: true,
       render: (e) => {
         let badgeStatus: "completed" | "canceled" | "pending" = "pending";
         if (e.status === "delivered") {
@@ -213,6 +229,7 @@ export function WebhooksSettingsPage() {
     {
       key: "attempts",
       header: "Attempts",
+      sortable: true,
       render: (e) => (
         <span className="text-xs text-slate-600">
           {e.attempts}
@@ -223,7 +240,9 @@ export function WebhooksSettingsPage() {
     {
       key: "createdAt",
       header: "Queued",
+      sortable: true,
       align: "right",
+      nowrap: true,
       render: (e) => <span className="text-xs text-slate-500">{formatDateTime(e.createdAt)}</span>,
     },
   ];
@@ -250,6 +269,13 @@ export function WebhooksSettingsPage() {
         loading={webhooksQuery.isLoading}
         error={webhooksQuery.error}
         onRetry={() => void webhooksQuery.refetch()}
+        count={webhooksQuery.data?.count ?? 0}
+        searchValue={webhookList.search}
+        onSearchChange={webhookList.setSearch}
+        searchableName="webhook endpoint"
+        sortKey={webhookList.sortKey}
+        sortDirection={webhookList.sortDirection}
+        onSortChange={(sort) => webhookList.setSort(sort.key, sort.direction)}
         emptyTitle="No webhooks registered"
         emptyDescription="Add an endpoint to receive signed events."
       />
@@ -287,6 +313,16 @@ export function WebhooksSettingsPage() {
           loading={outboxQuery.isLoading}
           error={outboxQuery.error}
           onRetry={() => void outboxQuery.refetch()}
+          count={outboxQuery.data?.count ?? 0}
+          limit={outboxLimit}
+          offset={outboxList.offset}
+          onPageChange={outboxList.setOffset}
+          searchValue={outboxList.search}
+          onSearchChange={outboxList.setSearch}
+          searchableName="outbox event"
+          sortKey={outboxList.sortKey}
+          sortDirection={outboxList.sortDirection}
+          onSortChange={(sort) => outboxList.setSort(sort.key, sort.direction)}
           filters={[
             { value: "", label: "All" },
             { value: "pending", label: "Pending" },
@@ -294,11 +330,7 @@ export function WebhooksSettingsPage() {
             { value: "failed", label: "Failed" },
           ]}
           activeFilter={outboxStatus}
-          onFilterChange={(val) => list.setFilter("status", val)}
-          count={outboxQuery.data?.count ?? 0}
-          limit={outboxLimit}
-          offset={list.offset}
-          onPageChange={list.setOffset}
+          onFilterChange={(val) => outboxList.setFilter("status", val)}
           emptyTitle="Outbox is empty"
           emptyDescription="Domain events appear here as records change."
         />

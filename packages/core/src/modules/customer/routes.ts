@@ -2,7 +2,7 @@ import { respond } from "@zay/module-sdk";
 import { type RbacServiceLike, updateSelfCustomerSchema } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { parseJsonBody, parsePagination } from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { assignGroupCustomersSchema } from "./schemas.js";
 import type { CustomerService } from "./service.js";
@@ -19,6 +19,8 @@ export function createCustomerAdminRouter(
       q: pagination.q,
       limit: pagination.limit,
       offset: pagination.offset,
+      sort: pagination.sort,
+      direction: pagination.direction,
     });
 
     return respond.ok(c, {
@@ -30,7 +32,16 @@ export function createCustomerAdminRouter(
   });
 
   router.get("/groups", requirePermission(rbac, "customers:read"), async (c) => {
-    const customer_groups = await customerService.listGroups();
+    const params = parsePagination(c);
+    const groups = await customerService.listGroups();
+    const customer_groups = applyListQuery(groups, params, {
+      searchText: (group) => group.name,
+      sortFields: {
+        name: (group) => group.name,
+        createdAt: (group) => group.createdAt,
+      },
+    });
+
     return respond.ok(c, { customer_groups, count: customer_groups.length });
   });
 

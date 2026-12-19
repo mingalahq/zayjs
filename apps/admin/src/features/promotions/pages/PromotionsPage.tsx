@@ -44,6 +44,8 @@ export function PromotionsPage() {
     offset: list.offset,
     q: list.debouncedSearch || undefined,
     status: statusFilter === "all" ? undefined : statusFilter,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
   });
   const { saveMutation, toggleMutation, deleteMutation } = usePromotionMutations();
 
@@ -103,6 +105,9 @@ export function PromotionsPage() {
     {
       key: "code",
       header: "Code",
+      sortable: true,
+      maxWidth: 220,
+      text: (p) => p.code,
       render: (p) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
@@ -115,6 +120,7 @@ export function PromotionsPage() {
     {
       key: "discount",
       header: "Discount",
+      sortable: true,
       render: (p) => (
         <Badge variant="accent">
           {p.valueType === "percentage"
@@ -126,6 +132,7 @@ export function PromotionsPage() {
     {
       key: "usage",
       header: "Usage",
+      sortable: true,
       render: (p) => (
         <span className="text-xs text-slate-600">
           {p.usageCount} / {p.usageLimit ?? "∞"}
@@ -135,6 +142,7 @@ export function PromotionsPage() {
     {
       key: "status",
       header: "Status",
+      sortable: true,
       render: (p) => <StatusBadge status={p.status} />,
     },
     {
@@ -194,18 +202,21 @@ export function PromotionsPage() {
 
       <DataTable
         rows={rows}
-        count={data?.count ?? rows.length}
-        limit={DEFAULT_PAGE_SIZE}
-        offset={list.offset}
-        onPageChange={list.setOffset}
         columns={columns}
         rowKey={(p) => p.id}
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
+        count={data?.count ?? rows.length}
+        limit={DEFAULT_PAGE_SIZE}
+        offset={list.offset}
+        onPageChange={list.setOffset}
         searchValue={list.search}
         onSearchChange={list.setSearch}
-        searchPlaceholder="Search promo code..."
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
+        searchableName="promotion code"
         filters={[
           { value: "all", label: "All" },
           { value: "active", label: "Active" },

@@ -21,6 +21,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
+import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import {
   useInventoryItems,
@@ -32,12 +33,17 @@ import { type ReservationFormValues, reservationFormSchema } from "../schemas/in
 
 export function ReservationsPage() {
   const confirm = useConfirm();
+  const list = useListParams();
   const createDrawer = useDisclosure();
   const [itemSearch, setItemSearch] = useState("");
   const debouncedItemSearch = useDebouncedValue(itemSearch.trim(), 250);
   const [selectedItemOption, setSelectedItemOption] = useState<ComboboxOption | null>(null);
 
-  const resQuery = useReservationsList();
+  const resQuery = useReservationsList({
+    q: list.debouncedSearch || undefined,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
+  });
   const itemsQuery = useInventoryItems();
   const pickerItemsQuery = useInventoryItems(
     { q: debouncedItemSearch || undefined, limit: DEFAULT_PAGE_SIZE },
@@ -109,6 +115,14 @@ export function ReservationsPage() {
     {
       key: "item",
       header: "Inventory Item",
+      sortable: true,
+      maxWidth: 220,
+      text: (r) => {
+        const item = itemMap.get(r.inventoryItemId);
+        return r.description
+          ? `${item?.title ?? item?.sku ?? r.inventoryItemId} - ${r.description}`
+          : (item?.title ?? item?.sku ?? r.inventoryItemId);
+      },
       render: (r) => {
         const it = itemMap.get(r.inventoryItemId);
         return (
@@ -124,6 +138,9 @@ export function ReservationsPage() {
     {
       key: "location",
       header: "Location",
+      sortable: true,
+      maxWidth: 180,
+      text: (r) => locMap.get(r.locationId) ?? r.locationId,
       render: (r) => (
         <span className="text-slate-700">{locMap.get(r.locationId) ?? r.locationId}</span>
       ),
@@ -132,11 +149,14 @@ export function ReservationsPage() {
       key: "quantity",
       header: "Reserved Qty",
       align: "right",
+      sortable: true,
       render: (r) => <Badge variant="warning">{r.quantity} units</Badge>,
     },
     {
       key: "createdAt",
       header: "Created",
+      nowrap: true,
+      sortable: true,
       render: (r) => <span className="text-xs text-slate-500">{formatDateTime(r.createdAt)}</span>,
     },
     {
@@ -180,6 +200,12 @@ export function ReservationsPage() {
         loading={resQuery.isLoading}
         error={resQuery.error}
         onRetry={() => void resQuery.refetch()}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        searchableName="reservation or inventory item"
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No active reservations"
         emptyDescription="Reserved stock for active orders appears here."
       />

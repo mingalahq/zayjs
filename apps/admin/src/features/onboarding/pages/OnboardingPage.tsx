@@ -1,5 +1,4 @@
 import {
-  IconArrowLeft as ArrowLeft,
   IconArrowRight as ArrowRight,
   IconCheck as Check,
   IconGlobe as Globe,
@@ -264,16 +263,7 @@ export function OnboardingPage() {
               </Button>
             )}
 
-            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setStep(0)}
-                className="w-full sm:w-auto"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back
-              </Button>
+            <div className="flex justify-end border-t border-slate-100 pt-4">
               <Button type="button" onClick={() => setStep(2)} className="w-full sm:w-auto">
                 Continue
                 <ArrowRight className="h-4 w-4" />
@@ -313,38 +303,26 @@ export function OnboardingPage() {
                 </Field>
               </div>
 
-              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => setStep(1)}
+                  onClick={finishOnboarding}
                   className="w-full sm:w-auto"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
+                  Skip to Dashboard
                 </Button>
-
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={finishOnboarding}
-                    className="w-full sm:w-auto"
-                  >
-                    Skip to Dashboard
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={createProductMutation.isPending}
-                    className="w-full sm:w-auto"
-                  >
-                    {getPublishButtonLabel(
-                      createProductMutation.isPending,
-                      Boolean(productTitle.trim()),
-                    )}
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </div>
+                <Button
+                  type="submit"
+                  disabled={createProductMutation.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  {getPublishButtonLabel(
+                    createProductMutation.isPending,
+                    Boolean(productTitle.trim()),
+                  )}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
               </div>
             </form>
           </Card>

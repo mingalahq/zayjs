@@ -11,7 +11,13 @@ import { Hono } from "hono";
 import type { CronScheduler } from "#cron/scheduler";
 import type { DurableEventBus } from "#events/durable-event-bus";
 import { assertSafeWebhookUrl } from "#events/webhook-url-guard";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import {
+  applyListQuery,
+  applyPagination,
+  parseJsonBody,
+  parsePagination,
+  ZayHttpError,
+} from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 
 function sanitizeWebhook(hook: WebhookEndpointDTO): Omit<WebhookEndpointDTO, "secret"> {
@@ -26,10 +32,22 @@ export function createWebhooksAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
+    const params = parsePagination(c);
     const items = await webhookRepo.list();
+    const webhooks = applyListQuery(items, params, {
+      searchText: (hook) =>
+        `${hook.url} ${hook.description ?? ""} ${hook.events.join(" ")} ${hook.isActive ? "active" : "paused"}`,
+      sortFields: {
+        url: (hook) => hook.url,
+        createdAt: (hook) => hook.createdAt,
+        updatedAt: (hook) => hook.updatedAt,
+        isActive: (hook) => hook.isActive,
+      },
+    });
+
     return respond.ok(c, {
-      webhooks: items.map(sanitizeWebhook),
-      count: items.length,
+      webhooks: webhooks.map(sanitizeWebhook),
+      count: webhooks.length,
     });
   });
 
@@ -79,19 +97,32 @@ export function createOutboxAdminRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
-    const rawLimit = Number(c.req.query("limit") ?? "20");
-    const rawOffset = Number(c.req.query("offset") ?? "0");
-    const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, rawLimit)) : 20;
-    const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0;
-    const rawStatus = c.req.query("status")?.trim();
+    const params = parsePagination(c);
     const status: OutboxStatus | undefined =
-      rawStatus === "pending" || rawStatus === "delivered" || rawStatus === "failed"
-        ? rawStatus
+      params.status === "pending" || params.status === "delivered" || params.status === "failed"
+        ? params.status
         : undefined;
+    const events = await outboxRepo.listAll(status);
+    const page = applyPagination(
+      events,
+      params,
+      (event) =>
+        `${event.id} ${event.eventName} ${event.status} ${event.attempts} ${event.lastError ?? ""}`,
+      {
+        eventName: (event) => event.eventName,
+        status: (event) => event.status,
+        attempts: (event) => event.attempts,
+        createdAt: (event) => event.createdAt,
+        deliveredAt: (event) => event.deliveredAt,
+      },
+    );
 
-    const { events, count } = await outboxRepo.listPaginated({ limit, offset, status });
-
-    return respond.ok(c, { events, count, limit, offset });
+    return respond.ok(c, {
+      events: page.items,
+      count: page.count,
+      limit: page.limit,
+      offset: page.offset,
+    });
   });
 
   router.post("/flush", requirePermission(rbac, "settings:manage"), async (c) => {

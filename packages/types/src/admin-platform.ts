@@ -10,6 +10,8 @@ export interface PaginationParams {
   limit: number;
   offset: number;
   status?: string;
+  sort?: string;
+  direction?: "asc" | "desc";
 }
 
 // ============================================================================

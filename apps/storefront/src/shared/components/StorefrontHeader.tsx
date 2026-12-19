@@ -11,6 +11,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { TruncatedText } from "@/shared/components/TruncatedText";
 
 export function StorefrontHeader({ storeName }: { storeName: string }) {
   const pathname = usePathname();
@@ -66,7 +67,7 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
             className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-950 transition hover:opacity-75 sm:text-sm sm:tracking-[0.2em]"
           >
             <ZayLogo variant="storefront" size={22} />
-            <span className="truncate">{storeName}</span>
+            <TruncatedText maxWidth={160}>{storeName}</TruncatedText>
           </Link>
         </div>
 

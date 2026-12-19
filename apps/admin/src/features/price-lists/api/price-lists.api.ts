@@ -2,7 +2,15 @@ import type { PriceListStatus, PriceListType } from "@zay/types";
 import { adminSdk } from "@/shared/api/client";
 
 export const priceListsApi = {
-  list(params: { limit?: number; offset?: number; q?: string } = {}) {
+  list(
+    params: {
+      limit?: number;
+      offset?: number;
+      q?: string;
+      sort?: string;
+      direction?: "asc" | "desc";
+    } = {},
+  ) {
     return adminSdk.admin.priceLists.list(params);
   },
 

@@ -60,26 +60,92 @@ export async function parseJsonBody<T = Record<string, unknown>>(
 export function parsePagination(c: Context): PaginationParams {
   const q = c.req.query("q")?.trim() || undefined;
   const status = c.req.query("status")?.trim() || undefined;
+  const sort = c.req.query("sort")?.trim() || undefined;
+  const direction = c.req.query("direction") === "desc" ? "desc" : "asc";
   const rawLimit = Number(c.req.query("limit") ?? "20");
   const rawOffset = Number(c.req.query("offset") ?? "0");
   const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.floor(rawLimit))) : 20;
   const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.floor(rawOffset)) : 0;
 
-  return { q, status, limit, offset };
+  return { q, status, sort, direction, limit, offset };
+}
+
+export type ListQueryValue = string | number | boolean | Date | null | undefined;
+
+export type ListQuerySortFields<T> = Record<string, (item: T) => ListQueryValue>;
+
+function compareListQueryValues(left: ListQueryValue, right: ListQueryValue): number {
+  const leftEmpty = left === null || left === undefined || left === "";
+  const rightEmpty = right === null || right === undefined || right === "";
+
+  if (leftEmpty || rightEmpty) {
+    if (leftEmpty && rightEmpty) {
+      return 0;
+    }
+
+    return leftEmpty ? 1 : -1;
+  }
+
+  const leftValue = left instanceof Date ? left.getTime() : left;
+  const rightValue = right instanceof Date ? right.getTime() : right;
+
+  if (typeof leftValue === "number" && typeof rightValue === "number") {
+    return leftValue - rightValue;
+  }
+
+  return String(leftValue).localeCompare(String(rightValue), undefined, {
+    numeric: true,
+    sensitivity: "base",
+  });
+}
+
+export function applyListQuery<T>(
+  items: readonly T[],
+  params: Pick<PaginationParams, "q" | "sort" | "direction">,
+  options: {
+    searchText?: (item: T) => string;
+    sortFields?: ListQuerySortFields<T>;
+  } = {},
+): T[] {
+  let filtered = [...items];
+  const query = params.q?.trim().toLowerCase();
+  const searchText = options.searchText;
+
+  if (query && searchText) {
+    filtered = filtered.filter((item) => searchText(item).toLowerCase().includes(query));
+  }
+
+  const sortValue =
+    params.sort && options.sortFields && Object.hasOwn(options.sortFields, params.sort)
+      ? options.sortFields[params.sort]
+      : undefined;
+
+  if (!sortValue) {
+    return filtered;
+  }
+
+  const direction = params.direction === "desc" ? -1 : 1;
+  return filtered.sort((left, right) => {
+    const leftValue = sortValue(left);
+    const rightValue = sortValue(right);
+    const comparison = compareListQueryValues(leftValue, rightValue);
+    const leftEmpty = leftValue === null || leftValue === undefined || leftValue === "";
+    const rightEmpty = rightValue === null || rightValue === undefined || rightValue === "";
+
+    return leftEmpty || rightEmpty ? comparison : direction * comparison;
+  });
 }
 
 export function applyPagination<T>(
   items: T[],
   params: PaginationParams,
   extractSearchText?: (item: T) => string,
+  sortFields?: ListQuerySortFields<T>,
 ): { items: T[]; count: number; limit: number; offset: number } {
-  let filtered = items;
-
-  if (params.q && extractSearchText) {
-    const needle = params.q.toLowerCase();
-    filtered = filtered.filter((item) => extractSearchText(item).toLowerCase().includes(needle));
-  }
-
+  const filtered = applyListQuery(items, params, {
+    searchText: extractSearchText,
+    sortFields,
+  });
   const count = filtered.length;
   const page = filtered.slice(params.offset, params.offset + params.limit);
 

@@ -173,6 +173,10 @@ Customer profile and address routes require a customer session (`401` without on
 
 Every `/admin/*` route requires an Admin session (`zay_admin` cookie or Bearer token) or a secret API key (`sk_zay_*`). Requests without one return `401 UNAUTHORIZED`. Each route also checks the RBAC permission listed below and returns `403 FORBIDDEN` when it is missing.
 
+### Admin List Queries
+
+Admin list endpoints used by tables support server-side search and sorting. `q` performs case-insensitive text search over endpoint-specific fields. `sort` accepts an endpoint-specific allowlisted field, and `direction` accepts `asc` or `desc` (default: `asc`). Unsupported sort fields preserve the endpoint's default ordering. For paginated lists, filtering and sorting happen before `limit` and `offset` are applied.
+
 ### Products
 
 | Method | Path | Permission |

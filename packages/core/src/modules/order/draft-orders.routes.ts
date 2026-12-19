@@ -11,6 +11,7 @@ import {
   type OrderDTO,
   type RbacServiceLike,
 } from "@zay/types";
+import { formatOrderNumber } from "@zay/utils";
 import { Hono } from "hono";
 import { applyPagination, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
@@ -34,7 +35,17 @@ export function createDraftOrdersAdminRouter(deps: {
     const page = applyPagination(
       allDraftOrders,
       params,
-      (d) => `${d.id} ${d.email ?? ""} ${d.status} ${d.note ?? ""}`,
+      (d) =>
+        `${formatOrderNumber(d.displayId)} ${d.displayId} ${d.id} ${d.email ?? ""} ${d.status} ${d.items
+          .map((item) => item.title)
+          .join(" ")} ${d.note ?? ""} ${d.currencyCode} ${d.total} ${d.createdAt}`,
+      {
+        displayId: (d) => d.displayId,
+        status: (d) => d.status,
+        items: (d) => d.items.length,
+        total: (d) => d.total,
+        createdAt: (d) => d.createdAt,
+      },
     );
 
     return respond.ok(c, {

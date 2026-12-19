@@ -13,7 +13,7 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
   ref,
 ) {
   return (
-    <div ref={ref} className={cn("space-y-2", className)} {...props}>
+    <div ref={ref} className={cn("space-y-1", className)} {...props}>
       {breadcrumb}
       <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
         <div className="min-w-0">

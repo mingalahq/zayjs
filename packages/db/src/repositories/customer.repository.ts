@@ -30,6 +30,8 @@ export interface CustomerRepository {
     q?: string;
     limit: number;
     offset: number;
+    sort?: string;
+    direction?: "asc" | "desc";
   }): Promise<{ items: CustomerDTO[]; count: number }>;
   findById(id: string): Promise<CustomerDTO | null>;
   findByIds(ids: string[]): Promise<CustomerDTO[]>;
@@ -162,6 +164,8 @@ export class PostgresCustomerRepository implements CustomerRepository {
     q?: string;
     limit: number;
     offset: number;
+    sort?: string;
+    direction?: "asc" | "desc";
   }): Promise<{ items: CustomerDTO[]; count: number }> {
     const conditions: SQL[] = [isNull(customers.deletedAt)];
     const trimmedQuery = params.q?.trim();
@@ -187,7 +191,21 @@ export class PostgresCustomerRepository implements CustomerRepository {
         .select()
         .from(customers)
         .where(whereClause)
-        .orderBy(desc(customers.createdAt), asc(customers.id))
+        .orderBy(
+          ...(() => {
+            const direction = params.direction === "asc" ? asc : desc;
+            if (params.sort === "email") {
+              return [direction(customers.email), asc(customers.id)];
+            }
+            if (params.sort === "account") {
+              return [direction(customers.authUserId), asc(customers.id)];
+            }
+            if (params.sort === "created") {
+              return [direction(customers.createdAt), asc(customers.id)];
+            }
+            return [desc(customers.createdAt), asc(customers.id)];
+          })(),
+        )
         .limit(params.limit)
         .offset(params.offset),
     ]);

@@ -1,9 +1,9 @@
 import { IconBlocks as Blocks, IconLink as Link2 } from "@tabler/icons-react";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import { Badge, Card, PageHeader, Skeleton } from "@zay/ui";
-import { useMemo, useState } from "react";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { QueryErrorCard } from "@/shared/components/QueryState";
+import { useListParams } from "@/shared/hooks/useListParams";
 import type { KernelMetaDTO } from "../api/settings.api";
 import { useKernelMeta } from "../hooks/useSettings";
 
@@ -13,6 +13,7 @@ const MODULE_LINK_COLUMNS: DataTableColumn<ModuleLinkRow>[] = [
   {
     key: "tableName",
     header: "Pivot Table",
+    sortable: true,
     render: (link) => (
       <div className="flex items-center gap-2">
         <Link2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -49,31 +50,14 @@ const MODULE_LINK_COLUMNS: DataTableColumn<ModuleLinkRow>[] = [
 ];
 
 export function PluginsSettingsPage() {
-  const [linkSearch, setLinkSearch] = useState("");
-  const { data, isLoading, error, refetch } = useKernelMeta();
-
-  const filteredLinks = useMemo(() => {
-    const links = data?.links ?? [];
-    const q = linkSearch.trim().toLowerCase();
-
-    if (!q) {
-      return links;
-    }
-
-    return links.filter((link) => {
-      const haystack = [
-        link.tableName,
-        link.left?.module ?? "",
-        link.left?.entity ?? "",
-        link.right?.module ?? "",
-        link.right?.entity ?? "",
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      return haystack.includes(q);
-    });
-  }, [data?.links, linkSearch]);
+  const linksList = useListParams({ queryPrefix: "links" });
+  const pluginsQuery = useKernelMeta();
+  const linksQuery = useKernelMeta({
+    q: linksList.debouncedSearch || undefined,
+    sort: linksList.sortKey || undefined,
+    direction: linksList.sortDirection,
+  });
+  const { data, isLoading, error, refetch } = pluginsQuery;
 
   const renderKernelContent = () => {
     if (error) {
@@ -126,32 +110,33 @@ export function PluginsSettingsPage() {
               </dl>
             </Card>
 
-            <Card className="space-y-3">
+            <div className="space-y-3">
               <h2 className="text-sm font-semibold text-slate-900">
                 Loaded Plugins ({data.plugins.length})
               </h2>
-              {data.plugins.length === 0 ? (
-                <p className="text-xs text-slate-500">
-                  No external plugins loaded in zay.config.ts. Scaffold one with{" "}
-                  <code className="font-mono">npx create-zay-plugin</code>.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {data.plugins.map((pl) => (
+              <Card className="space-y-2">
+                {data.plugins.length === 0 ? (
+                  <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                    No plugins loaded. Load a plugin through zay.config.ts.
+                  </p>
+                ) : (
+                  data.plugins.map((plugin) => (
                     <div
-                      key={pl.name}
-                      className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs"
+                      key={plugin.name}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 text-xs"
                     >
-                      <span className="flex items-center gap-2 font-medium text-slate-900">
-                        <Blocks className="h-3.5 w-3.5 text-indigo-600" />
-                        {pl.name}
-                      </span>
-                      <Badge variant="neutral">v{pl.version}</Badge>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Blocks className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+                        <span className="min-w-0 truncate font-medium text-slate-700">
+                          {plugin.name}
+                        </span>
+                      </div>
+                      <Badge variant="neutral">v{plugin.version}</Badge>
                     </div>
-                  ))}
-                </div>
-              )}
-            </Card>
+                  ))
+                )}
+              </Card>
+            </div>
           </div>
 
           <Card className="space-y-3">
@@ -186,12 +171,19 @@ export function PluginsSettingsPage() {
             </p>
           </div>
           <DataTable
-            rows={filteredLinks}
+            rows={linksQuery.data?.links ?? []}
             columns={MODULE_LINK_COLUMNS}
             rowKey={(link) => link.tableName}
-            searchValue={linkSearch}
-            onSearchChange={setLinkSearch}
-            searchPlaceholder="Search links or modules..."
+            loading={linksQuery.isLoading}
+            error={linksQuery.error}
+            onRetry={() => void linksQuery.refetch()}
+            count={linksQuery.data?.links.length ?? 0}
+            searchValue={linksList.search}
+            onSearchChange={linksList.setSearch}
+            searchableName="module or link table"
+            sortKey={linksList.sortKey}
+            sortDirection={linksList.sortDirection}
+            onSortChange={(sort) => linksList.setSort(sort.key, sort.direction)}
             emptyTitle="No module links found"
             emptyDescription="Try adjusting your search query."
           />

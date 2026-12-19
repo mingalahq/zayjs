@@ -5,7 +5,15 @@ import { queryKeys } from "@/shared/api/query-keys";
 import { getErrorMessage } from "@/shared/lib/format";
 import { priceListsApi } from "../api/price-lists.api";
 
-export function usePriceLists(params: { limit?: number; offset?: number; q?: string } = {}) {
+export function usePriceLists(
+  params: {
+    limit?: number;
+    offset?: number;
+    q?: string;
+    sort?: string;
+    direction?: "asc" | "desc";
+  } = {},
+) {
   return useQuery({
     queryKey: [...queryKeys.priceLists.all(), params],
     queryFn: () => priceListsApi.list(params),

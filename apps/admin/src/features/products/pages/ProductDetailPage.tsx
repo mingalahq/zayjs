@@ -1,5 +1,4 @@
 import {
-  IconArrowLeft as ArrowLeft,
   IconCurrencyDollar as DollarSign,
   IconPhoto as ImageIcon,
   IconPlus as Plus,
@@ -10,7 +9,7 @@ import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { ProductVariantDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge, useToast } from "@zay/ui";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { uploadAdminFile } from "@/shared/api/client";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
@@ -62,9 +61,7 @@ export function ProductDetailPage() {
   const product = data?.product;
 
   if (!product) {
-    return (
-      <NotFoundCard label="Product not found." backTo="/products" backLabel="Back to Products" />
-    );
+    return <NotFoundCard label="Product not found." />;
   }
 
   const salesChannels = product.salesChannels ?? [];
@@ -117,14 +114,7 @@ export function ProductDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Link
-            to="/products"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Products
-          </Link>
-          <div className="mt-1 flex items-center gap-3">
+          <div className="flex items-center gap-3">
             <h1 className="text-2xl font-semibold text-slate-900">{product.title}</h1>
             <StatusBadge status={product.status} />
           </div>

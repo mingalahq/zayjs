@@ -21,6 +21,8 @@ const ORDER_COLUMNS: DataTableColumn<OrderDTO>[] = [
   {
     key: "displayId",
     header: "Order",
+    sortable: true,
+    sortValue: (o) => o.displayId,
     render: (o) => (
       <span className="font-semibold tabular-nums text-slate-900">
         {formatOrderNumber(o.displayId)}
@@ -30,11 +32,16 @@ const ORDER_COLUMNS: DataTableColumn<OrderDTO>[] = [
   {
     key: "date",
     header: "Date",
-    render: (o) => <span className="text-xs text-slate-500">{formatDateTime(o.createdAt)}</span>,
+    nowrap: true,
+    sortable: true,
+    sortValue: (o) => o.createdAt,
+    render: (o) => <span className="text-slate-700">{formatDateTime(o.createdAt)}</span>,
   },
   {
     key: "customer",
     header: "Customer",
+    maxWidth: 220,
+    text: (o) => o.email ?? "Guest",
     render: (o) => <span className="text-slate-700">{o.email ?? "Guest"}</span>,
   },
   {
@@ -61,8 +68,18 @@ const ORDER_COLUMNS: DataTableColumn<OrderDTO>[] = [
 
 export function OrdersPage() {
   const navigate = useNavigate();
-  const { search, debouncedSearch, offset, setSearch, setOffset, getFilter, setFilter } =
-    useListParams();
+  const {
+    search,
+    debouncedSearch,
+    offset,
+    sortKey,
+    sortDirection,
+    setSearch,
+    setOffset,
+    setSort,
+    getFilter,
+    setFilter,
+  } = useListParams();
   const paymentFilter = getFilter("paymentStatus");
 
   const { data, isLoading, error, refetch } = useOrdersList({
@@ -70,6 +87,8 @@ export function OrdersPage() {
     paymentStatus: paymentFilter,
     limit: DEFAULT_PAGE_SIZE,
     offset,
+    sort: sortKey,
+    direction: sortDirection,
   });
 
   return (
@@ -80,24 +99,27 @@ export function OrdersPage() {
 
       <DataTable
         rows={data?.orders ?? []}
-        count={data?.count ?? 0}
-        limit={DEFAULT_PAGE_SIZE}
-        offset={offset}
+        columns={ORDER_COLUMNS}
+        rowKey={(o) => o.id}
+        onRowClick={(o) => navigate(`/orders/${o.id}`)}
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
-        rowKey={(o) => o.id}
-        onRowClick={(o) => navigate(`/orders/${o.id}`)}
+        count={data?.count ?? 0}
+        limit={DEFAULT_PAGE_SIZE}
+        offset={offset}
+        onPageChange={setOffset}
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search by #displayId or email..."
+        searchableName="order number or email"
         filters={PAYMENT_FILTERS}
         activeFilter={paymentFilter}
         onFilterChange={(val) => setFilter("paymentStatus", val)}
-        onPageChange={setOffset}
+        sortKey={sortKey}
+        sortDirection={sortDirection}
+        onSortChange={(sort) => setSort(sort.key, sort.direction)}
         emptyTitle="No orders found"
         emptyDescription="New customer orders will appear right here."
-        columns={ORDER_COLUMNS}
       />
 
       <PluginSlot name="order.list.after" />

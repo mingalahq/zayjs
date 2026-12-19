@@ -28,6 +28,8 @@ export function CollectionsPage() {
     q: list.debouncedSearch,
     limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
+    sort: list.sortKey || undefined,
+    direction: list.sortDirection,
   });
   const { saveMutation, deleteMutation } = useCollectionMutations();
 
@@ -62,6 +64,9 @@ export function CollectionsPage() {
     {
       key: "title",
       header: "Collection",
+      sortable: true,
+      maxWidth: 220,
+      text: (col) => col.title,
       render: (col) => (
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -74,6 +79,9 @@ export function CollectionsPage() {
     {
       key: "handle",
       header: "Handle",
+      sortable: true,
+      maxWidth: 180,
+      text: (col) => `/${col.handle}`,
       render: (col) => <span className="font-mono text-xs text-slate-500">/{col.handle}</span>,
     },
     {
@@ -135,13 +143,16 @@ export function CollectionsPage() {
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
-        searchValue={list.search}
-        onSearchChange={list.setSearch}
-        searchPlaceholder="Search collections..."
         count={data?.count}
-        limit={20}
+        limit={DEFAULT_PAGE_SIZE}
         offset={list.offset}
         onPageChange={list.setOffset}
+        searchValue={list.search}
+        onSearchChange={list.setSearch}
+        sortKey={list.sortKey}
+        sortDirection={list.sortDirection}
+        onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
+        searchableName="collection name"
         emptyTitle="No collections yet"
         emptyDescription="Create a collection to organize products."
       />

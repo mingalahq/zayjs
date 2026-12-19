@@ -1,14 +1,10 @@
-import {
-  IconArrowLeft as ArrowLeft,
-  IconFileText as FileText,
-  IconCircleX as XCircle,
-} from "@tabler/icons-react";
+import { IconFileText as FileText, IconCircleX as XCircle } from "@tabler/icons-react";
 import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { FulfillmentDTO, OrderDTO, OrderReturnDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
@@ -119,7 +115,7 @@ export function OrderDetailPage() {
   }
 
   if (!order) {
-    return <NotFoundCard label="Order not found." backTo="/orders" backLabel="Back to Orders" />;
+    return <NotFoundCard label="Order not found." />;
   }
 
   const fulfillments = order.fulfillments ?? [];
@@ -136,14 +132,7 @@ export function OrderDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Link
-            to="/orders"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Orders
-          </Link>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold text-slate-900">
               Order {formatOrderNumber(order.displayId)}
             </h1>
