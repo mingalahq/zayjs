@@ -8,8 +8,8 @@ import { useParams } from "react-router-dom";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
-  DetailLoadingSkeleton,
   NotFoundCard,
+  OrderDetailLoadingSkeleton,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
 import { APP_NAME } from "@/shared/constants/brand";
@@ -107,7 +107,7 @@ export function OrderDetailPage() {
   );
 
   if (isLoading) {
-    return <DetailLoadingSkeleton />;
+    return <OrderDetailLoadingSkeleton />;
   }
 
   if (error) {

@@ -13,8 +13,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { uploadAdminFile } from "@/shared/api/client";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
-  DetailLoadingSkeleton,
   NotFoundCard,
+  ProductDetailLoadingSkeleton,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -52,7 +52,7 @@ export function ProductDetailPage() {
     useProductDetailActions(id ?? "");
 
   if (isLoading) {
-    return <DetailLoadingSkeleton />;
+    return <ProductDetailLoadingSkeleton />;
   }
 
   if (error) {

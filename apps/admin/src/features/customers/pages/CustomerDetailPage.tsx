@@ -11,7 +11,7 @@ import { useCustomerOrderActivity } from "@/features/orders/hooks/useOrders";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import {
-  DetailLoadingSkeleton,
+  CustomerDetailLoadingSkeleton,
   NotFoundCard,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
@@ -183,7 +183,7 @@ export function CustomerDetailPage() {
   }
 
   if (isLoading) {
-    return <DetailLoadingSkeleton />;
+    return <CustomerDetailLoadingSkeleton />;
   }
 
   if (error) {
