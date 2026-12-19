@@ -30,6 +30,6 @@ describe("date-filters", () => {
     expect(formatDateFilterValueLabel("custom", "2026-06-01", "2026-06-15")).toContain("2026");
     expect(formatDateFilterValueLabel("custom", "2026-06-01", undefined)).toMatch(/^From /);
     expect(formatDateFilterValueLabel("custom", undefined, "2026-06-15")).toMatch(/^Until /);
-    expect(formatDateFilterValueLabel("custom", undefined, undefined)).toBe("");
+    expect(formatDateFilterValueLabel("custom", undefined, undefined)).toBe("Custom");
   });
 });

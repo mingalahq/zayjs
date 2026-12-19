@@ -32,7 +32,10 @@ export const payments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("idx_payment_collection").on(table.paymentCollectionId)],
+  (table) => [
+    index("idx_payment_collection").on(table.paymentCollectionId),
+    index("idx_payment_external_tx").on(table.externalTransactionId),
+  ],
 );
 
 export const paymentRefunds = pgTable(

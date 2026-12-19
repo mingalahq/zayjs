@@ -99,6 +99,27 @@ export function createWorkflowExecutionsAdminRouter(
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
     const params = parsePagination(c);
     const createdRange = parseDateRangeQuery(c, "created");
+
+    if (workflowRepo.listPaginated) {
+      const page = await workflowRepo.listPaginated({
+        limit: params.limit,
+        offset: params.offset,
+        q: params.q,
+        status: params.status,
+        createdAfter: createdRange.after,
+        createdBefore: createdRange.before,
+        sort: params.sort,
+        direction: params.direction,
+      });
+
+      return respond.ok(c, {
+        executions: page.executions,
+        count: page.count,
+        limit: params.limit,
+        offset: params.offset,
+      });
+    }
+
     const executions = (await workflowRepo.listAll()).filter((execution) => {
       if (params.status && execution.status !== params.status) {
         return false;

@@ -6,7 +6,7 @@ import type {
   PromotionValueType,
   UpdatePromotionInput,
 } from "@zay/types";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -17,6 +17,7 @@ export interface PromotionRepository {
   findById(id: string): Promise<PromotionDTO | null>;
   findByIds(ids: string[]): Promise<PromotionDTO[]>;
   findByCode(code: string): Promise<PromotionDTO | null>;
+  findByCodes?(codes: string[]): Promise<PromotionDTO[]>;
   create(input: CreatePromotionInput): Promise<PromotionDTO>;
   update(id: string, input: UpdatePromotionInput): Promise<PromotionDTO | null>;
   incrementUsage(id: string): Promise<void>;
@@ -81,6 +82,23 @@ export class PostgresPromotionRepository implements PromotionRepository {
       .limit(1);
 
     return rows[0] ? toDTO(rows[0]) : null;
+  }
+
+  async findByCodes(codes: string[]): Promise<PromotionDTO[]> {
+    const normalized = Array.from(
+      new Set(codes.map((c) => c.trim().toUpperCase()).filter(Boolean)),
+    );
+
+    if (normalized.length === 0) {
+      return [];
+    }
+
+    const rows = await this.db
+      .select()
+      .from(promotions)
+      .where(and(inArray(promotions.code, normalized), isNull(promotions.deletedAt)));
+
+    return rows.map(toDTO);
   }
 
   async create(input: CreatePromotionInput): Promise<PromotionDTO> {
@@ -170,7 +188,13 @@ export class PostgresPromotionRepository implements PromotionRepository {
         usageCount: sql`${promotions.usageCount} + 1`,
         updatedAt: new Date(),
       })
-      .where(eq(promotions.id, id));
+      .where(
+        and(
+          eq(promotions.id, id),
+          isNull(promotions.deletedAt),
+          or(isNull(promotions.usageLimit), lt(promotions.usageCount, promotions.usageLimit)),
+        ),
+      );
   }
 
   async softDelete(id: string): Promise<boolean> {

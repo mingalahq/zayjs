@@ -568,6 +568,19 @@ export class PostgresInventoryRepository implements InventoryRepository {
     }
 
     return this.db.transaction(async (tx) => {
+      await tx
+        .select({ id: inventoryLevels.id })
+        .from(inventoryLevels)
+        .where(
+          and(
+            eq(inventoryLevels.inventoryItemId, input.inventoryItemId),
+            eq(inventoryLevels.locationId, input.locationId),
+            isNull(inventoryLevels.deletedAt),
+          ),
+        )
+        .for("update")
+        .limit(1);
+
       const candidates = await tx
         .select()
         .from(reservationItems)
@@ -577,7 +590,9 @@ export class PostgresInventoryRepository implements InventoryRepository {
             eq(reservationItems.locationId, input.locationId),
             isNull(reservationItems.deletedAt),
           ),
-        );
+        )
+        .orderBy(asc(reservationItems.createdAt), asc(reservationItems.id))
+        .for("update");
 
       const ordered = [...candidates].sort((a, b) => {
         if (input.lineItemId) {

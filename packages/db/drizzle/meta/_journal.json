@@ -71,6 +71,13 @@
       "when": 1796926755270,
       "tag": "0009_flat_hex",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797701541640,
+      "tag": "0010_same_puff_adder",
+      "breakpoints": true
     }
   ]
 }

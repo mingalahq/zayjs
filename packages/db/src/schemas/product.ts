@@ -73,6 +73,9 @@ export const products = pgTable(
   (table) => [
     index("idx_product_status").on(table.status),
     index("idx_product_collection").on(table.collectionId),
+    index("idx_product_type").on(table.typeId),
+    index("idx_product_created_at").on(table.createdAt),
+    index("idx_product_updated_at").on(table.updatedAt),
   ],
 );
 
@@ -86,7 +89,10 @@ export const productCategoryProducts = pgTable(
       .notNull()
       .references(() => productCategories.id, { onDelete: "cascade" }),
   },
-  (table) => [primaryKey({ columns: [table.productId, table.productCategoryId] })],
+  (table) => [
+    primaryKey({ columns: [table.productId, table.productCategoryId] }),
+    index("idx_product_category_product_cat").on(table.productCategoryId),
+  ],
 );
 
 export const productOptions = pgTable(

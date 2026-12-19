@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   doublePrecision,
@@ -22,7 +23,9 @@ export const taxRegions = pgTable(
   },
   (table) => [
     uniqueIndex("uq_tax_region_country_province").on(table.countryCode, table.provinceCode),
-    index("idx_tax_region_country").on(table.countryCode),
+    uniqueIndex("uq_tax_region_country_default")
+      .on(table.countryCode)
+      .where(sql`${table.provinceCode} IS NULL`),
   ],
 );
 

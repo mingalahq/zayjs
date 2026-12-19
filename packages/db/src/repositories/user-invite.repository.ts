@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { CreateInviteInput, StaffInviteDTO, StaffUserDTO } from "@zay/types";
-import { desc, eq, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -236,10 +236,17 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
   }
 
   async markInviteAccepted(id: string): Promise<StaffInviteDTO | null> {
+    const now = new Date();
     const [row] = await this.db
       .update(staffInvites)
-      .set({ acceptedAt: new Date() })
-      .where(eq(staffInvites.id, id))
+      .set({ acceptedAt: now })
+      .where(
+        and(
+          eq(staffInvites.id, id),
+          isNull(staffInvites.acceptedAt),
+          gt(staffInvites.expiresAt, now),
+        ),
+      )
       .returning();
 
     return row ? this.toInviteDTO(row) : null;

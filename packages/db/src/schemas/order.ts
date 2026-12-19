@@ -36,6 +36,11 @@ export const orders = pgTable(
   (table) => [
     index("idx_order_customer").on(table.customerId),
     index("idx_order_status").on(table.status),
+    index("idx_order_display_id").on(table.displayId),
+    index("idx_order_region").on(table.regionId),
+    index("idx_order_sales_channel").on(table.salesChannelId),
+    index("idx_order_created_at").on(table.createdAt),
+    index("idx_order_updated_at").on(table.updatedAt),
   ],
 );
 

@@ -26,6 +26,7 @@ import {
 } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { generateEntityId } from "../id.js";
+import { escapeLikePattern } from "../query-utils.js";
 import { orderEvents, orderItems, orderReturns, orders } from "../schemas/order.js";
 
 export interface CreateOrderSnapshotInput {
@@ -247,7 +248,7 @@ export class PostgresOrderRepository implements OrderRepository {
     }
 
     if (filters.email) {
-      conditions.push(ilike(orders.email, filters.email));
+      conditions.push(ilike(orders.email, escapeLikePattern(filters.email)));
     }
 
     if (filters.createdAfter) {
@@ -269,7 +270,7 @@ export class PostgresOrderRepository implements OrderRepository {
     if (filters.q) {
       const stripped = filters.q.trim().replace(/^#/, "");
       const asNum = Number.parseInt(stripped, 10);
-      const pattern = `%${filters.q}%`;
+      const pattern = `%${escapeLikePattern(filters.q)}%`;
       const searchCond =
         /^\d+$/.test(stripped) && Number.isSafeInteger(asNum)
           ? or(eq(orders.displayId, asNum), ilike(orders.id, pattern), ilike(orders.email, pattern))
@@ -350,47 +351,92 @@ export class PostgresOrderRepository implements OrderRepository {
 
   async create(input: CreateOrderSnapshotInput): Promise<OrderDTO> {
     const id = generateEntityId("ord");
-    const [inserted] = await this.db
-      .insert(orders)
-      .values({
-        id,
-        status: "pending",
-        paymentStatus: input.paymentStatus ?? "authorized",
-        fulfillmentStatus: "not_fulfilled",
-        regionId: input.regionId,
-        salesChannelId: input.salesChannelId ?? null,
-        customerId: input.customerId ?? null,
-        email: input.email ?? null,
-        currencyCode: input.currencyCode.toLowerCase(),
-        subtotal: input.subtotal,
-        discountTotal: input.discountTotal,
-        shippingTotal: input.shippingTotal,
-        taxTotal: input.taxTotal,
-        total: input.total,
-        shippingAddress: input.shippingAddress ?? null,
-        billingAddress: input.billingAddress ?? null,
-        metadata: input.metadata ?? null,
-      })
-      .returning();
 
-    for (const item of input.items) {
-      await this.db.insert(orderItems).values({
-        id: generateEntityId("ordli"),
-        orderId: id,
-        productId: item.productId,
-        variantId: item.variantId,
-        title: item.title,
-        variantTitle: item.variantTitle ?? null,
-        sku: item.sku ?? null,
-        unitPrice: item.unitPrice,
-        quantity: item.quantity,
-        subtotal: item.subtotal,
-      });
-    }
+    return this.db.transaction(async (tx) => {
+      const [inserted] = await tx
+        .insert(orders)
+        .values({
+          id,
+          status: "pending",
+          paymentStatus: input.paymentStatus ?? "authorized",
+          fulfillmentStatus: "not_fulfilled",
+          regionId: input.regionId,
+          salesChannelId: input.salesChannelId ?? null,
+          customerId: input.customerId ?? null,
+          email: input.email ?? null,
+          currencyCode: input.currencyCode.toLowerCase(),
+          subtotal: input.subtotal,
+          discountTotal: input.discountTotal,
+          shippingTotal: input.shippingTotal,
+          taxTotal: input.taxTotal,
+          total: input.total,
+          shippingAddress: input.shippingAddress ?? null,
+          billingAddress: input.billingAddress ?? null,
+          metadata: input.metadata ?? null,
+        })
+        .returning();
 
-    const hydrated = await this.hydrate(inserted ? [inserted] : []);
+      const itemRows =
+        input.items.length > 0
+          ? await tx
+              .insert(orderItems)
+              .values(
+                input.items.map((item) => ({
+                  id: generateEntityId("ordli"),
+                  orderId: id,
+                  productId: item.productId,
+                  variantId: item.variantId,
+                  title: item.title,
+                  variantTitle: item.variantTitle ?? null,
+                  sku: item.sku ?? null,
+                  unitPrice: item.unitPrice,
+                  quantity: item.quantity,
+                  subtotal: item.subtotal,
+                })),
+              )
+              .returning()
+          : [];
 
-    return hydrated[0]!;
+      const o = inserted!;
+
+      return {
+        id: o.id,
+        displayId: o.displayId,
+        status: o.status as OrderStatus,
+        paymentStatus: o.paymentStatus as PaymentCollectionStatus,
+        fulfillmentStatus: o.fulfillmentStatus as OrderFulfillmentStatus,
+        regionId: o.regionId,
+        salesChannelId: o.salesChannelId ?? null,
+        customerId: o.customerId ?? null,
+        email: o.email ?? null,
+        currencyCode: o.currencyCode,
+        subtotal: o.subtotal,
+        discountTotal: o.discountTotal,
+        shippingTotal: o.shippingTotal,
+        taxTotal: o.taxTotal,
+        total: o.total,
+        shippingAddress: o.shippingAddress ?? null,
+        billingAddress: o.billingAddress ?? null,
+        items: itemRows.map((i) => ({
+          id: i.id,
+          orderId: i.orderId,
+          productId: i.productId,
+          variantId: i.variantId,
+          title: i.title,
+          variantTitle: i.variantTitle ?? null,
+          sku: i.sku ?? null,
+          unitPrice: i.unitPrice,
+          quantity: i.quantity,
+          fulfilledQuantity: i.fulfilledQuantity,
+          returnedQuantity: i.returnedQuantity,
+          subtotal: i.subtotal,
+        })),
+        returns: [],
+        metadata: o.metadata ?? null,
+        createdAt: o.createdAt.toISOString(),
+        updatedAt: o.updatedAt.toISOString(),
+      };
+    });
   }
 
   async updateStatuses(
@@ -425,56 +471,83 @@ export class PostgresOrderRepository implements OrderRepository {
     return hydrated[0] ?? null;
   }
 
-  private async recalculateFulfillmentStatus(orderId: string): Promise<OrderDTO | null> {
-    const current = await this.findById(orderId);
+  private async updateFulfilledQuantities(
+    orderId: string,
+    updates: Array<{ orderItemId: string; quantity: number }>,
+    mode: "increment" | "decrement",
+  ): Promise<OrderDTO | null> {
+    const updatedRow = await this.db.transaction(async (tx) => {
+      const [orderRow] = await tx
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.id, orderId), isNull(orders.deletedAt)))
+        .for("update")
+        .limit(1);
 
-    if (!current) {
+      if (!orderRow) {
+        return null;
+      }
+
+      for (const u of updates) {
+        await tx
+          .update(orderItems)
+          .set({
+            fulfilledQuantity:
+              mode === "increment"
+                ? sql`LEAST(${orderItems.quantity}, ${orderItems.fulfilledQuantity} + ${u.quantity})`
+                : sql`GREATEST(0, ${orderItems.fulfilledQuantity} - ${u.quantity})`,
+          })
+          .where(and(eq(orderItems.id, u.orderItemId), eq(orderItems.orderId, orderId)));
+      }
+
+      const items = await tx
+        .select({
+          quantity: orderItems.quantity,
+          fulfilledQuantity: orderItems.fulfilledQuantity,
+        })
+        .from(orderItems)
+        .where(eq(orderItems.orderId, orderId));
+
+      const allFulfilled = items.every((i) => i.fulfilledQuantity >= i.quantity);
+      const anyFulfilled = items.some((i) => i.fulfilledQuantity > 0);
+      let fulfillmentStatus: OrderFulfillmentStatus = "not_fulfilled";
+
+      if (allFulfilled) {
+        fulfillmentStatus = "fulfilled";
+      } else if (anyFulfilled) {
+        fulfillmentStatus = "partially_fulfilled";
+      }
+
+      const [nextOrder] = await tx
+        .update(orders)
+        .set({ fulfillmentStatus, updatedAt: new Date() })
+        .where(eq(orders.id, orderId))
+        .returning();
+
+      return nextOrder ?? null;
+    });
+
+    if (!updatedRow) {
       return null;
     }
 
-    const allFulfilled = current.items.every((i) => i.fulfilledQuantity >= i.quantity);
-    const anyFulfilled = current.items.some((i) => i.fulfilledQuantity > 0);
-    let fulfillmentStatus: OrderFulfillmentStatus = "not_fulfilled";
+    const hydrated = await this.hydrate([updatedRow]);
 
-    if (allFulfilled) {
-      fulfillmentStatus = "fulfilled";
-    } else if (anyFulfilled) {
-      fulfillmentStatus = "partially_fulfilled";
-    }
-
-    return this.updateStatuses(orderId, { fulfillmentStatus });
+    return hydrated[0] ?? null;
   }
 
   async incrementFulfilledQuantities(
     orderId: string,
     updates: Array<{ orderItemId: string; quantity: number }>,
   ): Promise<OrderDTO | null> {
-    for (const u of updates) {
-      await this.db
-        .update(orderItems)
-        .set({
-          fulfilledQuantity: sql`LEAST(${orderItems.quantity}, ${orderItems.fulfilledQuantity} + ${u.quantity})`,
-        })
-        .where(and(eq(orderItems.id, u.orderItemId), eq(orderItems.orderId, orderId)));
-    }
-
-    return this.recalculateFulfillmentStatus(orderId);
+    return this.updateFulfilledQuantities(orderId, updates, "increment");
   }
 
   async decrementFulfilledQuantities(
     orderId: string,
     updates: Array<{ orderItemId: string; quantity: number }>,
   ): Promise<OrderDTO | null> {
-    for (const u of updates) {
-      await this.db
-        .update(orderItems)
-        .set({
-          fulfilledQuantity: sql`GREATEST(0, ${orderItems.fulfilledQuantity} - ${u.quantity})`,
-        })
-        .where(and(eq(orderItems.id, u.orderItemId), eq(orderItems.orderId, orderId)));
-    }
-
-    return this.recalculateFulfillmentStatus(orderId);
+    return this.updateFulfilledQuantities(orderId, updates, "decrement");
   }
 
   async createReturn(
@@ -485,36 +558,38 @@ export class PostgresOrderRepository implements OrderRepository {
       reason?: string;
     },
   ): Promise<OrderReturnDTO> {
-    for (const ri of input.items) {
-      await this.db
-        .update(orderItems)
-        .set({
-          returnedQuantity: sql`LEAST(${orderItems.quantity}, ${orderItems.returnedQuantity} + ${ri.quantity})`,
+    return this.db.transaction(async (tx) => {
+      for (const ri of input.items) {
+        await tx
+          .update(orderItems)
+          .set({
+            returnedQuantity: sql`LEAST(${orderItems.quantity}, ${orderItems.returnedQuantity} + ${ri.quantity})`,
+          })
+          .where(and(eq(orderItems.id, ri.orderItemId), eq(orderItems.orderId, orderId)));
+      }
+
+      const [row] = await tx
+        .insert(orderReturns)
+        .values({
+          id: generateEntityId("ret"),
+          orderId,
+          items: input.items,
+          refundAmount: input.refundAmount,
+          reason: input.reason ?? null,
+          status: "requested",
         })
-        .where(and(eq(orderItems.id, ri.orderItemId), eq(orderItems.orderId, orderId)));
-    }
+        .returning();
 
-    const [row] = await this.db
-      .insert(orderReturns)
-      .values({
-        id: generateEntityId("ret"),
-        orderId,
-        items: input.items,
-        refundAmount: input.refundAmount,
-        reason: input.reason ?? null,
-        status: "requested",
-      })
-      .returning();
-
-    return {
-      id: row!.id,
-      orderId: row!.orderId,
-      items: row!.items ?? [],
-      refundAmount: row!.refundAmount,
-      reason: row!.reason ?? null,
-      status: row!.status as OrderReturnDTO["status"],
-      createdAt: row!.createdAt.toISOString(),
-    };
+      return {
+        id: row!.id,
+        orderId: row!.orderId,
+        items: row!.items ?? [],
+        refundAmount: row!.refundAmount,
+        reason: row!.reason ?? null,
+        status: row!.status as OrderReturnDTO["status"],
+        createdAt: row!.createdAt.toISOString(),
+      };
+    });
   }
 
   async cancelReturn(orderId: string, returnId: string): Promise<boolean> {

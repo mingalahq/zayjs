@@ -4,9 +4,21 @@ import type {
   WorkflowStepExecutionDTO,
   WorkflowStepStatus,
 } from "@zay/types";
-import { and, asc, desc, eq, inArray, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { escapeLikePattern } from "../query-utils.js";
 import { workflowExecutions, workflowStepExecutions } from "../schemas/platform.js";
+
+export interface WorkflowExecutionListParams {
+  limit?: number;
+  offset?: number;
+  q?: string;
+  status?: string;
+  createdAfter?: Date;
+  createdBefore?: Date;
+  sort?: string;
+  direction?: "asc" | "desc";
+}
 
 export interface RecordWorkflowStartInput {
   id: string;
@@ -68,6 +80,9 @@ export interface WorkflowExecutionRepository {
   listRecoverableRuns(staleBefore: Date, limit?: number): Promise<WorkflowExecutionDTO[]>;
   list(limit?: number, offset?: number): Promise<WorkflowExecutionDTO[]>;
   listAll(): Promise<WorkflowExecutionDTO[]>;
+  listPaginated?(
+    params?: WorkflowExecutionListParams,
+  ): Promise<{ executions: WorkflowExecutionDTO[]; count: number }>;
   count?(): Promise<number>;
   findById(id: string): Promise<WorkflowExecutionDTO | null>;
 }
@@ -231,7 +246,7 @@ export class PostgresWorkflowExecutionRepository implements WorkflowExecutionRep
         finishedAt: now,
       })
       .where(eq(workflowStepExecutions.id, stepId))
-      .returning();
+      .returning({ executionId: workflowStepExecutions.executionId });
 
     if (row) {
       await this.db
@@ -318,6 +333,92 @@ export class PostgresWorkflowExecutionRepository implements WorkflowExecutionRep
       .orderBy(desc(workflowExecutions.createdAt));
 
     return rows.map((r) => this.toDTO(r));
+  }
+
+  async listPaginated(
+    params: WorkflowExecutionListParams = {},
+  ): Promise<{ executions: WorkflowExecutionDTO[]; count: number }> {
+    const limit = params.limit ?? 20;
+    const offset = params.offset ?? 0;
+    const conditions: SQL[] = [];
+
+    if (params.status) {
+      conditions.push(eq(workflowExecutions.status, params.status));
+    }
+
+    if (params.createdAfter) {
+      conditions.push(gte(workflowExecutions.createdAt, params.createdAfter));
+    }
+
+    if (params.createdBefore) {
+      conditions.push(lte(workflowExecutions.createdAt, params.createdBefore));
+    }
+
+    const trimmedQuery = params.q?.trim();
+
+    if (trimmedQuery) {
+      const pattern = `%${escapeLikePattern(trimmedQuery)}%`;
+      const searchCond = or(
+        ilike(workflowExecutions.id, pattern),
+        ilike(workflowExecutions.workflowName, pattern),
+        ilike(workflowExecutions.status, pattern),
+        ilike(workflowExecutions.activeStep, pattern),
+        ilike(workflowExecutions.errorMessage, pattern),
+      );
+
+      if (searchCond) {
+        conditions.push(searchCond);
+      }
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const direction = params.direction === "asc" ? asc : desc;
+    const orderBy = (() => {
+      if (params.sort === "workflowName") {
+        return [direction(workflowExecutions.workflowName), asc(workflowExecutions.id)];
+      }
+      if (params.sort === "status") {
+        return [direction(workflowExecutions.status), asc(workflowExecutions.id)];
+      }
+      if (params.sort === "durationMs") {
+        return [direction(workflowExecutions.durationMs), asc(workflowExecutions.id)];
+      }
+      if (params.sort === "finishedAt") {
+        return [direction(workflowExecutions.finishedAt), asc(workflowExecutions.id)];
+      }
+      if (params.sort === "createdAt") {
+        return [direction(workflowExecutions.createdAt), asc(workflowExecutions.id)];
+      }
+      return [desc(workflowExecutions.createdAt), asc(workflowExecutions.id)];
+    })();
+
+    const [rows, countRows] = await Promise.all([
+      whereClause
+        ? this.db
+            .select()
+            .from(workflowExecutions)
+            .where(whereClause)
+            .orderBy(...orderBy)
+            .limit(limit)
+            .offset(offset)
+        : this.db
+            .select()
+            .from(workflowExecutions)
+            .orderBy(...orderBy)
+            .limit(limit)
+            .offset(offset),
+      whereClause
+        ? this.db
+            .select({ count: sql<number>`count(*)::int` })
+            .from(workflowExecutions)
+            .where(whereClause)
+        : this.db.select({ count: sql<number>`count(*)::int` }).from(workflowExecutions),
+    ]);
+
+    return {
+      executions: rows.map((r) => this.toDTO(r)),
+      count: Number(countRows[0]?.count ?? 0),
+    };
   }
 
   async count(): Promise<number> {

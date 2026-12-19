@@ -1,14 +1,18 @@
 import type { OutboxEventDTO, OutboxStatus } from "@zay/types";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
+import { escapeLikePattern } from "../query-utils.js";
 import { eventOutbox } from "../schemas/platform.js";
 
 export interface OutboxListParams {
   limit?: number;
   offset?: number;
   status?: OutboxStatus;
+  q?: string;
+  sort?: string;
+  direction?: "asc" | "desc";
 }
 
 export interface OutboxRepository {
@@ -173,9 +177,13 @@ export class PostgresOutboxRepository implements OutboxRepository {
   }
 
   async list(limit = 50): Promise<OutboxEventDTO[]> {
-    const { events } = await this.listPaginated({ limit, offset: 0 });
+    const rows = await this.db
+      .select()
+      .from(eventOutbox)
+      .orderBy(desc(eventOutbox.createdAt))
+      .limit(limit);
 
-    return events;
+    return rows.map((row) => this.toDTO(row));
   }
 
   async listAll(status?: OutboxStatus): Promise<OutboxEventDTO[]> {
@@ -195,7 +203,48 @@ export class PostgresOutboxRepository implements OutboxRepository {
   ): Promise<{ events: OutboxEventDTO[]; count: number }> {
     const limit = params.limit ?? 20;
     const offset = params.offset ?? 0;
-    const whereClause = params.status ? eq(eventOutbox.status, params.status) : undefined;
+    const conditions: SQL[] = [];
+
+    if (params.status) {
+      conditions.push(eq(eventOutbox.status, params.status));
+    }
+
+    const trimmedQuery = params.q?.trim();
+
+    if (trimmedQuery) {
+      const pattern = `%${escapeLikePattern(trimmedQuery)}%`;
+      const searchCond = or(
+        ilike(eventOutbox.id, pattern),
+        ilike(eventOutbox.eventName, pattern),
+        ilike(eventOutbox.status, pattern),
+        ilike(eventOutbox.lastError, pattern),
+      );
+
+      if (searchCond) {
+        conditions.push(searchCond);
+      }
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const direction = params.direction === "asc" ? asc : desc;
+    const orderBy = (() => {
+      if (params.sort === "eventName") {
+        return [direction(eventOutbox.eventName), asc(eventOutbox.id)];
+      }
+      if (params.sort === "status") {
+        return [direction(eventOutbox.status), asc(eventOutbox.id)];
+      }
+      if (params.sort === "attempts") {
+        return [direction(eventOutbox.attempts), asc(eventOutbox.id)];
+      }
+      if (params.sort === "deliveredAt") {
+        return [direction(eventOutbox.deliveredAt), asc(eventOutbox.id)];
+      }
+      if (params.sort === "createdAt") {
+        return [direction(eventOutbox.createdAt), asc(eventOutbox.id)];
+      }
+      return [desc(eventOutbox.createdAt), asc(eventOutbox.id)];
+    })();
 
     const [rows, countRows] = await Promise.all([
       whereClause
@@ -203,13 +252,13 @@ export class PostgresOutboxRepository implements OutboxRepository {
             .select()
             .from(eventOutbox)
             .where(whereClause)
-            .orderBy(desc(eventOutbox.createdAt))
+            .orderBy(...orderBy)
             .limit(limit)
             .offset(offset)
         : this.db
             .select()
             .from(eventOutbox)
-            .orderBy(desc(eventOutbox.createdAt))
+            .orderBy(...orderBy)
             .limit(limit)
             .offset(offset),
       whereClause

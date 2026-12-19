@@ -1,11 +1,7 @@
-import {
-  IconCalendar as Calendar,
-  IconCheck as Check,
-  IconSearch as Search,
-  IconX as X,
-} from "@tabler/icons-react";
+import { IconCheck as Check, IconSearch as Search, IconX as X } from "@tabler/icons-react";
 import {
   cn,
+  DatePicker,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -83,15 +79,21 @@ function SelectFilterChip({
   onRemove: () => void;
   onAutoOpenHandled: () => void;
 }) {
-  const [open, setOpen] = useState(autoOpen);
+  const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const searchInputId = useId();
 
   useEffect(() => {
-    if (autoOpen) {
+    if (!autoOpen) {
+      return;
+    }
+
+    const frameId = requestAnimationFrame(() => {
       setOpen(true);
       onAutoOpenHandled();
-    }
+    });
+
+    return () => cancelAnimationFrame(frameId);
   }, [autoOpen, onAutoOpenHandled]);
 
   const selectedOption = definition.options.find((opt) => opt.value === value);
@@ -200,6 +202,8 @@ function SelectFilterChip({
   );
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 function DateRangeFilterChip({
   definition,
   preset,
@@ -219,18 +223,34 @@ function DateRangeFilterChip({
   onRemove: () => void;
   onAutoOpenHandled: () => void;
 }) {
-  const [open, setOpen] = useState(autoOpen);
+  const [open, setOpen] = useState(false);
   const [showCustom, setShowCustom] = useState(
     preset === "custom" || Boolean(!preset && (after || before)),
   );
+  const [fromDraft, setFromDraft] = useState(after);
+  const [toDraft, setToDraft] = useState(before);
   const fromInputId = useId();
   const toInputId = useId();
 
   useEffect(() => {
-    if (autoOpen) {
+    setFromDraft(after);
+  }, [after]);
+
+  useEffect(() => {
+    setToDraft(before);
+  }, [before]);
+
+  useEffect(() => {
+    if (!autoOpen) {
+      return;
+    }
+
+    const frameId = requestAnimationFrame(() => {
       setOpen(true);
       onAutoOpenHandled();
-    }
+    });
+
+    return () => cancelAnimationFrame(frameId);
   }, [autoOpen, onAutoOpenHandled]);
 
   useEffect(() => {
@@ -325,49 +345,44 @@ function DateRangeFilterChip({
                 >
                   From
                 </label>
-                <div className="relative flex items-center">
-                  <Calendar
-                    className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id={fromInputId}
-                    type="date"
-                    value={after}
-                    onChange={(e) =>
+                <DatePicker
+                  id={fromInputId}
+                  value={fromDraft}
+                  max={before || undefined}
+                  placeholder="YYYY-MM-DD"
+                  onValueChange={(nextValue) => {
+                    setFromDraft(nextValue);
+                    if (nextValue === "" || ISO_DATE_RE.test(nextValue)) {
                       onChange({
                         [`${definition.key}_preset`]: "custom",
-                        [`${definition.key}_after`]: e.target.value || null,
-                      })
+                        [`${definition.key}_after`]: nextValue || null,
+                      });
                     }
-                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-8 text-xs text-slate-900 outline-none transition focus:border-slate-900"
-                  />
-                </div>
+                  }}
+                  className="h-8 py-1.5 text-xs"
+                />
               </div>
 
               <div className="space-y-1">
                 <label htmlFor={toInputId} className="block text-[11px] font-medium text-slate-600">
                   To
                 </label>
-                <div className="relative flex items-center">
-                  <Calendar
-                    className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id={toInputId}
-                    type="date"
-                    value={before}
-                    min={after || undefined}
-                    onChange={(e) =>
+                <DatePicker
+                  id={toInputId}
+                  value={toDraft}
+                  min={after || undefined}
+                  placeholder="YYYY-MM-DD"
+                  onValueChange={(nextValue) => {
+                    setToDraft(nextValue);
+                    if (nextValue === "" || ISO_DATE_RE.test(nextValue)) {
                       onChange({
                         [`${definition.key}_preset`]: "custom",
-                        [`${definition.key}_before`]: e.target.value || null,
-                      })
+                        [`${definition.key}_before`]: nextValue || null,
+                      });
                     }
-                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-8 text-xs text-slate-900 outline-none transition focus:border-slate-900"
-                  />
-                </div>
+                  }}
+                  className="h-8 py-1.5 text-xs"
+                />
               </div>
             </div>
           )}
@@ -439,7 +454,6 @@ export function DataTableFilterBar({
               before={values[`${def.key}_before`] ?? ""}
               autoOpen={autoOpenKey === def.key}
               onChange={(updates) => {
-                setDraftKeys((prev) => prev.filter((k) => k !== def.key));
                 onChange(updates);
               }}
               onRemove={() => handleRemoveFilter(def)}
@@ -455,7 +469,6 @@ export function DataTableFilterBar({
             value={values[def.key] ?? ""}
             autoOpen={autoOpenKey === def.key}
             onSelect={(nextValue) => {
-              setDraftKeys((prev) => prev.filter((k) => k !== def.key));
               onChange({ [def.key]: nextValue });
             }}
             onRemove={() => handleRemoveFilter(def)}

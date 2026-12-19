@@ -6,7 +6,7 @@ import type {
   PromotionRuleAttribute,
   PromotionRuleDTO,
 } from "@zay/types";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -75,12 +75,19 @@ export class PostgresCampaignRepository implements CampaignRepository {
   }
 
   async incrementBudgetUsed(id: string, delta: number): Promise<CampaignDTO | null> {
+    const budgetGuard =
+      delta > 0
+        ? or(
+            isNull(campaigns.budgetLimit),
+            sql`${campaigns.budgetUsed} + ${delta} <= ${campaigns.budgetLimit}`,
+          )
+        : undefined;
     const [row] = await this.db
       .update(campaigns)
       .set({
         budgetUsed: sql`GREATEST(0, ${campaigns.budgetUsed} + ${delta})`,
       })
-      .where(eq(campaigns.id, id))
+      .where(budgetGuard ? and(eq(campaigns.id, id), budgetGuard) : eq(campaigns.id, id))
       .returning();
 
     return row ? this.toCampaignDTO(row) : null;

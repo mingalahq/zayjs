@@ -80,8 +80,25 @@ export class PromotionService {
     let totalDiscount = 0;
     const appliedPromotions: PromotionDTO[] = [];
 
+    if (promoCodes.length === 0) {
+      return { discountTotal: 0, appliedPromotions };
+    }
+
+    const promoByCode = new Map<string, PromotionDTO>();
+
+    if (this.repo.findByCodes) {
+      const loaded = await this.repo.findByCodes(promoCodes);
+
+      for (const promo of loaded) {
+        promoByCode.set(promo.code.trim().toUpperCase(), promo);
+      }
+    }
+
     for (const code of promoCodes) {
-      const promo = await this.repo.findByCode(code);
+      const normalized = code.trim().toUpperCase();
+      const promo = this.repo.findByCodes
+        ? (promoByCode.get(normalized) ?? null)
+        : await this.repo.findByCode(code);
 
       if (!promo || !this.isEligible(promo, currencyCode, now)) {
         continue;

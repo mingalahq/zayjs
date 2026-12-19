@@ -83,7 +83,7 @@ export class PostgresIdempotencyRepository implements IdempotencyRepository {
             expiresAt,
           })
           .onConflictDoNothing()
-          .returning();
+          .returning({ key: idempotencyKeys.key });
 
         if (inserted.length > 0) {
           return { state: "acquired" };

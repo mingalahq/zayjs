@@ -19,7 +19,7 @@ import type {
   RefundReasonDTO,
   ReturnReasonDTO,
 } from "@zay/types";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -319,7 +319,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
     const [row] = await this.db
       .update(draftOrders)
       .set({ status: "canceled", updatedAt: new Date() })
-      .where(eq(draftOrders.id, id))
+      .where(and(eq(draftOrders.id, id), eq(draftOrders.status, "open")))
       .returning();
 
     return row ? this.toDraftDTO(row) : null;
@@ -359,7 +359,12 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
     createdBy?: string | null,
   ): Promise<OrderChangeDTO> {
     return this.db.transaction(async (tx) => {
-      const [orderRow] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+      const [orderRow] = await tx
+        .select()
+        .from(orders)
+        .where(eq(orders.id, orderId))
+        .for("update")
+        .limit(1);
 
       if (!orderRow) {
         throw new Error(`Order "${orderId}" not found`);
@@ -384,15 +389,15 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
             subtotal: unitPrice * qty,
           });
         } else if (action.type === "item_update" && action.orderItemId) {
-          const [item] = await tx
-            .select()
-            .from(orderItems)
-            .where(eq(orderItems.id, action.orderItemId))
-            .limit(1);
+          const itemScope = and(
+            eq(orderItems.id, action.orderItemId),
+            eq(orderItems.orderId, orderId),
+          );
+          const [item] = await tx.select().from(orderItems).where(itemScope).limit(1);
 
           if (item && action.quantity !== undefined) {
             if (action.quantity <= 0) {
-              await tx.delete(orderItems).where(eq(orderItems.id, action.orderItemId));
+              await tx.delete(orderItems).where(itemScope);
             } else {
               await tx
                 .update(orderItems)
@@ -400,19 +405,23 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
                   quantity: action.quantity,
                   subtotal: item.unitPrice * action.quantity,
                 })
-                .where(eq(orderItems.id, action.orderItemId));
+                .where(itemScope);
             }
           }
         } else if (action.type === "item_remove" && action.orderItemId) {
-          await tx.delete(orderItems).where(eq(orderItems.id, action.orderItemId));
+          await tx
+            .delete(orderItems)
+            .where(and(eq(orderItems.id, action.orderItemId), eq(orderItems.orderId, orderId)));
         }
       }
 
-      const updatedItems = await tx
-        .select()
+      const [agg] = await tx
+        .select({
+          totalSubtotal: sql<number>`COALESCE(SUM(${orderItems.subtotal}), 0)::int`,
+        })
         .from(orderItems)
         .where(eq(orderItems.orderId, orderId));
-      const nextSubtotal = updatedItems.reduce((sum, i) => sum + i.subtotal, 0);
+      const nextSubtotal = Number(agg?.totalSubtotal ?? 0);
       const differenceAmount = nextSubtotal - prevSubtotal;
       const nextTotal = Math.max(
         0,

@@ -28,6 +28,8 @@ export const customers = pgTable(
   (table) => [
     index("idx_customer_email").on(table.email),
     index("idx_customer_auth_user").on(table.authUserId),
+    index("idx_customer_created_at").on(table.createdAt),
+    index("idx_customer_updated_at").on(table.updatedAt),
   ],
 );
 

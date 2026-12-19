@@ -9,6 +9,7 @@ import {
   gte,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -19,6 +20,7 @@ import {
 } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import { escapeLikePattern } from "../query-utils.js";
 
 export interface DrizzleRemoteQueryAdapterOptions<
   TRecord extends Record<string, unknown> = Record<string, unknown>,
@@ -33,10 +35,6 @@ export interface DrizzleRemoteQueryAdapterOptions<
   deletedAtColumn?: PgColumn;
   embeddedRelations?: Record<string, string>;
   mapRow?: (row: Record<string, unknown>) => TRecord;
-}
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
 }
 
 function buildWhereConditions(
@@ -69,10 +67,10 @@ function buildWhereConditions(
       for (const [op, val] of Object.entries(condition as Record<string, unknown>)) {
         switch (op) {
           case "$eq":
-            clauses.push(eq(col, val));
+            clauses.push(val === null ? isNull(col) : eq(col, val));
             break;
           case "$ne":
-            clauses.push(ne(col, val));
+            clauses.push(val === null ? isNotNull(col) : ne(col, val));
             break;
           case "$in":
             if (Array.isArray(val)) {
@@ -108,7 +106,7 @@ function buildWhereConditions(
         }
       }
     } else {
-      clauses.push(eq(col, condition));
+      clauses.push(condition === null ? isNull(col) : eq(col, condition));
     }
   }
 

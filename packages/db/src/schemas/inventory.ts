@@ -72,6 +72,7 @@ export const reservationItems = pgTable(
   },
   (table) => [
     index("idx_reservation_item_inv").on(table.inventoryItemId),
+    index("idx_reservation_item_inv_loc").on(table.inventoryItemId, table.locationId),
     index("idx_reservation_item_line").on(table.lineItemId),
   ],
 );

@@ -70,6 +70,8 @@ export const workflowExecutions = pgTable(
   (table) => [
     index("idx_workflow_exec_name").on(table.workflowName),
     index("idx_workflow_exec_status").on(table.status),
+    index("idx_workflow_exec_created_at").on(table.createdAt),
+    index("idx_workflow_exec_status_heartbeat").on(table.status, table.lastHeartbeatAt),
   ],
 );
 
@@ -110,7 +112,10 @@ export const eventOutbox = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),
   },
-  (table) => [index("idx_event_outbox_status_retry").on(table.status, table.nextRetryAt)],
+  (table) => [
+    index("idx_event_outbox_status_retry").on(table.status, table.nextRetryAt),
+    index("idx_event_outbox_created_at").on(table.createdAt),
+  ],
 );
 
 export const webhookEndpoints = pgTable(

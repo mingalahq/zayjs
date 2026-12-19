@@ -1,5 +1,5 @@
 import type { CheckoutAddressDTO, FulfillmentDTO, FulfillmentItemSnapshot } from "@zay/types";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { generateEntityId } from "../id.js";
 import { fulfillments } from "../schemas/fulfillment.js";
@@ -115,7 +115,7 @@ export class PostgresFulfillmentRepository implements FulfillmentRepository {
     const rows = await this.db
       .update(fulfillments)
       .set(values)
-      .where(eq(fulfillments.id, id))
+      .where(and(eq(fulfillments.id, id), inArray(fulfillments.status, ["created", "shipped"])))
       .returning();
 
     return rows[0] ? toDTO(rows[0]) : null;
@@ -130,7 +130,7 @@ export class PostgresFulfillmentRepository implements FulfillmentRepository {
         deliveredAt: now,
         updatedAt: now,
       })
-      .where(eq(fulfillments.id, id))
+      .where(and(eq(fulfillments.id, id), inArray(fulfillments.status, ["created", "shipped"])))
       .returning();
 
     return rows[0] ? toDTO(rows[0]) : null;
@@ -141,7 +141,13 @@ export class PostgresFulfillmentRepository implements FulfillmentRepository {
     const rows = await this.db
       .update(fulfillments)
       .set({ status: "canceled", canceledAt: now, updatedAt: now })
-      .where(eq(fulfillments.id, id))
+      .where(
+        and(
+          eq(fulfillments.id, id),
+          ne(fulfillments.status, "delivered"),
+          ne(fulfillments.status, "canceled"),
+        ),
+      )
       .returning();
 
     return rows[0] ? toDTO(rows[0]) : null;

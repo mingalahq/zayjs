@@ -11,13 +11,7 @@ import { Hono } from "hono";
 import type { CronScheduler } from "#cron/scheduler";
 import type { DurableEventBus } from "#events/durable-event-bus";
 import { assertSafeWebhookUrl } from "#events/webhook-url-guard";
-import {
-  applyListQuery,
-  applyPagination,
-  parseJsonBody,
-  parsePagination,
-  ZayHttpError,
-} from "#http/utils";
+import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 
 function sanitizeWebhook(hook: WebhookEndpointDTO): Omit<WebhookEndpointDTO, "secret"> {
@@ -102,26 +96,20 @@ export function createOutboxAdminRouter(
       params.status === "pending" || params.status === "delivered" || params.status === "failed"
         ? params.status
         : undefined;
-    const events = await outboxRepo.listAll(status);
-    const page = applyPagination(
-      events,
-      params,
-      (event) =>
-        `${event.id} ${event.eventName} ${event.status} ${event.attempts} ${event.lastError ?? ""}`,
-      {
-        eventName: (event) => event.eventName,
-        status: (event) => event.status,
-        attempts: (event) => event.attempts,
-        createdAt: (event) => event.createdAt,
-        deliveredAt: (event) => event.deliveredAt,
-      },
-    );
+    const page = await outboxRepo.listPaginated({
+      status,
+      q: params.q,
+      sort: params.sort,
+      direction: params.direction,
+      limit: params.limit,
+      offset: params.offset,
+    });
 
     return respond.ok(c, {
-      events: page.items,
+      events: page.events,
       count: page.count,
-      limit: page.limit,
-      offset: page.offset,
+      limit: params.limit,
+      offset: params.offset,
     });
   });
 

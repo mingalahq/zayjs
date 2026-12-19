@@ -1,22 +1,29 @@
 import type { CheckoutAddressDTO, FulfillmentItemSnapshot, GeoZoneDTO } from "@zay/types";
 import { boolean, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-export const fulfillments = pgTable("fulfillment", {
-  id: text("id").primaryKey(),
-  providerId: text("provider_id").notNull(),
-  locationId: text("location_id"),
-  externalShipmentId: text("external_shipment_id"),
-  trackingNumber: text("tracking_number"),
-  status: text("status").notNull().default("created"),
-  items: jsonb("items").$type<FulfillmentItemSnapshot[]>().notNull().default([]),
-  shippingAddress: jsonb("shipping_address").$type<CheckoutAddressDTO>(),
-  shippedAt: timestamp("shipped_at", { withTimezone: true }),
-  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
-  canceledAt: timestamp("canceled_at", { withTimezone: true }),
-  metadata: jsonb("metadata").$type<Record<string, unknown>>(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const fulfillments = pgTable(
+  "fulfillment",
+  {
+    id: text("id").primaryKey(),
+    providerId: text("provider_id").notNull(),
+    locationId: text("location_id"),
+    externalShipmentId: text("external_shipment_id"),
+    trackingNumber: text("tracking_number"),
+    status: text("status").notNull().default("created"),
+    items: jsonb("items").$type<FulfillmentItemSnapshot[]>().notNull().default([]),
+    shippingAddress: jsonb("shipping_address").$type<CheckoutAddressDTO>(),
+    shippedAt: timestamp("shipped_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    canceledAt: timestamp("canceled_at", { withTimezone: true }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_fulfillment_status").on(table.status),
+    index("idx_fulfillment_location").on(table.locationId),
+  ],
+);
 
 export const shippingProfiles = pgTable("shipping_profile", {
   id: text("id").primaryKey(),

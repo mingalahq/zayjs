@@ -94,19 +94,27 @@ export function createOrderAdvancedRouter(deps: {
       }> = [];
 
       if (body.restock && body.locationId) {
+        const lineById = new Map(order.items.map((item) => [item.id, item]));
+        const variantIds = Array.from(
+          new Set(
+            itemsToReceive
+              .map((retItem) => lineById.get(retItem.orderItemId)?.variantId)
+              .filter((id): id is string => Boolean(id)),
+          ),
+        );
+        const { map: variantInventoryMap } =
+          variantIds.length > 0
+            ? await deps.linkRegistry.findLinkedIds("product_variant", "inventory_item", variantIds)
+            : { map: new Map<string, string[]>() };
+
         for (const retItem of itemsToReceive) {
-          const line = order.items.find((i) => i.id === retItem.orderItemId);
+          const line = lineById.get(retItem.orderItemId);
 
           if (!line) {
             continue;
           }
 
-          const { map } = await deps.linkRegistry.findLinkedIds(
-            "product_variant",
-            "inventory_item",
-            [line.variantId],
-          );
-          const invItemId = map.get(line.variantId)?.[0];
+          const invItemId = variantInventoryMap.get(line.variantId)?.[0];
 
           if (invItemId) {
             await deps.inventoryService.adjustLevel(invItemId, body.locationId, {

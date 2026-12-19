@@ -182,6 +182,7 @@ export function InventoryPage() {
     {
       key: "levels",
       header: "Stock Levels",
+      nowrap: true,
       render: (item) =>
         item.levels.length === 0 ? (
           <span className="text-xs text-slate-400">—</span>

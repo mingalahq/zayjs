@@ -31,6 +31,7 @@ import {
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
+import { escapeLikePattern } from "../query-utils.js";
 import {
   productCategories,
   productCollections,
@@ -275,7 +276,7 @@ export class PostgresProductRepository implements ProductRepository {
     const trimmedQuery = filters.q?.trim();
 
     if (trimmedQuery) {
-      const pattern = `%${trimmedQuery}%`;
+      const pattern = `%${escapeLikePattern(trimmedQuery)}%`;
       const searchCond = or(ilike(products.title, pattern), ilike(products.handle, pattern));
 
       if (searchCond) {

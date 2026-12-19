@@ -142,7 +142,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
       }
     } else {
       const fetched = await baseAdapter.findAll(
-        Object.keys(preFilters).length > 0 ? preFilters : request.filters,
+        Object.keys(preFilters).length > 0 ? preFilters : undefined,
       );
       let workingRecords = fetched
         .filter((rec) => matchesFilters(rec, preFilters))

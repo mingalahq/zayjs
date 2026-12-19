@@ -162,10 +162,11 @@ describe("Admin settings list queries", () => {
         deliveredAt: null,
       },
     ];
-    const listAll = vi.fn((status: string | undefined) =>
-      Promise.resolve(events.filter((event) => !status || event.status === status)),
-    );
-    const outboxRepo = { listAll } as unknown as OutboxRepository;
+    const listPaginated = vi.fn().mockResolvedValue({
+      events: [events[1]],
+      count: 2,
+    });
+    const outboxRepo = { listPaginated } as unknown as OutboxRepository;
     const app = createApp(createOutboxAdminRouter(outboxRepo, {} as DurableEventBus, rbac));
 
     const response = await app.request(
@@ -182,6 +183,13 @@ describe("Admin settings list queries", () => {
       limit: 1,
       offset: 0,
     });
-    expect(listAll).toHaveBeenCalledWith("pending");
+    expect(listPaginated).toHaveBeenCalledWith({
+      status: "pending",
+      q: "order",
+      sort: "eventName",
+      direction: "desc",
+      limit: 1,
+      offset: 0,
+    });
   });
 });

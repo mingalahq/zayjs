@@ -101,9 +101,11 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
         result.paymentCollectionId,
       ]);
       const orderIds = map.get(result.paymentCollectionId) ?? [];
+      const linkedOrders = orderIds.length > 0 ? await orderService.findByIds(orderIds) : [];
+      const orderById = new Map(linkedOrders.map((o) => [o.id, o]));
 
       for (const orderId of orderIds) {
-        const order = await orderService.retrieve(orderId);
+        const order = orderById.get(orderId);
 
         if (!order) {
           continue;

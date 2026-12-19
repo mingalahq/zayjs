@@ -88,5 +88,9 @@ export function formatDateFilterValueLabel(
     return `Until ${formatShortDate(before)}`;
   }
 
+  if (preset === "custom") {
+    return "Custom";
+  }
+
   return "";
 }

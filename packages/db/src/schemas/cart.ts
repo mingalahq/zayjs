@@ -40,7 +40,10 @@ export const cartLineItems = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("idx_cart_line_item_cart").on(table.cartId)],
+  (table) => [
+    index("idx_cart_line_item_cart").on(table.cartId),
+    index("idx_cart_line_item_cart_variant").on(table.cartId, table.variantId),
+  ],
 );
 
 export const cartShippingMethods = pgTable(

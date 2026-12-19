@@ -26,6 +26,7 @@ import {
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
+import { escapeLikePattern } from "../query-utils.js";
 import {
   customerAddresses,
   customerGroupCustomers,
@@ -218,7 +219,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
     const trimmedQuery = params.q?.trim();
 
     if (trimmedQuery) {
-      const pattern = `%${trimmedQuery}%`;
+      const pattern = `%${escapeLikePattern(trimmedQuery)}%`;
       const searchCond = or(
         ilike(customers.email, pattern),
         ilike(customers.firstName, pattern),
