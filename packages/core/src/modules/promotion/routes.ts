@@ -2,7 +2,13 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { applyPagination, parseJsonBody, parsePagination } from "#http/utils";
+import {
+  applyPagination,
+  matchesDateRange,
+  parseDateRangeQuery,
+  parseJsonBody,
+  parsePagination,
+} from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { PromotionService } from "./service.js";
 
@@ -15,10 +21,21 @@ export function createPromotionAdminRouter(
   router.get("/", requirePermission(rbac, "products:read"), async (c) => {
     const allPromotions = await promotionService.list();
     const params = parsePagination(c);
-    const statusFiltered = params.status
-      ? allPromotions.filter((p) => p.status === params.status)
-      : allPromotions;
-    const page = applyPagination(statusFiltered, params, (p) => `${p.code} ${p.type} ${p.status}`, {
+    const type = c.req.query("type")?.trim() || undefined;
+    const createdRange = parseDateRangeQuery(c, "created");
+    const filtered = allPromotions.filter((p) => {
+      if (params.status && p.status !== params.status) {
+        return false;
+      }
+      if (type && p.type !== type) {
+        return false;
+      }
+      if (!matchesDateRange(p.createdAt, createdRange)) {
+        return false;
+      }
+      return true;
+    });
+    const page = applyPagination(filtered, params, (p) => `${p.code} ${p.type} ${p.status}`, {
       code: (promotion) => promotion.code,
       discount: (promotion) => promotion.value,
       usage: (promotion) => promotion.usageCount,

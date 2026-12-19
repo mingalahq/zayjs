@@ -5,13 +5,7 @@ import { getErrorMessage } from "@/shared/lib/format";
 import { inventoryApi } from "../api/inventory.api";
 
 export function useInventoryItems(
-  params?: {
-    q?: string;
-    limit?: number;
-    offset?: number;
-    sort?: string;
-    direction?: "asc" | "desc";
-  },
+  params?: Parameters<typeof inventoryApi.listItems>[0],
   enabled = true,
 ) {
   return useQuery({

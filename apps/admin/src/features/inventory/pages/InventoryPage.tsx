@@ -13,6 +13,7 @@ import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -30,15 +31,30 @@ import {
 
 type InventoryOverlay = { type: "create" } | { type: "level"; item: InventoryItemDTO };
 
+const INVENTORY_FILTER_KEYS = [
+  "location_id",
+  "created_preset",
+  "created_after",
+  "created_before",
+] as const;
+
 export function InventoryPage() {
   const list = useListParams();
   const overlay = useDisclosure<InventoryOverlay>();
+
+  const locationFilter = list.getFilter("location_id");
+  const createdPreset = list.getFilter("created_preset");
+  const createdAfter = list.getFilter("created_after");
+  const createdBefore = list.getFilter("created_before");
 
   const isCreateOpen = overlay.isOpen && overlay.data?.type === "create";
   const levelItem = overlay.isOpen && overlay.data?.type === "level" ? overlay.data.item : null;
 
   const itemsQuery = useInventoryItems({
     q: list.debouncedSearch || undefined,
+    locationId: locationFilter || undefined,
+    createdAfter: createdAfter || undefined,
+    createdBefore: createdBefore || undefined,
     limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
     sort: list.sortKey || undefined,
@@ -66,6 +82,27 @@ export function InventoryPage() {
     () => locations.map((l) => ({ value: l.id, label: l.name })),
     [locations],
   );
+
+  const filterDefinitions = useMemo<DataTableFilterDefinition[]>(
+    () => [
+      {
+        key: "location_id",
+        label: "Warehouse",
+        type: "select",
+        options: locationOptions,
+        searchable: true,
+      },
+      { key: "created", label: "Created", type: "date-range" },
+    ],
+    [locationOptions],
+  );
+
+  const filterValues = {
+    location_id: locationFilter,
+    created_preset: createdPreset,
+    created_after: createdAfter,
+    created_before: createdBefore,
+  };
 
   const levelForm = useForm<StockLevelFormValues>({
     resolver: zodResolver(stockLevelFormSchema),
@@ -291,6 +328,10 @@ export function InventoryPage() {
         sortDirection={list.sortDirection}
         onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         searchableName="SKU or item title"
+        filterDefinitions={filterDefinitions}
+        filterValues={filterValues}
+        onFilterValuesChange={list.setFilters}
+        onClearAllFilters={() => list.clearFilters(INVENTORY_FILTER_KEYS)}
         emptyTitle="No inventory items"
         emptyDescription="Add an item to track warehouse stock."
       />

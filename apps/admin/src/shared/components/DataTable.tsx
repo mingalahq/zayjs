@@ -24,6 +24,10 @@ import {
   TooltipTrigger,
 } from "@zay/ui";
 import { isValidElement, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  DataTableFilterBar,
+  type DataTableFilterDefinition,
+} from "@/shared/components/DataTableFilterBar";
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { getErrorMessage } from "@/shared/lib/format";
 
@@ -67,6 +71,10 @@ export interface DataTableProps<T> {
   filters?: FilterPill[];
   activeFilter?: string;
   onFilterChange?: (val: string) => void;
+  filterDefinitions?: readonly DataTableFilterDefinition[];
+  filterValues?: Record<string, string>;
+  onFilterValuesChange?: (updates: Record<string, string | null>) => void;
+  onClearAllFilters?: () => void;
   count?: number;
   limit?: number;
   offset?: number;
@@ -178,6 +186,10 @@ export function DataTable<T>({
   filters,
   activeFilter,
   onFilterChange,
+  filterDefinitions,
+  filterValues,
+  onFilterValuesChange,
+  onClearAllFilters,
   count,
   limit = DEFAULT_PAGE_SIZE,
   offset = 0,
@@ -300,8 +312,21 @@ export function DataTable<T>({
     <Card className="overflow-hidden p-0 sm:p-0">
       {(onSearchChange ||
         (filters && filters.length > 0) ||
+        (filterDefinitions && filterDefinitions.length > 0) ||
         (onSortChange && sortableColumns.length > 0)) && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-3.5 py-3 sm:px-5 sm:py-3.5">
+          {filterDefinitions &&
+            filterDefinitions.length > 0 &&
+            filterValues &&
+            onFilterValuesChange &&
+            onClearAllFilters && (
+              <DataTableFilterBar
+                definitions={filterDefinitions}
+                values={filterValues}
+                onChange={onFilterValuesChange}
+                onClearAll={onClearAllFilters}
+              />
+            )}
           {filters && filters.length > 0 && (
             <div className="flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap">
               {filters.map((f) => (

@@ -18,6 +18,7 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -90,15 +91,65 @@ const COLUMNS: DataTableColumn<PriceListDTO>[] = [
   },
 ];
 
+const FILTER_DEFINITIONS: readonly DataTableFilterDefinition[] = [
+  {
+    key: "status",
+    label: "Status",
+    type: "select",
+    options: [
+      { value: "active", label: "Active" },
+      { value: "draft", label: "Draft" },
+    ],
+    searchable: false,
+  },
+  {
+    key: "type",
+    label: "Type",
+    type: "select",
+    options: [
+      { value: "sale", label: "Sale" },
+      { value: "override", label: "Override" },
+    ],
+    searchable: false,
+  },
+  { key: "created", label: "Created", type: "date-range" },
+];
+
+const PRICE_LIST_FILTER_KEYS = [
+  "status",
+  "type",
+  "created_preset",
+  "created_after",
+  "created_before",
+] as const;
+
 export function PriceListsPage() {
   const navigate = useNavigate();
   const createDrawer = useDisclosure();
   const list = useListParams();
 
+  const statusFilter = list.getFilter("status");
+  const typeFilter = list.getFilter("type");
+  const createdPreset = list.getFilter("created_preset");
+  const createdAfter = list.getFilter("created_after");
+  const createdBefore = list.getFilter("created_before");
+
+  const filterValues = {
+    status: statusFilter,
+    type: typeFilter,
+    created_preset: createdPreset,
+    created_after: createdAfter,
+    created_before: createdBefore,
+  };
+
   const { data, isLoading, error, refetch } = usePriceLists({
     limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
     q: list.debouncedSearch || undefined,
+    status: statusFilter || undefined,
+    type: typeFilter || undefined,
+    createdAfter: createdAfter || undefined,
+    createdBefore: createdBefore || undefined,
     sort: list.sortKey || undefined,
     direction: list.sortDirection,
   });
@@ -168,6 +219,10 @@ export function PriceListsPage() {
         sortDirection={list.sortDirection}
         onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         searchableName="price list name"
+        filterDefinitions={FILTER_DEFINITIONS}
+        filterValues={filterValues}
+        onFilterValuesChange={list.setFilters}
+        onClearAllFilters={() => list.clearFilters(PRICE_LIST_FILTER_KEYS)}
         emptyTitle="No price lists yet"
         emptyDescription="Create a price list to discount products."
       />

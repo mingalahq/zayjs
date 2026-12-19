@@ -5,13 +5,7 @@ import { getErrorMessage } from "@/shared/lib/format";
 import { customersApi } from "../api/customers.api";
 
 export function useCustomersList(
-  params: {
-    q?: string;
-    limit?: number;
-    offset?: number;
-    sort?: string;
-    direction?: "asc" | "desc";
-  },
+  params: Parameters<typeof customersApi.list>[0] = {},
   enabled = true,
 ) {
   return useQuery({

@@ -13,7 +13,7 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { FulfillmentService } from "#modules/fulfillment/service";
 import type { InventoryService } from "#modules/inventory/service";
@@ -63,13 +63,24 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const pagination = parsePagination(c);
     const paymentStatus = c.req.query("payment_status")?.trim() || undefined;
     const fulfillmentStatus = c.req.query("fulfillment_status")?.trim() || undefined;
+    const regionId = c.req.query("region_id")?.trim() || undefined;
+    const salesChannelId = c.req.query("sales_channel_id")?.trim() || undefined;
     const customerId = c.req.query("customer_id")?.trim() || undefined;
+    const createdRange = parseDateRangeQuery(c, "created");
+    const updatedRange = parseDateRangeQuery(c, "updated");
 
     const page = await deps.orderService.listPaginated({
       q: pagination.q,
+      status: pagination.status,
       paymentStatus,
       fulfillmentStatus,
+      regionId,
+      salesChannelId,
       customerId,
+      createdAfter: createdRange.after,
+      createdBefore: createdRange.before,
+      updatedAfter: updatedRange.after,
+      updatedBefore: updatedRange.before,
       limit: pagination.limit,
       offset: pagination.offset,
       sort: pagination.sort,

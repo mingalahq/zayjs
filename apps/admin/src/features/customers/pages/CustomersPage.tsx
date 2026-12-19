@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -16,6 +17,39 @@ import {
   type CreateCustomerFormValues,
   createCustomerFormSchema,
 } from "../schemas/customer.schema";
+
+const FILTER_DEFINITIONS: readonly DataTableFilterDefinition[] = [
+  {
+    key: "has_account",
+    label: "Account",
+    type: "select",
+    options: [
+      { value: "true", label: "Registered" },
+      { value: "false", label: "Guest" },
+    ],
+    searchable: false,
+  },
+  {
+    key: "created",
+    label: "Created",
+    type: "date-range",
+  },
+  {
+    key: "updated",
+    label: "Updated",
+    type: "date-range",
+  },
+];
+
+const CUSTOMER_FILTER_KEYS = [
+  "has_account",
+  "created_preset",
+  "created_after",
+  "created_before",
+  "updated_preset",
+  "updated_after",
+  "updated_before",
+] as const;
 
 const CUSTOMER_COLUMNS: DataTableColumn<CustomerDTO>[] = [
   {
@@ -79,11 +113,45 @@ export function CustomersPage() {
   const navigate = useNavigate();
   const createDrawer = useDisclosure();
   const list = useListParams();
-  const { search, debouncedSearch, offset, sortKey, sortDirection, setSearch, setOffset, setSort } =
-    list;
+  const {
+    search,
+    debouncedSearch,
+    offset,
+    sortKey,
+    sortDirection,
+    setSearch,
+    setOffset,
+    setSort,
+    getFilter,
+    setFilters,
+    clearFilters,
+  } = list;
+
+  const hasAccount = getFilter("has_account");
+  const createdPreset = getFilter("created_preset");
+  const createdAfter = getFilter("created_after");
+  const createdBefore = getFilter("created_before");
+  const updatedPreset = getFilter("updated_preset");
+  const updatedAfter = getFilter("updated_after");
+  const updatedBefore = getFilter("updated_before");
+
+  const filterValues = {
+    has_account: hasAccount,
+    created_preset: createdPreset,
+    created_after: createdAfter,
+    created_before: createdBefore,
+    updated_preset: updatedPreset,
+    updated_after: updatedAfter,
+    updated_before: updatedBefore,
+  };
 
   const { data, isLoading, error, refetch } = useCustomersList({
     q: debouncedSearch,
+    hasAccount,
+    createdAfter,
+    createdBefore,
+    updatedAfter,
+    updatedBefore,
     limit: DEFAULT_PAGE_SIZE,
     offset,
     sort: sortKey,
@@ -159,6 +227,10 @@ export function CustomersPage() {
         searchValue={search}
         onSearchChange={setSearch}
         searchableName="customer name or email"
+        filterDefinitions={FILTER_DEFINITIONS}
+        filterValues={filterValues}
+        onFilterValuesChange={setFilters}
+        onClearAllFilters={() => clearFilters(CUSTOMER_FILTER_KEYS)}
         sortKey={sortKey}
         sortDirection={sortDirection}
         onSortChange={(sort) => setSort(sort.key, sort.direction)}

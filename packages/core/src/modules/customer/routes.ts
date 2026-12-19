@@ -2,7 +2,7 @@ import { respond } from "@zay/module-sdk";
 import { type RbacServiceLike, updateSelfCustomerSchema } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
+import { applyListQuery, parseDateRangeQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { assignGroupCustomersSchema } from "./schemas.js";
 import type { CustomerService } from "./service.js";
@@ -15,8 +15,24 @@ export function createCustomerAdminRouter(
 
   router.get("/", requirePermission(rbac, "customers:read"), async (c) => {
     const pagination = parsePagination(c);
+    const rawHasAccount = c.req.query("has_account")?.trim();
+    let hasAccount: boolean | undefined;
+
+    if (rawHasAccount === "true") {
+      hasAccount = true;
+    } else if (rawHasAccount === "false") {
+      hasAccount = false;
+    }
+
+    const createdRange = parseDateRangeQuery(c, "created");
+    const updatedRange = parseDateRangeQuery(c, "updated");
     const page = await customerService.listPaginated({
       q: pagination.q,
+      hasAccount,
+      createdAfter: createdRange.after,
+      createdBefore: createdRange.before,
+      updatedAfter: updatedRange.after,
+      updatedBefore: updatedRange.before,
       limit: pagination.limit,
       offset: pagination.offset,
       sort: pagination.sort,

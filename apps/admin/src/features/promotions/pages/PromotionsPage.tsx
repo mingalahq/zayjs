@@ -9,6 +9,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -30,20 +31,58 @@ const STATUS_OPTIONS = [
   { value: "inactive", label: "Inactive" },
 ];
 
+const FILTER_DEFINITIONS: readonly DataTableFilterDefinition[] = [
+  { key: "status", label: "Status", type: "select", options: STATUS_OPTIONS, searchable: false },
+  {
+    key: "type",
+    label: "Type",
+    type: "select",
+    options: [
+      { value: "standard", label: "Standard" },
+      { value: "buyget", label: "Buy X Get Y" },
+    ],
+    searchable: false,
+  },
+  { key: "created", label: "Created", type: "date-range" },
+];
+
+const PROMOTION_FILTER_KEYS = [
+  "status",
+  "type",
+  "created_preset",
+  "created_after",
+  "created_before",
+] as const;
+
 export function PromotionsPage() {
   const confirm = useConfirm();
   const list = useListParams();
   const overlay = useDisclosure<PromotionOverlay>();
 
-  const statusFilter = list.getFilter("status", "all");
+  const statusFilter = list.getFilter("status");
+  const typeFilter = list.getFilter("type");
+  const createdPreset = list.getFilter("created_preset");
+  const createdAfter = list.getFilter("created_after");
+  const createdBefore = list.getFilter("created_before");
   const isDrawerOpen = overlay.isOpen;
   const editing = overlay.data?.type === "edit" ? overlay.data.promotion : null;
+
+  const filterValues = {
+    status: statusFilter,
+    type: typeFilter,
+    created_preset: createdPreset,
+    created_after: createdAfter,
+    created_before: createdBefore,
+  };
 
   const { data, isLoading, error, refetch } = usePromotionsList({
     limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
     q: list.debouncedSearch || undefined,
-    status: statusFilter === "all" ? undefined : statusFilter,
+    status: statusFilter || undefined,
+    type: typeFilter || undefined,
+    createdAfter: createdAfter || undefined,
+    createdBefore: createdBefore || undefined,
     sort: list.sortKey || undefined,
     direction: list.sortDirection,
   });
@@ -218,14 +257,10 @@ export function PromotionsPage() {
         sortDirection={list.sortDirection}
         onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         searchableName="promotion code"
-        filters={[
-          { value: "all", label: "All" },
-          { value: "active", label: "Active" },
-          { value: "draft", label: "Draft" },
-          { value: "inactive", label: "Inactive" },
-        ]}
-        activeFilter={statusFilter}
-        onFilterChange={(val) => list.setFilter("status", val, "all")}
+        filterDefinitions={FILTER_DEFINITIONS}
+        filterValues={filterValues}
+        onFilterValuesChange={list.setFilters}
+        onClearAllFilters={() => list.clearFilters(PROMOTION_FILTER_KEYS)}
         emptyTitle="No promotions found"
         emptyDescription="Create a promo code to offer discounts."
       />

@@ -78,7 +78,7 @@ export function useFlushOutbox() {
 }
 
 export function useWorkflowExecutions(
-  params: ListParams & { limit?: number; offset?: number } = {},
+  params: Parameters<typeof settingsApi.listWorkflowExecutions>[0] = {},
 ) {
   return useQuery({
     queryKey: queryKeys.settings.workflows(params),

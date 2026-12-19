@@ -18,6 +18,8 @@ export interface ListParamsController {
   setOffset: (nextOffset: number) => void;
   getFilter: (key: string, fallback?: string) => string;
   setFilter: (key: string, value: string, fallback?: string) => void;
+  setFilters: (updates: Record<string, string | null | undefined>) => void;
+  clearFilters: (keys: readonly string[]) => void;
 }
 
 /**
@@ -131,6 +133,52 @@ export function useListParams(options: UseListParamsOptions = {}): ListParamsCon
     [getQueryKey, setSearchParams],
   );
 
+  const setFilters = useCallback(
+    (updates: Record<string, string | null | undefined>) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+
+          for (const [key, value] of Object.entries(updates)) {
+            const filterKey = getQueryKey(key);
+
+            if (value) {
+              next.set(filterKey, value);
+            } else {
+              next.delete(filterKey);
+            }
+          }
+
+          next.delete(getQueryKey("offset"));
+
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [getQueryKey, setSearchParams],
+  );
+
+  const clearFilters = useCallback(
+    (keys: readonly string[]) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+
+          for (const key of keys) {
+            next.delete(getQueryKey(key));
+          }
+
+          next.delete(getQueryKey("offset"));
+
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [getQueryKey, setSearchParams],
+  );
+
   return {
     search,
     debouncedSearch,
@@ -142,5 +190,7 @@ export function useListParams(options: UseListParamsOptions = {}): ListParamsCon
     setOffset,
     getFilter,
     setFilter,
+    setFilters,
+    clearFilters,
   };
 }

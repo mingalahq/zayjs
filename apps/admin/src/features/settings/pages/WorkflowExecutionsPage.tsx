@@ -2,6 +2,7 @@ import { IconActivity as Activity, IconRefresh as RefreshCw } from "@tabler/icon
 import type { WorkflowExecutionDTO } from "@zay/types";
 import { Badge, Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -20,14 +21,52 @@ function getWorkflowStatusVariant(status: string): "success" | "warning" | "dang
   return "danger";
 }
 
+const FILTER_DEFINITIONS: readonly DataTableFilterDefinition[] = [
+  {
+    key: "status",
+    label: "Status",
+    type: "select",
+    options: [
+      { value: "completed", label: "Completed" },
+      { value: "compensated", label: "Compensated" },
+      { value: "failed", label: "Failed" },
+      { value: "running", label: "Running" },
+    ],
+    searchable: false,
+  },
+  { key: "created", label: "Started", type: "date-range" },
+];
+
+const WORKFLOW_FILTER_KEYS = [
+  "status",
+  "created_preset",
+  "created_after",
+  "created_before",
+] as const;
+
 export function WorkflowExecutionsPage() {
   const detailDrawer = useDisclosure<WorkflowExecutionDTO>();
   const selected = detailDrawer.data;
   const list = useListParams();
+  const statusFilter = list.getFilter("status");
+  const createdPreset = list.getFilter("created_preset");
+  const createdAfter = list.getFilter("created_after");
+  const createdBefore = list.getFilter("created_before");
+
+  const filterValues = {
+    status: statusFilter,
+    created_preset: createdPreset,
+    created_after: createdAfter,
+    created_before: createdBefore,
+  };
+
   const query = useWorkflowExecutions({
     limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
     q: list.debouncedSearch || undefined,
+    status: statusFilter || undefined,
+    createdAfter: createdAfter || undefined,
+    createdBefore: createdBefore || undefined,
     sort: list.sortKey || undefined,
     direction: list.sortDirection,
   });
@@ -133,6 +172,10 @@ export function WorkflowExecutionsPage() {
         searchValue={list.search}
         onSearchChange={list.setSearch}
         searchableName="workflow execution"
+        filterDefinitions={FILTER_DEFINITIONS}
+        filterValues={filterValues}
+        onFilterValuesChange={list.setFilters}
+        onClearAllFilters={() => list.clearFilters(WORKFLOW_FILTER_KEYS)}
         sortKey={list.sortKey}
         sortDirection={list.sortDirection}
         onSortChange={(sort) => list.setSort(sort.key, sort.direction)}

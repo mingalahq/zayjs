@@ -26,13 +26,10 @@ export class CustomerService {
     return this.repo.list();
   }
 
-  listPaginated(params: {
-    q?: string;
-    limit: number;
-    offset: number;
-    sort?: string;
-    direction?: "asc" | "desc";
-  }): Promise<{ items: CustomerDTO[]; count: number }> {
+  listPaginated(params: Parameters<CustomerRepository["listPaginated"]>[0]): Promise<{
+    items: CustomerDTO[];
+    count: number;
+  }> {
     return this.repo.listPaginated(params);
   }
 

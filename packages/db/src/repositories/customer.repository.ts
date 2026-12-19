@@ -8,7 +8,21 @@ import type {
   UpdateCustomerAddressInput,
   UpdateCustomerInput,
 } from "@zay/types";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -28,6 +42,11 @@ export interface CustomerRepository {
   list(): Promise<CustomerDTO[]>;
   listPaginated(params: {
     q?: string;
+    hasAccount?: boolean;
+    createdAfter?: Date;
+    createdBefore?: Date;
+    updatedAfter?: Date;
+    updatedBefore?: Date;
     limit: number;
     offset: number;
     sort?: string;
@@ -162,12 +181,40 @@ export class PostgresCustomerRepository implements CustomerRepository {
 
   async listPaginated(params: {
     q?: string;
+    hasAccount?: boolean;
+    createdAfter?: Date;
+    createdBefore?: Date;
+    updatedAfter?: Date;
+    updatedBefore?: Date;
     limit: number;
     offset: number;
     sort?: string;
     direction?: "asc" | "desc";
   }): Promise<{ items: CustomerDTO[]; count: number }> {
     const conditions: SQL[] = [isNull(customers.deletedAt)];
+
+    if (params.hasAccount === true) {
+      conditions.push(isNotNull(customers.authUserId));
+    } else if (params.hasAccount === false) {
+      conditions.push(isNull(customers.authUserId));
+    }
+
+    if (params.createdAfter) {
+      conditions.push(gte(customers.createdAt, params.createdAfter));
+    }
+
+    if (params.createdBefore) {
+      conditions.push(lte(customers.createdAt, params.createdBefore));
+    }
+
+    if (params.updatedAfter) {
+      conditions.push(gte(customers.updatedAt, params.updatedAfter));
+    }
+
+    if (params.updatedBefore) {
+      conditions.push(lte(customers.updatedAt, params.updatedBefore));
+    }
+
     const trimmedQuery = params.q?.trim();
 
     if (trimmedQuery) {

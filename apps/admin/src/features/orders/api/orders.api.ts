@@ -2,8 +2,16 @@ import { adminSdk } from "@/shared/api/client";
 
 export interface OrdersListParams {
   q?: string;
+  status?: string;
   paymentStatus?: string;
+  fulfillmentStatus?: string;
+  regionId?: string;
+  salesChannelId?: string;
   customerId?: string;
+  createdAfter?: string;
+  createdBefore?: string;
+  updatedAfter?: string;
+  updatedBefore?: string;
   limit?: number;
   offset?: number;
   sort?: string;
@@ -12,6 +20,12 @@ export interface OrdersListParams {
 
 export interface DraftOrdersListParams {
   q?: string;
+  status?: string;
+  regionId?: string;
+  createdAfter?: string;
+  createdBefore?: string;
+  updatedAfter?: string;
+  updatedBefore?: string;
   limit?: number;
   offset?: number;
   sort?: string;
@@ -24,8 +38,16 @@ export const ordersApi = {
       limit: params.limit ?? 15,
       offset: params.offset ?? 0,
       q: params.q,
-      payment_status: params.paymentStatus,
-      customer_id: params.customerId,
+      status: params.status || undefined,
+      payment_status: params.paymentStatus || undefined,
+      fulfillment_status: params.fulfillmentStatus || undefined,
+      region_id: params.regionId || undefined,
+      sales_channel_id: params.salesChannelId || undefined,
+      customer_id: params.customerId || undefined,
+      created_after: params.createdAfter || undefined,
+      created_before: params.createdBefore || undefined,
+      updated_after: params.updatedAfter || undefined,
+      updated_before: params.updatedBefore || undefined,
       sort: params.sort,
       direction: params.direction,
     });
@@ -36,6 +58,12 @@ export const ordersApi = {
       limit: params.limit,
       offset: params.offset,
       q: params.q,
+      status: params.status || undefined,
+      region_id: params.regionId || undefined,
+      created_after: params.createdAfter || undefined,
+      created_before: params.createdBefore || undefined,
+      updated_after: params.updatedAfter || undefined,
+      updated_before: params.updatedBefore || undefined,
       sort: params.sort,
       direction: params.direction,
     });

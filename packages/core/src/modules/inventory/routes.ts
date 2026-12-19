@@ -4,7 +4,14 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { applyListQuery, applyPagination, parseJsonBody, parsePagination } from "#http/utils";
+import {
+  applyListQuery,
+  applyPagination,
+  matchesDateRange,
+  parseDateRangeQuery,
+  parseJsonBody,
+  parsePagination,
+} from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { InventoryService } from "./service.js";
 
@@ -17,10 +24,22 @@ export function createInventoryAdminRouter(
 
   router.get("/", requirePermission(rbac, "inventory:read"), async (c) => {
     const pagination = parsePagination(c);
-    const items = (await inventoryService.listItems()).sort(
-      (left, right) =>
-        right.createdAt.localeCompare(left.createdAt) || left.id.localeCompare(right.id),
-    );
+    const locationId = c.req.query("location_id")?.trim() || undefined;
+    const createdRange = parseDateRangeQuery(c, "created");
+    const items = (await inventoryService.listItems())
+      .filter((item) => {
+        if (locationId && !item.levels.some((level) => level.locationId === locationId)) {
+          return false;
+        }
+        if (!matchesDateRange(item.createdAt, createdRange)) {
+          return false;
+        }
+        return true;
+      })
+      .sort(
+        (left, right) =>
+          right.createdAt.localeCompare(left.createdAt) || left.id.localeCompare(right.id),
+      );
     const page = applyPagination(
       items,
       pagination,

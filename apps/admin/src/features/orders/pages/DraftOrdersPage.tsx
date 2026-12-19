@@ -17,6 +17,7 @@ import { useDraftOrderMutations } from "@/features/settings/hooks/useCatalogAndO
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -24,17 +25,60 @@ import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { useDraftOrdersList } from "../hooks/useOrders";
 import { type DraftOrderFormValues, draftOrderFormSchema } from "../schemas/order.schema";
 
+const DRAFT_ORDER_STATUS_OPTIONS = [
+  { value: "open", label: "Open" },
+  { value: "completed", label: "Completed" },
+  { value: "canceled", label: "Canceled" },
+] as const;
+
+const DRAFT_ORDER_FILTER_KEYS = [
+  "status",
+  "region_id",
+  "created_preset",
+  "created_after",
+  "created_before",
+  "updated_preset",
+  "updated_after",
+  "updated_before",
+] as const;
+
 export function DraftOrdersPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const createDrawer = useDisclosure();
-  const { search, debouncedSearch, offset, sortKey, sortDirection, setSearch, setOffset, setSort } =
-    useListParams();
+  const {
+    search,
+    debouncedSearch,
+    offset,
+    sortKey,
+    sortDirection,
+    setSearch,
+    setOffset,
+    setSort,
+    getFilter,
+    setFilters,
+    clearFilters,
+  } = useListParams();
+
+  const statusFilter = getFilter("status");
+  const regionId = getFilter("region_id");
+  const createdPreset = getFilter("created_preset");
+  const createdAfter = getFilter("created_after");
+  const createdBefore = getFilter("created_before");
+  const updatedPreset = getFilter("updated_preset");
+  const updatedAfter = getFilter("updated_after");
+  const updatedBefore = getFilter("updated_before");
 
   const draftsQuery = useDraftOrdersList({
     limit: DEFAULT_PAGE_SIZE,
     offset,
     q: debouncedSearch || undefined,
+    status: statusFilter || undefined,
+    regionId: regionId || undefined,
+    createdAfter: createdAfter || undefined,
+    createdBefore: createdBefore || undefined,
+    updatedAfter: updatedAfter || undefined,
+    updatedBefore: updatedBefore || undefined,
     sort: sortKey || undefined,
     direction: sortDirection,
   });
@@ -46,6 +90,36 @@ export function DraftOrdersPage() {
     value: r.id,
     label: `${r.name} (${r.currencyCode.toUpperCase()})`,
   }));
+
+  const filterDefinitions: DataTableFilterDefinition[] = [
+    {
+      key: "status",
+      label: "Status",
+      type: "select",
+      options: DRAFT_ORDER_STATUS_OPTIONS,
+      searchable: false,
+    },
+    {
+      key: "region_id",
+      label: "Region",
+      type: "select",
+      options: regions.map((r) => ({ value: r.id, label: r.name })),
+      searchable: true,
+    },
+    { key: "created", label: "Created", type: "date-range" },
+    { key: "updated", label: "Updated", type: "date-range" },
+  ];
+
+  const filterValues = {
+    status: statusFilter,
+    region_id: regionId,
+    created_preset: createdPreset,
+    created_after: createdAfter,
+    created_before: createdBefore,
+    updated_preset: updatedPreset,
+    updated_after: updatedAfter,
+    updated_before: updatedBefore,
+  };
 
   const form = useForm<DraftOrderFormValues>({
     resolver: zodResolver(draftOrderFormSchema),
@@ -247,6 +321,10 @@ export function DraftOrdersPage() {
         searchValue={search}
         onSearchChange={setSearch}
         searchableName="draft order number or email"
+        filterDefinitions={filterDefinitions}
+        filterValues={filterValues}
+        onFilterValuesChange={setFilters}
+        onClearAllFilters={() => clearFilters(DRAFT_ORDER_FILTER_KEYS)}
         sortKey={sortKey}
         sortDirection={sortDirection}
         onSortChange={(sort) => setSort(sort.key, sort.direction)}

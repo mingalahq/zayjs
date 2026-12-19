@@ -7,11 +7,25 @@ export const priceListsApi = {
       limit?: number;
       offset?: number;
       q?: string;
+      status?: string;
+      type?: string;
+      createdAfter?: string;
+      createdBefore?: string;
       sort?: string;
       direction?: "asc" | "desc";
     } = {},
   ) {
-    return adminSdk.admin.priceLists.list(params);
+    return adminSdk.admin.priceLists.list({
+      limit: params.limit,
+      offset: params.offset,
+      q: params.q,
+      status: params.status || undefined,
+      type: params.type || undefined,
+      created_after: params.createdAfter || undefined,
+      created_before: params.createdBefore || undefined,
+      sort: params.sort,
+      direction: params.direction,
+    });
   },
 
   retrieve(id: string) {

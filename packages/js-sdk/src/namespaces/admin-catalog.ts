@@ -21,6 +21,11 @@ export function createAdminCatalogNamespace(client: ZayHttpClient) {
           q?: string;
           status?: string;
           sales_channel_id?: string;
+          collection_id?: string;
+          created_after?: string;
+          created_before?: string;
+          updated_after?: string;
+          updated_before?: string;
           currency_code?: string;
           limit?: number;
           offset?: number;

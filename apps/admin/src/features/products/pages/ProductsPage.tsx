@@ -2,20 +2,36 @@ import { IconPlus as Plus } from "@tabler/icons-react";
 import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { ProductDTO } from "@zay/types";
 import { Badge, Button, PageHeader, StatusBadge } from "@zay/ui";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSalesChannelsList } from "@/features/settings/hooks/useSettings";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { CreateProductDrawer } from "../components/CreateProductDrawer";
-import { useProductsList } from "../hooks/useProducts";
+import { useCollectionsList, useProductsList } from "../hooks/useProducts";
 
-const STATUS_FILTERS = [
-  { value: "", label: "All" },
+const PRODUCT_STATUS_OPTIONS = [
   { value: "published", label: "Published" },
   { value: "draft", label: "Draft" },
-];
+  { value: "proposed", label: "Proposed" },
+  { value: "rejected", label: "Rejected" },
+] as const;
+
+const PRODUCT_FILTER_KEYS = [
+  "status",
+  "sales_channel_id",
+  "collection_id",
+  "created_preset",
+  "created_after",
+  "created_before",
+  "updated_preset",
+  "updated_after",
+  "updated_before",
+] as const;
 
 const PRODUCT_COLUMNS: DataTableColumn<ProductDTO>[] = [
   {
@@ -86,10 +102,84 @@ export function ProductsPage() {
   const list = useListParams();
   const createDrawer = useDisclosure();
   const statusFilter = list.getFilter("status");
+  const salesChannelId = list.getFilter("sales_channel_id");
+  const collectionId = list.getFilter("collection_id");
+  const createdPreset = list.getFilter("created_preset");
+  const createdAfter = list.getFilter("created_after");
+  const createdBefore = list.getFilter("created_before");
+  const updatedPreset = list.getFilter("updated_preset");
+  const updatedAfter = list.getFilter("updated_after");
+  const updatedBefore = list.getFilter("updated_before");
+
+  const { data: channelsData } = useSalesChannelsList();
+  const { data: collectionsData } = useCollectionsList({});
+
+  const filterDefinitions = useMemo<DataTableFilterDefinition[]>(() => {
+    const channelOptions = (channelsData?.sales_channels ?? []).map((sc) => ({
+      value: sc.id,
+      label: sc.name,
+    }));
+    const collectionOptions = (collectionsData?.collections ?? []).map((col) => ({
+      value: col.id,
+      label: col.title,
+    }));
+
+    return [
+      {
+        key: "status",
+        label: "Status",
+        type: "select",
+        options: PRODUCT_STATUS_OPTIONS,
+        searchable: false,
+      },
+      {
+        key: "sales_channel_id",
+        label: "Sales Channel",
+        type: "select",
+        options: channelOptions,
+        searchable: true,
+      },
+      {
+        key: "collection_id",
+        label: "Collection",
+        type: "select",
+        options: collectionOptions,
+        searchable: true,
+      },
+      {
+        key: "created",
+        label: "Created",
+        type: "date-range",
+      },
+      {
+        key: "updated",
+        label: "Updated",
+        type: "date-range",
+      },
+    ];
+  }, [channelsData?.sales_channels, collectionsData?.collections]);
+
+  const filterValues = {
+    status: statusFilter,
+    sales_channel_id: salesChannelId,
+    collection_id: collectionId,
+    created_preset: createdPreset,
+    created_after: createdAfter,
+    created_before: createdBefore,
+    updated_preset: updatedPreset,
+    updated_after: updatedAfter,
+    updated_before: updatedBefore,
+  };
 
   const { data, isLoading, error, refetch } = useProductsList({
     q: list.debouncedSearch,
     status: statusFilter,
+    salesChannelId,
+    collectionId,
+    createdAfter,
+    createdBefore,
+    updatedAfter,
+    updatedBefore,
     limit: DEFAULT_PAGE_SIZE,
     offset: list.offset,
     sort: list.sortKey,
@@ -126,9 +216,10 @@ export function ProductsPage() {
         searchValue={list.search}
         onSearchChange={list.setSearch}
         searchableName="product title, handle, or SKU"
-        filters={STATUS_FILTERS}
-        activeFilter={statusFilter}
-        onFilterChange={(val) => list.setFilter("status", val)}
+        filterDefinitions={filterDefinitions}
+        filterValues={filterValues}
+        onFilterValuesChange={list.setFilters}
+        onClearAllFilters={() => list.clearFilters(PRODUCT_FILTER_KEYS)}
         sortKey={list.sortKey}
         sortDirection={list.sortDirection}
         onSortChange={(sort) => list.setSort(sort.key, sort.direction)}

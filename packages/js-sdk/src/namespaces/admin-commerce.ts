@@ -26,6 +26,11 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
       list(
         params: {
           q?: string;
+          has_account?: string;
+          created_after?: string;
+          created_before?: string;
+          updated_after?: string;
+          updated_before?: string;
           limit?: number;
           offset?: number;
           sort?: string;
@@ -120,6 +125,9 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
       listItems(
         params: {
           q?: string;
+          location_id?: string;
+          created_after?: string;
+          created_before?: string;
           limit?: number;
           offset?: number;
           sort?: string;
@@ -300,11 +308,25 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
           offset?: number;
           q?: string;
           status?: string;
+          type?: string;
+          created_after?: string;
+          created_before?: string;
           sort?: string;
           direction?: "asc" | "desc";
         },
       ) {
-        const { limit, offset, q, status, sort, direction, ...requestOptions } = options ?? {};
+        const {
+          limit,
+          offset,
+          q,
+          status,
+          type,
+          created_after,
+          created_before,
+          sort,
+          direction,
+          ...requestOptions
+        } = options ?? {};
         return client.get<{
           promotions: PromotionDTO[];
           count?: number;
@@ -317,6 +339,9 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
             ...(offset !== undefined ? { offset } : {}),
             ...(q ? { q } : {}),
             ...(status ? { status } : {}),
+            ...(type ? { type } : {}),
+            ...(created_after ? { created_after } : {}),
+            ...(created_before ? { created_before } : {}),
             ...(sort ? { sort } : {}),
             ...(direction ? { direction } : {}),
             ...requestOptions.query,
@@ -350,11 +375,26 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
           limit?: number;
           offset?: number;
           q?: string;
+          status?: string;
+          type?: string;
+          created_after?: string;
+          created_before?: string;
           sort?: string;
           direction?: "asc" | "desc";
         },
       ) {
-        const { limit, offset, q, sort, direction, ...requestOptions } = options ?? {};
+        const {
+          limit,
+          offset,
+          q,
+          status,
+          type,
+          created_after,
+          created_before,
+          sort,
+          direction,
+          ...requestOptions
+        } = options ?? {};
         return client.get<{
           price_lists: PriceListDTO[];
           count?: number;
@@ -366,6 +406,10 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
             ...(limit !== undefined ? { limit } : {}),
             ...(offset !== undefined ? { offset } : {}),
             ...(q ? { q } : {}),
+            ...(status ? { status } : {}),
+            ...(type ? { type } : {}),
+            ...(created_after ? { created_after } : {}),
+            ...(created_before ? { created_before } : {}),
             ...(sort ? { sort } : {}),
             ...(direction ? { direction } : {}),
             ...requestOptions.query,

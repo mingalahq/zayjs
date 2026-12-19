@@ -178,8 +178,25 @@ export const settingsApi = {
     return adminSdk.admin.outbox.flush();
   },
 
-  listWorkflowExecutions(params: SettingsListParams & { limit?: number; offset?: number } = {}) {
-    return adminSdk.admin.workflows.listExecutions(params);
+  listWorkflowExecutions(
+    params: SettingsListParams & {
+      limit?: number;
+      offset?: number;
+      status?: string;
+      createdAfter?: string;
+      createdBefore?: string;
+    } = {},
+  ) {
+    return adminSdk.admin.workflows.listExecutions({
+      limit: params.limit,
+      offset: params.offset,
+      q: params.q,
+      status: params.status || undefined,
+      created_after: params.createdAfter || undefined,
+      created_before: params.createdBefore || undefined,
+      sort: params.sort,
+      direction: params.direction,
+    });
   },
 
   getKernelMeta() {

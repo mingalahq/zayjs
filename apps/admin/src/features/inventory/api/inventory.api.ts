@@ -3,12 +3,24 @@ import { adminSdk } from "@/shared/api/client";
 export const inventoryApi = {
   listItems(params?: {
     q?: string;
+    locationId?: string;
+    createdAfter?: string;
+    createdBefore?: string;
     limit?: number;
     offset?: number;
     sort?: string;
     direction?: "asc" | "desc";
   }) {
-    return adminSdk.admin.inventory.listItems(params);
+    return adminSdk.admin.inventory.listItems({
+      q: params?.q,
+      location_id: params?.locationId || undefined,
+      created_after: params?.createdAfter || undefined,
+      created_before: params?.createdBefore || undefined,
+      limit: params?.limit,
+      offset: params?.offset,
+      sort: params?.sort,
+      direction: params?.direction,
+    });
   },
 
   listLocations() {

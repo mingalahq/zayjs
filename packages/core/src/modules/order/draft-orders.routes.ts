@@ -13,7 +13,14 @@ import {
 } from "@zay/types";
 import { formatOrderNumber } from "@zay/utils";
 import { Hono } from "hono";
-import { applyPagination, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import {
+  applyPagination,
+  matchesDateRange,
+  parseDateRangeQuery,
+  parseJsonBody,
+  parsePagination,
+  ZayHttpError,
+} from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { PaymentService } from "#modules/payment/service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -32,8 +39,26 @@ export function createDraftOrdersAdminRouter(deps: {
   router.get("/", requirePermission(deps.rbac, "orders:read"), async (c) => {
     const allDraftOrders = await deps.orderLifecycleRepo.listDraftOrders();
     const params = parsePagination(c);
+    const regionId = c.req.query("region_id")?.trim() || undefined;
+    const createdRange = parseDateRangeQuery(c, "created");
+    const updatedRange = parseDateRangeQuery(c, "updated");
+    const filtered = allDraftOrders.filter((d) => {
+      if (params.status && d.status !== params.status) {
+        return false;
+      }
+      if (regionId && d.regionId !== regionId) {
+        return false;
+      }
+      if (!matchesDateRange(d.createdAt, createdRange)) {
+        return false;
+      }
+      if (!matchesDateRange(d.updatedAt, updatedRange)) {
+        return false;
+      }
+      return true;
+    });
     const page = applyPagination(
-      allDraftOrders,
+      filtered,
       params,
       (d) =>
         `${formatOrderNumber(d.displayId)} ${d.displayId} ${d.id} ${d.email ?? ""} ${d.status} ${d.items

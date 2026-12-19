@@ -300,6 +300,9 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
           limit?: number;
           offset?: number;
           q?: string;
+          status?: string;
+          created_after?: string;
+          created_before?: string;
           sort?: string;
           direction?: "asc" | "desc";
         } = {},
@@ -316,6 +319,9 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
             limit: params.limit,
             offset: params.offset,
             q: params.q,
+            status: params.status,
+            created_after: params.created_after,
+            created_before: params.created_before,
             sort: params.sort,
             direction: params.direction,
             ...options?.query,

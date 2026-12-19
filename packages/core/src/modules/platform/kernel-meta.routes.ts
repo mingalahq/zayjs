@@ -9,7 +9,14 @@ import type {
   RbacServiceLike,
 } from "@zay/types";
 import { Hono } from "hono";
-import { applyListQuery, applyPagination, parsePagination, ZayHttpError } from "#http/utils";
+import {
+  applyListQuery,
+  applyPagination,
+  matchesDateRange,
+  parseDateRangeQuery,
+  parsePagination,
+  ZayHttpError,
+} from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
 import type { WorkflowEngine } from "#workflow/engine";
@@ -91,7 +98,16 @@ export function createWorkflowExecutionsAdminRouter(
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
     const params = parsePagination(c);
-    const executions = await workflowRepo.listAll();
+    const createdRange = parseDateRangeQuery(c, "created");
+    const executions = (await workflowRepo.listAll()).filter((execution) => {
+      if (params.status && execution.status !== params.status) {
+        return false;
+      }
+      if (!matchesDateRange(execution.createdAt, createdRange)) {
+        return false;
+      }
+      return true;
+    });
     const page = applyPagination(
       executions,
       params,

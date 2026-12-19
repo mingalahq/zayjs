@@ -70,6 +70,74 @@ export function parsePagination(c: Context): PaginationParams {
   return { q, status, sort, direction, limit, offset };
 }
 
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Parses an ISO date (`YYYY-MM-DD`) or ISO timestamp query parameter into a `Date`.
+ * Date-only values normalize to UTC start-of-day (`00:00:00.000Z`) or end-of-day
+ * (`23:59:59.999Z`) depending on `boundary`. Returns `undefined` for empty or invalid values.
+ */
+export function parseDateQueryBoundary(
+  raw: string | undefined,
+  boundary: "start" | "end",
+): Date | undefined {
+  const trimmed = raw?.trim();
+
+  if (!trimmed) {
+    return undefined;
+  }
+
+  const normalized = DATE_ONLY_PATTERN.test(trimmed)
+    ? `${trimmed}T${boundary === "end" ? "23:59:59.999" : "00:00:00.000"}Z`
+    : trimmed;
+  const parsed = new Date(normalized);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return undefined;
+  }
+
+  return parsed;
+}
+
+export function parseDateRangeQuery(
+  c: Context,
+  prefix: "created" | "updated",
+): { after?: Date; before?: Date } {
+  return {
+    after: parseDateQueryBoundary(c.req.query(`${prefix}_after`), "start"),
+    before: parseDateQueryBoundary(c.req.query(`${prefix}_before`), "end"),
+  };
+}
+
+export function matchesDateRange(
+  value: string | Date | null | undefined,
+  range: { after?: Date; before?: Date },
+): boolean {
+  if (!range.after && !range.before) {
+    return true;
+  }
+
+  if (!value) {
+    return false;
+  }
+
+  const time = value instanceof Date ? value.getTime() : new Date(value).getTime();
+
+  if (Number.isNaN(time)) {
+    return false;
+  }
+
+  if (range.after && time < range.after.getTime()) {
+    return false;
+  }
+
+  if (range.before && time > range.before.getTime()) {
+    return false;
+  }
+
+  return true;
+}
+
 export type ListQueryValue = string | number | boolean | Date | null | undefined;
 
 export type ListQuerySortFields<T> = Record<string, (item: T) => ListQueryValue>;

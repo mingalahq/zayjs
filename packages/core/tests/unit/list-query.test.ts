@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyListQuery, applyPagination } from "#http/utils";
+import { applyListQuery, applyPagination, parseDateQueryBoundary } from "#http/utils";
 
 describe("applyListQuery", () => {
   const rows = [
@@ -50,5 +50,24 @@ describe("applyListQuery", () => {
         (row) => row.id,
       ),
     ).toEqual(["second", "first", "missing"]);
+  });
+});
+
+describe("parseDateQueryBoundary", () => {
+  it("normalizes date-only strings to UTC start and end of day", () => {
+    expect(parseDateQueryBoundary("2026-06-15", "start")?.toISOString()).toBe(
+      "2026-06-15T00:00:00.000Z",
+    );
+    expect(parseDateQueryBoundary("2026-06-15", "end")?.toISOString()).toBe(
+      "2026-06-15T23:59:59.999Z",
+    );
+  });
+
+  it("parses full ISO timestamps and ignores empty or invalid values", () => {
+    expect(parseDateQueryBoundary("2026-06-15T12:30:00.000Z", "start")?.toISOString()).toBe(
+      "2026-06-15T12:30:00.000Z",
+    );
+    expect(parseDateQueryBoundary("", "start")).toBeUndefined();
+    expect(parseDateQueryBoundary("not-a-date", "end")).toBeUndefined();
   });
 });

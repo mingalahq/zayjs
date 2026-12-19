@@ -13,7 +13,21 @@ import type {
   UpdateProductInput,
   UpdateProductVariantInput,
 } from "@zay/types";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
@@ -30,6 +44,10 @@ export interface ProductListFilters {
   ids?: string[];
   handle?: string;
   collectionId?: string;
+  createdAfter?: Date;
+  createdBefore?: Date;
+  updatedAfter?: Date;
+  updatedBefore?: Date;
   sort?: string;
   direction?: "asc" | "desc";
 }
@@ -228,6 +246,22 @@ export class PostgresProductRepository implements ProductRepository {
 
     if (filters.collectionId) {
       conditions.push(eq(products.collectionId, filters.collectionId));
+    }
+
+    if (filters.createdAfter) {
+      conditions.push(gte(products.createdAt, filters.createdAfter));
+    }
+
+    if (filters.createdBefore) {
+      conditions.push(lte(products.createdAt, filters.createdBefore));
+    }
+
+    if (filters.updatedAfter) {
+      conditions.push(gte(products.updatedAt, filters.updatedAfter));
+    }
+
+    if (filters.updatedBefore) {
+      conditions.push(lte(products.updatedAt, filters.updatedBefore));
     }
 
     if (filters.ids) {

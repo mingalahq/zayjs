@@ -6,6 +6,11 @@ export interface ProductsListParams {
   q?: string;
   status?: string;
   salesChannelId?: string;
+  collectionId?: string;
+  createdAfter?: string;
+  createdBefore?: string;
+  updatedAfter?: string;
+  updatedBefore?: string;
   limit?: number;
   offset?: number;
   currencyCode?: string;
@@ -33,8 +38,13 @@ export const productsApi = {
       limit: params.limit ?? 15,
       offset: params.offset ?? 0,
       q: params.q,
-      status: params.status,
-      sales_channel_id: params.salesChannelId,
+      status: params.status || undefined,
+      sales_channel_id: params.salesChannelId || undefined,
+      collection_id: params.collectionId || undefined,
+      created_after: params.createdAfter || undefined,
+      created_before: params.createdBefore || undefined,
+      updated_after: params.updatedAfter || undefined,
+      updated_before: params.updatedBefore || undefined,
       sort: params.sort,
       direction: params.direction,
     });

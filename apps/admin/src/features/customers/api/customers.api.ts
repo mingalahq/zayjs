@@ -4,6 +4,11 @@ export const customersApi = {
   list(
     params: {
       q?: string;
+      hasAccount?: string;
+      createdAfter?: string;
+      createdBefore?: string;
+      updatedAfter?: string;
+      updatedBefore?: string;
       limit?: number;
       offset?: number;
       sort?: string;
@@ -14,6 +19,11 @@ export const customersApi = {
       limit: params.limit ?? 20,
       offset: params.offset ?? 0,
       q: params.q,
+      has_account: params.hasAccount || undefined,
+      created_after: params.createdAfter || undefined,
+      created_before: params.createdBefore || undefined,
+      updated_after: params.updatedAfter || undefined,
+      updated_before: params.updatedBefore || undefined,
       sort: params.sort,
       direction: params.direction,
     });

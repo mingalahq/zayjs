@@ -7,7 +7,7 @@ import { respond } from "@zay/module-sdk";
 import { type ProductStatus, replaceVariantPricesSchema } from "@zay/types";
 import { Hono } from "hono";
 import { projectFields } from "#http/cache";
-import { parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { hydrateProducts, type ProductRouteDeps } from "./hydrator.js";
 import {
@@ -23,6 +23,9 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
   router.get("/", requirePermission(deps.rbac, "products:read"), async (c) => {
     const currencyCode = c.req.query("currency_code") ?? "usd";
     const salesChannelId = c.req.query("sales_channel_id")?.trim() || undefined;
+    const collectionId = c.req.query("collection_id")?.trim() || undefined;
+    const createdRange = parseDateRangeQuery(c, "created");
+    const updatedRange = parseDateRangeQuery(c, "updated");
     const pagination = parsePagination(c);
     let productIdsFilter: string[] | undefined;
 
@@ -44,7 +47,12 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
 
     const page = await deps.productService.listPaginated({
       status: pagination.status as ProductStatus | undefined,
+      collectionId,
       ids: productIdsFilter,
+      createdAfter: createdRange.after,
+      createdBefore: createdRange.before,
+      updatedAfter: updatedRange.after,
+      updatedBefore: updatedRange.before,
       q: pagination.q,
       limit: pagination.limit,
       offset: pagination.offset,

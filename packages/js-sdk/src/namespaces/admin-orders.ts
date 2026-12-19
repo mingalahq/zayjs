@@ -25,7 +25,14 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
           q?: string;
           status?: string;
           payment_status?: string;
+          fulfillment_status?: string;
+          region_id?: string;
+          sales_channel_id?: string;
           customer_id?: string;
+          created_after?: string;
+          created_before?: string;
+          updated_after?: string;
+          updated_before?: string;
           limit?: number;
           offset?: number;
           sort?: string;
@@ -258,11 +265,30 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
           limit?: number;
           offset?: number;
           q?: string;
+          status?: string;
+          region_id?: string;
+          created_after?: string;
+          created_before?: string;
+          updated_after?: string;
+          updated_before?: string;
           sort?: string;
           direction?: "asc" | "desc";
         },
       ) {
-        const { limit, offset, q, sort, direction, ...requestOptions } = options ?? {};
+        const {
+          limit,
+          offset,
+          q,
+          status,
+          region_id,
+          created_after,
+          created_before,
+          updated_after,
+          updated_before,
+          sort,
+          direction,
+          ...requestOptions
+        } = options ?? {};
         return client.get<{
           draft_orders: DraftOrderDTO[];
           count?: number;
@@ -274,6 +300,12 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
             ...(limit !== undefined ? { limit } : {}),
             ...(offset !== undefined ? { offset } : {}),
             ...(q ? { q } : {}),
+            ...(status ? { status } : {}),
+            ...(region_id ? { region_id } : {}),
+            ...(created_after ? { created_after } : {}),
+            ...(created_before ? { created_before } : {}),
+            ...(updated_after ? { updated_after } : {}),
+            ...(updated_before ? { updated_before } : {}),
             ...(sort ? { sort } : {}),
             ...(direction ? { direction } : {}),
             ...requestOptions.query,

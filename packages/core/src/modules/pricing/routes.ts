@@ -2,7 +2,13 @@ import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { ZodError } from "zod";
-import { applyPagination, parseJsonBody, parsePagination } from "#http/utils";
+import {
+  applyPagination,
+  matchesDateRange,
+  parseDateRangeQuery,
+  parseJsonBody,
+  parsePagination,
+} from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { addPriceListPricesSchema } from "./schemas.js";
 import type { PricingService } from "./service.js";
@@ -16,8 +22,22 @@ export function createPriceListAdminRouter(
   router.get("/", requirePermission(rbac, "products:read"), async (c) => {
     const allPriceLists = await pricingService.listPriceLists();
     const params = parsePagination(c);
+    const type = c.req.query("type")?.trim() || undefined;
+    const createdRange = parseDateRangeQuery(c, "created");
+    const filtered = allPriceLists.filter((pl) => {
+      if (params.status && pl.status !== params.status) {
+        return false;
+      }
+      if (type && pl.type !== type) {
+        return false;
+      }
+      if (!matchesDateRange(pl.createdAt, createdRange)) {
+        return false;
+      }
+      return true;
+    });
     const page = applyPagination(
-      allPriceLists,
+      filtered,
       params,
       (pl) => `${pl.title} ${pl.description ?? ""} ${pl.type} ${pl.status}`,
       {

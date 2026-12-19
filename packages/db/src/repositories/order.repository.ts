@@ -9,7 +9,21 @@ import type {
   OrderStatus,
   PaymentCollectionStatus,
 } from "@zay/types";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { generateEntityId } from "../id.js";
 import { orderEvents, orderItems, orderReturns, orders } from "../schemas/order.js";
@@ -43,10 +57,17 @@ export interface CreateOrderSnapshotInput {
 
 export interface OrderListFilters {
   q?: string;
+  status?: string;
   paymentStatus?: string;
   fulfillmentStatus?: string;
+  regionId?: string;
+  salesChannelId?: string;
   customerId?: string;
   email?: string;
+  createdAfter?: Date;
+  createdBefore?: Date;
+  updatedAfter?: Date;
+  updatedBefore?: Date;
   limit?: number;
   offset?: number;
   sort?: string;
@@ -201,6 +222,10 @@ export class PostgresOrderRepository implements OrderRepository {
     const offset = filters.offset ?? 0;
     const conditions: SQL[] = [isNull(orders.deletedAt)];
 
+    if (filters.status) {
+      conditions.push(eq(orders.status, filters.status));
+    }
+
     if (filters.paymentStatus) {
       conditions.push(eq(orders.paymentStatus, filters.paymentStatus));
     }
@@ -209,12 +234,36 @@ export class PostgresOrderRepository implements OrderRepository {
       conditions.push(eq(orders.fulfillmentStatus, filters.fulfillmentStatus));
     }
 
+    if (filters.regionId) {
+      conditions.push(eq(orders.regionId, filters.regionId));
+    }
+
+    if (filters.salesChannelId) {
+      conditions.push(eq(orders.salesChannelId, filters.salesChannelId));
+    }
+
     if (filters.customerId) {
       conditions.push(eq(orders.customerId, filters.customerId));
     }
 
     if (filters.email) {
       conditions.push(ilike(orders.email, filters.email));
+    }
+
+    if (filters.createdAfter) {
+      conditions.push(gte(orders.createdAt, filters.createdAfter));
+    }
+
+    if (filters.createdBefore) {
+      conditions.push(lte(orders.createdAt, filters.createdBefore));
+    }
+
+    if (filters.updatedAfter) {
+      conditions.push(gte(orders.updatedAt, filters.updatedAfter));
+    }
+
+    if (filters.updatedBefore) {
+      conditions.push(lte(orders.updatedAt, filters.updatedBefore));
     }
 
     if (filters.q) {
