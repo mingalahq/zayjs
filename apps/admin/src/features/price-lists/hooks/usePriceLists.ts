@@ -36,6 +36,7 @@ export function usePriceListDetailActions(id: string) {
       queryKeys.priceLists.detail(id),
       queryKeys.priceLists.all(),
       queryKeys.products.all(),
+      queryKeys.auditLogs.all(),
     ],
     successMessage: "Price added successfully.",
     errorMessage: "Unable to add price.",
@@ -43,14 +44,18 @@ export function usePriceListDetailActions(id: string) {
 
   const updateStatusMutation = useAppMutation({
     mutationFn: (status: PriceListStatus) => priceListsApi.updateStatus(id, status),
-    invalidateKeys: [queryKeys.priceLists.all(), queryKeys.priceLists.detail(id)],
+    invalidateKeys: [
+      queryKeys.priceLists.all(),
+      queryKeys.priceLists.detail(id),
+      queryKeys.auditLogs.all(),
+    ],
     successMessage: "Price list status updated successfully.",
     errorMessage: "Unable to update price list status.",
   });
 
   const deleteMutation = useAppMutation({
     mutationFn: () => priceListsApi.delete(id),
-    invalidateKeys: [queryKeys.priceLists.all()],
+    invalidateKeys: [queryKeys.priceLists.all(), queryKeys.auditLogs.all()],
     successMessage: "Price list deleted successfully.",
     errorMessage: "Unable to delete price list.",
   });

@@ -79,7 +79,7 @@ export function useProductDetailActions(id: string) {
       variantId: string;
       prices: Array<{ currencyCode: string; amount: number }>;
     }) => productsApi.replaceVariantPrices(id, vars.variantId, vars.prices),
-    invalidateKeys: detailAndAll,
+    invalidateKeys: [...detailAndAll, queryKeys.auditLogs.all()],
     successMessage: "Variant prices updated successfully.",
     errorMessage: "Unable to update variant prices.",
   });

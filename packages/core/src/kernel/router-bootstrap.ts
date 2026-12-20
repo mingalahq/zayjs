@@ -33,6 +33,7 @@ import { createOrderAdvancedRouter } from "#modules/order/returns-exchanges.rout
 import { createOrderStoreRouter } from "#modules/order/store-routes";
 import { createPaymentStoreRouter } from "#modules/payment/routes";
 import { createApiKeysAdminRouter } from "#modules/platform/api-keys.routes";
+import { createAuditLogsAdminRouter } from "#modules/platform/audit-logs.routes";
 import { createWorkflowExecutionsAdminRouter } from "#modules/platform/kernel-meta.routes";
 import { createRbacAdminRouter } from "#modules/platform/rbac.routes";
 import {
@@ -263,6 +264,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     workflows,
     createProductsWorkflow: coreWorkflows.createProducts,
     rbac,
+    auditLogService: modules.auditLog,
   };
 
   const orderTokenSecret = opts.orderTokenSecret ?? loadEnv().authSecret;
@@ -278,6 +280,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     shipFulfillmentWorkflow: coreWorkflows.shipFulfillment,
     refundPaymentWorkflow: coreWorkflows.refundPayment,
     rbac,
+    auditLogService: modules.auditLog,
     orderTokenSecret,
   };
 
@@ -345,7 +348,10 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
   );
   adminApp.route("/collections", createCollectionsAdminRouter(modules.product, rbac));
   adminApp.route("/product-categories", createCategoriesAdminRouter(modules.product, rbac));
-  adminApp.route("/price-lists", createPriceListAdminRouter(modules.pricing, rbac));
+  adminApp.route(
+    "/price-lists",
+    createPriceListAdminRouter(modules.pricing, rbac, modules.auditLog),
+  );
   adminApp.route(
     "/stock-locations",
     createStockLocationAdminRouter(modules.stockLocation, linkRegistry, rbac),
@@ -393,10 +399,17 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     "/refund-reasons",
     createRefundReasonsAdminRouter(container.orderLifecycleRepo, rbac),
   );
-  adminApp.route("/store", createStoreSettingsAdminRouter(modules.platform, rbac));
-  adminApp.route("/api-keys", createApiKeysAdminRouter(modules.platform, rbac, linkRegistry));
+  adminApp.route(
+    "/store",
+    createStoreSettingsAdminRouter(modules.platform, rbac, modules.auditLog),
+  );
+  adminApp.route(
+    "/api-keys",
+    createApiKeysAdminRouter(modules.platform, rbac, linkRegistry, modules.auditLog),
+  );
+  adminApp.route("/audit-logs", createAuditLogsAdminRouter(modules.auditLog, rbac));
   adminApp.route("/uploads", createUploadsAdminRouter(providers, rbac));
-  adminApp.route("/rbac", createRbacAdminRouter(rbac));
+  adminApp.route("/rbac", createRbacAdminRouter(rbac, modules.auditLog));
   adminApp.route("/users", createUsersAdminRouter(modules.users, rbac));
   adminApp.route(
     "/invites",

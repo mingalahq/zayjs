@@ -64,6 +64,71 @@ export function DashboardPage() {
     !productsQuery.isLoading &&
     !ordersQuery.isLoading;
 
+  function renderRecentOrdersBody() {
+    if (ordersQuery.isLoading) {
+      return (
+        <output
+          className="block divide-y divide-slate-100"
+          aria-busy="true"
+          aria-label="Loading recent orders"
+        >
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <div
+              key={idx}
+              className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            >
+              <div className="min-w-0 space-y-1.5">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-3 w-32" />
+              </div>
+              <div className="flex items-center gap-2 sm:shrink-0 sm:gap-3">
+                <Skeleton className="h-5 w-16 rounded-full" />
+                <Skeleton className="h-5 w-20 rounded-full" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+            </div>
+          ))}
+        </output>
+      );
+    }
+
+    if (orders.length === 0) {
+      return (
+        <p className="py-6 text-center text-xs text-slate-400">
+          No orders placed yet. Complete a checkout on the Storefront to see orders live.
+        </p>
+      );
+    }
+
+    return (
+      <div className="divide-y divide-slate-100">
+        {orders.map((order) => (
+          <Link
+            key={order.id}
+            to={`/orders/${order.id}`}
+            className="flex flex-col gap-2 py-3 text-sm transition hover:bg-slate-50/60 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          >
+            <div className="min-w-0">
+              <p className="truncate font-medium text-slate-900">
+                {formatOrderNumber(order.displayId)} · {order.email ?? "Guest"}
+              </p>
+              <p className="text-xs text-slate-400">{formatDateTime(order.createdAt)}</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:shrink-0 sm:justify-end sm:gap-3">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <StatusBadge status={order.paymentStatus} />
+                <StatusBadge status={order.fulfillmentStatus} />
+              </div>
+              <span className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
+                {formatMinorAmount(order.total, order.currencyCode)}
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader title="Dashboard" description="Store overview and recent activity." />
@@ -178,37 +243,7 @@ export function DashboardPage() {
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
-            {orders.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-400">
-                No orders placed yet. Complete a checkout on the Storefront to see orders live.
-              </p>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {orders.map((order) => (
-                  <Link
-                    key={order.id}
-                    to={`/orders/${order.id}`}
-                    className="flex flex-col gap-2 py-3 text-sm transition hover:bg-slate-50/60 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-slate-900">
-                        {formatOrderNumber(order.displayId)} · {order.email ?? "Guest"}
-                      </p>
-                      <p className="text-xs text-slate-400">{formatDateTime(order.createdAt)}</p>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 sm:shrink-0 sm:justify-end sm:gap-3">
-                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <StatusBadge status={order.paymentStatus} />
-                        <StatusBadge status={order.fulfillmentStatus} />
-                      </div>
-                      <span className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
-                        {formatMinorAmount(order.total, order.currencyCode)}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
+            {renderRecentOrdersBody()}
           </Card>
         ))}
 

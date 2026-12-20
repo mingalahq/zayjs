@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useProductDetail, useProductsList } from "@/features/products/hooks/useProducts";
+import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import {
@@ -187,6 +188,13 @@ export function PriceListDetailPage() {
           </div>
         )}
       </Card>
+
+      <AuditLogSection
+        resourceType="price_list"
+        resourceId={priceList.id}
+        title="Change History"
+        emptyMessage="No changes recorded for this price list yet."
+      />
 
       <Drawer
         open={addPriceDrawer.isOpen}

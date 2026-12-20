@@ -9,8 +9,12 @@ import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
+import { type AuditLogService, computeFieldDiff } from "./audit-log.service.js";
 
-export function createRbacAdminRouter(rbac: RbacService): Hono<ZayHonoEnv> {
+export function createRbacAdminRouter(
+  rbac: RbacService,
+  auditLogService?: AuditLogService,
+): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/permissions", requirePermission(rbac, "settings:read"), (c) => {
@@ -52,6 +56,20 @@ export function createRbacAdminRouter(rbac: RbacService): Hono<ZayHonoEnv> {
       isSystem: false,
     });
 
+    if (auditLogService) {
+      await auditLogService.recordFromContext(c, {
+        action: "role.created",
+        resourceType: "role",
+        resourceId: role.id,
+        resourceLabel: role.name,
+        diff: computeFieldDiff(null, {
+          name: role.name,
+          description: role.description,
+          permissions: role.permissions,
+        }),
+      });
+    }
+
     return respond.created(c, { role });
   });
 
@@ -71,6 +89,31 @@ export function createRbacAdminRouter(rbac: RbacService): Hono<ZayHonoEnv> {
       permissions: (parsed.permissions as PermissionString[] | undefined) ?? existing.permissions,
     });
 
+    if (auditLogService) {
+      const diff = computeFieldDiff(
+        {
+          name: existing.name,
+          description: existing.description,
+          permissions: existing.permissions,
+        },
+        {
+          name: updated.name,
+          description: updated.description,
+          permissions: updated.permissions,
+        },
+      );
+
+      if (Object.keys(diff.changes).length > 0) {
+        await auditLogService.recordFromContext(c, {
+          action: "role.updated",
+          resourceType: "role",
+          resourceId: updated.id,
+          resourceLabel: updated.name,
+          diff,
+        });
+      }
+    }
+
     return respond.ok(c, { role: updated });
   });
 
@@ -87,6 +130,23 @@ export function createRbacAdminRouter(rbac: RbacService): Hono<ZayHonoEnv> {
     }
 
     await rbac.removeRole(id);
+
+    if (auditLogService) {
+      await auditLogService.recordFromContext(c, {
+        action: "role.deleted",
+        resourceType: "role",
+        resourceId: existing.id,
+        resourceLabel: existing.name,
+        diff: computeFieldDiff(
+          {
+            name: existing.name,
+            description: existing.description,
+            permissions: existing.permissions,
+          },
+          null,
+        ),
+      });
+    }
 
     return respond.ok(c, { id, deleted: true });
   });

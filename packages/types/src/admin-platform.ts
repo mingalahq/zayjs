@@ -156,3 +156,59 @@ export const updateRoleSchema = z.object({
 
 export type CreateRoleInput = z.input<typeof createRoleSchema>;
 export type UpdateRoleInput = z.input<typeof updateRoleSchema>;
+
+// ============================================================================
+// Staff Audit Log
+// ============================================================================
+
+export type AuditActorType = "admin" | "api_key" | "system";
+
+export type AuditResourceType = "price_list" | "product" | "role" | "api_key" | "order" | "store";
+
+export interface AuditFieldChange {
+  from: unknown;
+  to: unknown;
+}
+
+export interface AuditLogDiff {
+  changes: Record<string, AuditFieldChange>;
+  metadata?: Record<string, unknown>;
+}
+
+export interface AuditLogDTO {
+  id: string;
+  actorId: string | null;
+  actorEmail: string | null;
+  actorType: AuditActorType;
+  action: string;
+  resourceType: AuditResourceType;
+  resourceId: string;
+  resourceLabel: string | null;
+  diff: AuditLogDiff | null;
+  requestId: string | null;
+  createdAt: string;
+}
+
+export interface CreateAuditLogInput {
+  actorId?: string | null;
+  actorEmail?: string | null;
+  actorType?: AuditActorType;
+  action: string;
+  resourceType: AuditResourceType;
+  resourceId: string;
+  resourceLabel?: string | null;
+  diff?: AuditLogDiff | null;
+  requestId?: string | null;
+}
+
+export interface ListAuditLogsParams {
+  resourceType?: AuditResourceType;
+  resourceId?: string;
+  actorId?: string;
+  action?: string;
+  q?: string;
+  createdAfter?: string;
+  createdBefore?: string;
+  limit?: number;
+  offset?: number;
+}

@@ -2,6 +2,10 @@ export const queryKeys = {
   kernel: {
     meta: () => ["kernel", "meta"] as const,
   },
+  auditLogs: {
+    all: () => ["audit-logs"] as const,
+    list: (params: Record<string, unknown>) => ["audit-logs", "list", params] as const,
+  },
   orders: {
     all: () => ["orders"] as const,
     list: (params: Record<string, unknown>) => ["orders", "list", params] as const,

@@ -1,4 +1,6 @@
 import type {
+  AuditLogDTO,
+  AuditResourceType,
   CreateApiKeyInput,
   CreateInviteInput,
   CreateWebhookInput,
@@ -352,6 +354,44 @@ export function createAdminPlatformNamespace(client: ZayHttpClient) {
         return client.get<KernelMetaDTO>("/admin/kernel/meta", {
           ...requestOptions,
           query: { ...params, ...requestOptions?.query },
+        });
+      },
+    },
+
+    auditLogs: {
+      list(
+        params: {
+          resource_type?: AuditResourceType;
+          resource_id?: string;
+          actor_id?: string;
+          action?: string;
+          q?: string;
+          created_after?: string;
+          created_before?: string;
+          limit?: number;
+          offset?: number;
+        } = {},
+        options?: ZayRequestOptions,
+      ) {
+        return client.get<{
+          audit_logs: AuditLogDTO[];
+          count: number;
+          limit: number;
+          offset: number;
+        }>("/admin/audit-logs", {
+          ...options,
+          query: {
+            resource_type: params.resource_type,
+            resource_id: params.resource_id,
+            actor_id: params.actor_id,
+            action: params.action,
+            q: params.q,
+            created_after: params.created_after,
+            created_before: params.created_before,
+            limit: params.limit,
+            offset: params.offset,
+            ...options?.query,
+          },
         });
       },
     },

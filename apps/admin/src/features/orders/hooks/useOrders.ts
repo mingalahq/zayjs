@@ -93,7 +93,7 @@ export function useOrderActions(id: string) {
 
   const refundMutation = useAppMutation({
     mutationFn: (payload: { amount: number; reason: string }) => ordersApi.refund(id, payload),
-    invalidateKeys: orderKeys,
+    invalidateKeys: [...orderKeys, queryKeys.auditLogs.all()],
     successMessage: "Refund issued successfully.",
     errorMessage: "Unable to issue refund.",
   });

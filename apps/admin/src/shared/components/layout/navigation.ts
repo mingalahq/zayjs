@@ -3,6 +3,7 @@ import {
   IconBlocks as Blocks,
   IconPackages as Boxes,
   IconGlobe as Globe,
+  IconHistory as History,
   IconKey as KeyRound,
   IconLayoutDashboard as LayoutDashboard,
   IconMapPin as MapPin,
@@ -164,6 +165,13 @@ export const SETTINGS_NAV_ITEMS: NavItemConfig[] = [
     section: "Developer",
   },
   {
+    to: "/settings/audit-logs",
+    label: "Audit Log",
+    icon: History,
+    permission: "settings:read",
+    section: "Developer",
+  },
+  {
     to: "/settings/plugins",
     label: "Kernel & Plugins",
     icon: Blocks,
@@ -293,6 +301,12 @@ export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItemConfig[] = [
   {
     label: "Settings: Workflow Executions",
     path: "/settings/workflows",
+    group: "Settings",
+    permission: "settings:read",
+  },
+  {
+    label: "Settings: Audit Log",
+    path: "/settings/audit-logs",
     group: "Settings",
     permission: "settings:read",
   },

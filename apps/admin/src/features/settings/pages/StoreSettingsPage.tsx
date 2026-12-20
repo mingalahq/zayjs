@@ -5,6 +5,7 @@ import { Button, Card, Field, Input, PageHeader, Select, Skeleton } from "@zay/u
 import { DEFAULT_CURRENCY_CODE, DEFAULT_SUPPORTED_CURRENCY_CODES } from "@zay/utils";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { CurrencyChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { QueryErrorCard } from "@/shared/components/QueryState";
 import {
@@ -229,6 +230,15 @@ export function StoreSettingsPage() {
             </form>
           )}
         </Card>
+      )}
+
+      {storeQuery.data?.store && (
+        <AuditLogSection
+          resourceType="store"
+          resourceId={storeQuery.data.store.id}
+          title="Change History"
+          emptyMessage="No store settings changes recorded yet."
+        />
       )}
 
       <PluginSlot name="settings.details.after" />

@@ -36,6 +36,7 @@ import type { ShippingService } from "#modules/fulfillment/shipping-service";
 import type { InventoryService } from "#modules/inventory/service";
 import type { OrderService } from "#modules/order/service";
 import type { PaymentService } from "#modules/payment/service";
+import type { AuditLogService } from "#modules/platform/audit-log.service";
 import type { PlatformService } from "#modules/platform/service";
 import type { PricingService } from "#modules/pricing/service";
 import type { ProductService } from "#modules/product/service";
@@ -82,6 +83,7 @@ export interface ZayCoreModules {
   users: UserInviteService;
   order: OrderService;
   platform: PlatformService;
+  auditLog: AuditLogService;
 }
 
 export interface ZayCoreWorkflows {

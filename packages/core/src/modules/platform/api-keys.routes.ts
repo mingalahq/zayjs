@@ -4,6 +4,7 @@ import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
+import { type AuditLogService, computeFieldDiff } from "./audit-log.service.js";
 import { syncApiKeyChannelsSchema } from "./schemas.js";
 import type { PlatformService } from "./service.js";
 
@@ -11,6 +12,7 @@ export function createApiKeysAdminRouter(
   platformService: PlatformService,
   rbac: RbacServiceLike,
   linkRegistry?: LinkRegistry,
+  auditLogService?: AuditLogService,
 ): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
@@ -61,6 +63,20 @@ export function createApiKeysAdminRouter(
     const principal = c.get("principal");
     const api_key = await platformService.createApiKey(body, principal?.email ?? principal?.id);
 
+    if (auditLogService) {
+      await auditLogService.recordFromContext(c, {
+        action: "api_key.created",
+        resourceType: "api_key",
+        resourceId: api_key.id,
+        resourceLabel: api_key.title,
+        diff: computeFieldDiff(null, {
+          title: api_key.title,
+          type: api_key.type,
+          redacted: api_key.redacted,
+        }),
+      });
+    }
+
     return respond.created(c, { api_key });
   });
 
@@ -69,6 +85,16 @@ export function createApiKeysAdminRouter(
 
     if (!api_key) {
       throw new ZayHttpError(404, "NOT_FOUND", "API key not found");
+    }
+
+    if (auditLogService) {
+      await auditLogService.recordFromContext(c, {
+        action: "api_key.revoked",
+        resourceType: "api_key",
+        resourceId: api_key.id,
+        resourceLabel: api_key.title,
+        diff: computeFieldDiff({ revokedAt: null }, { revokedAt: api_key.revokedAt }),
+      });
     }
 
     return respond.ok(c, { api_key });
@@ -87,6 +113,11 @@ export function createApiKeysAdminRouter(
       throw new ZayHttpError(404, "NOT_FOUND", "API key not found");
     }
 
+    const { map: beforeMap } = await linkRegistry.findLinkedIds("api_key", "sales_channel", [
+      keyId,
+    ]);
+    const beforeChannelIds = beforeMap.get(keyId) ?? [];
+
     const body = await parseJsonBody(c, syncApiKeyChannelsSchema);
 
     for (const scId of body.add) {
@@ -98,11 +129,29 @@ export function createApiKeysAdminRouter(
     }
 
     const { map } = await linkRegistry.findLinkedIds("api_key", "sales_channel", [keyId]);
+    const afterChannelIds = map.get(keyId) ?? [];
+
+    if (auditLogService) {
+      const diff = computeFieldDiff(
+        { salesChannelIds: beforeChannelIds },
+        { salesChannelIds: afterChannelIds },
+      );
+
+      if (Object.keys(diff.changes).length > 0) {
+        await auditLogService.recordFromContext(c, {
+          action: "api_key.sales_channels_updated",
+          resourceType: "api_key",
+          resourceId: apiKey.id,
+          resourceLabel: apiKey.title,
+          diff,
+        });
+      }
+    }
 
     return respond.ok(c, {
       api_key: {
         ...apiKey,
-        salesChannelIds: map.get(keyId) ?? [],
+        salesChannelIds: afterChannelIds,
       },
     });
   });

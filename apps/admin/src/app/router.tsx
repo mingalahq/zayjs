@@ -166,6 +166,11 @@ const WorkflowExecutionsPage = lazy(() =>
     default: m.WorkflowExecutionsPage,
   })),
 );
+const AuditLogsPage = lazy(() =>
+  import("@/features/settings/pages/AuditLogsPage").then((m) => ({
+    default: m.AuditLogsPage,
+  })),
+);
 
 function AuthSplash() {
   return (
@@ -328,6 +333,7 @@ export function AdminRouter() {
                 <Route path="/settings/api-keys" element={<ApiKeysSettingsPage />} />
                 <Route path="/settings/webhooks" element={<WebhooksSettingsPage />} />
                 <Route path="/settings/workflows" element={<WorkflowExecutionsPage />} />
+                <Route path="/settings/audit-logs" element={<AuditLogsPage />} />
                 <Route path="/settings/plugins" element={<PluginsSettingsPage />} />
               </Route>
 

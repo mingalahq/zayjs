@@ -9,6 +9,7 @@ import {
   LinkRegistry,
   type OrderLifecycleRepository,
   type OutboxRepository,
+  PostgresAuditLogRepository,
   PostgresCampaignRepository,
   PostgresCartRepository,
   PostgresCatalogTaxonomyRepository,
@@ -51,6 +52,7 @@ import { ShippingService } from "#modules/fulfillment/shipping-service";
 import { InventoryService } from "#modules/inventory/service";
 import { OrderService } from "#modules/order/service";
 import { PaymentService } from "#modules/payment/service";
+import { AuditLogService } from "#modules/platform/audit-log.service";
 import { PlatformService } from "#modules/platform/service";
 import { PricingService } from "#modules/pricing/service";
 import { ProductService } from "#modules/product/service";
@@ -210,6 +212,7 @@ export function createKernelContainer(
   const userInviteService = new UserInviteService(new PostgresUserInviteRepository(db));
   const orderService = new OrderService(new PostgresOrderRepository(db), events);
   const platformService = new PlatformService(new PostgresPlatformRepository(db));
+  const auditLogService = new AuditLogService(new PostgresAuditLogRepository(db));
 
   const modules: ZayCoreModules = {
     region: regionService,
@@ -228,6 +231,7 @@ export function createKernelContainer(
     users: userInviteService,
     order: orderService,
     platform: platformService,
+    auditLog: auditLogService,
   };
 
   const coreWorkflows: ZayCoreWorkflows = {

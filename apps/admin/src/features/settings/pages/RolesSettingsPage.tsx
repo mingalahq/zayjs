@@ -5,6 +5,7 @@ import type { RoleDefinition } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
+import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -174,6 +175,12 @@ export function RolesSettingsPage() {
         onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No roles defined"
         emptyDescription="Create custom roles to manage team permissions."
+      />
+
+      <AuditLogSection
+        resourceType="role"
+        title="Change History"
+        emptyMessage="No role changes recorded yet."
       />
 
       <Drawer

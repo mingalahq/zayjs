@@ -21,7 +21,7 @@ export function useRbacPermissions(enabled: boolean) {
 }
 
 export function useRbacRoleMutations() {
-  const invalidateKeys = [queryKeys.settings.roles()];
+  const invalidateKeys = [queryKeys.settings.roles(), queryKeys.auditLogs.all()];
 
   const saveMutation = useAppMutation({
     mutationFn: (vars: {
@@ -59,7 +59,7 @@ export function useApiKeysList(
 }
 
 export function useApiKeyMutations() {
-  const invalidateKeys = [queryKeys.settings.apiKeys()];
+  const invalidateKeys = [queryKeys.settings.apiKeys(), queryKeys.auditLogs.all()];
 
   const createMutation = useAppMutation({
     mutationFn: settingsApi.createApiKey,

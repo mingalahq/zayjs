@@ -1,3 +1,4 @@
+import type { AuditLogDiff } from "@zay/types";
 import { boolean, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const stores = pgTable("store", {
@@ -152,6 +153,33 @@ export const staffInvites = pgTable(
   ],
 );
 
+export const auditLogs = pgTable(
+  "audit_log",
+  {
+    id: text("id").primaryKey(),
+    actorId: text("actor_id"),
+    actorEmail: text("actor_email"),
+    actorType: text("actor_type").notNull().default("admin"),
+    action: text("action").notNull(),
+    resourceType: text("resource_type").notNull(),
+    resourceId: text("resource_id").notNull(),
+    resourceLabel: text("resource_label"),
+    diff: jsonb("diff").$type<AuditLogDiff>(),
+    requestId: text("request_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_audit_log_resource_created").on(
+      table.resourceType,
+      table.resourceId,
+      table.createdAt,
+    ),
+    index("idx_audit_log_actor_created").on(table.actorId, table.createdAt),
+    index("idx_audit_log_action_created").on(table.action, table.createdAt),
+    index("idx_audit_log_created_at").on(table.createdAt),
+  ],
+);
+
 export const platformTables = {
   stores,
   apiKeys,
@@ -161,4 +189,5 @@ export const platformTables = {
   eventOutbox,
   webhookEndpoints,
   staffInvites,
+  auditLogs,
 };

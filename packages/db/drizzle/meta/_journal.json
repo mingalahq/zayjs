@@ -78,6 +78,13 @@
       "when": 1797701541640,
       "tag": "0010_same_puff_adder",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797763696382,
+      "tag": "0011_silky_kabuki",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import type { LinkRegistry } from "@zay/db/internal";
 import type { ProductDTO, RbacServiceLike, WorkflowDefinition } from "@zay/types";
 import type { InventoryService } from "#modules/inventory/service";
+import type { AuditLogService } from "#modules/platform/audit-log.service";
 import type { PricingService } from "#modules/pricing/service";
 import type { RegionService } from "#modules/region/service";
 import type { SalesChannelService } from "#modules/sales-channel/service";
@@ -21,6 +22,7 @@ export interface ProductRouteDeps {
     CreateProductWorkflowResult
   >;
   rbac: RbacServiceLike;
+  auditLogService?: AuditLogService;
 }
 
 export async function hydrateProducts(

@@ -16,7 +16,7 @@ export function useUpdateStoreSettings() {
 
   return useAppMutation({
     mutationFn: settingsApi.updateStore,
-    invalidateKeys: [queryKeys.settings.store()],
+    invalidateKeys: [queryKeys.settings.store(), queryKeys.auditLogs.all()],
     successMessage: "Store settings updated successfully.",
     errorMessage: "Unable to update store settings.",
     onSuccess: (data) => {

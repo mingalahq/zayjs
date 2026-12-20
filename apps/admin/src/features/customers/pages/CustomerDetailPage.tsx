@@ -1,13 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconMapPin as MapPin, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate, useCanPermission } from "@zay/admin-sdk";
-import type { OrderEventDTO } from "@zay/types";
-import { Badge, Button, Card, Drawer, Field, Input } from "@zay/ui";
+import type { OrderDTO, OrderEventDTO } from "@zay/types";
+import { Badge, Button, Card, Drawer, Field, Input, StatusBadge } from "@zay/ui";
+import { formatOrderNumber } from "@zay/utils";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { OrderEventIcon } from "@/features/orders/components/OrderTimelineTable";
-import { useCustomerOrderActivity } from "@/features/orders/hooks/useOrders";
+import { useCustomerOrderActivity, useOrdersList } from "@/features/orders/hooks/useOrders";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import {
@@ -18,7 +19,7 @@ import {
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
-import { formatDateTime, formatPersonName } from "@/shared/lib/format";
+import { formatDateTime, formatMinorAmount, formatPersonName } from "@/shared/lib/format";
 import { useCustomerDetail, useCustomerDetailActions } from "../hooks/useCustomers";
 import {
   type CustomerAddressFormValues,
@@ -28,6 +29,48 @@ import {
 } from "../schemas/customer.schema";
 
 type CustomerDetailOverlay = { type: "edit" } | { type: "address" };
+
+const CUSTOMER_ORDER_COLUMNS: DataTableColumn<OrderDTO>[] = [
+  {
+    key: "order",
+    header: "Order",
+    nowrap: true,
+    render: (order) => (
+      <span className="font-semibold tabular-nums text-slate-900">
+        {formatOrderNumber(order.displayId)}
+      </span>
+    ),
+  },
+  {
+    key: "date",
+    header: "Date",
+    nowrap: true,
+    render: (order) => (
+      <span className="text-xs text-slate-500">{formatDateTime(order.createdAt)}</span>
+    ),
+  },
+  {
+    key: "payment",
+    header: "Payment",
+    render: (order) => <StatusBadge status={order.paymentStatus} />,
+  },
+  {
+    key: "fulfillment",
+    header: "Fulfillment",
+    render: (order) => <StatusBadge status={order.fulfillmentStatus} />,
+  },
+  {
+    key: "total",
+    header: "Total",
+    align: "right",
+    nowrap: true,
+    render: (order) => (
+      <span className="font-semibold tabular-nums text-slate-900">
+        {formatMinorAmount(order.total, order.currencyCode)}
+      </span>
+    ),
+  },
+];
 
 const ACTIVITY_COLUMNS: DataTableColumn<OrderEventDTO>[] = [
   {
@@ -66,6 +109,9 @@ export function CustomerDetailPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<CustomerDetailOverlay>();
   const canReadOrders = useCanPermission("orders:read");
+  const ordersList = useListParams({
+    queryPrefix: id ? `customer_${id}_orders` : "customer_orders",
+  });
   const activityList = useListParams({
     queryPrefix: id ? `customer_${id}_activity` : "customer_activity",
   });
@@ -77,6 +123,19 @@ export function CustomerDetailPage() {
   const { updateMutation, addAddressMutation, deleteMutation } = useCustomerDetailActions(id ?? "");
 
   const customer = data?.customer;
+  const ordersQuery = useOrdersList(
+    {
+      customerId: customer?.id,
+      q: ordersList.debouncedSearch || undefined,
+      limit: DEFAULT_PAGE_SIZE,
+      offset: ordersList.offset,
+    },
+    canReadOrders && Boolean(customer?.id),
+  );
+  const ordersCount = ordersQuery.data?.count ?? 0;
+  const ordersOffset = clampPaginationOffset(ordersList.offset, ordersCount, DEFAULT_PAGE_SIZE);
+  const customerOrders = ordersQuery.data?.orders ?? [];
+
   const activity = useCustomerOrderActivity(
     customer?.id,
     { limit: DEFAULT_PAGE_SIZE, offset: activityList.offset },
@@ -128,6 +187,18 @@ export function CustomerDetailPage() {
       });
     }
   }, [addrForm, isAddressOpen]);
+
+  useEffect(() => {
+    if (!ordersQuery.isLoading && !ordersQuery.error && ordersList.offset !== ordersOffset) {
+      ordersList.setOffset(ordersOffset);
+    }
+  }, [
+    ordersOffset,
+    ordersQuery.error,
+    ordersQuery.isLoading,
+    ordersList.offset,
+    ordersList.setOffset,
+  ]);
 
   useEffect(() => {
     if (!activity.isLoading && !activity.error && activityList.offset !== activityOffset) {
@@ -304,12 +375,40 @@ export function CustomerDetailPage() {
           )}
         </Card>
 
-        <Card className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-900">Orders</h2>
-          <p className="text-xs text-slate-500">
-            Order history is not available on this profile yet.
-          </p>
-        </Card>
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-slate-900">Orders</h2>
+            {canReadOrders && !ordersQuery.isLoading && !ordersQuery.error && (
+              <span className="text-xs text-slate-400">
+                {ordersCount} {ordersCount === 1 ? "order" : "orders"}
+              </span>
+            )}
+          </div>
+          {canReadOrders ? (
+            <DataTable
+              rows={customerOrders}
+              columns={CUSTOMER_ORDER_COLUMNS}
+              rowKey={(order) => order.id}
+              onRowClick={(order) => navigate(`/orders/${order.id}`)}
+              loading={ordersQuery.isLoading}
+              error={ordersQuery.error}
+              onRetry={() => void ordersQuery.refetch()}
+              count={ordersCount}
+              limit={DEFAULT_PAGE_SIZE}
+              offset={ordersOffset}
+              onPageChange={ordersList.setOffset}
+              searchValue={ordersList.search}
+              onSearchChange={ordersList.setSearch}
+              searchableName="order"
+              emptyTitle="No orders yet"
+              emptyDescription="Orders placed by this customer will appear here."
+            />
+          ) : (
+            <Card className="text-xs text-slate-500">
+              Order history requires orders:read permission.
+            </Card>
+          )}
+        </section>
 
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-3">

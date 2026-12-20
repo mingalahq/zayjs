@@ -3,6 +3,7 @@ import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
+import { type AuditLogService, computeFieldDiff } from "./audit-log.service.js";
 import type { PlatformService } from "./service.js";
 
 export function createStoreConfigStoreRouter(
@@ -33,6 +34,7 @@ export function createStoreConfigStoreRouter(
 export function createStoreSettingsAdminRouter(
   platformService: PlatformService,
   rbac: RbacServiceLike,
+  auditLogService?: AuditLogService,
 ): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
@@ -44,7 +46,25 @@ export function createStoreSettingsAdminRouter(
 
   router.patch("/", requirePermission(rbac, "settings:manage"), async (c) => {
     const body = await parseJsonBody(c);
+    const before = auditLogService ? await platformService.getStore() : null;
     const store = await platformService.updateStore(body);
+
+    if (auditLogService) {
+      const diff = computeFieldDiff(
+        before as unknown as Record<string, unknown>,
+        store as unknown as Record<string, unknown>,
+      );
+
+      if (Object.keys(diff.changes).length > 0) {
+        await auditLogService.recordFromContext(c, {
+          action: "store.updated",
+          resourceType: "store",
+          resourceId: store.id,
+          resourceLabel: store.name,
+          diff,
+        });
+      }
+    }
 
     return respond.ok(c, { store });
   });

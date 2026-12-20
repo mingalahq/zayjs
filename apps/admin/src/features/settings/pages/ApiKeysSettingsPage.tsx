@@ -22,6 +22,7 @@ import {
 } from "@zay/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -288,6 +289,12 @@ export function ApiKeysSettingsPage() {
         onSortChange={(sort) => list.setSort(sort.key, sort.direction)}
         emptyTitle="No API keys yet"
         emptyDescription="Create an API key for storefront access."
+      />
+
+      <AuditLogSection
+        resourceType="api_key"
+        title="Change History"
+        emptyMessage="No API key changes recorded yet."
       />
 
       <Drawer

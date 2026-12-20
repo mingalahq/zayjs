@@ -6,6 +6,7 @@ import { formatOrderNumber } from "@zay/utils";
 import { useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
+import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
   NotFoundCard,
@@ -337,6 +338,13 @@ export function OrderDetailPage() {
           onAddNote={async (message) => {
             await addNoteMutation.mutateAsync(message);
           }}
+        />
+
+        <AuditLogSection
+          resourceType="order"
+          resourceId={order.id}
+          title="Change History"
+          emptyMessage="No refund audit records for this order yet."
         />
 
         <PluginSlot name="order.details.after" context={{ orderId: order.id, order }} />

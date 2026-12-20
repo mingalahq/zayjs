@@ -18,6 +18,7 @@ import { logNonCriticalError } from "#kernel/logger";
 import type { FulfillmentService } from "#modules/fulfillment/service";
 import type { InventoryService } from "#modules/inventory/service";
 import type { PaymentService } from "#modules/payment/service";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log.service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type {
@@ -52,6 +53,7 @@ export interface OrderAdminRouteDeps {
     { order: OrderDTO; collection: PaymentCollectionDTO; refund: PaymentRefundDTO }
   >;
   rbac: RbacServiceLike;
+  auditLogService?: AuditLogService;
   /** Secret used to verify signed guest order confirmation tokens on `GET /store/orders/:id`. */
   orderTokenSecret?: string;
 }
@@ -207,6 +209,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
   router.post("/:id/refund", requirePermission(deps.rbac, "orders:write"), async (c) => {
     const orderId = c.req.param("id");
     const body = await parseJsonBody(c, refundOrderSchema);
+    const beforeOrder = deps.auditLogService ? await deps.orderService.retrieve(orderId) : null;
 
     try {
       const res = await deps.workflows.execute(deps.refundPaymentWorkflow, {
@@ -225,6 +228,37 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
           metadata: { refundId: res.output.refund.id, amount: body.amount },
         })
         .catch((err) => logNonCriticalError("order:admin-routes", err));
+
+      if (deps.auditLogService) {
+        const afterOrder = res.output.order;
+        const afterRefundedAmount = res.output.collection.refundedAmount;
+        const beforeRefundedAmount = Math.max(0, afterRefundedAmount - res.output.refund.amount);
+        await deps.auditLogService.recordFromContext(c, {
+          action: "order.refunded",
+          resourceType: "order",
+          resourceId: orderId,
+          resourceLabel: `#${String(afterOrder.displayId).padStart(4, "0")}`,
+          diff: computeFieldDiff(
+            {
+              paymentStatus: beforeOrder?.paymentStatus ?? null,
+              refundedAmount: beforeRefundedAmount,
+            },
+            {
+              paymentStatus: afterOrder.paymentStatus,
+              refundedAmount: afterRefundedAmount,
+            },
+            {
+              metadata: {
+                refundId: res.output.refund.id,
+                paymentId: body.paymentId,
+                amount: res.output.refund.amount,
+                currencyCode: afterOrder.currencyCode,
+                reason: body.reason ?? null,
+              },
+            },
+          ),
+        });
+      }
 
       return respond.ok(c, {
         order: await hydrateOrder(res.output.order, deps),

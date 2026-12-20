@@ -11,6 +11,7 @@ import { Badge, Button, Card, StatusBadge, useToast } from "@zay/ui";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { uploadAdminFile } from "@/shared/api/client";
+import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
   NotFoundCard,
@@ -340,6 +341,13 @@ export function ProductDetailPage() {
             </div>
           )}
         </Card>
+
+        <AuditLogSection
+          resourceType="product"
+          resourceId={product.id}
+          title="Change History"
+          emptyMessage="No variant price changes recorded for this product yet."
+        />
 
         <PluginSlot name="product.details.after" context={{ productId: product.id, product }} />
         <PluginSlot

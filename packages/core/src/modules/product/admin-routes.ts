@@ -8,6 +8,7 @@ import { type ProductStatus, replaceVariantPricesSchema } from "@zay/types";
 import { Hono } from "hono";
 import { projectFields } from "#http/cache";
 import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { computeFieldDiff } from "#modules/platform/audit-log.service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { hydrateProducts, type ProductRouteDeps } from "./hydrator.js";
 import {
@@ -209,6 +210,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     "/:id/variants/:variantId/prices",
     requirePermission(deps.rbac, "products:write"),
     async (c) => {
+      const productId = c.req.param("id");
       const variantId = c.req.param("variantId");
       const { prices } = await parseJsonBody(c, replaceVariantPricesSchema);
       const { map } = await deps.linkRegistry.findLinkedIds("product_variant", "price_set", [
@@ -216,14 +218,72 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
       ]);
       const priceSetId = map.get(variantId)?.[0];
 
+      const summarizePrices = (
+        list: Array<{ currencyCode: string; amount: number; minQuantity?: number | null }>,
+      ) =>
+        list.map((p) => ({
+          currencyCode: p.currencyCode,
+          amount: p.amount,
+          ...(p.minQuantity ? { minQuantity: p.minQuantity } : {}),
+        }));
+
       if (!priceSetId) {
         const created = await deps.pricingService.createPriceSet(prices);
         await deps.linkRegistry.createLink(variantPriceSetLink, variantId, created.id);
 
+        if (deps.auditLogService) {
+          const product = await deps.productService.retrieve(productId);
+          const variant = product?.variants.find((v) => v.id === variantId);
+          await deps.auditLogService.recordFromContext(c, {
+            action: "variant.prices_updated",
+            resourceType: "product",
+            resourceId: productId,
+            resourceLabel: product?.title ?? productId,
+            diff: computeFieldDiff(
+              { prices: [] },
+              { prices: summarizePrices(created.prices) },
+              {
+                metadata: {
+                  variantId,
+                  variantTitle: variant?.title ?? null,
+                  variantSku: variant?.sku ?? null,
+                },
+              },
+            ),
+          });
+        }
+
         return respond.ok(c, { price_set: created });
       }
 
+      const beforeSet = deps.auditLogService
+        ? (await deps.pricingService.findPriceSetsByIds([priceSetId]))[0]
+        : null;
       const updated = await deps.pricingService.replacePriceSetPrices(priceSetId, prices);
+
+      if (deps.auditLogService && updated) {
+        const diff = computeFieldDiff(
+          { prices: summarizePrices(beforeSet?.prices ?? []) },
+          { prices: summarizePrices(updated.prices) },
+        );
+
+        if (Object.keys(diff.changes).length > 0) {
+          const product = await deps.productService.retrieve(productId);
+          const variant = product?.variants.find((v) => v.id === variantId);
+          diff.metadata = {
+            variantId,
+            variantTitle: variant?.title ?? null,
+            variantSku: variant?.sku ?? null,
+          };
+          await deps.auditLogService.recordFromContext(c, {
+            action: "variant.prices_updated",
+            resourceType: "product",
+            resourceId: productId,
+            resourceLabel: product?.title ?? productId,
+            diff,
+          });
+        }
+      }
 
       return respond.ok(c, { price_set: updated });
     },
