@@ -44,6 +44,12 @@ export function UsersSettingsPage() {
   const invitesList = useListParams({ queryPrefix: "invites" });
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sessionInviteTokens, setSessionInviteTokens] = useState<Record<string, string>>({});
+  const [latestInvite, setLatestInvite] = useState<{
+    id: string;
+    email: string;
+    token: string;
+  } | null>(null);
   const wasInviteOpenRef = useRef(false);
 
   const activeOverlay = overlay.data;
@@ -81,7 +87,17 @@ export function UsersSettingsPage() {
   }, [inviteOpen, form, roles]);
 
   async function onCreateInvite(vals: InviteFormValues) {
-    await createInviteMutation.mutateAsync(vals);
+    const res = await createInviteMutation.mutateAsync(vals);
+
+    if (res.invite.token) {
+      setSessionInviteTokens((prev) => ({ ...prev, [res.invite.id]: res.invite.token }));
+      setLatestInvite({
+        id: res.invite.id,
+        email: res.invite.email,
+        token: res.invite.token,
+      });
+    }
+
     overlay.close();
   }
 
@@ -102,8 +118,17 @@ export function UsersSettingsPage() {
     overlay.close();
   }
 
-  function copyInviteToken(inv: StaffInviteDTO) {
-    const inviteUrl = `${window.location.origin}/invite?token=${encodeURIComponent(inv.token)}`;
+  function copyInviteToken(inv: { id: string; token: string }) {
+    const rawToken = inv.token || sessionInviteTokens[inv.id] || "";
+
+    if (!rawToken) {
+      toast.error("Invitation link is only available immediately after creation.", {
+        description: "Revoke this invite and create a new one to generate a fresh link.",
+      });
+      return;
+    }
+
+    const inviteUrl = `${window.location.origin}/invite?token=${encodeURIComponent(rawToken)}`;
     void navigator.clipboard.writeText(inviteUrl);
     setCopiedId(inv.id);
     toast.info("Invitation link copied to clipboard.");
@@ -191,12 +216,17 @@ export function UsersSettingsPage() {
       header: "Email",
       maxWidth: 220,
       text: (inv) => inv.email,
-      render: (inv) => (
-        <div>
-          <p className="font-medium text-slate-900">{inv.email}</p>
-          <p className="font-mono text-[11px] text-slate-400">{inv.token.slice(0, 18)}...</p>
-        </div>
-      ),
+      render: (inv) => {
+        const rawToken = inv.token || sessionInviteTokens[inv.id] || "";
+        return (
+          <div>
+            <p className="font-medium text-slate-900">{inv.email}</p>
+            <p className="font-mono text-[11px] text-slate-400">
+              {rawToken ? `${rawToken.slice(0, 18)}...` : inv.id}
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: "roleId",
@@ -222,39 +252,42 @@ export function UsersSettingsPage() {
       key: "actions",
       header: "",
       align: "right",
-      render: (inv) => (
-        <PermissionGate permission="settings:manage">
-          <div className="flex items-center justify-end gap-1.5">
-            {!inv.acceptedAt && (
-              <Button size="sm" variant="secondary" onClick={() => copyInviteToken(inv)}>
-                {copiedId === inv.id ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                Copy Token
+      render: (inv) => {
+        const rawToken = inv.token || sessionInviteTokens[inv.id] || "";
+        return (
+          <PermissionGate permission="settings:manage">
+            <div className="flex items-center justify-end gap-1.5">
+              {!inv.acceptedAt && rawToken && (
+                <Button size="sm" variant="secondary" onClick={() => copyInviteToken(inv)}>
+                  {copiedId === inv.id ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  Copy Link
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={deleteInviteMutation.isPending}
+                onClick={() => {
+                  void confirm({
+                    title: "Revoke Invitation",
+                    description: `Revoke the pending staff invitation for "${inv.email}"?`,
+                    confirmLabel: "Revoke Invite",
+                    onConfirm: async () => {
+                      await deleteInviteMutation.mutateAsync(inv.id);
+                    },
+                  });
+                }}
+              >
+                Revoke
               </Button>
-            )}
-            <Button
-              size="sm"
-              variant="danger"
-              disabled={deleteInviteMutation.isPending}
-              onClick={() => {
-                void confirm({
-                  title: "Revoke Invitation",
-                  description: `Revoke the pending staff invitation for "${inv.email}"?`,
-                  confirmLabel: "Revoke Invite",
-                  onConfirm: async () => {
-                    await deleteInviteMutation.mutateAsync(inv.id);
-                  },
-                });
-              }}
-            >
-              Revoke
-            </Button>
-          </div>
-        </PermissionGate>
-      ),
+            </div>
+          </PermissionGate>
+        );
+      },
     },
   ];
 
@@ -272,6 +305,34 @@ export function UsersSettingsPage() {
           </PermissionGate>
         }
       />
+
+      {latestInvite && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-emerald-950">
+                Invitation link for {latestInvite.email} (shown once)
+              </p>
+              <p className="mt-1 truncate font-mono text-xs text-emerald-800">
+                {`${window.location.origin}/invite?token=${encodeURIComponent(latestInvite.token)}`}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button size="sm" variant="secondary" onClick={() => copyInviteToken(latestInvite)}>
+                {copiedId === latestInvite.id ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                Copy Link
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setLatestInvite(null)}>
+                Dismiss
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <DataTable
         rows={usersQuery.data?.users ?? []}

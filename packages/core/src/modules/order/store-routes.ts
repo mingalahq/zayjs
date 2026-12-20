@@ -33,20 +33,17 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
     }
 
     const pagination = parsePagination(c);
-
-    // Prevent unverified signups from enumerating historical guest orders by email.
-    if (authUser.emailVerified === false) {
-      return respond.ok(c, {
-        orders: [],
-        count: 0,
-        limit: pagination.limit,
-        offset: pagination.offset,
-      });
-    }
-
     const scopedChannelIds = c.get("scopedSalesChannelIds");
+
+    // Unverified accounts can view orders placed under their own `customerId`,
+    // while only verified emails can also claim historical guest orders by email.
+    const ownerFilter =
+      authUser.emailVerified === false
+        ? { customerId: authUser.id }
+        : { customerOrEmail: { customerId: authUser.id, email: authUser.email } };
+
     const page = await deps.orderService.listPaginated({
-      email: authUser.email,
+      ...ownerFilter,
       ...(scopedChannelIds ? { salesChannelIds: scopedChannelIds } : {}),
       limit: pagination.limit,
       offset: pagination.offset,
@@ -81,6 +78,9 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
     ) {
       throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
     }
+    const isOwnerByCustomerId = Boolean(
+      authUser?.id && order.customerId && order.customerId === authUser.id,
+    );
     const isOwnerByEmail =
       Boolean(authUser?.email && order.email) &&
       authUser?.emailVerified !== false &&
@@ -90,7 +90,7 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
       deps.orderTokenSecret && verifyGuestOrderToken(order.id, guestToken, deps.orderTokenSecret),
     );
 
-    if (!isAdmin && !isOwnerByEmail && !hasValidGuestToken) {
+    if (!isAdmin && !isOwnerByCustomerId && !isOwnerByEmail && !hasValidGuestToken) {
       throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
     }
 

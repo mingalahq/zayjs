@@ -329,7 +329,11 @@ export function isSafeMediaUrl(raw: string): boolean {
     return false;
   }
 
-  if (trimmed.startsWith("/uploads/") && !trimmed.includes("..")) {
+  if (
+    (trimmed.startsWith("/uploads/") || trimmed.startsWith("/api/zay/uploads/")) &&
+    !trimmed.includes("..") &&
+    !/\s/.test(trimmed)
+  ) {
     return true;
   }
 

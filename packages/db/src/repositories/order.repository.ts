@@ -66,6 +66,7 @@ export interface OrderListFilters {
   salesChannelIds?: string[];
   customerId?: string;
   email?: string;
+  customerOrEmail?: { customerId: string; email: string };
   createdAfter?: Date;
   createdBefore?: Date;
   updatedAfter?: Date;
@@ -246,18 +247,36 @@ export class PostgresOrderRepository implements OrderRepository {
 
     if (filters.salesChannelIds) {
       if (filters.salesChannelIds.length === 0) {
-        conditions.push(sql`FALSE`);
+        conditions.push(isNull(orders.salesChannelId));
       } else {
-        conditions.push(inArray(orders.salesChannelId, filters.salesChannelIds));
+        const channelCond = or(
+          isNull(orders.salesChannelId),
+          inArray(orders.salesChannelId, filters.salesChannelIds),
+        );
+
+        if (channelCond) {
+          conditions.push(channelCond);
+        }
       }
     }
 
-    if (filters.customerId) {
-      conditions.push(eq(orders.customerId, filters.customerId));
-    }
+    if (filters.customerOrEmail) {
+      const ownerCond = or(
+        eq(orders.customerId, filters.customerOrEmail.customerId),
+        eq(sql`lower(${orders.email})`, filters.customerOrEmail.email.toLowerCase()),
+      );
 
-    if (filters.email) {
-      conditions.push(eq(sql`lower(${orders.email})`, filters.email.toLowerCase()));
+      if (ownerCond) {
+        conditions.push(ownerCond);
+      }
+    } else {
+      if (filters.customerId) {
+        conditions.push(eq(orders.customerId, filters.customerId));
+      }
+
+      if (filters.email) {
+        conditions.push(eq(sql`lower(${orders.email})`, filters.email.toLowerCase()));
+      }
     }
 
     if (filters.createdAfter) {
