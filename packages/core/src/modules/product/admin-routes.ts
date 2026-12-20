@@ -89,10 +89,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
   router.post("/", requirePermission(deps.rbac, "products:write"), async (c) => {
     const body = await parseJsonBody(c, createProductBodySchema);
     const shouldAutoCreateInventory = body.autoCreateInventory === true;
-    const result = await deps.workflows.execute(
-      deps.createProductsWorkflow,
-      body as unknown as Parameters<ProductService["create"]>[0],
-    );
+    const result = await deps.workflows.execute(deps.createProductsWorkflow, body);
 
     if (shouldAutoCreateInventory && deps.inventoryService) {
       for (const variant of result.output.product.variants) {
@@ -167,10 +164,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
   router.post("/:id/variants", requirePermission(deps.rbac, "products:write"), async (c) => {
     const productId = c.req.param("id");
     const body = await parseJsonBody(c, createVariantBodySchema);
-    const variant = await deps.productService.addVariant(
-      productId,
-      body as unknown as Parameters<ProductService["addVariant"]>[1],
-    );
+    const variant = await deps.productService.addVariant(productId, body);
     const initialPrices = body.prices ?? [];
     const priceSet = await deps.pricingService.createPriceSet(initialPrices);
     await deps.linkRegistry.createLink(variantPriceSetLink, variant.id, priceSet.id);

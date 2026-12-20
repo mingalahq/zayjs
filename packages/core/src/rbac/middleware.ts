@@ -1,5 +1,11 @@
 import { respond } from "@zay/module-sdk";
-import type { ApiKeyDTO, PermissionString, RbacPrincipal, RbacServiceLike } from "@zay/types";
+import {
+  type ApiKeyDTO,
+  type PermissionString,
+  type RbacPrincipal,
+  type RbacServiceLike,
+  ZAY_ERROR_CODES,
+} from "@zay/types";
 import type { MiddlewareHandler } from "hono";
 
 export interface ZayHonoVariables {
@@ -27,7 +33,7 @@ export function requirePermission(
     if (!principal) {
       return respond.error(c, {
         status: 401,
-        code: "UNAUTHORIZED",
+        code: ZAY_ERROR_CODES.UNAUTHORIZED,
         message: "Authentication required for admin endpoint.",
         details: { requiredPermission: permission },
       });
@@ -36,7 +42,7 @@ export function requirePermission(
     if (!rbac.hasPermission(principal, permission)) {
       return respond.error(c, {
         status: 403,
-        code: "FORBIDDEN",
+        code: ZAY_ERROR_CODES.FORBIDDEN,
         message: `Missing required permission "${permission}".`,
         details: { requiredPermission: permission },
       });

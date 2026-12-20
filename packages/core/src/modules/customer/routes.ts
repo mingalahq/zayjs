@@ -1,7 +1,6 @@
 import { respond } from "@zay/module-sdk";
 import { type RbacServiceLike, updateSelfCustomerSchema } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError } from "zod";
 import { applyListQuery, parseDateRangeQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { assignGroupCustomersSchema } from "./schemas.js";
@@ -62,18 +61,10 @@ export function createCustomerAdminRouter(
   });
 
   router.post("/groups", requirePermission(rbac, "customers:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<CustomerService["createGroup"]>[0]>(c);
-      const customer_group = await customerService.createGroup(body);
+    const body = await parseJsonBody<Parameters<CustomerService["createGroup"]>[0]>(c);
+    const customer_group = await customerService.createGroup(body);
 
-      return respond.created(c, { customer_group });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.created(c, { customer_group });
   });
 
   router.post(
@@ -106,56 +97,32 @@ export function createCustomerAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "customers:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<CustomerService["create"]>[0]>(c);
-      const customer = await customerService.create(body);
+    const body = await parseJsonBody<Parameters<CustomerService["create"]>[0]>(c);
+    const customer = await customerService.create(body);
 
-      return respond.created(c, { customer });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.created(c, { customer });
   });
 
   router.patch("/:id", requirePermission(rbac, "customers:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<CustomerService["update"]>[1]>(c);
-      const customer = await customerService.update(c.req.param("id"), body);
+    const body = await parseJsonBody<Parameters<CustomerService["update"]>[1]>(c);
+    const customer = await customerService.update(c.req.param("id"), body);
 
-      if (!customer) {
-        return respond.error(c, {
-          status: 404,
-          code: "NOT_FOUND",
-          message: "Customer not found",
-        });
-      }
-
-      return respond.ok(c, { customer });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
+    if (!customer) {
+      return respond.error(c, {
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Customer not found",
+      });
     }
+
+    return respond.ok(c, { customer });
   });
 
   router.post("/:id/addresses", requirePermission(rbac, "customers:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<CustomerService["addAddress"]>[1]>(c);
-      const address = await customerService.addAddress(c.req.param("id"), body);
+    const body = await parseJsonBody<Parameters<CustomerService["addAddress"]>[1]>(c);
+    const address = await customerService.addAddress(c.req.param("id"), body);
 
-      return respond.created(c, { address });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.created(c, { address });
   });
 
   router.delete("/:id", requirePermission(rbac, "customers:write"), async (c) => {
@@ -205,19 +172,11 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
       });
     }
 
-    try {
-      const customer = await customerService.ensureCustomerForAuthUser(authUser);
-      const body = await parseJsonBody(c, updateSelfCustomerSchema);
-      const updated = await customerService.update(customer.id, body);
+    const customer = await customerService.ensureCustomerForAuthUser(authUser);
+    const body = await parseJsonBody(c, updateSelfCustomerSchema);
+    const updated = await customerService.update(customer.id, body);
 
-      return respond.ok(c, { customer: updated });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.ok(c, { customer: updated });
   });
 
   router.post("/me/addresses", async (c) => {
@@ -231,19 +190,11 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
       });
     }
 
-    try {
-      const customer = await customerService.ensureCustomerForAuthUser(authUser);
-      const body = await parseJsonBody<Parameters<CustomerService["addAddress"]>[1]>(c);
-      const address = await customerService.addAddress(customer.id, body);
+    const customer = await customerService.ensureCustomerForAuthUser(authUser);
+    const body = await parseJsonBody<Parameters<CustomerService["addAddress"]>[1]>(c);
+    const address = await customerService.addAddress(customer.id, body);
 
-      return respond.created(c, { address });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.created(c, { address });
   });
 
   router.patch("/me/addresses/:addressId", async (c) => {
@@ -257,31 +208,23 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
       });
     }
 
-    try {
-      const customer = await customerService.ensureCustomerForAuthUser(authUser);
-      const body = await parseJsonBody<Parameters<CustomerService["updateAddress"]>[2]>(c);
-      const address = await customerService.updateAddress(
-        customer.id,
-        c.req.param("addressId"),
-        body,
-      );
+    const customer = await customerService.ensureCustomerForAuthUser(authUser);
+    const body = await parseJsonBody<Parameters<CustomerService["updateAddress"]>[2]>(c);
+    const address = await customerService.updateAddress(
+      customer.id,
+      c.req.param("addressId"),
+      body,
+    );
 
-      if (!address) {
-        return respond.error(c, {
-          status: 404,
-          code: "NOT_FOUND",
-          message: "Address not found",
-        });
-      }
-
-      return respond.ok(c, { address });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
+    if (!address) {
+      return respond.error(c, {
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Address not found",
+      });
     }
+
+    return respond.ok(c, { address });
   });
 
   router.delete("/me/addresses/:addressId", async (c) => {

@@ -4,7 +4,7 @@ import { PermissionGate } from "@zay/admin-sdk";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { PromotionDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
@@ -140,90 +140,97 @@ export function PromotionsPage() {
 
   const watchValueType = form.watch("valueType");
 
-  const columns: DataTableColumn<PromotionDTO>[] = [
-    {
-      key: "code",
-      header: "Code",
-      sortable: true,
-      maxWidth: 220,
-      text: (p) => p.code,
-      render: (p) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-            <Tag className="h-4 w-4" />
+  const { mutate: togglePromotion } = toggleMutation;
+  const { mutateAsync: deletePromotionAsync, isPending: isDeletingPromotion } = deleteMutation;
+  const openOverlay = overlay.open;
+
+  const columns = useMemo<DataTableColumn<PromotionDTO>[]>(
+    () => [
+      {
+        key: "code",
+        header: "Code",
+        sortable: true,
+        maxWidth: 220,
+        text: (p) => p.code,
+        render: (p) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <Tag className="h-4 w-4" />
+            </div>
+            <span className="font-mono font-semibold text-slate-900">{p.code}</span>
           </div>
-          <span className="font-mono font-semibold text-slate-900">{p.code}</span>
-        </div>
-      ),
-    },
-    {
-      key: "discount",
-      header: "Discount",
-      sortable: true,
-      render: (p) => (
-        <Badge variant="accent">
-          {p.valueType === "percentage"
-            ? `${p.value}% OFF`
-            : `${formatMinorAmount(p.value, p.currencyCode ?? ADMIN_DEFAULTS.currencyCode)} OFF`}
-        </Badge>
-      ),
-    },
-    {
-      key: "usage",
-      header: "Usage",
-      sortable: true,
-      render: (p) => (
-        <span className="text-xs text-slate-600">
-          {p.usageCount} / {p.usageLimit ?? "∞"}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      sortable: true,
-      render: (p) => <StatusBadge status={p.status} />,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (p) => (
-        <PermissionGate permission="products:write">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button size="sm" variant="secondary" onClick={() => toggleMutation.mutate(p)}>
-              {p.status === "active" ? "Pause" : "Activate"}
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => overlay.open({ type: "edit", promotion: p })}
-            >
-              Edit
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Delete promotion ${p.code}`}
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                void confirm({
-                  title: "Delete Promotion",
-                  description: `Delete promo code "${p.code}"? Customers will no longer be able to redeem it. This cannot be undone.`,
-                  confirmLabel: "Delete Promotion",
-                  onConfirm: async () => {
-                    await deleteMutation.mutateAsync(p.id);
-                  },
-                });
-              }}
-            >
-              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-            </Button>
-          </div>
-        </PermissionGate>
-      ),
-    },
-  ];
+        ),
+      },
+      {
+        key: "discount",
+        header: "Discount",
+        sortable: true,
+        render: (p) => (
+          <Badge variant="accent">
+            {p.valueType === "percentage"
+              ? `${p.value}% OFF`
+              : `${formatMinorAmount(p.value, p.currencyCode ?? ADMIN_DEFAULTS.currencyCode)} OFF`}
+          </Badge>
+        ),
+      },
+      {
+        key: "usage",
+        header: "Usage",
+        sortable: true,
+        render: (p) => (
+          <span className="text-xs text-slate-600">
+            {p.usageCount} / {p.usageLimit ?? "∞"}
+          </span>
+        ),
+      },
+      {
+        key: "status",
+        header: "Status",
+        sortable: true,
+        render: (p) => <StatusBadge status={p.status} />,
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (p) => (
+          <PermissionGate permission="products:write">
+            <div className="flex items-center justify-end gap-1.5">
+              <Button size="sm" variant="secondary" onClick={() => togglePromotion(p)}>
+                {p.status === "active" ? "Pause" : "Activate"}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openOverlay({ type: "edit", promotion: p })}
+              >
+                Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Delete promotion ${p.code}`}
+                disabled={isDeletingPromotion}
+                onClick={() => {
+                  void confirm({
+                    title: "Delete Promotion",
+                    description: `Delete promo code "${p.code}"? Customers will no longer be able to redeem it. This cannot be undone.`,
+                    confirmLabel: "Delete Promotion",
+                    onConfirm: async () => {
+                      await deletePromotionAsync(p.id);
+                    },
+                  });
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+              </Button>
+            </div>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [confirm, deletePromotionAsync, isDeletingPromotion, openOverlay, togglePromotion],
+  );
 
   return (
     <div className="space-y-6">

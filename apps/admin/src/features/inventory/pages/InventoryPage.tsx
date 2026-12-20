@@ -140,153 +140,160 @@ export function InventoryPage() {
     overlay.close();
   }
 
-  const columns: DataTableColumn<InventoryItemDTO>[] = [
-    {
-      key: "sku",
-      header: "Item / SKU",
-      sortable: true,
-      maxWidth: 220,
-      text: (item) => `${item.title ?? item.sku ?? item.id}${item.sku ? ` - ${item.sku}` : ""}`,
-      render: (item) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <Boxes className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="font-medium text-slate-900">{item.title ?? item.sku ?? item.id}</p>
-            <p className="font-mono text-xs text-slate-500">{item.sku ?? "No SKU"}</p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "warehouse",
-      header: "Warehouse",
-      render: (item) =>
-        item.levels.length === 0 ? (
-          <span className="text-xs text-slate-400">No locations</span>
-        ) : (
-          <div className="space-y-1.5">
-            {item.levels.map((lvl) => (
-              <div
-                key={lvl.id}
-                className="flex h-7 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-700"
-              >
-                <Warehouse className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                <span>{locationMap.get(lvl.locationId) ?? lvl.locationId.slice(0, 8)}</span>
-              </div>
-            ))}
+  const { mutate: adjustStock } = adjustMutation;
+  const { mutate: deleteItem } = deleteMutation;
+  const openOverlay = overlay.open;
+
+  const columns = useMemo<DataTableColumn<InventoryItemDTO>[]>(
+    () => [
+      {
+        key: "sku",
+        header: "Item / SKU",
+        sortable: true,
+        maxWidth: 220,
+        text: (item) => `${item.title ?? item.sku ?? item.id}${item.sku ? ` - ${item.sku}` : ""}`,
+        render: (item) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <Boxes className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">{item.title ?? item.sku ?? item.id}</p>
+              <p className="font-mono text-xs text-slate-500">{item.sku ?? "No SKU"}</p>
+            </div>
           </div>
         ),
-    },
-    {
-      key: "levels",
-      header: "Stock Levels",
-      nowrap: true,
-      render: (item) =>
-        item.levels.length === 0 ? (
-          <span className="text-xs text-slate-400">—</span>
-        ) : (
-          <div className="space-y-2">
-            {item.levels.map((lvl) => (
-              <div
-                key={lvl.id}
-                className="flex items-start gap-2 whitespace-nowrap text-xs tabular-nums"
-              >
-                <div className="inline-flex flex-col items-center gap-0.5">
-                  <div className="inline-flex items-center gap-1">
-                    <PermissionGate permission="inventory:write">
-                      <button
-                        type="button"
-                        title="Decrease by 1"
-                        aria-label="Decrease stock by 1"
-                        onClick={() =>
-                          adjustMutation.mutate({
-                            itemId: item.id,
-                            locationId: lvl.locationId,
-                            delta: -1,
-                          })
-                        }
-                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-                    </PermissionGate>
-                    <span
-                      className={
-                        lvl.availableQuantity > 5
-                          ? "min-w-12 text-center font-semibold text-emerald-700"
-                          : "min-w-12 text-center font-semibold text-amber-700"
-                      }
-                    >
-                      {lvl.availableQuantity} / {lvl.stockedQuantity}
-                    </span>
-                    <PermissionGate permission="inventory:write">
-                      <button
-                        type="button"
-                        title="Increase by 5"
-                        aria-label="Increase stock by 5"
-                        onClick={() =>
-                          adjustMutation.mutate({
-                            itemId: item.id,
-                            locationId: lvl.locationId,
-                            delta: 5,
-                          })
-                        }
-                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                    </PermissionGate>
-                  </div>
-                  <p className="text-center text-[10px] text-slate-400">available / stocked</p>
+      },
+      {
+        key: "warehouse",
+        header: "Warehouse",
+        render: (item) =>
+          item.levels.length === 0 ? (
+            <span className="text-xs text-slate-400">No locations</span>
+          ) : (
+            <div className="space-y-1.5">
+              {item.levels.map((lvl) => (
+                <div
+                  key={lvl.id}
+                  className="flex h-7 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-700"
+                >
+                  <Warehouse className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <span>{locationMap.get(lvl.locationId) ?? lvl.locationId.slice(0, 8)}</span>
                 </div>
-                {(lvl.reservedQuantity > 0 || lvl.incomingQuantity > 0) && (
-                  <div className="flex h-6 items-center gap-2">
-                    {lvl.reservedQuantity > 0 && (
-                      <span className="text-[11px] text-amber-600">
-                        ({lvl.reservedQuantity} reserved)
+              ))}
+            </div>
+          ),
+      },
+      {
+        key: "levels",
+        header: "Stock Levels",
+        nowrap: true,
+        render: (item) =>
+          item.levels.length === 0 ? (
+            <span className="text-xs text-slate-400">—</span>
+          ) : (
+            <div className="space-y-2">
+              {item.levels.map((lvl) => (
+                <div
+                  key={lvl.id}
+                  className="flex items-start gap-2 whitespace-nowrap text-xs tabular-nums"
+                >
+                  <div className="inline-flex flex-col items-center gap-0.5">
+                    <div className="inline-flex items-center gap-1">
+                      <PermissionGate permission="inventory:write">
+                        <button
+                          type="button"
+                          title="Decrease by 1"
+                          aria-label="Decrease stock by 1"
+                          onClick={() =>
+                            adjustStock({
+                              itemId: item.id,
+                              locationId: lvl.locationId,
+                              delta: -1,
+                            })
+                          }
+                          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                      </PermissionGate>
+                      <span
+                        className={
+                          lvl.availableQuantity > 5
+                            ? "min-w-12 text-center font-semibold text-emerald-700"
+                            : "min-w-12 text-center font-semibold text-amber-700"
+                        }
+                      >
+                        {lvl.availableQuantity} / {lvl.stockedQuantity}
                       </span>
-                    )}
-                    {lvl.incomingQuantity > 0 && (
-                      <span className="text-[11px] text-indigo-600">
-                        (+{lvl.incomingQuantity} incoming)
-                      </span>
-                    )}
+                      <PermissionGate permission="inventory:write">
+                        <button
+                          type="button"
+                          title="Increase by 5"
+                          aria-label="Increase stock by 5"
+                          onClick={() =>
+                            adjustStock({
+                              itemId: item.id,
+                              locationId: lvl.locationId,
+                              delta: 5,
+                            })
+                          }
+                          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </PermissionGate>
+                    </div>
+                    <p className="text-center text-[10px] text-slate-400">available / stocked</p>
                   </div>
-                )}
-              </div>
-            ))}
-          </div>
+                  {(lvl.reservedQuantity > 0 || lvl.incomingQuantity > 0) && (
+                    <div className="flex h-6 items-center gap-2">
+                      {lvl.reservedQuantity > 0 && (
+                        <span className="text-[11px] text-amber-600">
+                          ({lvl.reservedQuantity} reserved)
+                        </span>
+                      )}
+                      {lvl.incomingQuantity > 0 && (
+                        <span className="text-[11px] text-indigo-600">
+                          (+{lvl.incomingQuantity} incoming)
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (item) => (
+          <PermissionGate permission="inventory:write">
+            <div className="flex items-center justify-end gap-1.5">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openOverlay({ type: "level", item })}
+              >
+                Set Stock
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Delete inventory item ${item.title ?? item.sku}`}
+                onClick={() => deleteItem(item.id)}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+              </Button>
+            </div>
+          </PermissionGate>
         ),
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (item) => (
-        <PermissionGate permission="inventory:write">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => overlay.open({ type: "level", item })}
-            >
-              Set Stock
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Delete inventory item ${item.title ?? item.sku}`}
-              onClick={() => deleteMutation.mutate(item.id)}
-            >
-              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-            </Button>
-          </div>
-        </PermissionGate>
-      ),
-    },
-  ];
+      },
+    ],
+    [adjustStock, deleteItem, locationMap, openOverlay],
+  );
 
   return (
     <div className="space-y-6">

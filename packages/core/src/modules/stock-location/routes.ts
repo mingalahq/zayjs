@@ -2,7 +2,6 @@ import { type LinkRegistry, salesChannelStockLocationLink } from "@zay/db/intern
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError } from "zod";
 import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { batchSalesChannelsSchema } from "./schemas.js";
@@ -70,83 +69,59 @@ export function createStockLocationAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "inventory:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<StockLocationService["create"]>[0]>(c);
-      const stock_location = await stockLocationService.create(body);
+    const body = await parseJsonBody<Parameters<StockLocationService["create"]>[0]>(c);
+    const stock_location = await stockLocationService.create(body);
 
-      return respond.created(c, { stock_location });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.created(c, { stock_location });
   });
 
   router.patch("/:id", requirePermission(rbac, "inventory:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<StockLocationService["update"]>[1]>(c);
-      const stock_location = await stockLocationService.update(c.req.param("id"), body);
+    const body = await parseJsonBody<Parameters<StockLocationService["update"]>[1]>(c);
+    const stock_location = await stockLocationService.update(c.req.param("id"), body);
 
-      if (!stock_location) {
-        return respond.error(c, {
-          status: 404,
-          code: "NOT_FOUND",
-          message: "Stock location not found",
-        });
-      }
-
-      return respond.ok(c, { stock_location });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
+    if (!stock_location) {
+      return respond.error(c, {
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Stock location not found",
+      });
     }
+
+    return respond.ok(c, { stock_location });
   });
 
   router.post("/:id/sales-channels", requirePermission(rbac, "inventory:write"), async (c) => {
-    try {
-      const locationId = c.req.param("id");
-      const location = await stockLocationService.retrieve(locationId);
+    const locationId = c.req.param("id");
+    const location = await stockLocationService.retrieve(locationId);
 
-      if (!location) {
-        return respond.error(c, {
-          status: 404,
-          code: "NOT_FOUND",
-          message: "Stock location not found",
-        });
-      }
-
-      const body = await parseJsonBody(c, batchSalesChannelsSchema);
-
-      for (const entry of body.add) {
-        const scId = typeof entry === "string" ? entry : entry.salesChannelId;
-        const metadata =
-          typeof entry === "object" && entry.priority !== undefined
-            ? { priority: entry.priority }
-            : undefined;
-        await linkRegistry.createLink(salesChannelStockLocationLink, scId, locationId, metadata);
-      }
-
-      for (const scId of body.remove) {
-        await linkRegistry.dismissLink(salesChannelStockLocationLink, scId, locationId);
-      }
-
-      return respond.ok(c, {
-        stock_location: location,
-        added: body.add.length,
-        removed: body.remove.length,
+    if (!location) {
+      return respond.error(c, {
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Stock location not found",
       });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
     }
+
+    const body = await parseJsonBody(c, batchSalesChannelsSchema);
+
+    for (const entry of body.add) {
+      const scId = typeof entry === "string" ? entry : entry.salesChannelId;
+      const metadata =
+        typeof entry === "object" && entry.priority !== undefined
+          ? { priority: entry.priority }
+          : undefined;
+      await linkRegistry.createLink(salesChannelStockLocationLink, scId, locationId, metadata);
+    }
+
+    for (const scId of body.remove) {
+      await linkRegistry.dismissLink(salesChannelStockLocationLink, scId, locationId);
+    }
+
+    return respond.ok(c, {
+      stock_location: location,
+      added: body.add.length,
+      removed: body.remove.length,
+    });
   });
 
   router.delete("/:id", requirePermission(rbac, "inventory:write"), async (c) => {

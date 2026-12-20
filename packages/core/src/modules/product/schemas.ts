@@ -1,4 +1,4 @@
-import { priceInputSchema } from "@zay/types";
+import { createProductSchema, createProductVariantSchema, priceInputSchema } from "@zay/types";
 import { z } from "zod";
 
 export const syncSalesChannelsSchema = z.object({
@@ -6,18 +6,14 @@ export const syncSalesChannelsSchema = z.object({
   remove: z.array(z.string().min(1)).optional().default([]),
 });
 
-export const createProductBodySchema = z
-  .object({
-    autoCreateInventory: z.boolean().optional(),
-  })
-  .passthrough();
+export const createProductBodySchema = createProductSchema.extend({
+  autoCreateInventory: z.boolean().optional(),
+});
 
-export const createVariantBodySchema = z
-  .object({
-    prices: z.array(priceInputSchema).optional(),
-    autoCreateInventory: z.boolean().optional(),
-  })
-  .passthrough();
+export const createVariantBodySchema = createProductVariantSchema.extend({
+  prices: z.array(priceInputSchema).optional(),
+  autoCreateInventory: z.boolean().optional(),
+});
 
 export const setTagsSchema = z.object({
   tagIds: z.array(z.string().min(1)),

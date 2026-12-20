@@ -44,6 +44,79 @@ const WORKFLOW_FILTER_KEYS = [
   "created_before",
 ] as const;
 
+const WORKFLOW_EXECUTION_COLUMNS: DataTableColumn<WorkflowExecutionDTO>[] = [
+  {
+    key: "workflowName",
+    header: "Workflow",
+    sortable: true,
+    maxWidth: 220,
+    text: (w) => `${w.workflowName} - ${w.id}`,
+    render: (w) => (
+      <div className="flex items-center gap-2.5">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+          <Activity className="h-4 w-4" />
+        </div>
+        <div>
+          <p className="font-medium text-slate-900">{w.workflowName}</p>
+          <p className="font-mono text-xs text-slate-400">{w.id}</p>
+        </div>
+      </div>
+    ),
+  },
+  {
+    key: "status",
+    header: "Status",
+    sortable: true,
+    render: (w) => {
+      let badgeStatus: "completed" | "pending" | "canceled" | "active" = "active";
+      if (w.status === "completed") {
+        badgeStatus = "completed";
+      } else if (w.status === "compensated") {
+        badgeStatus = "pending";
+      } else if (w.status === "failed") {
+        badgeStatus = "canceled";
+      }
+
+      return <StatusBadge status={badgeStatus} />;
+    },
+  },
+  {
+    key: "steps",
+    header: "Steps",
+    render: (w) => (
+      <div className="flex flex-wrap gap-1">
+        {w.executedSteps.length === 0 ? (
+          <span className="text-xs text-slate-400">—</span>
+        ) : (
+          w.executedSteps.map((step) => (
+            <Badge key={step} variant="neutral">
+              {step}
+            </Badge>
+          ))
+        )}
+      </div>
+    ),
+  },
+  {
+    key: "durationMs",
+    header: "Duration",
+    sortable: true,
+    render: (w) => (
+      <span className="font-mono text-xs text-slate-600">
+        {w.durationMs !== null ? `${w.durationMs}ms` : "—"}
+      </span>
+    ),
+  },
+  {
+    key: "createdAt",
+    header: "Started",
+    sortable: true,
+    align: "right",
+    nowrap: true,
+    render: (w) => <span className="text-xs text-slate-500">{formatDateTime(w.createdAt)}</span>,
+  },
+];
+
 export function WorkflowExecutionsPage() {
   const detailDrawer = useDisclosure<WorkflowExecutionDTO>();
   const selected = detailDrawer.data;
@@ -71,79 +144,6 @@ export function WorkflowExecutionsPage() {
     direction: list.sortDirection,
   });
 
-  const columns: DataTableColumn<WorkflowExecutionDTO>[] = [
-    {
-      key: "workflowName",
-      header: "Workflow",
-      sortable: true,
-      maxWidth: 220,
-      text: (w) => `${w.workflowName} - ${w.id}`,
-      render: (w) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <Activity className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="font-medium text-slate-900">{w.workflowName}</p>
-            <p className="font-mono text-xs text-slate-400">{w.id}</p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      sortable: true,
-      render: (w) => {
-        let badgeStatus: "completed" | "pending" | "canceled" | "active" = "active";
-        if (w.status === "completed") {
-          badgeStatus = "completed";
-        } else if (w.status === "compensated") {
-          badgeStatus = "pending";
-        } else if (w.status === "failed") {
-          badgeStatus = "canceled";
-        }
-
-        return <StatusBadge status={badgeStatus} />;
-      },
-    },
-    {
-      key: "steps",
-      header: "Steps",
-      render: (w) => (
-        <div className="flex flex-wrap gap-1">
-          {w.executedSteps.length === 0 ? (
-            <span className="text-xs text-slate-400">—</span>
-          ) : (
-            w.executedSteps.map((step) => (
-              <Badge key={step} variant="neutral">
-                {step}
-              </Badge>
-            ))
-          )}
-        </div>
-      ),
-    },
-    {
-      key: "durationMs",
-      header: "Duration",
-      sortable: true,
-      render: (w) => (
-        <span className="font-mono text-xs text-slate-600">
-          {w.durationMs !== null ? `${w.durationMs}ms` : "—"}
-        </span>
-      ),
-    },
-    {
-      key: "createdAt",
-      header: "Started",
-      sortable: true,
-      align: "right",
-      nowrap: true,
-      render: (w) => <span className="text-xs text-slate-500">{formatDateTime(w.createdAt)}</span>,
-    },
-  ];
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -159,7 +159,7 @@ export function WorkflowExecutionsPage() {
 
       <DataTable
         rows={query.data?.executions ?? []}
-        columns={columns}
+        columns={WORKFLOW_EXECUTION_COLUMNS}
         rowKey={(w) => w.id}
         onRowClick={(w) => detailDrawer.open(w)}
         loading={query.isLoading}

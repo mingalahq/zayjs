@@ -1,7 +1,6 @@
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError } from "zod";
 import {
   applyPagination,
   matchesDateRange,
@@ -65,41 +64,25 @@ export function createPromotionAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "products:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<PromotionService["create"]>[0]>(c);
-      const promotion = await promotionService.create(body);
+    const body = await parseJsonBody<Parameters<PromotionService["create"]>[0]>(c);
+    const promotion = await promotionService.create(body);
 
-      return respond.created(c, { promotion });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.created(c, { promotion });
   });
 
   router.patch("/:id", requirePermission(rbac, "products:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<PromotionService["update"]>[1]>(c);
-      const promotion = await promotionService.update(c.req.param("id"), body);
+    const body = await parseJsonBody<Parameters<PromotionService["update"]>[1]>(c);
+    const promotion = await promotionService.update(c.req.param("id"), body);
 
-      if (!promotion) {
-        return respond.error(c, {
-          status: 404,
-          code: "NOT_FOUND",
-          message: "Promotion not found",
-        });
-      }
-
-      return respond.ok(c, { promotion });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
+    if (!promotion) {
+      return respond.error(c, {
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Promotion not found",
+      });
     }
+
+    return respond.ok(c, { promotion });
   });
 
   router.delete("/:id", requirePermission(rbac, "products:write"), async (c) => {

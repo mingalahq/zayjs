@@ -1,9 +1,7 @@
-import { InsufficientInventoryError } from "@zay/db";
 import { type LinkRegistry, variantInventoryItemLink } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError } from "zod";
 import {
   applyListQuery,
   applyPagination,
@@ -72,79 +70,55 @@ export function createInventoryAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "inventory:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Record<string, unknown>>(c);
-      const variantId =
-        typeof body === "object" &&
-        body !== null &&
-        typeof body.variantId === "string" &&
-        body.variantId.trim().length > 0
-          ? body.variantId.trim()
-          : undefined;
-      const inventory_item = await inventoryService.createItem(
-        body as Parameters<InventoryService["createItem"]>[0],
-      );
+    const body = await parseJsonBody<Record<string, unknown>>(c);
+    const variantId =
+      typeof body === "object" &&
+      body !== null &&
+      typeof body.variantId === "string" &&
+      body.variantId.trim().length > 0
+        ? body.variantId.trim()
+        : undefined;
+    const inventory_item = await inventoryService.createItem(
+      body as Parameters<InventoryService["createItem"]>[0],
+    );
 
-      if (variantId && linkRegistry) {
-        await linkRegistry.createLink(variantInventoryItemLink, variantId, inventory_item.id);
-      }
-
-      return respond.created(c, {
-        inventory_item,
-        ...(variantId ? { linked_variant_id: variantId } : {}),
-      });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
+    if (variantId && linkRegistry) {
+      await linkRegistry.createLink(variantInventoryItemLink, variantId, inventory_item.id);
     }
+
+    return respond.created(c, {
+      inventory_item,
+      ...(variantId ? { linked_variant_id: variantId } : {}),
+    });
   });
 
   router.post("/:id/location-levels", requirePermission(rbac, "inventory:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<InventoryService["upsertLevel"]>[1]>(c);
-      const inventory_level = await inventoryService.upsertLevel(c.req.param("id"), body);
+    const body = await parseJsonBody<Parameters<InventoryService["upsertLevel"]>[1]>(c);
+    const inventory_level = await inventoryService.upsertLevel(c.req.param("id"), body);
 
-      return respond.created(c, { inventory_level });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.created(c, { inventory_level });
   });
 
   router.patch(
     "/:id/location-levels/:locationId",
     requirePermission(rbac, "inventory:write"),
     async (c) => {
-      try {
-        const body = await parseJsonBody<Parameters<InventoryService["adjustLevel"]>[2]>(c);
-        const inventory_level = await inventoryService.adjustLevel(
-          c.req.param("id"),
-          c.req.param("locationId"),
-          body,
-        );
+      const body = await parseJsonBody<Parameters<InventoryService["adjustLevel"]>[2]>(c);
+      const inventory_level = await inventoryService.adjustLevel(
+        c.req.param("id"),
+        c.req.param("locationId"),
+        body,
+      );
 
-        if (!inventory_level) {
-          return respond.error(c, {
-            status: 404,
-            code: "NOT_FOUND",
-            message: "Inventory level not found",
-          });
-        }
-
-        return respond.ok(c, { inventory_level });
-      } catch (err) {
-        if (err instanceof ZodError) {
-          return respond.error(c, err);
-        }
-
-        throw err;
+      if (!inventory_level) {
+        return respond.error(c, {
+          status: 404,
+          code: "NOT_FOUND",
+          message: "Inventory level not found",
+        });
       }
+
+      return respond.ok(c, { inventory_level });
     },
   );
 
@@ -212,30 +186,10 @@ export function createReservationAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "inventory:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<InventoryService["createReservation"]>[0]>(c);
-      const reservation = await inventoryService.createReservation(body);
+    const body = await parseJsonBody<Parameters<InventoryService["createReservation"]>[0]>(c);
+    const reservation = await inventoryService.createReservation(body);
 
-      return respond.created(c, { reservation });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      if (err instanceof InsufficientInventoryError) {
-        return respond.error(c, {
-          status: 409,
-          code: "INSUFFICIENT_INVENTORY",
-          message: err.message,
-          details: {
-            available: err.available,
-            requested: err.requested,
-          },
-        });
-      }
-
-      throw err;
-    }
+    return respond.created(c, { reservation });
   });
 
   router.delete("/:id", requirePermission(rbac, "inventory:write"), async (c) => {

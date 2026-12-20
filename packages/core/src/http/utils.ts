@@ -254,7 +254,7 @@ export function handleKernelError(err: Error, c: Context): Response {
   if (err instanceof UniqueConstraintViolationError) {
     return respond.error(c, {
       status: 409,
-      code: "CONFLICT",
+      code: ZAY_ERROR_CODES.CONFLICT,
       message: "A record with the same unique value already exists.",
     });
   }
@@ -270,7 +270,7 @@ export function handleKernelError(err: Error, c: Context): Response {
   if (err instanceof NotNullViolationError || err instanceof CheckConstraintViolationError) {
     return respond.error(c, {
       status: 400,
-      code: "VALIDATION_ERROR",
+      code: ZAY_ERROR_CODES.VALIDATION_ERROR,
       message: "A required field is missing or failed a constraint check.",
     });
   }
@@ -286,7 +286,7 @@ export function handleKernelError(err: Error, c: Context): Response {
   if (err instanceof ConnectionError) {
     return respond.error(c, {
       status: 503,
-      code: "SERVICE_UNAVAILABLE",
+      code: ZAY_ERROR_CODES.SERVICE_UNAVAILABLE,
       message: "Database service is temporarily unavailable.",
     });
   }
@@ -316,7 +316,7 @@ export function handleKernelError(err: Error, c: Context): Response {
     if (err.causeError instanceof ZodError) {
       return respond.error(c, {
         status: 400,
-        code: "VALIDATION_ERROR",
+        code: ZAY_ERROR_CODES.VALIDATION_ERROR,
         message: "Workflow input validation failed.",
         details: err.causeError.issues,
       });

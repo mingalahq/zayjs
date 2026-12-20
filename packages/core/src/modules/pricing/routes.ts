@@ -1,7 +1,6 @@
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError } from "zod";
 import {
   applyPagination,
   matchesDateRange,
@@ -72,41 +71,25 @@ export function createPriceListAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "products:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<PricingService["createPriceList"]>[0]>(c);
-      const price_list = await pricingService.createPriceList(body);
+    const body = await parseJsonBody<Parameters<PricingService["createPriceList"]>[0]>(c);
+    const price_list = await pricingService.createPriceList(body);
 
-      return respond.created(c, { price_list });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.created(c, { price_list });
   });
 
   router.patch("/:id", requirePermission(rbac, "products:write"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<PricingService["updatePriceList"]>[1]>(c);
-      const price_list = await pricingService.updatePriceList(c.req.param("id"), body);
+    const body = await parseJsonBody<Parameters<PricingService["updatePriceList"]>[1]>(c);
+    const price_list = await pricingService.updatePriceList(c.req.param("id"), body);
 
-      if (!price_list) {
-        return respond.error(c, {
-          status: 404,
-          code: "NOT_FOUND",
-          message: "Price list not found",
-        });
-      }
-
-      return respond.ok(c, { price_list });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
+    if (!price_list) {
+      return respond.error(c, {
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Price list not found",
+      });
     }
+
+    return respond.ok(c, { price_list });
   });
 
   router.post("/:id/prices", requirePermission(rbac, "products:write"), async (c) => {

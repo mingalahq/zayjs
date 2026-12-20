@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   IconCheck as Check,
   IconCreditCard as CreditCard,
-  IconMapPin as MapPin,
   IconTruck as Truck,
 } from "@tabler/icons-react";
 import type { CustomerAddressDTO } from "@zay/types";
@@ -31,6 +30,7 @@ import {
   promoCodeFormSchema,
 } from "../schemas/checkout.schema";
 import { CheckoutOrderSummary } from "./CheckoutOrderSummary";
+import { SavedAddressSelector } from "./SavedAddressSelector";
 
 export function CheckoutView() {
   const {
@@ -383,46 +383,11 @@ export function CheckoutView() {
               <h2 className="text-base font-semibold text-neutral-950">Shipping address</h2>
             </div>
 
-            {savedAddresses.length > 0 && (
-              <div className="space-y-2">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-neutral-500">
-                  <MapPin className="h-3.5 w-3.5" />
-                  Saved addresses
-                </p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {savedAddresses.map((addr) => {
-                    const active = selectedAddressId === addr.id;
-                    return (
-                      <button
-                        key={addr.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => applySavedAddress(addr)}
-                        className={`flex cursor-pointer items-start justify-between gap-2 rounded-xl border p-3 text-left text-xs transition ${
-                          active
-                            ? "border-neutral-950 bg-neutral-50"
-                            : "border-neutral-200 hover:border-neutral-400"
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <TruncatedText className="font-semibold text-neutral-950">
-                            {addr.addressName || addr.address1}
-                          </TruncatedText>
-                          <TruncatedText className="mt-0.5 text-neutral-500">
-                            {addr.address1}, {addr.city} ({addr.countryCode.toUpperCase()})
-                          </TruncatedText>
-                        </div>
-                        {active && (
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white">
-                            <Check className="h-2.5 w-2.5" />
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            <SavedAddressSelector
+              addresses={savedAddresses}
+              selectedAddressId={selectedAddressId}
+              onSelect={applySavedAddress}
+            />
 
             <Field label="Email" required error={checkoutForm.formState.errors.email?.message}>
               <Input type="email" {...checkoutForm.register("email")} />

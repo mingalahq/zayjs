@@ -1,7 +1,6 @@
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { ZodError } from "zod";
 import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RegionService } from "./service.js";
@@ -47,41 +46,25 @@ export function createRegionAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "settings:manage"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<RegionService["create"]>[0]>(c);
-      const region = await regionService.create(body);
+    const body = await parseJsonBody<Parameters<RegionService["create"]>[0]>(c);
+    const region = await regionService.create(body);
 
-      return respond.created(c, { region });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
-    }
+    return respond.created(c, { region });
   });
 
   router.patch("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
-    try {
-      const body = await parseJsonBody<Parameters<RegionService["update"]>[1]>(c);
-      const region = await regionService.update(c.req.param("id"), body);
+    const body = await parseJsonBody<Parameters<RegionService["update"]>[1]>(c);
+    const region = await regionService.update(c.req.param("id"), body);
 
-      if (!region) {
-        return respond.error(c, {
-          status: 404,
-          code: "NOT_FOUND",
-          message: "Region not found",
-        });
-      }
-
-      return respond.ok(c, { region });
-    } catch (err) {
-      if (err instanceof ZodError) {
-        return respond.error(c, err);
-      }
-
-      throw err;
+    if (!region) {
+      return respond.error(c, {
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Region not found",
+      });
     }
+
+    return respond.ok(c, { region });
   });
 
   router.delete("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
