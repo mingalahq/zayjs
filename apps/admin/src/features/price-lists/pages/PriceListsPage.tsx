@@ -18,7 +18,7 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";

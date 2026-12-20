@@ -3,9 +3,9 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  DataTableFilterBar,
   type DataTableFilterDefinition,
-} from "../src/shared/components/DataTableFilterBar";
+  DataTableFilters,
+} from "../src/shared/components/DataTableFilters";
 
 const DEFINITIONS: DataTableFilterDefinition[] = [
   {
@@ -26,13 +26,13 @@ const DEFINITIONS: DataTableFilterDefinition[] = [
 
 afterEach(cleanup);
 
-describe("Admin DataTableFilterBar", () => {
+describe("Admin DataTableFilters", () => {
   it("renders active chips and invokes onClearAll when clicking Clear all", () => {
     const onChange = vi.fn();
     const onClearAll = vi.fn();
 
     render(
-      <DataTableFilterBar
+      <DataTableFilters
         definitions={DEFINITIONS}
         values={{ status: "active" }}
         onChange={onChange}
@@ -51,7 +51,7 @@ describe("Admin DataTableFilterBar", () => {
     const onChange = vi.fn();
 
     render(
-      <DataTableFilterBar
+      <DataTableFilters
         definitions={DEFINITIONS}
         values={{
           created_preset: "custom",
@@ -75,7 +75,7 @@ describe("Admin DataTableFilterBar", () => {
 
   it("displays Custom label on chip when custom preset has no dates yet", () => {
     render(
-      <DataTableFilterBar
+      <DataTableFilters
         definitions={DEFINITIONS}
         values={{ created_preset: "custom" }}
         onChange={vi.fn()}

@@ -27,7 +27,7 @@ export type DataTableFilterDefinition =
   | DataTableSelectFilterDefinition
   | DataTableDateRangeFilterDefinition;
 
-export interface DataTableFilterBarProps {
+export interface DataTableFiltersProps {
   definitions: readonly DataTableFilterDefinition[];
   values: Record<string, string>;
   onChange: (updates: Record<string, string | null>) => void;
@@ -49,12 +49,12 @@ function isDefinitionActive(
   return getDefinitionQueryKeys(def).some((key) => Boolean(values[key]));
 }
 
-export function DataTableFilterBar({
+export function DataTableFilters({
   definitions,
   values,
   onChange,
   onClearAll,
-}: DataTableFilterBarProps) {
+}: DataTableFiltersProps) {
   const [draftKeys, setDraftKeys] = useState<string[]>([]);
   const [autoOpenKey, setAutoOpenKey] = useState<string | null>(null);
 

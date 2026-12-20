@@ -25,9 +25,9 @@ import {
 } from "@zay/ui";
 import { isValidElement, type ReactNode, useCallback, useRef, useState } from "react";
 import {
-  DataTableFilterBar,
   type DataTableFilterDefinition,
-} from "@/shared/components/DataTableFilterBar";
+  DataTableFilters,
+} from "@/shared/components/DataTableFilters";
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { getErrorMessage } from "@/shared/lib/format";
 
@@ -303,7 +303,7 @@ export function DataTable<T>({
             filterValues &&
             onFilterValuesChange &&
             onClearAllFilters && (
-              <DataTableFilterBar
+              <DataTableFilters
                 definitions={filterDefinitions}
                 values={filterValues}
                 onChange={onFilterValuesChange}

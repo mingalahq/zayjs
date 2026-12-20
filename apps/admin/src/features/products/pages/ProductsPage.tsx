@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSalesChannelsList } from "@/features/settings/hooks/useSettings";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";

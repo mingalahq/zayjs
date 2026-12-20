@@ -2,7 +2,7 @@ import { IconActivity as Activity, IconRefresh as RefreshCw } from "@tabler/icon
 import type { WorkflowExecutionDTO } from "@zay/types";
 import { Badge, Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";

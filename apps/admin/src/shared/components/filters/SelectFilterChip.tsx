@@ -1,7 +1,7 @@
 import { IconCheck as Check, IconSearch as Search, IconX as X } from "@tabler/icons-react";
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@zay/ui";
 import { useEffect, useId, useMemo, useState } from "react";
-import type { DataTableSelectFilterDefinition } from "../DataTableFilterBar";
+import type { DataTableSelectFilterDefinition } from "../DataTableFilters";
 
 export function SelectFilterChip({
   definition,

@@ -18,7 +18,7 @@ import { useDraftOrderMutations } from "@/features/settings/hooks/useCatalogAndO
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilterBar";
+import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";

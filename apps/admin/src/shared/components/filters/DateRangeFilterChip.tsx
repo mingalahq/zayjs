@@ -7,7 +7,7 @@ import {
   formatDateFilterValueLabel,
   resolveDatePresetRange,
 } from "@/shared/lib/date-filters";
-import type { DataTableDateRangeFilterDefinition } from "../DataTableFilterBar";
+import type { DataTableDateRangeFilterDefinition } from "../DataTableFilters";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
