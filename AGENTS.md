@@ -143,6 +143,7 @@ Do not move responsibilities between packages without understanding the architec
 - Every new public API route must have a corresponding typed SDK method in the same change.
 - Keep API request and response types consistent.
 - **Standardized HTTP Responses (`respond`)**: All core module routes, middleware errors, official plugins, and custom business modules must use `respond` (`respond.ok`, `respond.created`, `respond.accepted`, `respond.noContent`, `respond.list`, `respond.error`) from `@zay/module-sdk` (re-exported by `@zay/core`) instead of raw `c.json(...)`. `@zay/js-sdk` transparently unwraps `{ data }` envelopes and parses `{ error: { code, message, details, request_id? } }`.
+- **No Hardcoded `http://localhost` Literals**: Never hardcode `http://localhost:...` in runtime code or tests. Derive default dev origins from `@zay/config` (`buildOriginUrl(PORTS.*)` / `resolveClientApiUrl(...)`), or use `https://*.zay.test` in isolated unit tests that cannot depend on `@zay/config`.
 - **Import Path Conventions** (enforced by `pnpm check:imports`, documented in `docs/CODING_STANDARDS.md`):
   - Cross-package imports must use workspace package exports (`@zay/module-sdk`, `@zay/utils`, etc.), never relative paths or re-export indirection.
   - Same-package cross-directory imports in `@zay/core` and `@zay/ui` use Node.js subpath imports (`#rbac/middleware`, `#http/utils`, `#utils`, etc.) declared in `package.json` `"imports"`; apps use `@/*`.

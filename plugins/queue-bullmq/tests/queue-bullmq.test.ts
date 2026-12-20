@@ -109,7 +109,7 @@ describe("@zay/queue-bullmq", () => {
   it("rejects empty, malformed, unsupported-protocol, and invalid-db Redis URLs", () => {
     expect(() => parseRedisConnectionOptions("")).toThrow(/non-empty Redis URL/i);
     expect(() => parseRedisConnectionOptions("not-a-url")).toThrow(/Invalid Redis URL/i);
-    expect(() => parseRedisConnectionOptions("http://localhost:6379")).toThrow(
+    expect(() => parseRedisConnectionOptions("https://redis.zay.test:6379")).toThrow(
       /Unsupported Redis protocol/i,
     );
     expect(() => parseRedisConnectionOptions("redis://localhost:6379/not-a-db")).toThrow(

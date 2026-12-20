@@ -1,7 +1,7 @@
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { PORTS } from "@zay/config";
+import { buildOriginUrl, PORTS } from "@zay/config";
 import { defineConfig, loadEnv } from "vite";
 import { zayAdminPlugins } from "./zay-plugins.vite";
 
@@ -12,13 +12,13 @@ export default defineConfig(({ mode }) => {
   const rawPort = process.env.ADMIN_PORT ?? appEnv.ADMIN_PORT ?? rootEnv.ADMIN_PORT;
   const adminPort = Number(rawPort ?? PORTS.admin);
 
+  const defaultServerUrl = buildOriginUrl(PORTS.server);
   const rawServerUrl =
     process.env.ZAY_SERVER_URL ??
     appEnv.ZAY_SERVER_URL ??
     rootEnv.ZAY_SERVER_URL ??
-    `http://localhost:${PORTS.server}`;
-  const serverTarget =
-    rawServerUrl.trim().replace(/\/+$/, "") || `http://localhost:${PORTS.server}`;
+    defaultServerUrl;
+  const serverTarget = rawServerUrl.trim().replace(/\/+$/, "") || defaultServerUrl;
 
   return {
     envPrefix: ["VITE_"],

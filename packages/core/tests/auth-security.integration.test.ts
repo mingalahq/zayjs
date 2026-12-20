@@ -1,3 +1,4 @@
+import { buildOriginUrl, PORTS } from "@zay/config";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 import { deriveSubkey } from "#auth/derive-secret";
@@ -5,6 +6,8 @@ import { createRateLimitMiddleware } from "#http/middleware/rate-limit";
 import type { ZayKernel } from "#kernel/types";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import { createTestZayKernel } from "./helpers/test-db.js";
+
+const ADMIN_TEST_ORIGIN = buildOriginUrl(PORTS.admin);
 
 function extractCookieHeader(res: Response): string {
   const raw = res.headers.getSetCookie?.() ?? [];
@@ -22,7 +25,7 @@ async function setupAdminCookie(kernel: ZayKernel): Promise<string> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Origin: "http://localhost:5173",
+      Origin: ADMIN_TEST_ORIGIN,
     },
     body: JSON.stringify({
       name: "Sec Admin",
@@ -62,7 +65,7 @@ describe("Area 1: Authentication & Identity security hardening", () => {
     const cookie = await setupAdminCookie(kernel);
     const headers = {
       "Content-Type": "application/json",
-      Origin: "http://localhost:5173",
+      Origin: ADMIN_TEST_ORIGIN,
       Cookie: cookie,
     };
 
@@ -170,7 +173,7 @@ describe("Area 1: Authentication & Identity security hardening", () => {
       method: "PATCH",
       headers: {
         "Content-Type": "text/plain",
-        Origin: "http://localhost:5173",
+        Origin: ADMIN_TEST_ORIGIN,
         Cookie: cookie,
       },
       body: JSON.stringify({ name: "CSRF Store" }),

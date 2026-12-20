@@ -1,3 +1,4 @@
+import { buildOriginUrl, PORTS } from "@zay/config";
 import { updateSelfCustomerSchema } from "@zay/types";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
@@ -38,7 +39,7 @@ describe("Security Hardening (SEC-01, SEC-02, SEC-03, SEC-06)", () => {
         "http://127.0.0.1/hook",
         "http://169.254.169.254/latest/meta-data/",
         "http://10.0.0.1/internal",
-        "http://localhost:3000/webhook",
+        `${buildOriginUrl(PORTS.storefront)}/webhook`,
         "http://[::1]/hook",
         "http://[::ffff:127.0.0.1]/hook",
         "https://metadata.google.internal/computeMetadata/v1/",

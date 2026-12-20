@@ -1,6 +1,9 @@
+import { buildOriginUrl, PORTS } from "@zay/config";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ZayKernel } from "#kernel/types";
 import { createTestZayKernel } from "./helpers/test-db.js";
+
+const TEST_ORIGIN = buildOriginUrl(PORTS.storefront);
 
 function extractCookieHeader(res: Response): string {
   const raw = res.headers.getSetCookie?.() ?? [];
@@ -39,7 +42,7 @@ describe("Better Auth & Admin/Store isolation integration", () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Origin: "http://localhost:3000",
+        Origin: TEST_ORIGIN,
       },
       body: JSON.stringify({
         name: "Store Owner",
@@ -56,7 +59,7 @@ describe("Better Auth & Admin/Store isolation integration", () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Origin: "http://localhost:3000",
+        Origin: TEST_ORIGIN,
       },
       body: JSON.stringify({
         name: "Attacker",
@@ -88,7 +91,7 @@ describe("Better Auth & Admin/Store isolation integration", () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Origin: "http://localhost:3000",
+        Origin: TEST_ORIGIN,
       },
       body: JSON.stringify({
         name: "Alice Customer",
@@ -198,7 +201,7 @@ describe("Better Auth & Admin/Store isolation integration", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Origin: "http://localhost:3000",
+          Origin: TEST_ORIGIN,
         },
         body: JSON.stringify({
           name: "First Admin",
@@ -210,7 +213,7 @@ describe("Better Auth & Admin/Store isolation integration", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Origin: "http://localhost:3000",
+          Origin: TEST_ORIGIN,
         },
         body: JSON.stringify({
           name: "Second Admin",

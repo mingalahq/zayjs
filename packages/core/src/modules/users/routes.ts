@@ -1,3 +1,4 @@
+import { buildOriginUrl, PORTS } from "@zay/config";
 import { respond } from "@zay/module-sdk";
 import type { ProviderRegistryLike, RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
@@ -94,7 +95,7 @@ export function createInvitesAdminRouter(
         const origin =
           requestedOrigin && normalizedAllowed.includes(requestedOrigin)
             ? requestedOrigin
-            : (normalizedAllowed[0] ?? "http://localhost:5173");
+            : (normalizedAllowed[0] ?? buildOriginUrl(PORTS.admin));
         const notifier = notificationProviderId
           ? providers.get("notification", notificationProviderId)
           : providers.getNotificationByChannel("email");

@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { buildOriginUrl, PORTS } from "@zay/config";
 
-const DEFAULT_SERVER_URL = "http://localhost:9000";
+const DEFAULT_SERVER_URL = buildOriginUrl(PORTS.server);
+const INTERNAL_PARSE_BASE = "https://zay.internal";
 const MAX_PROXY_BODY_BYTES = 5 * 1024 * 1024;
 const INTERNAL_PATH_QUERY_PARAM = "__zayPath";
 
@@ -68,7 +70,7 @@ export function extractAdminProxyTarget(rawUrl: string): {
   segments: string[];
   search: string;
 } {
-  const parsedUrl = new URL(rawUrl, "http://localhost");
+  const parsedUrl = new URL(rawUrl, INTERNAL_PARSE_BASE);
   const rewrittenPath = parsedUrl.searchParams.get(INTERNAL_PATH_QUERY_PARAM);
 
   parsedUrl.searchParams.delete(INTERNAL_PATH_QUERY_PARAM);

@@ -12,6 +12,8 @@ import {
   ZayApiError,
 } from "../src/index.js";
 
+const TEST_BASE_URL = "https://api.zay.test";
+
 function jsonResponse(
   body: unknown,
   init: { status?: number; headers?: Record<string, string> } = {},
@@ -93,7 +95,7 @@ describe("@zay/js-sdk", () => {
         ),
       ) as unknown as typeof fetch;
 
-      const sdk = createZaySDK({ baseUrl: "http://localhost:9000", fetch: mockFetch });
+      const sdk = createZaySDK({ baseUrl: TEST_BASE_URL, fetch: mockFetch });
 
       await expect(
         sdk.store.carts.complete("cart_1", withIdempotency("dup-key")),
@@ -251,7 +253,7 @@ describe("@zay/js-sdk", () => {
         });
       }) as unknown as typeof fetch;
 
-      const sdk = createZaySDK({ baseUrl: "http://localhost:9000", fetch: mockFetch });
+      const sdk = createZaySDK({ baseUrl: TEST_BASE_URL, fetch: mockFetch });
 
       await sdk.auth.admin.signIn({ email: "admin@zay.local", password: "password123" });
       await sdk.store.shippingOptions.list({
@@ -262,22 +264,22 @@ describe("@zay/js-sdk", () => {
       await sdk.admin.uploads.upload(new Blob(["test"], { type: "text/plain" }), "products");
 
       expect(requests[0]).toEqual({
-        url: "http://localhost:9000/auth/admin/sign-in/email",
+        url: `${TEST_BASE_URL}/auth/admin/sign-in/email`,
         method: "POST",
         isFormData: false,
       });
       expect(requests[1]).toEqual({
-        url: "http://localhost:9000/auth/admin/me",
+        url: `${TEST_BASE_URL}/auth/admin/me`,
         method: "GET",
         isFormData: false,
       });
       expect(requests[2]).toEqual({
-        url: "http://localhost:9000/store/shipping-options?region_id=reg_mm&country_code=mm&subtotal=5000",
+        url: `${TEST_BASE_URL}/store/shipping-options?region_id=reg_mm&country_code=mm&subtotal=5000`,
         method: "GET",
         isFormData: false,
       });
       expect(requests[3]).toEqual({
-        url: "http://localhost:9000/admin/uploads",
+        url: `${TEST_BASE_URL}/admin/uploads`,
         method: "POST",
         isFormData: true,
       });
@@ -295,7 +297,7 @@ describe("@zay/js-sdk", () => {
         return jsonResponse({ data: { ok: true } });
       }) as unknown as typeof fetch;
 
-      const sdk = createZaySDK({ baseUrl: "http://localhost:9000", fetch: mockFetch });
+      const sdk = createZaySDK({ baseUrl: TEST_BASE_URL, fetch: mockFetch });
 
       await sdk.admin.products.list({ sales_channel_id: "sc_1", limit: 20 });
       await sdk.admin.orders.shipFulfillment("ord_1", "ful_1", { trackingNumber: "TRK-99" });
@@ -308,42 +310,42 @@ describe("@zay/js-sdk", () => {
 
       expect(calls).toEqual([
         {
-          url: "http://localhost:9000/admin/products?sales_channel_id=sc_1&limit=20",
+          url: `${TEST_BASE_URL}/admin/products?sales_channel_id=sc_1&limit=20`,
           method: "GET",
           body: null,
         },
         {
-          url: "http://localhost:9000/admin/orders/ord_1/fulfillments/ful_1/ship",
+          url: `${TEST_BASE_URL}/admin/orders/ord_1/fulfillments/ful_1/ship`,
           method: "POST",
           body: JSON.stringify({ trackingNumber: "TRK-99" }),
         },
         {
-          url: "http://localhost:9000/admin/inventory-items/inv_1/location-levels/loc_1",
+          url: `${TEST_BASE_URL}/admin/inventory-items/inv_1/location-levels/loc_1`,
           method: "PATCH",
           body: JSON.stringify({ delta: 5 }),
         },
         {
-          url: "http://localhost:9000/admin/sales-channels/sc_1/products",
+          url: `${TEST_BASE_URL}/admin/sales-channels/sc_1/products`,
           method: "POST",
           body: JSON.stringify({ add: ["prod_1"] }),
         },
         {
-          url: "http://localhost:9000/admin/rbac/roles",
+          url: `${TEST_BASE_URL}/admin/rbac/roles`,
           method: "GET",
           body: null,
         },
         {
-          url: "http://localhost:9000/admin/kernel/meta",
+          url: `${TEST_BASE_URL}/admin/kernel/meta`,
           method: "GET",
           body: null,
         },
         {
-          url: "http://localhost:9000/admin/campaigns",
+          url: `${TEST_BASE_URL}/admin/campaigns`,
           method: "GET",
           body: null,
         },
         {
-          url: "http://localhost:9000/admin/campaigns?q=holiday&sort=name&direction=desc",
+          url: `${TEST_BASE_URL}/admin/campaigns?q=holiday&sort=name&direction=desc`,
           method: "GET",
           body: null,
         },
@@ -355,7 +357,7 @@ describe("@zay/js-sdk", () => {
         jsonResponse({ data: { id: "prod_1", title: "Tea" } }),
       ) as unknown as typeof fetch;
 
-      const sdk = createZaySDK({ baseUrl: "http://localhost:9000", fetch: mockFetch });
+      const sdk = createZaySDK({ baseUrl: TEST_BASE_URL, fetch: mockFetch });
       const validSchema = {
         parse(raw: unknown): { id: string; title: string } {
           if (

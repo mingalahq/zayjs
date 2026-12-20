@@ -210,7 +210,7 @@ describe("security and rate-limit middleware", () => {
         controller.close();
       },
     });
-    const chunkedReq = new Request("http://localhost/echo", {
+    const chunkedReq = new Request("https://api.zay.test/echo", {
       method: "POST",
       body: stream,
       duplex: "half",

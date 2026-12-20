@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  buildOriginUrl,
   ConfigValidationError,
   createTrustedOriginsResolver,
   DEFAULTS,
   isPrivateLanOrigin,
   loadEnv,
+  PORTS,
   resolveClientApiUrl,
   resolveCorsOrigin,
 } from "../src/index.js";
@@ -24,9 +26,12 @@ describe("@zay/config", () => {
     expect(env.databaseUrl).toBe(DEFAULTS.databaseUrl);
     expect(env.redisUrl).toBeUndefined();
     expect(env.workerMode).toBe("all");
-    expect(env.authBaseUrl).toBe("http://localhost:9000");
+    expect(env.authBaseUrl).toBe(buildOriginUrl(PORTS.server));
     expect(env.authSecret).toBe(DEFAULTS.authSecret);
-    expect(env.corsOrigins).toEqual(["http://localhost:5173", "http://localhost:3000"]);
+    expect(env.corsOrigins).toEqual([
+      buildOriginUrl(PORTS.admin),
+      buildOriginUrl(PORTS.storefront),
+    ]);
     expect(env.allowLanOrigins).toBe(true);
   });
 
@@ -61,7 +66,7 @@ describe("@zay/config", () => {
   });
 
   it("identifies private LAN origins and rejects public ones", () => {
-    expect(isPrivateLanOrigin("http://localhost:3000")).toBe(true);
+    expect(isPrivateLanOrigin(buildOriginUrl(PORTS.storefront))).toBe(true);
     expect(isPrivateLanOrigin("http://127.0.0.1:5173")).toBe(true);
     expect(isPrivateLanOrigin("http://192.168.1.42:3000")).toBe(true);
     expect(isPrivateLanOrigin("http://10.0.0.5:5173")).toBe(true);
@@ -72,13 +77,13 @@ describe("@zay/config", () => {
     expect(isPrivateLanOrigin("https://evil.example.com")).toBe(false);
     expect(isPrivateLanOrigin("not-a-url")).toBe(false);
     expect(isPrivateLanOrigin("http://evil.com@localhost:3000")).toBe(false);
-    expect(isPrivateLanOrigin("http://localhost:3000/foo?a=1")).toBe(false);
+    expect(isPrivateLanOrigin(`${buildOriginUrl(PORTS.storefront)}/foo?a=1`)).toBe(false);
     expect(isPrivateLanOrigin("http://.local:3000")).toBe(false);
     expect(isPrivateLanOrigin("http://127.0.0.2:3000")).toBe(true);
   });
 
   it("resolves CORS and Better Auth trusted origins for LAN in dev only", () => {
-    const configured = ["http://localhost:3000", "http://localhost:5173"];
+    const configured = [buildOriginUrl(PORTS.storefront), buildOriginUrl(PORTS.admin)];
 
     expect(resolveCorsOrigin("http://192.168.1.25:3000", configured, true)).toBe(
       "http://192.168.1.25:3000",
@@ -102,8 +107,8 @@ describe("@zay/config", () => {
 
   it("resolves client API URL across explicit override, browser LAN, HTTPS, custom port, and SSR", () => {
     expect(resolveClientApiUrl("https://api.zay.dev///")).toBe("https://api.zay.dev");
-    expect(resolveClientApiUrl("   ")).toBe("http://localhost:9000");
-    expect(resolveClientApiUrl(undefined, 9100)).toBe("http://localhost:9100");
+    expect(resolveClientApiUrl("   ")).toBe(buildOriginUrl(PORTS.server));
+    expect(resolveClientApiUrl(undefined, 9100)).toBe(buildOriginUrl(9100));
 
     (globalThis as { window?: unknown }).window = {
       location: { protocol: "http:", hostname: "192.168.1.25" },

@@ -1,7 +1,10 @@
+import { buildOriginUrl, PORTS } from "@zay/config";
 import { productSalesChannelLink } from "@zay/db/internal";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ZayKernel } from "#kernel/types";
 import { createTestZayKernel } from "./helpers/test-db.js";
+
+const TEST_ORIGIN = buildOriginUrl(PORTS.storefront);
 
 function extractCookieHeader(res: Response): string {
   const raw = res.headers.getSetCookie?.() ?? [];
@@ -32,7 +35,7 @@ describe("Security & routing hardening integration", () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Origin: "http://localhost:3000",
+        Origin: TEST_ORIGIN,
       },
       body: JSON.stringify({
         name: "Unauthorized Admin",
@@ -72,7 +75,7 @@ describe("Security & routing hardening integration", () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Origin: "http://localhost:3000",
+        Origin: TEST_ORIGIN,
       },
       body: JSON.stringify({
         name: "Owner",
@@ -141,7 +144,7 @@ describe("Security & routing hardening integration", () => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Origin: "http://localhost:3000",
+        Origin: TEST_ORIGIN,
       },
       body: JSON.stringify({
         name: "Owner",
