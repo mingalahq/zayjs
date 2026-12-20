@@ -1,0 +1,44 @@
+---
+title: create-zay-app
+description: Scaffold a standalone ZayJS store application with zay.config.ts, database scripts, and modules/ wiring.
+---
+
+`create-zay-app` scaffolds a standalone store application powered by `@zay/core` and `@zay/db` without cloning the monorepo.
+
+## Usage
+
+```bash
+npx create-zay-app my-store
+```
+
+With Myanmar Kyat (`mmk`) currency and `@zay/queue-bullmq` Redis workers:
+
+```bash
+npx create-zay-app yangon-shop --currency mmk --port 9000 --redis
+```
+
+## Arguments and Flags
+
+| Argument or flag | Default | Purpose |
+| --- | --- | --- |
+| `<app-name>` | Required | Lowercase npm package name (e.g. `my-store` or `@acme/store`) |
+| `[target-directory]` | `./<slug>` | Output folder path |
+| `--currency <code>` | `usd` | Default 3-letter ISO-4217 currency code for the initial seeded region |
+| `--port <port>` | `9000` | Default HTTP listen port in `zay.config.ts` and `.env.example` |
+| `--redis` | Off | Include `@zay/queue-bullmq` and `REDIS_URL` / `WORKER_MODE` configuration |
+| `--force` | Off | Allow writing into an existing non-empty directory |
+| `-h`, `--help` | Off | Print usage help and exit with code `0` |
+
+## Generated Files
+
+The generated project includes `package.json`, `tsconfig.json`, `.env.example`, `.gitignore`, `zay.config.ts`, `README.md`, `src/index.ts`, `src/scripts/migrate.ts`, `src/scripts/seed.ts`, and `src/modules/.gitkeep`.
+
+## Next Steps
+
+```bash
+cd my-store
+cp .env.example .env
+pnpm install
+pnpm db:migrate && pnpm db:seed
+pnpm dev
+```

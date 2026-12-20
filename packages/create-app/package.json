@@ -1,0 +1,23 @@
+{
+  "name": "create-zay-app",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Scaffold a standalone, production-ready store application powered by the ZayJS headless commerce framework",
+  "bin": {
+    "create-zay-app": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

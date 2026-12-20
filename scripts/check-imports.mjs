@@ -35,7 +35,7 @@ const IGNORED_DIRS = new Set([
 const ALLOWLIST = new Set(["apps/server/src/index.ts::../../../zay.config.js"]);
 
 /** CLI-only packages that expose `bin` rather than library `exports`. */
-const CLI_ONLY_PACKAGES = new Set(["create-zay-module", "create-zay-plugin"]);
+const CLI_ONLY_PACKAGES = new Set(["create-zay-app", "create-zay-module", "create-zay-plugin"]);
 
 /** Layer 1 leaf packages: must never depend on any other `@zay/*` package. */
 const LEAF_PACKAGES = new Set(["@zay/types", "@zay/config", "@zay/utils", "@zay/ui"]);
