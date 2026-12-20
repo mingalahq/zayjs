@@ -85,6 +85,7 @@ flowchart LR
 | `@zay/ui` | Shared accessible UI primitives | Base UI, Tailwind CSS v4 |
 | `@zay/admin-sdk` | Admin slots, module/plugin extensions, and permission gates | React 19, TypeScript |
 | `@zay/module-sdk` | Official SDK (`defineModule`, `respond`) for custom business modules | TypeScript, Zod |
+| `create-zay-app` | Starter CLI for scaffolding standalone ZayJS store apps | Node.js ESM |
 | `create-zay-module` | Developer CLI for scaffolding private or public custom business modules | Node.js ESM |
 | `create-zay-plugin` | ZayCore CLI for scaffolding official infrastructure plugins | Node.js ESM |
 | `@zay/queue-bullmq` | Optional distributed queue and rate-limiting integration | BullMQ, ioredis |
@@ -100,7 +101,7 @@ flowchart LR
 | **Catalog & Pricing** | Products, variants, CSV operations, product types and tags, multiple images, collections, price lists, promotions, and campaigns |
 | **Inventory & Shipping** | Stock locations, inventory reservations, shipping zones, and fulfillments |
 | **Checkout & Orders** | Carts, payment flows, tax regions, orders, draft orders, and order edits |
-| **Platform & Security** | Regions, sales channels, API keys, RBAC, durable event outbox, and OpenAPI 3.1 |
+| **Platform & Security** | Regions, sales channels, API keys, RBAC, staff audit log, durable event outbox, and OpenAPI 3.1 |
 
 ## Key Features
 

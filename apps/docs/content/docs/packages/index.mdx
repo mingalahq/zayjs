@@ -1,9 +1,9 @@
 ---
 title: Packages Overview
-description: "Overview of the eleven ZayJS packages under packages/, their responsibilities, and their stability tiers."
+description: "Overview of the twelve ZayJS packages under packages/, their responsibilities, and their stability tiers."
 ---
 
-Each of the eleven packages under `packages/` has a focused responsibility and its own reference page. `pnpm check:imports` enforces the dependency boundaries between them.
+Each of the twelve packages under `packages/` has a focused responsibility and its own reference page. `pnpm check:imports` enforces the dependency boundaries between them.
 
 | Package | Responsibility | Stability |
 | --- | --- | --- |
@@ -16,6 +16,7 @@ Each of the eleven packages under `packages/` has a focused responsibility and i
 | [`@zay/ui`](/docs/packages/ui) | Base UI + Tailwind CSS v4 React 19 component library (ZayUI) | Public API |
 | [`@zay/config`](/docs/packages/config) | Environment parsing, default ports, CORS, and origin resolution | Public API |
 | [`@zay/utils`](/docs/packages/utils) | Currency math, handle slugification, order formatting, and SemVer helpers | Public API |
+| [`create-zay-app`](/docs/packages/create-app) | Starter CLI for scaffolding standalone ZayJS store apps | Developer Tooling |
 | [`create-zay-module`](/docs/packages/create-module) | CLI scaffolder for private local and public npm business modules | Developer Tooling |
 | [`create-zay-plugin`](/docs/packages/create-plugin) | CLI scaffolder for standalone ZayJS infrastructure plugins | Extension Tooling |
 
@@ -64,6 +65,11 @@ Each of the eleven packages under `packages/` has a focused responsibility and i
     title="@zay/utils"
     description="Format 0-, 2-, and 3-decimal currency amounts, slugify product handles, format order numbers, and check SemVer ranges."
     href="/docs/packages/utils"
+  />
+  <Card
+    title="create-zay-app"
+    description="Scaffold a standalone ZayJS store with zay.config.ts, .env.example, modules/, and dev/migrate/seed scripts in one command."
+    href="/docs/packages/create-app"
   />
   <Card
     title="create-zay-module"

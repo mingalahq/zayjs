@@ -7,7 +7,8 @@ Choose the workflow that matches what you are building:
 
 | Workflow | Command | Purpose |
 | --- | --- | --- |
-| ZayJS CLI (`zay new`) | `zay new my-store` | Start a standalone commerce project with your own `src/modules/*` and `zay.config.ts` |
+| Starter CLI (`create-zay-app`) | `npx create-zay-app my-store` | Scaffold a lightweight standalone store (`zay.config.ts`, `src/server.ts`, `modules/`, `.env.example`) without cloning the monorepo |
+| ZayJS CLI (`zay new`) | `zay new my-store` | Start a full standalone workspace with `apps/` and `src/modules/*` |
 | Clone Repo | `git clone https://github.com/mingalahq/zayjs.git` | Contribute to ZayJS itself (`packages/*`, `plugins/*`, `apps/docs`) |
 
 ## Requirements
@@ -21,7 +22,19 @@ Choose the workflow that matches what you are building:
 <Step>
 ### Create a Project
 
-<Tabs items={["Standalone (CLI)", "Framework Contributor"]}>
+<Tabs items={["create-zay-app", "Standalone (CLI)", "Framework Contributor"]}>
+  <Tab value="create-zay-app">
+    ```bash
+    npx create-zay-app my-store
+    cd my-store
+    cp .env.example .env
+    pnpm install
+    pnpm db:migrate && pnpm dev
+    ```
+
+    Pass `--currency mmk`, `--port 9000`, or `--redis` to preconfigure currency, port, and `@zay/queue-bullmq`. See [`create-zay-app`](/docs/packages/create-app) for all flags and generated files.
+
+  </Tab>
   <Tab value="Standalone (CLI)">
     ```bash
     pnpm add -g github:mingalahq/zayjs-cli

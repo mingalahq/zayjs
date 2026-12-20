@@ -411,11 +411,12 @@ customer's order activity using server-side pagination.
 | `POST` | `/admin/queues/webhooks/failed/:jobId/retry` | `settings:manage` |
 | `DELETE` | `/admin/queues/webhooks/failed/:jobId` | `settings:manage` |
 
-### Workflows and Kernel
+### Workflows, Audit Log, and Kernel
 
 | Method | Path | Permission |
 | --- | --- | --- |
 | `GET` | `/admin/workflows/executions` | `settings:read` |
 | `GET` | `/admin/workflows/executions/:id` | `settings:read` |
 | `POST` | `/admin/workflows/executions/:id/compensate` | `settings:manage` |
+| `GET` | `/admin/audit-logs` | `settings:read` (or scoped `products:read` / `orders:read`) |
 | `GET` | `/admin/kernel/meta` | `settings:read` |
