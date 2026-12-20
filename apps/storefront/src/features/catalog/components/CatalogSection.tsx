@@ -5,6 +5,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ProductCategoryDTO, ProductCollectionDTO, ProductDTO } from "@zay/types";
 import { Button, EmptyState, Skeleton } from "@zay/ui";
 import { useEffect, useState } from "react";
+import { QueryErrorState } from "@/shared/components/QueryErrorState";
 import { PRODUCTS_PAGE_SIZE } from "@/shared/constants/pagination";
 import { catalogApi } from "../api/catalog.api";
 import { ProductCard } from "./ProductCard";
@@ -99,6 +100,16 @@ export function CatalogSection({
             </div>
           ))}
         </div>
+      );
+    }
+
+    if (productsQuery.isError) {
+      return (
+        <QueryErrorState
+          title="Unable to load products"
+          error={productsQuery.error}
+          onRetry={() => void productsQuery.refetch()}
+        />
       );
     }
 

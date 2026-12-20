@@ -14,6 +14,7 @@ import {
   returnReasonFormSchema,
 } from "@/features/settings/schemas/settings.schema";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
+import { QueryErrorCard } from "@/shared/components/QueryState";
 
 export function ReturnAndRefundReasonsPage() {
   const confirm = useConfirm();
@@ -46,6 +47,21 @@ export function ReturnAndRefundReasonsPage() {
         title="Refund Reasons"
         description="Standardize reason codes used when processing returns and refunds."
       />
+
+      {returnQuery.isError || refundQuery.isError ? (
+        <QueryErrorCard
+          title="Unable to load return and refund reasons"
+          error={returnQuery.error ?? refundQuery.error}
+          onRetry={() => {
+            if (returnQuery.isError) {
+              void returnQuery.refetch();
+            }
+            if (refundQuery.isError) {
+              void refundQuery.refetch();
+            }
+          }}
+        />
+      ) : null}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="space-y-4">

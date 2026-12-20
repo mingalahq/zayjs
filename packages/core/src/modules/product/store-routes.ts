@@ -39,10 +39,23 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     const scopedChannels = c.get("scopedSalesChannelIds");
     let effectiveChannelIds: string[] | null = null;
 
-    if (salesChannelId) {
+    if (scopedChannels && scopedChannels.length > 0) {
+      if (salesChannelId) {
+        if (!scopedChannels.includes(salesChannelId)) {
+          return respond.ok(c, {
+            products: [],
+            count: 0,
+            limit: pagination.limit,
+            offset: pagination.offset,
+          });
+        }
+
+        effectiveChannelIds = [salesChannelId];
+      } else {
+        effectiveChannelIds = scopedChannels;
+      }
+    } else if (salesChannelId) {
       effectiveChannelIds = [salesChannelId];
-    } else if (scopedChannels && scopedChannels.length > 0) {
-      effectiveChannelIds = scopedChannels;
     }
 
     if (effectiveChannelIds) {
@@ -96,6 +109,21 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
 
     if (product?.status !== "published") {
       throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
+    }
+
+    const scopedChannels = c.get("scopedSalesChannelIds");
+
+    if (scopedChannels && scopedChannels.length > 0) {
+      const { map } = await deps.linkRegistry.findLinkedIds(
+        "sales_channel",
+        "product",
+        scopedChannels,
+      );
+      const allowedProductIds = new Set(scopedChannels.flatMap((cid) => map.get(cid) ?? []));
+
+      if (!allowedProductIds.has(product.id)) {
+        throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
+      }
     }
 
     const [hydrated] = await hydrateProducts([product], deps, {

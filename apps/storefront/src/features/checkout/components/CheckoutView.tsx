@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { QueryErrorState } from "@/shared/components/QueryErrorState";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { formatStorePrice } from "@/shared/lib/format";
 import type { StoreShippingOptionDTO } from "../api/checkout.api";
@@ -165,6 +166,17 @@ export function CheckoutView() {
       );
     }
 
+    if (shippingOptionsQuery.isError) {
+      return (
+        <QueryErrorState
+          compact
+          title="Unable to load shipping options"
+          error={shippingOptionsQuery.error}
+          onRetry={() => void shippingOptionsQuery.refetch()}
+        />
+      );
+    }
+
     if (shippingOptions.length === 0) {
       return (
         <div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3.5 text-xs">
@@ -221,6 +233,60 @@ export function CheckoutView() {
             </button>
           );
         })}
+      </div>
+    );
+  }
+
+  function renderPaymentProviders() {
+    if (paymentProvidersQuery.isError) {
+      return (
+        <QueryErrorState
+          compact
+          title="Unable to load payment methods"
+          error={paymentProvidersQuery.error}
+          onRetry={() => void paymentProvidersQuery.refetch()}
+        />
+      );
+    }
+
+    if (paymentProviders.length > 1) {
+      return paymentProviders.map((provider) => {
+        const selected = provider.id === activePaymentProviderId;
+        return (
+          <button
+            key={provider.id}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => setSelectedPaymentProviderId(provider.id)}
+            className={`flex w-full items-start gap-3 rounded-xl p-3.5 text-left transition ${
+              selected
+                ? "bg-neutral-950/5 ring-1 ring-neutral-950"
+                : "bg-neutral-50 hover:bg-neutral-100"
+            }`}
+          >
+            <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-neutral-700" />
+            <div className="text-xs">
+              <p className="font-medium text-neutral-950">{provider.displayName}</p>
+              <p className="mt-0.5 text-neutral-500">
+                {provider.id === "manual"
+                  ? "Authorized immediately, captured on fulfillment"
+                  : `Handled by ${provider.id} payment provider`}
+              </p>
+            </div>
+          </button>
+        );
+      });
+    }
+
+    return (
+      <div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3.5">
+        <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-neutral-600" />
+        <div className="text-xs">
+          <p className="font-medium text-neutral-950">
+            {paymentProviders[0]?.displayName ?? "Manual / Cash on delivery"}
+          </p>
+          <p className="mt-0.5 text-neutral-500">Authorized immediately, captured on fulfillment</p>
+        </div>
       </div>
     );
   }
@@ -398,48 +464,7 @@ export function CheckoutView() {
 
             {renderShippingOptions()}
 
-            <div className="space-y-2">
-              {paymentProviders.length > 1 ? (
-                paymentProviders.map((provider) => {
-                  const selected = provider.id === activePaymentProviderId;
-                  return (
-                    <button
-                      key={provider.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setSelectedPaymentProviderId(provider.id)}
-                      className={`flex w-full items-start gap-3 rounded-xl p-3.5 text-left transition ${
-                        selected
-                          ? "bg-neutral-950/5 ring-1 ring-neutral-950"
-                          : "bg-neutral-50 hover:bg-neutral-100"
-                      }`}
-                    >
-                      <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-neutral-700" />
-                      <div className="text-xs">
-                        <p className="font-medium text-neutral-950">{provider.displayName}</p>
-                        <p className="mt-0.5 text-neutral-500">
-                          {provider.id === "manual"
-                            ? "Authorized immediately, captured on fulfillment"
-                            : `Handled by ${provider.id} payment provider`}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })
-              ) : (
-                <div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3.5">
-                  <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-neutral-600" />
-                  <div className="text-xs">
-                    <p className="font-medium text-neutral-950">
-                      {paymentProviders[0]?.displayName ?? "Manual / Cash on delivery"}
-                    </p>
-                    <p className="mt-0.5 text-neutral-500">
-                      Authorized immediately, captured on fulfillment
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
+            <div className="space-y-2">{renderPaymentProviders()}</div>
 
             <Button
               type="submit"

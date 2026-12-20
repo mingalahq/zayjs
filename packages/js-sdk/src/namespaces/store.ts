@@ -4,8 +4,6 @@ import type {
   CustomerAddressDTO,
   CustomerDTO,
   OrderDTO,
-  PaymentCollectionDTO,
-  PaymentRecordDTO,
   ProductCategoryDTO,
   ProductCollectionDTO,
   ProductDTO,
@@ -263,9 +261,12 @@ export function createStoreNamespace(client: ZayHttpClient) {
         options?: ZayRequestOptions,
       ) {
         return client.post<{
-          payment_collection: PaymentCollectionDTO;
-          payment: PaymentRecordDTO;
-          cart: CartDTO;
+          payment_session: {
+            sessionId: string;
+            providerId: string;
+            status: string;
+            data: Record<string, unknown>;
+          };
         }>(`/store/carts/${encodeURIComponent(cartId)}/payment-sessions`, payload, options);
       },
 

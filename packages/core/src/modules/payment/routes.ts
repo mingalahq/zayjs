@@ -61,6 +61,10 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
       throw new ZayHttpError(404, "CART_NOT_FOUND", `Cart "${cartId}" not found`);
     }
 
+    if (cart.completedAt) {
+      throw new ZayHttpError(400, "CART_COMPLETED", "Cart is already completed");
+    }
+
     const body = await parseJsonBody(c, initiatePaymentSessionSchema, { allowEmpty: true });
     const provider = providers.get("payment", body.providerId);
 

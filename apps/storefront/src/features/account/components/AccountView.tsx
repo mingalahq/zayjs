@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { Button, Card, DialogModal, Skeleton } from "@zay/ui";
 import { useState } from "react";
+import { QueryErrorState } from "@/shared/components/QueryErrorState";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatPersonName } from "@/shared/lib/format";
@@ -48,6 +49,18 @@ export function AccountView() {
           <Skeleton className="h-7 w-48" />
           <Skeleton className="h-24 w-full" />
         </Card>
+      </main>
+    );
+  }
+
+  if (sessionQuery.isError) {
+    return (
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+        <QueryErrorState
+          title="Unable to load your account"
+          error={sessionQuery.error}
+          onRetry={() => void sessionQuery.refetch()}
+        />
       </main>
     );
   }
@@ -128,22 +141,45 @@ export function AccountView() {
         })}
       </div>
 
-      {activeTab === "orders" && (
-        <OrdersTab
-          orders={orders}
-          totalCount={ordersCount}
-          isLoading={ordersQuery.isLoading}
-          hasMore={Boolean(ordersQuery.hasNextPage)}
-          isFetchingMore={ordersQuery.isFetchingNextPage}
-          onLoadMore={() => void ordersQuery.fetchNextPage()}
-        />
-      )}
+      {activeTab === "orders" &&
+        (ordersQuery.isError ? (
+          <QueryErrorState
+            title="Unable to load orders"
+            error={ordersQuery.error}
+            onRetry={() => void ordersQuery.refetch()}
+          />
+        ) : (
+          <OrdersTab
+            orders={orders}
+            totalCount={ordersCount}
+            isLoading={ordersQuery.isLoading}
+            hasMore={Boolean(ordersQuery.hasNextPage)}
+            isFetchingMore={ordersQuery.isFetchingNextPage}
+            onLoadMore={() => void ordersQuery.fetchNextPage()}
+          />
+        ))}
 
-      {activeTab === "addresses" && (
-        <AddressesTab customer={customer} isLoading={customerQuery.isLoading} />
-      )}
+      {activeTab === "addresses" &&
+        (customerQuery.isError ? (
+          <QueryErrorState
+            title="Unable to load addresses"
+            error={customerQuery.error}
+            onRetry={() => void customerQuery.refetch()}
+          />
+        ) : (
+          <AddressesTab customer={customer} isLoading={customerQuery.isLoading} />
+        ))}
 
-      {activeTab === "profile" && <ProfileTab email={user.email} profileForm={profileForm} />}
+      {activeTab === "profile" &&
+        (customerQuery.isError ? (
+          <QueryErrorState
+            title="Unable to load profile"
+            error={customerQuery.error}
+            onRetry={() => void customerQuery.refetch()}
+          />
+        ) : (
+          <ProfileTab email={user.email} profileForm={profileForm} />
+        ))}
 
       <DialogModal
         open={signOutConfirm.isOpen}

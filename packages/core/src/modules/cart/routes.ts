@@ -1,8 +1,6 @@
 import { InsufficientInventoryError } from "@zay/db";
-import { cartPaymentCollectionLink, type LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import {
-  createPaymentSessionSchema,
   type ProviderRegistryLike,
   type WorkflowDefinition,
   WorkflowExecutionError,
@@ -14,15 +12,12 @@ import type { WorkflowEngine } from "#workflow/engine";
 import type { CompleteCartInput, CompleteCartResult } from "#workflows/types";
 import type { ShippingService } from "../fulfillment/shipping-service.js";
 import { createGuestOrderToken } from "../order/order-token.js";
-import type { PaymentService } from "../payment/service.js";
 import type { RegionService } from "../region/service.js";
 import { completeCartSchema } from "./schemas.js";
 import type { CartService } from "./service.js";
 
 export interface CartStoreRouteDeps {
   cartService: CartService;
-  paymentService?: PaymentService;
-  linkRegistry?: LinkRegistry;
   workflows: WorkflowEngine;
   completeCartWorkflow: WorkflowDefinition<CompleteCartInput, CompleteCartResult>;
   /** Secret used to sign guest order confirmation tokens returned on cart completion. */
@@ -146,49 +141,6 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     }
 
     return respond.ok(c, { cart });
-  });
-
-  router.post("/:id/payment-sessions", async (c) => {
-    if (!deps.paymentService || !deps.linkRegistry) {
-      throw new ZayHttpError(500, "PAYMENT_UNAVAILABLE", "Payment session service not configured");
-    }
-
-    const cartId = c.req.param("id");
-    const cart = await deps.cartService.retrieve(cartId);
-
-    if (!cart) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
-    }
-
-    if (cart.completedAt) {
-      throw new ZayHttpError(400, "CART_COMPLETED", "Cart is already completed");
-    }
-
-    if (cart.items.length === 0) {
-      throw new ZayHttpError(
-        400,
-        "EMPTY_CART",
-        "Add items to the cart before creating a payment session",
-      );
-    }
-
-    const body = await parseJsonBody(c, createPaymentSessionSchema, {
-      allowEmpty: true,
-    });
-
-    const { collection, payment } = await deps.paymentService.authorizeCollection({
-      amount: cart.total,
-      currencyCode: cart.currencyCode,
-      referenceId: cart.id,
-      providerId: body.providerId,
-    });
-    await deps.linkRegistry.createLink(cartPaymentCollectionLink, cart.id, collection.id);
-
-    return respond.created(c, {
-      payment_collection: collection,
-      payment,
-      cart,
-    });
   });
 
   router.post("/:id/complete", async (c) => {

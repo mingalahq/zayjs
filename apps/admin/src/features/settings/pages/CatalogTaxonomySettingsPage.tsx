@@ -14,6 +14,7 @@ import {
   productTypeFormSchema,
 } from "@/features/settings/schemas/settings.schema";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
+import { QueryErrorCard } from "@/shared/components/QueryState";
 
 export function CatalogTaxonomySettingsPage() {
   const confirm = useConfirm();
@@ -44,6 +45,21 @@ export function CatalogTaxonomySettingsPage() {
         title="Product Types & Tags"
         description="Organize catalog products with reusable types and merchandising tags."
       />
+
+      {typesQuery.isError || tagsQuery.isError ? (
+        <QueryErrorCard
+          title="Unable to load product types and tags"
+          error={typesQuery.error ?? tagsQuery.error}
+          onRetry={() => {
+            if (typesQuery.isError) {
+              void typesQuery.refetch();
+            }
+            if (tagsQuery.isError) {
+              void tagsQuery.refetch();
+            }
+          }}
+        />
+      ) : null}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="space-y-4">

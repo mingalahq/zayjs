@@ -373,6 +373,14 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
     }
   });
 
+  router.all("/admin/sign-up/*", (c) =>
+    respond.error(c, {
+      status: 403,
+      code: "FORBIDDEN",
+      message: "Public admin sign-up is disabled.",
+    }),
+  );
+
   router.on(["GET", "POST"], "/admin/*", (c) => adminAuth.handler(c.req.raw));
   router.on(["GET", "POST"], "/store/*", (c) => customerAuth.handler(c.req.raw));
 

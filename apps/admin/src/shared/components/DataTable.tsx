@@ -23,7 +23,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@zay/ui";
-import { isValidElement, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { isValidElement, type ReactNode, useCallback, useRef, useState } from "react";
 import {
   DataTableFilterBar,
   type DataTableFilterDefinition,
@@ -127,23 +127,6 @@ export function DataTableTruncatedCell({
     );
     setIsOverflowing(element.scrollWidth > element.clientWidth || hasOverflowingChild);
   }, []);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Reobserve replaced child nodes when content changes.
-  useEffect(() => {
-    const element = textRef.current;
-    if (!element) {
-      return;
-    }
-
-    updateOverflow();
-
-    const resizeObserver = new ResizeObserver(updateOverflow);
-    resizeObserver.observe(element);
-    for (const child of element.querySelectorAll<HTMLElement>("*")) {
-      resizeObserver.observe(child);
-    }
-    return () => resizeObserver.disconnect();
-  }, [children, updateOverflow]);
 
   const canShowTooltip = isOverflowing && Boolean(tooltipText);
 

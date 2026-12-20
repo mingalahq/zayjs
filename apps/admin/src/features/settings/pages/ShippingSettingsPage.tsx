@@ -12,6 +12,7 @@ import type { FulfillmentSetDTO, ServiceZoneDTO } from "@zay/types";
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
+import { QueryErrorCard } from "@/shared/components/QueryState";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { ShippingDrawers } from "../components/ShippingDrawers";
@@ -154,6 +155,16 @@ export function ShippingSettingsPage() {
           <Skeleton className="h-5 w-44" />
           <Skeleton className="h-24 w-full" />
         </Card>
+      );
+    }
+
+    if (setsQuery.isError) {
+      return (
+        <QueryErrorCard
+          title="Unable to load fulfillment sets"
+          error={setsQuery.error}
+          onRetry={() => void setsQuery.refetch()}
+        />
       );
     }
 
@@ -386,41 +397,49 @@ export function ShippingSettingsPage() {
           </PermissionGate>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {profiles.length === 0 ? (
-            <span className="text-xs text-slate-400">No shipping profiles yet.</span>
-          ) : (
-            profiles.map((p) => (
-              <div
-                key={p.id}
-                className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-200/70"
-              >
-                <span className="font-medium text-slate-800">{p.name}</span>
-                <Badge variant="neutral">{p.type}</Badge>
-                <PermissionGate permission="settings:manage">
-                  <button
-                    type="button"
-                    aria-label="Delete profile"
-                    disabled={deleteProfileMutation.isPending}
-                    onClick={() => {
-                      void confirm({
-                        title: "Delete Shipping Profile",
-                        description: `Delete shipping profile "${p.name}"?`,
-                        confirmLabel: "Delete Profile",
-                        onConfirm: async () => {
-                          await deleteProfileMutation.mutateAsync(p.id);
-                        },
-                      });
-                    }}
-                    className="cursor-pointer text-slate-400 hover:text-rose-600"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </PermissionGate>
-              </div>
-            ))
-          )}
-        </div>
+        {profilesQuery.isError ? (
+          <QueryErrorCard
+            title="Unable to load shipping profiles"
+            error={profilesQuery.error}
+            onRetry={() => void profilesQuery.refetch()}
+          />
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {profiles.length === 0 ? (
+              <span className="text-xs text-slate-400">No shipping profiles yet.</span>
+            ) : (
+              profiles.map((p) => (
+                <div
+                  key={p.id}
+                  className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-200/70"
+                >
+                  <span className="font-medium text-slate-800">{p.name}</span>
+                  <Badge variant="neutral">{p.type}</Badge>
+                  <PermissionGate permission="settings:manage">
+                    <button
+                      type="button"
+                      aria-label="Delete profile"
+                      disabled={deleteProfileMutation.isPending}
+                      onClick={() => {
+                        void confirm({
+                          title: "Delete Shipping Profile",
+                          description: `Delete shipping profile "${p.name}"?`,
+                          confirmLabel: "Delete Profile",
+                          onConfirm: async () => {
+                            await deleteProfileMutation.mutateAsync(p.id);
+                          },
+                        });
+                      }}
+                      className="cursor-pointer text-slate-400 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </PermissionGate>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </Card>
 
       {renderFulfillmentSets()}

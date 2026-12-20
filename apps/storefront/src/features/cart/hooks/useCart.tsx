@@ -61,18 +61,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const res = await cartApi.retrieve(cartId);
 
         if (res.cart.completedAt) {
-          window.localStorage.removeItem(CART_STORAGE_KEY);
-          setCartId(null);
-
           return null;
         }
 
         return res.cart;
       } catch (err) {
         if (err instanceof ZayApiError && (err.status === 404 || err.status === 410)) {
-          window.localStorage.removeItem(CART_STORAGE_KEY);
-          setCartId(null);
-
           return null;
         }
 
@@ -81,6 +75,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     },
     enabled: Boolean(cartId),
   });
+
+  useEffect(() => {
+    if (cartId && cartQuery.isSuccess && cartQuery.data === null) {
+      window.localStorage.removeItem(CART_STORAGE_KEY);
+      setCartId(null);
+    }
+  }, [cartId, cartQuery.data, cartQuery.isSuccess]);
 
   const setCartCache = useCallback(
     (nextCart: CartDTO) => {
@@ -184,6 +185,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     queryClient.removeQueries({ queryKey: storeQueryKeys.cart.all() });
   }, [queryClient]);
 
+  const { mutateAsync: addItemAsync, isPending: isAdding } = addMutation;
+  const { mutateAsync: updateQtyAsync, isPending: isUpdatingQuantity } = qtyMutation;
+  const { mutateAsync: applyPromoAsync, isPending: isApplyingPromoAdd } = promoMutation;
+  const { mutateAsync: removePromoAsync, isPending: isRemovingPromo } = removePromoMutation;
+  const isApplyingPromo = isApplyingPromoAdd || isRemovingPromo;
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
   const cart = cartQuery.data ?? null;
   const itemCount = useMemo(
     () => (cart?.items ?? []).reduce((sum, item) => sum + item.quantity, 0),
@@ -196,40 +205,45 @@ export function CartProvider({ children }: { children: ReactNode }) {
       cartId,
       isLoading: !hydrated || (Boolean(cartId) && cartQuery.isLoading),
       drawerOpen,
-      openDrawer: () => setDrawerOpen(true),
-      closeDrawer: () => setDrawerOpen(false),
+      openDrawer,
+      closeDrawer,
       itemCount,
       addToCart: async (vars) => {
-        await addMutation.mutateAsync(vars);
+        await addItemAsync(vars);
       },
-      isAdding: addMutation.isPending,
+      isAdding,
       updateQuantity: async (lineId, quantity) => {
-        await qtyMutation.mutateAsync({ lineId, quantity });
+        await updateQtyAsync({ lineId, quantity });
       },
-      isUpdatingQuantity: qtyMutation.isPending,
+      isUpdatingQuantity,
       applyPromo: async (code) => {
-        await promoMutation.mutateAsync(code);
+        await applyPromoAsync(code);
       },
       removePromo: async (code) => {
-        await removePromoMutation.mutateAsync(code);
+        await removePromoAsync(code);
       },
-      isApplyingPromo: promoMutation.isPending || removePromoMutation.isPending,
+      isApplyingPromo,
       syncCart: setCartCache,
       clearCart,
     }),
     [
-      addMutation,
+      addItemAsync,
+      applyPromoAsync,
       cart,
       cartId,
       cartQuery.isLoading,
       clearCart,
+      closeDrawer,
       drawerOpen,
       hydrated,
+      isAdding,
+      isApplyingPromo,
+      isUpdatingQuantity,
       itemCount,
-      promoMutation,
-      qtyMutation,
-      removePromoMutation,
+      openDrawer,
+      removePromoAsync,
       setCartCache,
+      updateQtyAsync,
     ],
   );
 

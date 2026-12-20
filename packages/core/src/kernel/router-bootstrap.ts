@@ -120,7 +120,17 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     createRequestContextMiddleware({ logRequests: config.server?.logRequests ?? false }),
   );
   app.use("*", securityHeadersMiddleware);
-  app.use("*", createBodyLimitMiddleware(config.server?.maxBodyBytes ?? 2 * 1024 * 1024));
+  const defaultMaxBodyBytes = config.server?.maxBodyBytes ?? 2 * 1024 * 1024;
+  const uploadMaxBodyBytes = Math.max(defaultMaxBodyBytes, 7 * 1024 * 1024);
+  const defaultBodyLimit = createBodyLimitMiddleware(defaultMaxBodyBytes);
+  const uploadBodyLimit = createBodyLimitMiddleware(uploadMaxBodyBytes);
+  app.use("*", (c, next) => {
+    if (c.req.method === "POST" && c.req.path === "/admin/uploads") {
+      return uploadBodyLimit(c, next);
+    }
+
+    return defaultBodyLimit(c, next);
+  });
 
   // Rate limit authentication, checkout, order lookup, upload, and CSV import endpoints
   const rateLimitCfg = config.server?.rateLimit;
@@ -374,8 +384,6 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     "/carts",
     createCartStoreRouter({
       cartService: modules.cart,
-      paymentService: modules.payment,
-      linkRegistry,
       workflows,
       completeCartWorkflow: coreWorkflows.completeCart,
       orderTokenSecret,
