@@ -141,7 +141,7 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
   async retryFailed(jobId: string): Promise<boolean> {
     const job = await this.queue.getJob(jobId);
 
-    if (!job) {
+    if (!job || !(await job.isFailed())) {
       return false;
     }
 
@@ -153,7 +153,7 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
   async removeFailed(jobId: string): Promise<boolean> {
     const job = await this.queue.getJob(jobId);
 
-    if (!job) {
+    if (!job || !(await job.isFailed())) {
       return false;
     }
 

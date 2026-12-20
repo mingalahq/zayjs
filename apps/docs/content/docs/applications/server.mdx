@@ -32,8 +32,8 @@ flowchart LR
   EDGE --> RATE --> AUTH --> IDEM --> ROUTE
 ```
 
-1. Edge middleware: `createRequestContextMiddleware` sets `X-Request-Id`, `securityHeadersMiddleware` adds security headers, and `createBodyLimitMiddleware` caps request bodies (`2 MB` by default). CORS rules from `@zay/server` also apply here.
-2. Rate limiting: requests to `/auth/*` and `/store/carts/:id/complete` are throttled, using an in-memory store or Redis when `@zay/queue-bullmq` is active.
+1. Edge middleware: `createRequestContextMiddleware` sets `X-Request-Id`, `securityHeadersMiddleware` adds security headers, and `createBodyLimitMiddleware` caps request bodies (`2 MiB` by default, or `7 MiB` on `POST /admin/uploads` for `5 MiB` image uploads). CORS rules from `@zay/server` also apply here.
+2. Rate limiting: requests to `/auth/*`, `/store/carts/:id/complete`, `/store/carts/:id/promotions`, `/store/carts/:id/payment-sessions`, `/store/orders/:id`, `/admin/uploads`, and `/admin/products/import/csv` are throttled, using an in-memory store or Redis when `@zay/queue-bullmq` is active.
 3. Actor isolation: `/admin/*` resolves the `zay_admin` cookie or an `sk_zay_*` secret key into `principal`. `/store/*` resolves the `zay_store` cookie into `authUser` and the `x-publishable-api-key` header into a sales channel scope.
 4. Idempotency and routing: requests with an `Idempotency-Key` header are deduplicated, then dispatched to the core routers or mounted custom module routers.
 5. Error handling: `handleKernelError` turns uncaught errors into `{ error: { code, message, details, request_id } }` without leaking SQL details. Unique violations from `@zay/db` map to `409 CONFLICT`, and foreign-key violations to `422 INVALID_REFERENCE`.

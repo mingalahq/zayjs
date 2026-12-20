@@ -37,7 +37,7 @@ The package has no library exports. It ships one binary:
 | `--private` | Default | Sets `distribution: "private"` and `"private": true` in `package.json` |
 | `--public` | Off | Sets `distribution: "public"` and `"private": false` for npm publishing |
 | `--force` | Off | Allows a non-empty target directory; overwrites generated files and leaves other files untouched |
-| `-h`, `--help` | Off | Prints usage help and exits (`0` when `<module-name>` is given, `1` otherwise) |
+| `-h`, `--help` | Off | Prints usage help and exits with code `0` |
 
 Without `--force`, the CLI refuses to write into a non-empty directory and exits with code `1` and an explanatory message.
 

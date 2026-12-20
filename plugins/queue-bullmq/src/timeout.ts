@@ -17,6 +17,12 @@ export async function withTimeout<T>(
     }, timeoutMs);
   });
 
+  promise.catch(() => {});
+
+  // Prevent late rejections from the underlying Redis command from becoming unhandledRejection
+  // events after the timeout branch wins the race.
+  promise.catch(() => {});
+
   try {
     return await Promise.race([promise, timeout]);
   } finally {

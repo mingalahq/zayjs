@@ -63,8 +63,9 @@ export function parseRedisConnectionOptions(redisUrl: string): RedisOptions {
     db = parsedDb;
   }
 
+  const normalizedHost = parsed.hostname.replace(/^\[|\]$/g, "");
   const options: RedisOptions = {
-    host: parsed.hostname || "127.0.0.1",
+    host: normalizedHost || "127.0.0.1",
     port,
     username: parsed.username ? decodeURIComponent(parsed.username) : undefined,
     password: parsed.password ? decodeURIComponent(parsed.password) : undefined,

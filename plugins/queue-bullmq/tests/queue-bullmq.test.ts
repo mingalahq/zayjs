@@ -269,4 +269,53 @@ describe("@zay/queue-bullmq", () => {
     await expect(outbox.close()).rejects.toThrow("worker close timeout");
     expect(closeQueue).toHaveBeenCalledTimes(1);
   });
+
+  it("swallows late rejections after withTimeout, guards non-failed DLQ jobs, and normalizes IPv6 hosts", async () => {
+    // 1. Late rejection after timeout must not emit unhandledRejection
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+
+    try {
+      let rejectLater!: (err: Error) => void;
+      const slow = new Promise<string>((_, reject) => {
+        rejectLater = reject;
+      });
+
+      await expect(withTimeout(slow, "ping", 10)).rejects.toThrow(/timed out/);
+      rejectLater(new Error("late redis disconnect"));
+      await new Promise((resolve) => setTimeout(resolve, 25));
+
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+
+    // 2. retryFailed / removeFailed must ignore non-failed jobs
+    const retry = vi.fn();
+    const remove = vi.fn();
+    const outbox = Object.assign(Object.create(BullMQOutboxQueue.prototype), {
+      queueName: WEBHOOK_QUEUE_NAME,
+      attempts: 5,
+      worker: null,
+      queue: {
+        getJob: vi.fn().mockResolvedValue({
+          isFailed: vi.fn().mockResolvedValue(false),
+          retry,
+          remove,
+        }),
+      },
+    }) as BullMQOutboxQueue;
+
+    expect(await outbox.retryFailed("job_active")).toBe(false);
+    expect(await outbox.removeFailed("job_active")).toBe(false);
+    expect(retry).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+
+    // 3. IPv6 host brackets are stripped for ioredis
+    const ipv6 = parseRedisConnectionOptions("redis://[::1]:6379/2");
+    expect(ipv6.host).toBe("::1");
+    expect(ipv6.port).toBe(6379);
+    expect(ipv6.db).toBe(2);
+  });
 });

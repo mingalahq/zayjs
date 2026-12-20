@@ -50,7 +50,7 @@ Both auth instances enable Better Auth's `bearer()` plugin, so clients can choos
 
 ## Staff Setup and Invites
 
-- First-run setup: `GET /auth/admin/status` reports whether an admin exists. `POST /auth/admin/setup` creates the initial `super_admin`, and returns `403 ADMIN_EXISTS` once any staff account exists.
+- First-run setup: `GET /auth/admin/status` reports whether an admin exists. `POST /auth/admin/setup` creates the initial `super_admin`, and returns `403 ADMIN_EXISTS` once any staff account exists. Public self-signup on `/auth/admin/sign-up/*` is explicitly disabled (`403 FORBIDDEN`).
 - Staff invites: an admin creates an invite with an assigned role (`POST /admin/invites`). The invited staff member opens `/invite?token=...` in Zay Admin, sets a password, and joins immediately.
 - Password reset: Zay Admin (`/forgot-password`, `/reset-password`) and the storefront (`/account` → Forgot Password → `/account/reset-password`) both send reset tokens through `providers.getNotificationByChannel("email")`.
 

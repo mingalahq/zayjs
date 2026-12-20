@@ -75,15 +75,15 @@ Core routes and custom modules return `{ data }` or `{ data, metadata }` on succ
 | `409` | `INSUFFICIENT_INVENTORY` | Not enough stock to reserve. |
 | `409` | `IDEMPOTENCY_KEY_MISMATCH` | The key was already used with a different request payload. |
 | `409` | `IDEMPOTENCY_IN_PROGRESS` | A request with the same key is still running. |
-| `413` | `PAYLOAD_TOO_LARGE` | The body exceeds `server.maxBodyBytes`. |
+| `413` | `PAYLOAD_TOO_LARGE` | The body exceeds `server.maxBodyBytes` (or `7 MiB` on `POST /admin/uploads`). |
 | `422` | `INVALID_REFERENCE` | Foreign key violation: a referenced record is missing or still in use. |
-| `429` | `RATE_LIMITED` | Rate limit exceeded on `/auth/*` or `/store/carts/:id/complete`. |
+| `429` | `RATE_LIMITED` | Rate limit exceeded on `/auth/*`, checkout, promotions, payment sessions, order lookup, uploads, or CSV imports. |
 | `500` | `INTERNAL_SERVER_ERROR` | Unhandled server error. |
 | `503` | `SERVICE_UNAVAILABLE` | The `/health/ready` database check failed. |
 
 ## Auth API (`/auth/*`)
 
-ZayJS defines the setup, status, `me`, and invite routes. All other `GET` and `POST` requests under `/auth/admin/*` and `/auth/store/*` are handled by the matching Better Auth instance.
+ZayJS defines the setup, status, `me`, and invite routes, and explicitly blocks public admin self-signup (`/auth/admin/sign-up/*` returns `403 FORBIDDEN`). All other `GET` and `POST` requests under `/auth/admin/*` and `/auth/store/*` are handled by the matching Better Auth instance.
 
 ### Admin Staff
 
@@ -268,14 +268,14 @@ Admin list endpoints used by tables support server-side search and sorting. `q` 
 | `POST` | `/admin/orders/:id/edits` | `orders:write` |
 | `GET` | `/admin/orders/:id/exchanges` | `orders:read` |
 | `POST` | `/admin/orders/:id/exchanges` | `orders:write` |
-
-`GET /admin/orders` supports the `customer_id` query parameter to filter orders.
-Use `GET /admin/orders/events?customer_id=:id&limit=20&offset=0` to retrieve a
-customer's order activity using server-side pagination.
 | `POST` | `/admin/orders/:id/exchanges/:exchangeId/cancel` | `orders:write` |
 | `GET` | `/admin/orders/:id/claims` | `orders:read` |
 | `POST` | `/admin/orders/:id/claims` | `orders:write` |
 | `POST` | `/admin/orders/:id/claims/:claimId/resolve` | `orders:write` |
+
+`GET /admin/orders` supports the `customer_id` query parameter to filter orders.
+Use `GET /admin/orders/events?customer_id=:id&limit=20&offset=0` to retrieve a
+customer's order activity using server-side pagination.
 
 ### Order Fulfillments
 

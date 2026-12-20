@@ -16,9 +16,11 @@ Values in `zay.config.ts` take precedence over the matching environment variable
 | `port` | `number` | `PORT`, else `9000` | HTTP listen port. |
 | `corsOrigins` | `string[]` | `CORS_ORIGINS` | Explicit browser CORS origin allowlist. |
 | `requirePublishableKey` | `boolean` | `false` | Require `x-publishable-api-key` on all `/store/*` routes. |
-| `rateLimit.windowMs` | `number` | `60000` | Rate-limit window for `/auth/*` and `/store/carts/:id/complete`. |
-| `rateLimit.maxRequests` | `number` | `120` | Maximum requests per window for the same routes. |
-| `maxBodyBytes` | `number` | `2097152` (2 MB) | Global request body size cap. |
+| `rateLimit.windowMs` | `number` | `60000` | Rate-limit window for `/auth/*`, checkout, promotions, payment sessions, order lookup, uploads, and CSV imports. |
+| `rateLimit.maxRequests` | `number` | `120` | Default maximum requests per window across rate-limited endpoints. |
+| `rateLimit.authMax` | `number` | `30` | Maximum requests per window for `/auth/*` endpoints. |
+| `rateLimit.trustProxy` | `boolean \| number` | `false` | Trust `X-Forwarded-For` hops behind a reverse proxy or load balancer (set to `true` or the hop count). |
+| `maxBodyBytes` | `number` | `2097152` (2 MiB) | Global request body size cap (`POST /admin/uploads` automatically allows at least `7 MiB` for `5 MiB` binary/base64 uploads). |
 | `logRequests` | `boolean` | `false` | Write one structured JSON log line per request. |
 
 ### `database`

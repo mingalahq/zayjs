@@ -44,7 +44,7 @@ REDIS_URL=rediss://user:pass@redis-host:6380
 WORKER_MODE=web   # "web" on HTTP replicas, "worker" on background worker pods, "all" for single-tier
 ```
 
-- Web replicas (`WORKER_MODE=web`) serve HTTP traffic behind a load balancer and run no background consumers.
+- Web replicas (`WORKER_MODE=web`) serve HTTP traffic behind a load balancer and run no background consumers. Set `server.rateLimit.trustProxy` (e.g. `1` for a single ALB/nginx hop) in `zay.config.ts` so per-client rate limiting reads the real client IP instead of the proxy IP.
 - Worker replicas (`WORKER_MODE=worker`) process the BullMQ `zay-webhooks` and `zay-cron` queues, so webhook retries never slow down checkout.
 - Media storage: the default `LocalDiskStorageProvider` writes to the container's local disk. With multiple replicas, register a `StorageProvider` backed by shared object storage (such as S3 or R2) so uploads survive restarts. ZayJS does not ship an official object-storage plugin yet.
 
