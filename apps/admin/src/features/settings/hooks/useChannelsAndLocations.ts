@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@zay/ui";
+import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { settingsApi } from "../api/settings.api";
 
 type ListParams = { q?: string; sort?: string; direction?: "asc" | "desc" };
@@ -15,61 +14,34 @@ export function useSalesChannelsList(enabled = true, params: ListParams = {}) {
 }
 
 export function useSalesChannelMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  const createMutation = useMutation({
+  const createMutation = useAppMutation({
     mutationFn: settingsApi.createSalesChannel,
-    onSuccess: () => {
-      toast.success("Sales channel created successfully.");
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.settings.salesChannels(),
-      });
-    },
-    onError: (err) =>
-      toast.error("Unable to create sales channel.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: [queryKeys.settings.salesChannels()],
+    successMessage: "Sales channel created successfully.",
+    errorMessage: "Unable to create sales channel.",
   });
 
-  const linkProductMutation = useMutation({
+  const linkProductMutation = useAppMutation({
     mutationFn: (vars: { channelId: string; productId: string }) =>
       settingsApi.linkProductToChannel(vars.channelId, vars.productId),
-    onSuccess: () => {
-      toast.success("Product linked to sales channel successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.products.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to link product to sales channel.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: [queryKeys.products.all()],
+    successMessage: "Product linked to sales channel successfully.",
+    errorMessage: "Unable to link product to sales channel.",
   });
 
-  const unlinkProductMutation = useMutation({
+  const unlinkProductMutation = useAppMutation({
     mutationFn: (vars: { channelId: string; productId: string }) =>
       settingsApi.unlinkProductFromChannel(vars.channelId, vars.productId),
-    onSuccess: () => {
-      toast.success("Product unlinked from sales channel successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.products.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to unlink product from sales channel.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: [queryKeys.products.all()],
+    successMessage: "Product unlinked from sales channel successfully.",
+    errorMessage: "Unable to unlink product from sales channel.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: settingsApi.deleteSalesChannel,
-    onSuccess: () => {
-      toast.success("Sales channel deleted successfully.");
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.settings.salesChannels(),
-      });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete sales channel.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: [queryKeys.settings.salesChannels()],
+    successMessage: "Sales channel deleted successfully.",
+    errorMessage: "Unable to delete sales channel.",
   });
 
   return { createMutation, linkProductMutation, unlinkProductMutation, deleteMutation };
@@ -83,65 +55,36 @@ export function useStockLocationsList(params: ListParams = {}) {
 }
 
 export function useStockLocationMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateKeys = [queryKeys.settings.stockLocations()];
 
-  const createMutation = useMutation({
+  const createMutation = useAppMutation({
     mutationFn: settingsApi.createLocation,
-    onSuccess: () => {
-      toast.success("Stock location created successfully.");
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.settings.stockLocations(),
-      });
-    },
-    onError: (err) =>
-      toast.error("Unable to create stock location.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys,
+    successMessage: "Stock location created successfully.",
+    errorMessage: "Unable to create stock location.",
   });
 
-  const linkChannelMutation = useMutation({
+  const linkChannelMutation = useAppMutation({
     mutationFn: (vars: { locationId: string; channelId: string }) =>
       settingsApi.linkChannelToLocation(vars.locationId, vars.channelId),
-    onSuccess: () => {
-      toast.success("Sales channel linked to stock location successfully.");
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.settings.stockLocations(),
-      });
-    },
-    onError: (err) =>
-      toast.error("Unable to link sales channel.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys,
+    successMessage: "Sales channel linked to stock location successfully.",
+    errorMessage: "Unable to link sales channel.",
   });
 
-  const unlinkChannelMutation = useMutation({
+  const unlinkChannelMutation = useAppMutation({
     mutationFn: (vars: { locationId: string; channelId: string }) =>
       settingsApi.unlinkChannelFromLocation(vars.locationId, vars.channelId),
-    onSuccess: () => {
-      toast.success("Sales channel unlinked from stock location.");
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.settings.stockLocations(),
-      });
-    },
-    onError: (err) =>
-      toast.error("Unable to unlink sales channel.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys,
+    successMessage: "Sales channel unlinked from stock location.",
+    errorMessage: "Unable to unlink sales channel.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: settingsApi.deleteLocation,
-    onSuccess: () => {
-      toast.success("Stock location deleted successfully.");
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.settings.stockLocations(),
-      });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete stock location.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys,
+    successMessage: "Stock location deleted successfully.",
+    errorMessage: "Unable to delete stock location.",
   });
 
   return { createMutation, linkChannelMutation, unlinkChannelMutation, deleteMutation };

@@ -7,7 +7,7 @@ import {
 import { PermissionGate } from "@zay/admin-sdk";
 import type { CustomerGroupDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -54,47 +54,53 @@ export function CustomerGroupsPage() {
     overlay.close();
   }
 
-  const columns: DataTableColumn<CustomerGroupDTO>[] = [
-    {
-      key: "name",
-      header: "Group Name",
-      sortable: true,
-      maxWidth: 220,
-      text: (g) => g.name,
-      render: (g) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <Users className="h-4 w-4" />
+  const openOverlay = overlay.open;
+  const columns = useMemo<DataTableColumn<CustomerGroupDTO>[]>(
+    () => [
+      {
+        key: "name",
+        header: "Group Name",
+        sortable: true,
+        maxWidth: 220,
+        text: (g) => g.name,
+        render: (g) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <Users className="h-4 w-4" />
+            </div>
+            <span className="font-medium text-slate-900">{g.name}</span>
           </div>
-          <span className="font-medium text-slate-900">{g.name}</span>
-        </div>
-      ),
-    },
-    {
-      key: "createdAt",
-      header: "Created",
-      nowrap: true,
-      sortable: true,
-      render: (g) => <span className="text-xs text-slate-500">{formatDateTime(g.createdAt)}</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (g) => (
-        <PermissionGate permission="customers:write">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => overlay.open({ type: "assign", group: g })}
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            Add Customer
-          </Button>
-        </PermissionGate>
-      ),
-    },
-  ];
+        ),
+      },
+      {
+        key: "createdAt",
+        header: "Created",
+        nowrap: true,
+        sortable: true,
+        render: (g) => (
+          <span className="text-xs text-slate-500">{formatDateTime(g.createdAt)}</span>
+        ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (g) => (
+          <PermissionGate permission="customers:write">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => openOverlay({ type: "assign", group: g })}
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Add Customer
+            </Button>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [openOverlay],
+  );
 
   return (
     <div className="space-y-6">

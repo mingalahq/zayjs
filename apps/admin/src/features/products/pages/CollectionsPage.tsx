@@ -3,7 +3,7 @@ import { IconStack2 as Layers, IconPlus as Plus, IconTrash as Trash2 } from "@ta
 import { PermissionGate } from "@zay/admin-sdk";
 import type { ProductCollectionDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -60,67 +60,73 @@ export function CollectionsPage() {
     overlay.close();
   }
 
-  const columns: DataTableColumn<ProductCollectionDTO>[] = [
-    {
-      key: "title",
-      header: "Collection",
-      sortable: true,
-      maxWidth: 220,
-      text: (col) => col.title,
-      render: (col) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <Layers className="h-4 w-4" />
+  const openOverlay = overlay.open;
+  const { mutateAsync: deleteCollectionAsync, isPending: isDeletingCollection } = deleteMutation;
+
+  const columns = useMemo<DataTableColumn<ProductCollectionDTO>[]>(
+    () => [
+      {
+        key: "title",
+        header: "Collection",
+        sortable: true,
+        maxWidth: 220,
+        text: (col) => col.title,
+        render: (col) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <Layers className="h-4 w-4" />
+            </div>
+            <span className="font-medium text-slate-900">{col.title}</span>
           </div>
-          <span className="font-medium text-slate-900">{col.title}</span>
-        </div>
-      ),
-    },
-    {
-      key: "handle",
-      header: "Handle",
-      sortable: true,
-      maxWidth: 180,
-      text: (col) => `/${col.handle}`,
-      render: (col) => <span className="font-mono text-xs text-slate-500">/{col.handle}</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (col) => (
-        <PermissionGate permission="products:write">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => overlay.open({ type: "edit", collection: col })}
-            >
-              Edit
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Delete collection ${col.title}`}
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                void confirm({
-                  title: "Delete Collection",
-                  description: `Delete "${col.title}"? Products in this collection will be unlinked. This cannot be undone.`,
-                  confirmLabel: "Delete Collection",
-                  onConfirm: async () => {
-                    await deleteMutation.mutateAsync(col.id);
-                  },
-                });
-              }}
-            >
-              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-            </Button>
-          </div>
-        </PermissionGate>
-      ),
-    },
-  ];
+        ),
+      },
+      {
+        key: "handle",
+        header: "Handle",
+        sortable: true,
+        maxWidth: 180,
+        text: (col) => `/${col.handle}`,
+        render: (col) => <span className="font-mono text-xs text-slate-500">/{col.handle}</span>,
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (col) => (
+          <PermissionGate permission="products:write">
+            <div className="flex items-center justify-end gap-1.5">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openOverlay({ type: "edit", collection: col })}
+              >
+                Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Delete collection ${col.title}`}
+                disabled={isDeletingCollection}
+                onClick={() => {
+                  void confirm({
+                    title: "Delete Collection",
+                    description: `Delete "${col.title}"? Products in this collection will be unlinked. This cannot be undone.`,
+                    confirmLabel: "Delete Collection",
+                    onConfirm: async () => {
+                      await deleteCollectionAsync(col.id);
+                    },
+                  });
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+              </Button>
+            </div>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [confirm, deleteCollectionAsync, isDeletingCollection, openOverlay],
+  );
 
   return (
     <div className="space-y-6">

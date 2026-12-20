@@ -1,8 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { PriceListStatus } from "@zay/types";
-import { useToast } from "@zay/ui";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { priceListsApi } from "../api/price-lists.api";
 
 export function usePriceLists(params: Parameters<typeof priceListsApi.list>[0] = {}) {
@@ -21,57 +20,39 @@ export function usePriceListDetail(id: string | undefined) {
 }
 
 export function useCreatePriceList() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
+  return useAppMutation({
     mutationFn: priceListsApi.create,
-    onSuccess: () => {
-      toast.success("Price list created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.priceLists.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to create price list.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.priceLists.all()],
+    successMessage: "Price list created successfully.",
+    errorMessage: "Unable to create price list.",
   });
 }
 
 export function usePriceListDetailActions(id: string) {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  const addPriceMutation = useMutation({
+  const addPriceMutation = useAppMutation({
     mutationFn: (prices: Array<{ priceSetId: string; currencyCode: string; amount: number }>) =>
       priceListsApi.addPrices(id, prices),
-    onSuccess: () => {
-      toast.success("Price added successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.priceLists.detail(id) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.priceLists.all() });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.products.all() });
-    },
-    onError: (err) => toast.error("Unable to add price.", { description: getErrorMessage(err) }),
+    invalidateKeys: [
+      queryKeys.priceLists.detail(id),
+      queryKeys.priceLists.all(),
+      queryKeys.products.all(),
+    ],
+    successMessage: "Price added successfully.",
+    errorMessage: "Unable to add price.",
   });
 
-  const updateStatusMutation = useMutation({
+  const updateStatusMutation = useAppMutation({
     mutationFn: (status: PriceListStatus) => priceListsApi.updateStatus(id, status),
-    onSuccess: () => {
-      toast.success("Price list status updated successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.priceLists.all() });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.priceLists.detail(id) });
-    },
-    onError: (err) =>
-      toast.error("Unable to update price list status.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: [queryKeys.priceLists.all(), queryKeys.priceLists.detail(id)],
+    successMessage: "Price list status updated successfully.",
+    errorMessage: "Unable to update price list status.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: () => priceListsApi.delete(id),
-    onSuccess: () => {
-      toast.success("Price list deleted successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.priceLists.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete price list.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.priceLists.all()],
+    successMessage: "Price list deleted successfully.",
+    errorMessage: "Unable to delete price list.",
   });
 
   return { addPriceMutation, updateStatusMutation, deleteMutation };

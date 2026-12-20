@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@zay/ui";
+import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { settingsApi } from "../api/settings.api";
 
 export function useRbacRoles(
@@ -22,10 +21,9 @@ export function useRbacPermissions(enabled: boolean) {
 }
 
 export function useRbacRoleMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateKeys = [queryKeys.settings.roles()];
 
-  const saveMutation = useMutation({
+  const saveMutation = useAppMutation({
     mutationFn: (vars: {
       id?: string;
       name: string;
@@ -35,20 +33,17 @@ export function useRbacRoleMutations() {
       const { id, ...payload } = vars;
       return id ? settingsApi.updateRole(id, payload) : settingsApi.createRole(payload);
     },
-    onSuccess: (_, vars) => {
-      toast.success(vars.id ? "Role updated successfully." : "Role created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.roles() });
-    },
-    onError: (err) => toast.error("Unable to save role.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: (_, vars) =>
+      vars.id ? "Role updated successfully." : "Role created successfully.",
+    errorMessage: "Unable to save role.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: settingsApi.deleteRole,
-    onSuccess: () => {
-      toast.success("Role deleted successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.roles() });
-    },
-    onError: (err) => toast.error("Unable to delete role.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: "Role deleted successfully.",
+    errorMessage: "Unable to delete role.",
   });
 
   return { saveMutation, deleteMutation };
@@ -64,40 +59,28 @@ export function useApiKeysList(
 }
 
 export function useApiKeyMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateKeys = [queryKeys.settings.apiKeys()];
 
-  const createMutation = useMutation({
+  const createMutation = useAppMutation({
     mutationFn: settingsApi.createApiKey,
-    onSuccess: () => {
-      toast.success("API key created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.apiKeys() });
-    },
-    onError: (err) =>
-      toast.error("Unable to create API key.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: "API key created successfully.",
+    errorMessage: "Unable to create API key.",
   });
 
-  const revokeMutation = useMutation({
+  const revokeMutation = useAppMutation({
     mutationFn: settingsApi.revokeApiKey,
-    onSuccess: () => {
-      toast.success("API key revoked successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.apiKeys() });
-    },
-    onError: (err) =>
-      toast.error("Unable to revoke API key.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: "API key revoked successfully.",
+    errorMessage: "Unable to revoke API key.",
   });
 
-  const syncChannelsMutation = useMutation({
+  const syncChannelsMutation = useAppMutation({
     mutationFn: (vars: { id: string; add: string[]; remove: string[] }) =>
       settingsApi.syncApiKeyChannels(vars.id, { add: vars.add, remove: vars.remove }),
-    onSuccess: () => {
-      toast.success("API key channels updated successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.apiKeys() });
-    },
-    onError: (err) =>
-      toast.error("Unable to update API key channels.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys,
+    successMessage: "API key channels updated successfully.",
+    errorMessage: "Unable to update API key channels.",
   });
 
   return { createMutation, revokeMutation, syncChannelsMutation };

@@ -9,7 +9,7 @@ import {
 import { PermissionGate } from "@zay/admin-sdk";
 import type { StockLocationDTO } from "@zay/types";
 import { Badge, Button, Combobox, Drawer, Field, Input, PageHeader, StatusBadge } from "@zay/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -102,94 +102,100 @@ export function LocationsSettingsPage() {
     });
   }
 
-  const columns: DataTableColumn<StockLocationWithChannels>[] = [
-    {
-      key: "name",
-      header: "Warehouse / Location",
-      sortable: true,
-      maxWidth: 220,
-      text: (loc) =>
-        loc.address
-          ? `${loc.name} - ${loc.address.address1}, ${loc.address.city} (${loc.address.countryCode.toUpperCase()})`
-          : loc.name,
-      render: (loc) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <MapPin className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="font-medium text-slate-900">{loc.name}</p>
-            <p className="text-xs text-slate-500">
-              {loc.address
-                ? `${loc.address.address1}, ${loc.address.city} (${loc.address.countryCode.toUpperCase()})`
-                : "No address set"}
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "channels",
-      header: "Sales Channels",
-      render: (loc) => {
-        const ids = loc.salesChannelIds ?? [];
+  const openOverlay = overlay.open;
+  const { mutateAsync: deleteLocationAsync, isPending: isDeletingLocation } = deleteMutation;
 
-        if (ids.length === 0) {
-          return <span className="text-xs text-slate-400">Unassigned</span>;
-        }
-
-        return (
-          <div className="flex flex-wrap gap-1.5">
-            {ids.map((scId) => (
-              <Badge key={scId} variant="neutral">
-                {channelById.get(scId)?.name ?? scId}
-              </Badge>
-            ))}
+  const columns = useMemo<DataTableColumn<StockLocationWithChannels>[]>(
+    () => [
+      {
+        key: "name",
+        header: "Warehouse / Location",
+        sortable: true,
+        maxWidth: 220,
+        text: (loc) =>
+          loc.address
+            ? `${loc.name} - ${loc.address.address1}, ${loc.address.city} (${loc.address.countryCode.toUpperCase()})`
+            : loc.name,
+        render: (loc) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <MapPin className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">{loc.name}</p>
+              <p className="text-xs text-slate-500">
+                {loc.address
+                  ? `${loc.address.address1}, ${loc.address.city} (${loc.address.countryCode.toUpperCase()})`
+                  : "No address set"}
+              </p>
+            </div>
           </div>
-        );
+        ),
       },
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (loc) => (
-        <PermissionGate permission="inventory:write">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setSelectedChannelId("");
-                overlay.open({ type: "link-channels", locationId: loc.id });
-              }}
-            >
-              <Link2 className="h-3.5 w-3.5" />
-              Manage Channels
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Delete stock location ${loc.name}`}
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                void confirm({
-                  title: "Delete Stock Location",
-                  description: `Delete "${loc.name}"? Inventory levels linked to this location may be affected.`,
-                  confirmLabel: "Delete Location",
-                  onConfirm: async () => {
-                    await deleteMutation.mutateAsync(loc.id);
-                  },
-                });
-              }}
-            >
-              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-            </Button>
-          </div>
-        </PermissionGate>
-      ),
-    },
-  ];
+      {
+        key: "channels",
+        header: "Sales Channels",
+        render: (loc) => {
+          const ids = loc.salesChannelIds ?? [];
+
+          if (ids.length === 0) {
+            return <span className="text-xs text-slate-400">Unassigned</span>;
+          }
+
+          return (
+            <div className="flex flex-wrap gap-1.5">
+              {ids.map((scId) => (
+                <Badge key={scId} variant="neutral">
+                  {channelById.get(scId)?.name ?? scId}
+                </Badge>
+              ))}
+            </div>
+          );
+        },
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (loc) => (
+          <PermissionGate permission="inventory:write">
+            <div className="flex items-center justify-end gap-1.5">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setSelectedChannelId("");
+                  openOverlay({ type: "link-channels", locationId: loc.id });
+                }}
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                Manage Channels
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Delete stock location ${loc.name}`}
+                disabled={isDeletingLocation}
+                onClick={() => {
+                  void confirm({
+                    title: "Delete Stock Location",
+                    description: `Delete "${loc.name}"? Inventory levels linked to this location may be affected.`,
+                    confirmLabel: "Delete Location",
+                    onConfirm: async () => {
+                      await deleteLocationAsync(loc.id);
+                    },
+                  });
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+              </Button>
+            </div>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [channelById, confirm, deleteLocationAsync, isDeletingLocation, openOverlay],
+  );
 
   return (
     <div className="space-y-6">

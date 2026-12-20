@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@zay/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { settingsApi } from "../api/settings.api";
 
 export function useStoreSettings(options?: { enabled?: boolean }) {
@@ -14,19 +13,15 @@ export function useStoreSettings(options?: { enabled?: boolean }) {
 
 export function useUpdateStoreSettings() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
-  return useMutation({
+  return useAppMutation({
     mutationFn: settingsApi.updateStore,
+    invalidateKeys: [queryKeys.settings.store()],
+    successMessage: "Store settings updated successfully.",
+    errorMessage: "Unable to update store settings.",
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.settings.store(), data);
-      toast.success("Store settings updated successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.store() });
     },
-    onError: (err) =>
-      toast.error("Unable to update store settings.", {
-        description: getErrorMessage(err),
-      }),
   });
 }
 
@@ -42,29 +37,24 @@ export function useRegionsList(
 }
 
 export function useRegionMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateKeys = [queryKeys.settings.regions()];
 
-  const saveMutation = useMutation({
+  const saveMutation = useAppMutation({
     mutationFn: (vars: { id?: string; payload: Parameters<typeof settingsApi.createRegion>[0] }) =>
       vars.id
         ? settingsApi.updateRegion(vars.id, vars.payload)
         : settingsApi.createRegion(vars.payload),
-    onSuccess: (_, vars) => {
-      toast.success(vars.id ? "Region updated successfully." : "Region created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.regions() });
-    },
-    onError: (err) => toast.error("Unable to save region.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: (_, vars) =>
+      vars.id ? "Region updated successfully." : "Region created successfully.",
+    errorMessage: "Unable to save region.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: settingsApi.deleteRegion,
-    onSuccess: () => {
-      toast.success("Region deleted successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.regions() });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete region.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: "Region deleted successfully.",
+    errorMessage: "Unable to delete region.",
   });
 
   return { saveMutation, deleteMutation };

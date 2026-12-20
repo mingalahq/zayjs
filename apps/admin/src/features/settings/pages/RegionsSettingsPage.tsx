@@ -4,7 +4,7 @@ import { PermissionGate } from "@zay/admin-sdk";
 import type { RegionDTO } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE, DEFAULT_CURRENCY_CODE, getCountryPreset } from "@zay/utils";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CountryChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
@@ -93,91 +93,97 @@ export function RegionsSettingsPage() {
     overlay.close();
   }
 
-  const columns: DataTableColumn<RegionDTO>[] = [
-    {
-      key: "name",
-      header: "Region",
-      sortable: true,
-      maxWidth: 220,
-      text: (r) => r.name,
-      render: (r) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-            <Globe className="h-4 w-4" />
+  const openOverlay = overlay.open;
+  const { mutateAsync: deleteRegionAsync, isPending: isDeletingRegion } = deleteMutation;
+
+  const columns = useMemo<DataTableColumn<RegionDTO>[]>(
+    () => [
+      {
+        key: "name",
+        header: "Region",
+        sortable: true,
+        maxWidth: 220,
+        text: (r) => r.name,
+        render: (r) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <Globe className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">{r.name}</p>
+              <p className="text-xs text-slate-500">
+                {r.countries.map((c) => c.displayName).join(", ") || "No countries"}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="font-medium text-slate-900">{r.name}</p>
-            <p className="text-xs text-slate-500">
-              {r.countries.map((c) => c.displayName).join(", ") || "No countries"}
-            </p>
+        ),
+      },
+      {
+        key: "currencyCode",
+        header: "Currency",
+        sortable: true,
+        render: (r) => <Badge variant="accent">{r.currencyCode.toUpperCase()}</Badge>,
+      },
+      {
+        key: "tax",
+        header: "Tax Rules",
+        render: (r) => (
+          <div className="flex gap-1.5">
+            <Badge variant={r.taxInclusive ? "success" : "neutral"}>
+              {r.taxInclusive ? "Tax Inclusive" : "Tax Exclusive"}
+            </Badge>
+            {r.automaticTaxes && <Badge variant="neutral">Auto Tax</Badge>}
           </div>
-        </div>
-      ),
-    },
-    {
-      key: "currencyCode",
-      header: "Currency",
-      sortable: true,
-      render: (r) => <Badge variant="accent">{r.currencyCode.toUpperCase()}</Badge>,
-    },
-    {
-      key: "tax",
-      header: "Tax Rules",
-      render: (r) => (
-        <div className="flex gap-1.5">
-          <Badge variant={r.taxInclusive ? "success" : "neutral"}>
-            {r.taxInclusive ? "Tax Inclusive" : "Tax Exclusive"}
-          </Badge>
-          {r.automaticTaxes && <Badge variant="neutral">Auto Tax</Badge>}
-        </div>
-      ),
-    },
-    {
-      key: "providers",
-      header: "Providers",
-      render: (r) => (
-        <span className="text-xs text-slate-500">
-          {r.paymentProviderIds.join(", ")} · {r.fulfillmentProviderIds.join(", ")}
-        </span>
-      ),
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (r) => (
-        <PermissionGate permission="settings:manage">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => overlay.open({ type: "edit", region: r })}
-            >
-              Edit
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Delete region ${r.name}`}
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                void confirm({
-                  title: "Delete Region",
-                  description: `Delete region "${r.name}"? Checkout sessions using this region may be affected.`,
-                  confirmLabel: "Delete Region",
-                  onConfirm: async () => {
-                    await deleteMutation.mutateAsync(r.id);
-                  },
-                });
-              }}
-            >
-              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-            </Button>
-          </div>
-        </PermissionGate>
-      ),
-    },
-  ];
+        ),
+      },
+      {
+        key: "providers",
+        header: "Providers",
+        render: (r) => (
+          <span className="text-xs text-slate-500">
+            {r.paymentProviderIds.join(", ")} · {r.fulfillmentProviderIds.join(", ")}
+          </span>
+        ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (r) => (
+          <PermissionGate permission="settings:manage">
+            <div className="flex items-center justify-end gap-1.5">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openOverlay({ type: "edit", region: r })}
+              >
+                Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Delete region ${r.name}`}
+                disabled={isDeletingRegion}
+                onClick={() => {
+                  void confirm({
+                    title: "Delete Region",
+                    description: `Delete region "${r.name}"? Checkout sessions using this region may be affected.`,
+                    confirmLabel: "Delete Region",
+                    onConfirm: async () => {
+                      await deleteRegionAsync(r.id);
+                    },
+                  });
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+              </Button>
+            </div>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [confirm, deleteRegionAsync, isDeletingRegion, openOverlay],
+  );
 
   return (
     <div className="space-y-6">

@@ -7,6 +7,7 @@ import {
 import { PermissionGate } from "@zay/admin-sdk";
 import type { CampaignDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
+import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   useCampaignMutations,
@@ -51,64 +52,71 @@ export function CampaignsPage() {
     form.reset();
   }
 
-  const columns: DataTableColumn<CampaignDTO>[] = [
-    {
-      key: "name",
-      header: "Campaign",
-      maxWidth: 220,
-      sortable: true,
-      sortValue: (c) => c.name,
-      text: (c) => `${c.name} ${c.campaignIdentifier} ${c.description ?? ""}`,
-      render: (c) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <Megaphone className="h-4 w-4" />
+  const { mutate: deleteCampaign } = deleteMutation;
+
+  const columns = useMemo<DataTableColumn<CampaignDTO>[]>(
+    () => [
+      {
+        key: "name",
+        header: "Campaign",
+        maxWidth: 220,
+        sortable: true,
+        sortValue: (c) => c.name,
+        text: (c) => `${c.name} ${c.campaignIdentifier} ${c.description ?? ""}`,
+        render: (c) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <Megaphone className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">{c.name}</p>
+              <p className="font-mono text-xs text-slate-400">{c.campaignIdentifier}</p>
+            </div>
           </div>
-          <div>
-            <p className="font-medium text-slate-900">{c.name}</p>
-            <p className="font-mono text-xs text-slate-400">{c.campaignIdentifier}</p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "budget",
-      header: "Budget",
-      sortable: true,
-      sortValue: (c) => c.budgetUsed,
-      text: (c) => `${c.budgetUsed} ${c.budgetLimit ?? "unlimited"} ${c.budgetType}`,
-      render: (c) => (
-        <Badge variant="accent">
-          {c.budgetUsed} / {c.budgetLimit ?? "∞"} ({c.budgetType})
-        </Badge>
-      ),
-    },
-    {
-      key: "createdAt",
-      header: "Created",
-      nowrap: true,
-      sortable: true,
-      sortValue: (c) => c.createdAt,
-      render: (c) => <span className="text-xs text-slate-500">{formatDateTime(c.createdAt)}</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (c) => (
-        <PermissionGate permission="products:write">
-          <Button
-            size="sm"
-            variant="danger"
-            aria-label={`Delete campaign ${c.name}`}
-            onClick={() => deleteMutation.mutate(c.id)}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </PermissionGate>
-      ),
-    },
-  ];
+        ),
+      },
+      {
+        key: "budget",
+        header: "Budget",
+        sortable: true,
+        sortValue: (c) => c.budgetUsed,
+        text: (c) => `${c.budgetUsed} ${c.budgetLimit ?? "unlimited"} ${c.budgetType}`,
+        render: (c) => (
+          <Badge variant="accent">
+            {c.budgetUsed} / {c.budgetLimit ?? "∞"} ({c.budgetType})
+          </Badge>
+        ),
+      },
+      {
+        key: "createdAt",
+        header: "Created",
+        nowrap: true,
+        sortable: true,
+        sortValue: (c) => c.createdAt,
+        render: (c) => (
+          <span className="text-xs text-slate-500">{formatDateTime(c.createdAt)}</span>
+        ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (c) => (
+          <PermissionGate permission="products:write">
+            <Button
+              size="sm"
+              variant="danger"
+              aria-label={`Delete campaign ${c.name}`}
+              onClick={() => deleteCampaign(c.id)}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [deleteCampaign],
+  );
 
   return (
     <div className="space-y-6">

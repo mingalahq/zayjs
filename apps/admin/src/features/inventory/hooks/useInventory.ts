@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@zay/ui";
+import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { inventoryApi } from "../api/inventory.api";
 
 export function useInventoryItems(
@@ -23,20 +22,16 @@ export function useInventoryLocations() {
 }
 
 export function useInventoryMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateItems = [queryKeys.inventory.items()];
 
-  const createItemMutation = useMutation({
+  const createItemMutation = useAppMutation({
     mutationFn: inventoryApi.createItem,
-    onSuccess: () => {
-      toast.success("Inventory item created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.items() });
-    },
-    onError: (err) =>
-      toast.error("Unable to create inventory item.", { description: getErrorMessage(err) }),
+    invalidateKeys: invalidateItems,
+    successMessage: "Inventory item created successfully.",
+    errorMessage: "Unable to create inventory item.",
   });
 
-  const upsertLevelMutation = useMutation({
+  const upsertLevelMutation = useAppMutation({
     mutationFn: (vars: {
       itemId: string;
       locationId: string;
@@ -48,32 +43,23 @@ export function useInventoryMutations() {
         stockedQuantity: vars.stockedQuantity,
         incomingQuantity: vars.incomingQuantity,
       }),
-    onSuccess: () => {
-      toast.success("Stock level updated successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.items() });
-    },
-    onError: (err) =>
-      toast.error("Unable to update stock level.", { description: getErrorMessage(err) }),
+    invalidateKeys: invalidateItems,
+    successMessage: "Stock level updated successfully.",
+    errorMessage: "Unable to update stock level.",
   });
 
-  const adjustMutation = useMutation({
+  const adjustMutation = useAppMutation({
     mutationFn: (vars: { itemId: string; locationId: string; delta: number }) =>
       inventoryApi.adjustLevel(vars.itemId, vars.locationId, vars.delta),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.items() });
-    },
-    onError: (err) =>
-      toast.error("Unable to adjust stock level.", { description: getErrorMessage(err) }),
+    invalidateKeys: invalidateItems,
+    errorMessage: "Unable to adjust stock level.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: inventoryApi.deleteItem,
-    onSuccess: () => {
-      toast.success("Inventory item deleted successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.items() });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete inventory item.", { description: getErrorMessage(err) }),
+    invalidateKeys: invalidateItems,
+    successMessage: "Inventory item deleted successfully.",
+    errorMessage: "Unable to delete inventory item.",
   });
 
   return {
@@ -94,27 +80,20 @@ export function useReservationsList(
 }
 
 export function useReservationMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateAll = [queryKeys.inventory.all()];
 
-  const createMutation = useMutation({
+  const createMutation = useAppMutation({
     mutationFn: inventoryApi.createReservation,
-    onSuccess: () => {
-      toast.success("Reservation created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to create reservation.", { description: getErrorMessage(err) }),
+    invalidateKeys: invalidateAll,
+    successMessage: "Reservation created successfully.",
+    errorMessage: "Unable to create reservation.",
   });
 
-  const releaseMutation = useMutation({
+  const releaseMutation = useAppMutation({
     mutationFn: inventoryApi.releaseReservation,
-    onSuccess: () => {
-      toast.success("Reservation released successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to release reservation.", { description: getErrorMessage(err) }),
+    invalidateKeys: invalidateAll,
+    successMessage: "Reservation released successfully.",
+    errorMessage: "Unable to release reservation.",
   });
 
   return { createMutation, releaseMutation };

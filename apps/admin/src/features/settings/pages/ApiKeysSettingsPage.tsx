@@ -20,7 +20,7 @@ import {
   StatusBadge,
   useToast,
 } from "@zay/ui";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -82,10 +82,14 @@ export function ApiKeysSettingsPage() {
     }
   }, [isCreateOpen, form]);
 
-  function openChannelDrawer(key: ApiKeyWithChannelsDTO) {
-    channelForm.reset({ channelIds: key.salesChannelIds ?? [] });
-    overlay.open({ type: "channels", apiKey: key });
-  }
+  const openOverlay = overlay.open;
+  const openChannelDrawer = useCallback(
+    (key: ApiKeyWithChannelsDTO) => {
+      channelForm.reset({ channelIds: key.salesChannelIds ?? [] });
+      openOverlay({ type: "channels", apiKey: key });
+    },
+    [channelForm, openOverlay],
+  );
 
   async function saveKeyChannels(vals: { channelIds: string[] }) {
     if (!channelTarget) {
@@ -114,126 +118,144 @@ export function ApiKeysSettingsPage() {
     }
   }
 
-  function copyToken(key: ApiKeyWithChannelsDTO) {
-    void navigator.clipboard.writeText(key.token);
-    setCopiedId(key.id);
-    toast.info("API token copied to clipboard.");
-    window.setTimeout(() => setCopiedId(null), 2000);
-  }
-
-  const columns: DataTableColumn<ApiKeyWithChannelsDTO>[] = [
-    {
-      key: "title",
-      header: "API Key",
-      sortable: true,
-      maxWidth: 220,
-      text: (k) => k.title,
-      render: (k) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <KeyRound className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="font-medium text-slate-900">{k.title}</p>
-            <p className="font-mono text-xs text-slate-500">{k.redacted}</p>
-          </div>
-        </div>
-      ),
+  const copyToken = useCallback(
+    (key: ApiKeyWithChannelsDTO) => {
+      void navigator.clipboard.writeText(key.token);
+      setCopiedId(key.id);
+      toast.info("API token copied to clipboard.");
+      window.setTimeout(() => setCopiedId(null), 2000);
     },
-    {
-      key: "type",
-      header: "Type",
-      sortable: true,
-      render: (k) => (
-        <Badge variant={k.type === "publishable" ? "accent" : "warning"}>{k.type}</Badge>
-      ),
-    },
-    {
-      key: "channels",
-      header: "Sales Channels",
-      render: (k) => {
-        if (k.type !== "publishable") {
-          return <span className="text-xs text-slate-400">All (Admin)</span>;
-        }
+    [toast],
+  );
 
-        const ids = k.salesChannelIds ?? [];
+  const { mutateAsync: revokeKeyAsync, isPending: isRevokingKey } = revokeMutation;
 
-        if (ids.length === 0) {
-          return <span className="text-xs text-slate-400">Unscoped</span>;
-        }
-
-        return (
-          <div className="flex flex-wrap gap-1">
-            {ids.map((id) => (
-              <Badge key={id} variant="neutral">
-                {channelNameById.get(id) ?? id.slice(0, 8)}
-              </Badge>
-            ))}
+  const columns = useMemo<DataTableColumn<ApiKeyWithChannelsDTO>[]>(
+    () => [
+      {
+        key: "title",
+        header: "API Key",
+        sortable: true,
+        maxWidth: 220,
+        text: (k) => k.title,
+        render: (k) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <KeyRound className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">{k.title}</p>
+              <p className="font-mono text-xs text-slate-500">{k.redacted}</p>
+            </div>
           </div>
-        );
+        ),
       },
-    },
-    {
-      key: "revokedAt",
-      header: "Status",
-      render: (k) => <StatusBadge status={k.revokedAt ? "canceled" : "active"} />,
-    },
-    {
-      key: "createdAt",
-      header: "Created",
-      sortable: true,
-      nowrap: true,
-      render: (k) => <span className="text-xs text-slate-500">{formatDateTime(k.createdAt)}</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (k) => (
-        <div className="flex items-center justify-end gap-1.5">
-          {k.type === "publishable" && !k.revokedAt && (
+      {
+        key: "type",
+        header: "Type",
+        sortable: true,
+        render: (k) => (
+          <Badge variant={k.type === "publishable" ? "accent" : "warning"}>{k.type}</Badge>
+        ),
+      },
+      {
+        key: "channels",
+        header: "Sales Channels",
+        render: (k) => {
+          if (k.type !== "publishable") {
+            return <span className="text-xs text-slate-400">All (Admin)</span>;
+          }
+
+          const ids = k.salesChannelIds ?? [];
+
+          if (ids.length === 0) {
+            return <span className="text-xs text-slate-400">Unscoped</span>;
+          }
+
+          return (
+            <div className="flex flex-wrap gap-1">
+              {ids.map((id) => (
+                <Badge key={id} variant="neutral">
+                  {channelNameById.get(id) ?? id.slice(0, 8)}
+                </Badge>
+              ))}
+            </div>
+          );
+        },
+      },
+      {
+        key: "revokedAt",
+        header: "Status",
+        render: (k) => <StatusBadge status={k.revokedAt ? "canceled" : "active"} />,
+      },
+      {
+        key: "createdAt",
+        header: "Created",
+        sortable: true,
+        nowrap: true,
+        render: (k) => (
+          <span className="text-xs text-slate-500">{formatDateTime(k.createdAt)}</span>
+        ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (k) => (
+          <div className="flex items-center justify-end gap-1.5">
+            {k.type === "publishable" && !k.revokedAt && (
+              <PermissionGate permission="settings:manage">
+                <Button size="sm" variant="secondary" onClick={() => openChannelDrawer(k)}>
+                  <Link2 className="h-3.5 w-3.5" />
+                  Manage Channels
+                </Button>
+              </PermissionGate>
+            )}
             <PermissionGate permission="settings:manage">
-              <Button size="sm" variant="secondary" onClick={() => openChannelDrawer(k)}>
-                <Link2 className="h-3.5 w-3.5" />
-                Manage Channels
+              <Button size="sm" variant="secondary" onClick={() => copyToken(k)}>
+                {copiedId === k.id ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                Copy
               </Button>
             </PermissionGate>
-          )}
-          <PermissionGate permission="settings:manage">
-            <Button size="sm" variant="secondary" onClick={() => copyToken(k)}>
-              {copiedId === k.id ? (
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              Copy
-            </Button>
-          </PermissionGate>
-          {!k.revokedAt && (
-            <PermissionGate permission="settings:manage">
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={revokeMutation.isPending}
-                onClick={() => {
-                  void confirm({
-                    title: "Revoke API Key",
-                    description: `Revoking "${k.title}" immediately invalidates all clients using this key. This cannot be undone.`,
-                    confirmLabel: "Revoke Key",
-                    onConfirm: async () => {
-                      await revokeMutation.mutateAsync(k.id);
-                    },
-                  });
-                }}
-              >
-                Revoke
-              </Button>
-            </PermissionGate>
-          )}
-        </div>
-      ),
-    },
-  ];
+            {!k.revokedAt && (
+              <PermissionGate permission="settings:manage">
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={isRevokingKey}
+                  onClick={() => {
+                    void confirm({
+                      title: "Revoke API Key",
+                      description: `Revoking "${k.title}" immediately invalidates all clients using this key. This cannot be undone.`,
+                      confirmLabel: "Revoke Key",
+                      onConfirm: async () => {
+                        await revokeKeyAsync(k.id);
+                      },
+                    });
+                  }}
+                >
+                  Revoke
+                </Button>
+              </PermissionGate>
+            )}
+          </div>
+        ),
+      },
+    ],
+    [
+      channelNameById,
+      confirm,
+      copiedId,
+      copyToken,
+      isRevokingKey,
+      openChannelDrawer,
+      revokeKeyAsync,
+    ],
+  );
 
   return (
     <div className="space-y-6">

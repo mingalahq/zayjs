@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@zay/ui";
+import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { type DraftOrdersListParams, type OrdersListParams, ordersApi } from "../api/orders.api";
 
 export function useOrdersList(params: OrdersListParams, enabled = true) {
@@ -78,35 +77,28 @@ export function useRefundReasons(enabled: boolean) {
 }
 
 export function useOrderActions(id: string) {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const orderKeys = [
+    queryKeys.orders.detail(id),
+    queryKeys.orders.events(id),
+    queryKeys.orders.all(),
+  ];
+  const orderAndInventoryKeys = [...orderKeys, queryKeys.inventory.all()];
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(id) });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.orders.events(id) });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() });
-  };
-
-  const captureMutation = useMutation({
+  const captureMutation = useAppMutation({
     mutationFn: () => ordersApi.capture(id),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Payment captured successfully.");
-    },
-    onError: (err) =>
-      toast.error("Unable to capture payment.", { description: getErrorMessage(err) }),
+    invalidateKeys: orderKeys,
+    successMessage: "Payment captured successfully.",
+    errorMessage: "Unable to capture payment.",
   });
 
-  const refundMutation = useMutation({
+  const refundMutation = useAppMutation({
     mutationFn: (payload: { amount: number; reason: string }) => ordersApi.refund(id, payload),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Refund issued successfully.");
-    },
-    onError: (err) => toast.error("Unable to issue refund.", { description: getErrorMessage(err) }),
+    invalidateKeys: orderKeys,
+    successMessage: "Refund issued successfully.",
+    errorMessage: "Unable to issue refund.",
   });
 
-  const fulfillMutation = useMutation({
+  const fulfillMutation = useAppMutation({
     mutationFn: (payload: {
       locationId: string | null;
       items: Array<{ orderItemId: string; quantity: number }>;
@@ -116,114 +108,76 @@ export function useOrderActions(id: string) {
         locationId: payload.locationId,
         items: payload.items,
       }),
-    onSuccess: () => {
-      invalidate();
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
-      toast.success("Shipment created successfully.");
-    },
-    onError: (err) =>
-      toast.error("Unable to create shipment.", { description: getErrorMessage(err) }),
+    invalidateKeys: orderAndInventoryKeys,
+    successMessage: "Shipment created successfully.",
+    errorMessage: "Unable to create shipment.",
   });
 
-  const shipFulfillmentMutation = useMutation({
+  const shipFulfillmentMutation = useAppMutation({
     mutationFn: (vars: { fulfillmentId: string; trackingNumber?: string }) =>
       ordersApi.shipFulfillment(id, vars.fulfillmentId, {
         trackingNumber: vars.trackingNumber || undefined,
       }),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Shipment marked as shipped.");
-    },
-    onError: (err) =>
-      toast.error("Unable to mark shipment as shipped.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: orderKeys,
+    successMessage: "Shipment marked as shipped.",
+    errorMessage: "Unable to mark shipment as shipped.",
   });
 
-  const deliverFulfillmentMutation = useMutation({
+  const deliverFulfillmentMutation = useAppMutation({
     mutationFn: (fulfillmentId: string) => ordersApi.deliverFulfillment(id, fulfillmentId),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Shipment marked as delivered.");
-    },
-    onError: (err) =>
-      toast.error("Unable to mark shipment as delivered.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: orderKeys,
+    successMessage: "Shipment marked as delivered.",
+    errorMessage: "Unable to mark shipment as delivered.",
   });
 
-  const cancelFulfillmentMutation = useMutation({
+  const cancelFulfillmentMutation = useAppMutation({
     mutationFn: (fulfillmentId: string) => ordersApi.cancelFulfillment(id, fulfillmentId),
-    onSuccess: () => {
-      invalidate();
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
-      toast.info("Shipment canceled.");
-    },
-    onError: (err) =>
-      toast.error("Unable to cancel shipment.", { description: getErrorMessage(err) }),
+    invalidateKeys: orderAndInventoryKeys,
+    successMessage: "Shipment canceled.",
+    errorMessage: "Unable to cancel shipment.",
   });
 
-  const addNoteMutation = useMutation({
+  const addNoteMutation = useAppMutation({
     mutationFn: (message: string) => ordersApi.addNote(id, message),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.events(id) });
-      toast.success("Order note added successfully.");
-    },
-    onError: (err) =>
-      toast.error("Unable to add order note.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.orders.events(id)],
+    successMessage: "Order note added successfully.",
+    errorMessage: "Unable to add order note.",
   });
 
-  const cancelMutation = useMutation({
+  const cancelMutation = useAppMutation({
     mutationFn: () => ordersApi.cancel(id),
-    onSuccess: () => {
-      invalidate();
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
-      toast.info("Order canceled.");
-    },
-    onError: (err) => toast.error("Unable to cancel order.", { description: getErrorMessage(err) }),
+    invalidateKeys: orderAndInventoryKeys,
+    successMessage: "Order canceled.",
+    errorMessage: "Unable to cancel order.",
   });
 
-  const createReturnMutation = useMutation({
+  const createReturnMutation = useAppMutation({
     mutationFn: (payload: {
       items: Array<{ orderItemId: string; quantity: number }>;
       reason?: string;
     }) => ordersApi.createReturn(id, payload),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Return requested.");
-    },
-    onError: (err) =>
-      toast.error("Unable to create return.", { description: getErrorMessage(err) }),
+    invalidateKeys: orderKeys,
+    successMessage: "Return requested.",
+    errorMessage: "Unable to create return.",
   });
 
-  const receiveReturnMutation = useMutation({
+  const receiveReturnMutation = useAppMutation({
     mutationFn: (vars: { returnId: string; restock: boolean; locationId?: string }) =>
       ordersApi.receiveReturn(id, vars.returnId, {
         restock: vars.restock,
         locationId: vars.restock ? vars.locationId : undefined,
       }),
-    onSuccess: (_res, vars) => {
-      invalidate();
-
-      if (vars.restock) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
-        toast.success("Return received and restocked into inventory.");
-      } else {
-        toast.success("Return marked as received.");
-      }
-    },
-    onError: (err) =>
-      toast.error("Unable to receive return.", { description: getErrorMessage(err) }),
+    invalidateKeys: (_res, vars) => (vars.restock ? orderAndInventoryKeys : orderKeys),
+    successMessage: (_res, vars) =>
+      vars.restock ? "Return received and restocked into inventory." : "Return marked as received.",
+    errorMessage: "Unable to receive return.",
   });
 
-  const cancelReturnMutation = useMutation({
+  const cancelReturnMutation = useAppMutation({
     mutationFn: (returnId: string) => ordersApi.cancelReturn(id, returnId),
-    onSuccess: () => {
-      invalidate();
-      toast.info("Return canceled.");
-    },
-    onError: (err) =>
-      toast.error("Unable to cancel return.", { description: getErrorMessage(err) }),
+    invalidateKeys: orderKeys,
+    successMessage: "Return canceled.",
+    errorMessage: "Unable to cancel return.",
   });
 
   return {

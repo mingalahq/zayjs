@@ -21,7 +21,7 @@ import {
   StatusBadge,
   Textarea,
 } from "@zay/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useProductsList } from "@/features/products/hooks/useProducts";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -111,80 +111,86 @@ export function SalesChannelsSettingsPage() {
     });
   }
 
-  const columns: DataTableColumn<SalesChannelDTO>[] = [
-    {
-      key: "name",
-      header: "Sales Channel",
-      sortable: true,
-      maxWidth: 220,
-      text: (sc) => (sc.description ? `${sc.name} - ${sc.description}` : sc.name),
-      render: (sc) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <ShoppingBag className="h-4 w-4" />
+  const openOverlay = overlay.open;
+  const { mutateAsync: deleteChannelAsync, isPending: isDeletingChannel } = deleteMutation;
+
+  const columns = useMemo<DataTableColumn<SalesChannelDTO>[]>(
+    () => [
+      {
+        key: "name",
+        header: "Sales Channel",
+        sortable: true,
+        maxWidth: 220,
+        text: (sc) => (sc.description ? `${sc.name} - ${sc.description}` : sc.name),
+        render: (sc) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <ShoppingBag className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">{sc.name}</p>
+              {sc.description && <p className="text-xs text-slate-500">{sc.description}</p>}
+            </div>
           </div>
-          <div>
-            <p className="font-medium text-slate-900">{sc.name}</p>
-            {sc.description && <p className="text-xs text-slate-500">{sc.description}</p>}
+        ),
+      },
+      {
+        key: "isDisabled",
+        header: "Status",
+        sortable: true,
+        render: (sc) => (
+          <div className="flex gap-1.5">
+            <StatusBadge status={sc.isDisabled ? "inactive" : "active"} />
+            {sc.isDefault && <Badge variant="accent">Default</Badge>}
           </div>
-        </div>
-      ),
-    },
-    {
-      key: "isDisabled",
-      header: "Status",
-      sortable: true,
-      render: (sc) => (
-        <div className="flex gap-1.5">
-          <StatusBadge status={sc.isDisabled ? "inactive" : "active"} />
-          {sc.isDefault && <Badge variant="accent">Default</Badge>}
-        </div>
-      ),
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (sc) => (
-        <PermissionGate permission="products:write">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setSelectedProductOption(null);
-                setProductSearch("");
-                overlay.open({ type: "link-products", channel: sc });
-              }}
-            >
-              <Link2 className="h-3.5 w-3.5" />
-              Manage Products
-            </Button>
-            {!sc.isDefault && (
+        ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (sc) => (
+          <PermissionGate permission="products:write">
+            <div className="flex items-center justify-end gap-1.5">
               <Button
                 size="sm"
-                variant="ghost"
-                aria-label={`Delete sales channel ${sc.name}`}
-                disabled={deleteMutation.isPending}
+                variant="secondary"
                 onClick={() => {
-                  void confirm({
-                    title: "Delete Sales Channel",
-                    description: `Delete "${sc.name}"? Products linked to this channel will no longer be published through it.`,
-                    confirmLabel: "Delete Channel",
-                    onConfirm: async () => {
-                      await deleteMutation.mutateAsync(sc.id);
-                    },
-                  });
+                  setSelectedProductOption(null);
+                  setProductSearch("");
+                  openOverlay({ type: "link-products", channel: sc });
                 }}
               >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                <Link2 className="h-3.5 w-3.5" />
+                Manage Products
               </Button>
-            )}
-          </div>
-        </PermissionGate>
-      ),
-    },
-  ];
+              {!sc.isDefault && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`Delete sales channel ${sc.name}`}
+                  disabled={isDeletingChannel}
+                  onClick={() => {
+                    void confirm({
+                      title: "Delete Sales Channel",
+                      description: `Delete "${sc.name}"? Products linked to this channel will no longer be published through it.`,
+                      confirmLabel: "Delete Channel",
+                      onConfirm: async () => {
+                        await deleteChannelAsync(sc.id);
+                      },
+                    });
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                </Button>
+              )}
+            </div>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [confirm, deleteChannelAsync, isDeletingChannel, openOverlay],
+  );
 
   const renderLinkedProducts = () => {
     if (linkedProductsQuery.isLoading) {

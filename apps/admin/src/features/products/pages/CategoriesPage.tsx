@@ -17,7 +17,7 @@ import {
   Select,
   StatusBadge,
 } from "@zay/ui";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -96,87 +96,93 @@ export function CategoriesPage() {
     ...categories.filter((c) => c.id !== editing?.id).map((c) => ({ value: c.id, label: c.name })),
   ];
 
-  const columns: DataTableColumn<ProductCategoryDTO>[] = [
-    {
-      key: "name",
-      header: "Category",
-      sortable: true,
-      maxWidth: 220,
-      text: (cat) => cat.name,
-      render: (cat) => {
-        const parent = categories.find((c) => c.id === cat.parentCategoryId);
-        return (
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-              <FolderOpen className="h-4 w-4" />
+  const openOverlay = overlay.open;
+  const { mutateAsync: deleteCategoryAsync, isPending: isDeletingCategory } = deleteMutation;
+
+  const columns = useMemo<DataTableColumn<ProductCategoryDTO>[]>(
+    () => [
+      {
+        key: "name",
+        header: "Category",
+        sortable: true,
+        maxWidth: 220,
+        text: (cat) => cat.name,
+        render: (cat) => {
+          const parent = categories.find((c) => c.id === cat.parentCategoryId);
+          return (
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                <FolderOpen className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="font-medium text-slate-900">{cat.name}</p>
+                {parent && <p className="text-xs text-slate-400">Parent: {parent.name}</p>}
+              </div>
             </div>
-            <div>
-              <p className="font-medium text-slate-900">{cat.name}</p>
-              {parent && <p className="text-xs text-slate-400">Parent: {parent.name}</p>}
-            </div>
-          </div>
-        );
+          );
+        },
       },
-    },
-    {
-      key: "handle",
-      header: "Handle",
-      sortable: true,
-      maxWidth: 180,
-      text: (cat) => `/${cat.handle}`,
-      render: (cat) => <span className="font-mono text-xs text-slate-500">/{cat.handle}</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (cat) => <StatusBadge status={cat.isActive ? "active" : "draft"} />,
-    },
-    {
-      key: "visibility",
-      header: "Visibility",
-      render: (cat) => (
-        <Badge variant={cat.isInternal ? "warning" : "accent"}>
-          {cat.isInternal ? "Internal" : "Public"}
-        </Badge>
-      ),
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (cat) => (
-        <PermissionGate permission="products:write">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => overlay.open({ type: "edit", category: cat })}
-            >
-              Edit
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Delete category ${cat.name}`}
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                void confirm({
-                  title: "Delete Category",
-                  description: `Delete "${cat.name}"? Products in this category will be unlinked. This cannot be undone.`,
-                  confirmLabel: "Delete Category",
-                  onConfirm: async () => {
-                    await deleteMutation.mutateAsync(cat.id);
-                  },
-                });
-              }}
-            >
-              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-            </Button>
-          </div>
-        </PermissionGate>
-      ),
-    },
-  ];
+      {
+        key: "handle",
+        header: "Handle",
+        sortable: true,
+        maxWidth: 180,
+        text: (cat) => `/${cat.handle}`,
+        render: (cat) => <span className="font-mono text-xs text-slate-500">/{cat.handle}</span>,
+      },
+      {
+        key: "status",
+        header: "Status",
+        render: (cat) => <StatusBadge status={cat.isActive ? "active" : "draft"} />,
+      },
+      {
+        key: "visibility",
+        header: "Visibility",
+        render: (cat) => (
+          <Badge variant={cat.isInternal ? "warning" : "accent"}>
+            {cat.isInternal ? "Internal" : "Public"}
+          </Badge>
+        ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (cat) => (
+          <PermissionGate permission="products:write">
+            <div className="flex items-center justify-end gap-1.5">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openOverlay({ type: "edit", category: cat })}
+              >
+                Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Delete category ${cat.name}`}
+                disabled={isDeletingCategory}
+                onClick={() => {
+                  void confirm({
+                    title: "Delete Category",
+                    description: `Delete "${cat.name}"? Products in this category will be unlinked. This cannot be undone.`,
+                    confirmLabel: "Delete Category",
+                    onConfirm: async () => {
+                      await deleteCategoryAsync(cat.id);
+                    },
+                  });
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+              </Button>
+            </div>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [categories, confirm, deleteCategoryAsync, isDeletingCategory, openOverlay],
+  );
 
   return (
     <div className="space-y-6">

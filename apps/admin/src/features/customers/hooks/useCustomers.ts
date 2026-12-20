@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@zay/ui";
+import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { customersApi } from "../api/customers.api";
 
 export function useCustomersList(
@@ -24,53 +23,36 @@ export function useCustomerDetail(id: string | undefined) {
 }
 
 export function useCreateCustomer() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
+  return useAppMutation({
     mutationFn: customersApi.create,
-    onSuccess: () => {
-      toast.success("Customer created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to create customer.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.customers.all()],
+    successMessage: "Customer created successfully.",
+    errorMessage: "Unable to create customer.",
   });
 }
 
 export function useCustomerDetailActions(id: string) {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  const updateMutation = useMutation({
+  const updateMutation = useAppMutation({
     mutationFn: (payload: Parameters<typeof customersApi.update>[1]) =>
       customersApi.update(id, payload),
-    onSuccess: () => {
-      toast.success("Customer updated successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to update customer.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.customers.all()],
+    successMessage: "Customer updated successfully.",
+    errorMessage: "Unable to update customer.",
   });
 
-  const addAddressMutation = useMutation({
+  const addAddressMutation = useAppMutation({
     mutationFn: (payload: Parameters<typeof customersApi.addAddress>[1]) =>
       customersApi.addAddress(id, payload),
-    onSuccess: () => {
-      toast.success("Address added successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.detail(id) });
-    },
-    onError: (err) => toast.error("Unable to add address.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.customers.detail(id)],
+    successMessage: "Address added successfully.",
+    errorMessage: "Unable to add address.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: () => customersApi.delete(id),
-    onSuccess: () => {
-      toast.success("Customer deleted successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete customer.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.customers.all()],
+    successMessage: "Customer deleted successfully.",
+    errorMessage: "Unable to delete customer.",
   });
 
   return { updateMutation, addAddressMutation, deleteMutation };
@@ -86,30 +68,19 @@ export function useCustomerGroups(
 }
 
 export function useCustomerGroupMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  const createGroupMutation = useMutation({
+  const createGroupMutation = useAppMutation({
     mutationFn: customersApi.createGroup,
-    onSuccess: () => {
-      toast.success("Customer group created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.groups() });
-    },
-    onError: (err) =>
-      toast.error("Unable to create customer group.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.customers.groups()],
+    successMessage: "Customer group created successfully.",
+    errorMessage: "Unable to create customer group.",
   });
 
-  const assignMutation = useMutation({
+  const assignMutation = useAppMutation({
     mutationFn: (vars: { groupId: string; customerId: string }) =>
       customersApi.assignToGroup(vars.groupId, [vars.customerId]),
-    onSuccess: () => {
-      toast.success("Customer added to group successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to assign customer to group.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: [queryKeys.customers.all()],
+    successMessage: "Customer added to group successfully.",
+    errorMessage: "Unable to assign customer to group.",
   });
 
   return { createGroupMutation, assignMutation };

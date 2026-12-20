@@ -13,6 +13,7 @@ import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } 
 import { formatOrderNumber } from "@zay/utils";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useMemo } from "react";
 import { useDraftOrderMutations } from "@/features/settings/hooks/useCatalogAndOperations";
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -154,138 +155,148 @@ export function DraftOrdersPage() {
     form.reset();
   }
 
-  async function handleConvert(draft: DraftOrderDTO) {
-    const res = await convertMutation.mutateAsync(draft.id);
-    navigate(`/orders/${res.order.id}`);
-  }
+  const { mutateAsync: convertDraftAsync, isPending: isConverting } = convertMutation;
+  const { mutateAsync: cancelDraftAsync, isPending: isCanceling } = cancelMutation;
 
-  function handleCancel(draft: DraftOrderDTO) {
-    void confirm({
-      title: "Cancel draft order?",
-      description: `Draft ${formatOrderNumber(draft.displayId)} will be marked as canceled and can no longer be converted to an order.`,
-      confirmLabel: "Cancel Draft",
-      variant: "danger",
-      onConfirm: async () => {
-        await cancelMutation.mutateAsync(draft.id);
-      },
-    });
-  }
+  const handleConvert = useCallback(
+    async (draft: DraftOrderDTO) => {
+      const res = await convertDraftAsync(draft.id);
+      navigate(`/orders/${res.order.id}`);
+    },
+    [convertDraftAsync, navigate],
+  );
 
-  const columns: DataTableColumn<DraftOrderDTO>[] = [
-    {
-      key: "displayId",
-      header: "Draft",
-      maxWidth: 220,
-      text: (d) => `Draft ${formatOrderNumber(d.displayId)} - ${d.email ?? "No email"}`,
-      sortable: true,
-      sortValue: (d) => d.displayId,
-      render: (d) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <FileText className="h-4 w-4" />
+  const handleCancel = useCallback(
+    (draft: DraftOrderDTO) => {
+      void confirm({
+        title: "Cancel draft order?",
+        description: `Draft ${formatOrderNumber(draft.displayId)} will be marked as canceled and can no longer be converted to an order.`,
+        confirmLabel: "Cancel Draft",
+        variant: "danger",
+        onConfirm: async () => {
+          await cancelDraftAsync(draft.id);
+        },
+      });
+    },
+    [cancelDraftAsync, confirm],
+  );
+
+  const columns = useMemo<DataTableColumn<DraftOrderDTO>[]>(
+    () => [
+      {
+        key: "displayId",
+        header: "Draft",
+        maxWidth: 220,
+        text: (d) => `Draft ${formatOrderNumber(d.displayId)} - ${d.email ?? "No email"}`,
+        sortable: true,
+        sortValue: (d) => d.displayId,
+        render: (d) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <FileText className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">Draft {formatOrderNumber(d.displayId)}</p>
+              <p className="text-xs text-slate-500">{d.email ?? "No email"}</p>
+            </div>
           </div>
-          <div>
-            <p className="font-medium text-slate-900">Draft {formatOrderNumber(d.displayId)}</p>
-            <p className="text-xs text-slate-500">{d.email ?? "No email"}</p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      sortable: true,
-      sortValue: (d) => d.status,
-      render: (d) => {
-        let badgeStatus: "completed" | "canceled" | "pending" = "pending";
-        if (d.status === "completed") {
-          badgeStatus = "completed";
-        } else if (d.status === "canceled") {
-          badgeStatus = "canceled";
-        }
-
-        return <StatusBadge status={badgeStatus} />;
+        ),
       },
-    },
-    {
-      key: "items",
-      header: "Items",
-      sortable: true,
-      sortValue: (d) => d.items.length,
-      render: (d) => (
-        <span className="text-xs text-slate-600">
-          {d.items.length} line(s) · {d.note || "—"}
-        </span>
-      ),
-    },
-    {
-      key: "total",
-      header: "Total",
-      sortable: true,
-      sortValue: (d) => d.total,
-      render: (d) => (
-        <span className="font-semibold text-slate-900">
-          {formatMinorAmount(d.total, d.currencyCode)}
-        </span>
-      ),
-    },
-    {
-      key: "createdAt",
-      header: "Created",
-      nowrap: true,
-      sortable: true,
-      sortValue: (d) => d.createdAt,
-      render: (d) => <span className="text-xs text-slate-500">{formatDateTime(d.createdAt)}</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (d) => {
-        if (d.status === "open") {
-          return (
-            <PermissionGate permission="orders:write">
-              <div className="flex items-center justify-end gap-1.5">
-                <Button
-                  size="sm"
-                  disabled={convertMutation.isPending}
-                  onClick={() => void handleConvert(d)}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Convert to Order
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  aria-label={`Cancel draft order ${d.id}`}
-                  disabled={cancelMutation.isPending}
-                  onClick={() => handleCancel(d)}
-                >
-                  <XCircle className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </PermissionGate>
-          );
-        }
+      {
+        key: "status",
+        header: "Status",
+        sortable: true,
+        sortValue: (d) => d.status,
+        render: (d) => {
+          let badgeStatus: "completed" | "canceled" | "pending" = "pending";
+          if (d.status === "completed") {
+            badgeStatus = "completed";
+          } else if (d.status === "canceled") {
+            badgeStatus = "canceled";
+          }
 
-        if (d.orderId) {
-          return (
-            <Button
-              render={<Link to={`/orders/${d.orderId}`} />}
-              nativeButton={false}
-              size="sm"
-              variant="secondary"
-            >
-              View Order
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          );
-        }
-
-        return <Badge variant="neutral">Closed</Badge>;
+          return <StatusBadge status={badgeStatus} />;
+        },
       },
-    },
-  ];
+      {
+        key: "items",
+        header: "Items",
+        sortable: true,
+        sortValue: (d) => d.items.length,
+        render: (d) => (
+          <span className="text-xs text-slate-600">
+            {d.items.length} line(s) · {d.note || "—"}
+          </span>
+        ),
+      },
+      {
+        key: "total",
+        header: "Total",
+        sortable: true,
+        sortValue: (d) => d.total,
+        render: (d) => (
+          <span className="font-semibold text-slate-900">
+            {formatMinorAmount(d.total, d.currencyCode)}
+          </span>
+        ),
+      },
+      {
+        key: "createdAt",
+        header: "Created",
+        nowrap: true,
+        sortable: true,
+        sortValue: (d) => d.createdAt,
+        render: (d) => (
+          <span className="text-xs text-slate-500">{formatDateTime(d.createdAt)}</span>
+        ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (d) => {
+          if (d.status === "open") {
+            return (
+              <PermissionGate permission="orders:write">
+                <div className="flex items-center justify-end gap-1.5">
+                  <Button size="sm" disabled={isConverting} onClick={() => void handleConvert(d)}>
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Convert to Order
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    aria-label={`Cancel draft order ${d.id}`}
+                    disabled={isCanceling}
+                    onClick={() => handleCancel(d)}
+                  >
+                    <XCircle className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </PermissionGate>
+            );
+          }
+
+          if (d.orderId) {
+            return (
+              <Button
+                render={<Link to={`/orders/${d.orderId}`} />}
+                nativeButton={false}
+                size="sm"
+                variant="secondary"
+              >
+                View Order
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            );
+          }
+
+          return <Badge variant="neutral">Closed</Badge>;
+        },
+      },
+    ],
+    [handleCancel, handleConvert, isCanceling, isConverting],
+  );
 
   return (
     <div className="space-y-6">

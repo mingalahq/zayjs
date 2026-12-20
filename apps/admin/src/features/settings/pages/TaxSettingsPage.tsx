@@ -7,7 +7,7 @@ import {
 import { PermissionGate } from "@zay/admin-sdk";
 import type { TaxRegionDTO } from "@zay/types";
 import { Badge, Button, PageHeader } from "@zay/ui";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -122,87 +122,93 @@ export function TaxSettingsPage() {
     });
   }
 
-  const columns: DataTableColumn<TaxRegionDTO>[] = [
-    {
-      key: "countryCode",
-      header: "Tax Region",
-      sortable: true,
-      maxWidth: 220,
-      text: (r) =>
-        r.provinceCode
-          ? `${r.countryCode.toUpperCase()} - ${r.provinceCode}`
-          : r.countryCode.toUpperCase(),
-      render: (r) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold uppercase text-slate-700">
-            {r.countryCode}
-          </div>
-          <div>
-            <p className="font-medium uppercase text-slate-900">
+  const openOverlay = overlay.open;
+  const { mutateAsync: deleteRegionAsync, isPending: isDeletingRegion } = deleteRegionMutation;
+
+  const columns = useMemo<DataTableColumn<TaxRegionDTO>[]>(
+    () => [
+      {
+        key: "countryCode",
+        header: "Tax Region",
+        sortable: true,
+        maxWidth: 220,
+        text: (r) =>
+          r.provinceCode
+            ? `${r.countryCode.toUpperCase()} - ${r.provinceCode}`
+            : r.countryCode.toUpperCase(),
+        render: (r) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold uppercase text-slate-700">
               {r.countryCode}
-              {r.provinceCode ? ` · ${r.provinceCode}` : ""}
-            </p>
-            <p className="font-mono text-xs text-slate-400">{r.id}</p>
+            </div>
+            <div>
+              <p className="font-medium uppercase text-slate-900">
+                {r.countryCode}
+                {r.provinceCode ? ` · ${r.provinceCode}` : ""}
+              </p>
+              <p className="font-mono text-xs text-slate-400">{r.id}</p>
+            </div>
           </div>
-        </div>
-      ),
-    },
-    {
-      key: "defaultRate",
-      header: "Default Rate",
-      sortable: true,
-      render: (r) => <Badge variant="accent">{r.defaultRate}%</Badge>,
-    },
-    {
-      key: "inclusive",
-      header: "Pricing Mode",
-      render: (r) => (
-        <Badge variant="neutral">{r.isTaxInclusive ? "Tax Inclusive" : "Tax Exclusive"}</Badge>
-      ),
-    },
-    {
-      key: "rates",
-      header: "Override Rates",
-      render: (r) => <span className="text-xs text-slate-600">{r.rates.length} rate(s)</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (r) => (
-        <div className="flex items-center justify-end gap-1.5">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => overlay.open({ type: "manage-rates", region: r })}
-          >
-            <Percent className="h-3.5 w-3.5" />
-            Rates
-          </Button>
-          <PermissionGate permission="settings:manage">
+        ),
+      },
+      {
+        key: "defaultRate",
+        header: "Default Rate",
+        sortable: true,
+        render: (r) => <Badge variant="accent">{r.defaultRate}%</Badge>,
+      },
+      {
+        key: "inclusive",
+        header: "Pricing Mode",
+        render: (r) => (
+          <Badge variant="neutral">{r.isTaxInclusive ? "Tax Inclusive" : "Tax Exclusive"}</Badge>
+        ),
+      },
+      {
+        key: "rates",
+        header: "Override Rates",
+        render: (r) => <span className="text-xs text-slate-600">{r.rates.length} rate(s)</span>,
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (r) => (
+          <div className="flex items-center justify-end gap-1.5">
             <Button
               size="sm"
-              variant="danger"
-              aria-label={`Delete tax region ${r.countryCode.toUpperCase()}`}
-              disabled={deleteRegionMutation.isPending}
-              onClick={() => {
-                void confirm({
-                  title: "Delete Tax Region",
-                  description: `Delete tax region "${r.countryCode.toUpperCase()}${r.provinceCode ? ` · ${r.provinceCode}` : ""}" and all its override rates?`,
-                  confirmLabel: "Delete Tax Region",
-                  onConfirm: async () => {
-                    await deleteRegionMutation.mutateAsync(r.id);
-                  },
-                });
-              }}
+              variant="secondary"
+              onClick={() => openOverlay({ type: "manage-rates", region: r })}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Percent className="h-3.5 w-3.5" />
+              Rates
             </Button>
-          </PermissionGate>
-        </div>
-      ),
-    },
-  ];
+            <PermissionGate permission="settings:manage">
+              <Button
+                size="sm"
+                variant="danger"
+                aria-label={`Delete tax region ${r.countryCode.toUpperCase()}`}
+                disabled={isDeletingRegion}
+                onClick={() => {
+                  void confirm({
+                    title: "Delete Tax Region",
+                    description: `Delete tax region "${r.countryCode.toUpperCase()}${r.provinceCode ? ` · ${r.provinceCode}` : ""}" and all its override rates?`,
+                    confirmLabel: "Delete Tax Region",
+                    onConfirm: async () => {
+                      await deleteRegionAsync(r.id);
+                    },
+                  });
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </PermissionGate>
+          </div>
+        ),
+      },
+    ],
+    [confirm, deleteRegionAsync, isDeletingRegion, openOverlay],
+  );
 
   return (
     <div className="space-y-6">

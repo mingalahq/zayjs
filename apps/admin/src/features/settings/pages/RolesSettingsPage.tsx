@@ -3,7 +3,7 @@ import { IconPlus as Plus, IconShield as Shield, IconTrash as Trash2 } from "@ta
 import { PermissionGate } from "@zay/admin-sdk";
 import type { RoleDefinition } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -60,82 +60,88 @@ export function RolesSettingsPage() {
   const selectedPerms = form.watch("permissions");
   const allPerms = permsQuery.data?.permissions ?? [];
 
-  const columns: DataTableColumn<RoleDefinition>[] = [
-    {
-      key: "name",
-      header: "Role",
-      sortable: true,
-      render: (r) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-            <Shield className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <p className="font-medium text-slate-900">{r.name}</p>
-              {r.isSystem && <Badge variant="neutral">System</Badge>}
+  const openOverlay = overlay.open;
+  const { mutateAsync: deleteRoleAsync, isPending: isDeletingRole } = deleteMutation;
+
+  const columns = useMemo<DataTableColumn<RoleDefinition>[]>(
+    () => [
+      {
+        key: "name",
+        header: "Role",
+        sortable: true,
+        render: (r) => (
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <Shield className="h-4 w-4" />
             </div>
-            <p className="text-xs text-slate-500">{r.description || r.id}</p>
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="font-medium text-slate-900">{r.name}</p>
+                {r.isSystem && <Badge variant="neutral">System</Badge>}
+              </div>
+              <p className="text-xs text-slate-500">{r.description || r.id}</p>
+            </div>
           </div>
-        </div>
-      ),
-    },
-    {
-      key: "permissions",
-      header: "Permissions",
-      sortable: true,
-      render: (r) => (
-        <div className="flex flex-wrap gap-1">
-          {r.permissions.slice(0, 5).map((p) => (
-            <Badge key={p} variant="accent">
-              {p}
-            </Badge>
-          ))}
-          {r.permissions.length > 5 && (
-            <Badge variant="neutral">+{r.permissions.length - 5} more</Badge>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (r) => (
-        <PermissionGate permission="settings:manage">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => overlay.open({ type: "edit", role: r })}
-            >
-              Edit Matrix
-            </Button>
-            {!r.isSystem && (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Delete role ${r.name}`}
-                disabled={deleteMutation.isPending}
-                onClick={() => {
-                  void confirm({
-                    title: "Delete Role",
-                    description: `Delete custom role "${r.name}"? Staff assigned only this role will lose its permissions.`,
-                    confirmLabel: "Delete Role",
-                    onConfirm: async () => {
-                      await deleteMutation.mutateAsync(r.id);
-                    },
-                  });
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-              </Button>
+        ),
+      },
+      {
+        key: "permissions",
+        header: "Permissions",
+        sortable: true,
+        render: (r) => (
+          <div className="flex flex-wrap gap-1">
+            {r.permissions.slice(0, 5).map((p) => (
+              <Badge key={p} variant="accent">
+                {p}
+              </Badge>
+            ))}
+            {r.permissions.length > 5 && (
+              <Badge variant="neutral">+{r.permissions.length - 5} more</Badge>
             )}
           </div>
-        </PermissionGate>
-      ),
-    },
-  ];
+        ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (r) => (
+          <PermissionGate permission="settings:manage">
+            <div className="flex items-center justify-end gap-1.5">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openOverlay({ type: "edit", role: r })}
+              >
+                Edit Matrix
+              </Button>
+              {!r.isSystem && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`Delete role ${r.name}`}
+                  disabled={isDeletingRole}
+                  onClick={() => {
+                    void confirm({
+                      title: "Delete Role",
+                      description: `Delete custom role "${r.name}"? Staff assigned only this role will lose its permissions.`,
+                      confirmLabel: "Delete Role",
+                      onConfirm: async () => {
+                        await deleteRoleAsync(r.id);
+                      },
+                    });
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                </Button>
+              )}
+            </div>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [confirm, deleteRoleAsync, isDeletingRole, openOverlay],
+  );
 
   return (
     <div className="space-y-6">

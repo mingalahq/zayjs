@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@zay/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { type ProductsListParams, productsApi } from "../api/products.api";
 
 export function useProductsList(params: ProductsListParams, enabled = true) {
@@ -37,76 +36,52 @@ export function useProductFormOptions(enabled: boolean) {
 }
 
 export function useCreateProduct() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
+  return useAppMutation({
     mutationFn: productsApi.create,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.products.all() });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
-      toast.success("Product created successfully.");
-    },
-    onError: (err) =>
-      toast.error("Unable to create product.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.products.all(), queryKeys.inventory.all()],
+    successMessage: "Product created successfully.",
+    errorMessage: "Unable to create product.",
   });
 }
 
 export function useProductDetailActions(id: string) {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const detailAndAll = [queryKeys.products.detail(id), queryKeys.products.all()];
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.products.detail(id) });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.products.all() });
-  };
-
-  const updateMutation = useMutation({
+  const updateMutation = useAppMutation({
     mutationFn: (payload: Parameters<typeof productsApi.update>[1]) =>
       productsApi.update(id, payload),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Product updated successfully.");
-    },
-    onError: (err) =>
-      toast.error("Unable to update product.", { description: getErrorMessage(err) }),
+    invalidateKeys: detailAndAll,
+    successMessage: "Product updated successfully.",
+    errorMessage: "Unable to update product.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: () => productsApi.delete(id),
+    invalidateKeys: [queryKeys.products.all(), queryKeys.inventory.all()],
+    successMessage: "Product deleted successfully.",
+    errorMessage: "Unable to delete product.",
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: queryKeys.products.detail(id) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.products.all() });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
-      toast.success("Product deleted successfully.");
     },
-    onError: (err) =>
-      toast.error("Unable to delete product.", { description: getErrorMessage(err) }),
   });
 
-  const addVariantMutation = useMutation({
+  const addVariantMutation = useAppMutation({
     mutationFn: (payload: Parameters<typeof productsApi.addVariant>[1]) =>
       productsApi.addVariant(id, payload),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Variant added successfully.");
-    },
-    onError: (err) => toast.error("Unable to add variant.", { description: getErrorMessage(err) }),
+    invalidateKeys: detailAndAll,
+    successMessage: "Variant added successfully.",
+    errorMessage: "Unable to add variant.",
   });
 
-  const replacePricesMutation = useMutation({
+  const replacePricesMutation = useAppMutation({
     mutationFn: (vars: {
       variantId: string;
       prices: Array<{ currencyCode: string; amount: number }>;
     }) => productsApi.replaceVariantPrices(id, vars.variantId, vars.prices),
-    onSuccess: () => {
-      invalidate();
-      toast.success("Variant prices updated successfully.");
-    },
-    onError: (err) =>
-      toast.error("Unable to update variant prices.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: detailAndAll,
+    successMessage: "Variant prices updated successfully.",
+    errorMessage: "Unable to update variant prices.",
   });
 
   return {
@@ -131,34 +106,26 @@ export function useCollectionsList(params: {
 }
 
 export function useCollectionMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateKeys = [queryKeys.collections.all()];
 
-  const saveMutation = useMutation({
+  const saveMutation = useAppMutation({
     mutationFn: (vars: { id?: string; title: string; handle?: string }) => {
       const payload = { title: vars.title, ...(vars.handle ? { handle: vars.handle } : {}) };
       return vars.id
         ? productsApi.updateCollection(vars.id, payload)
         : productsApi.createCollection(payload);
     },
-    onSuccess: (_, vars) => {
-      toast.success(
-        vars.id ? "Collection updated successfully." : "Collection created successfully.",
-      );
-      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to save collection.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: (_, vars) =>
+      vars.id ? "Collection updated successfully." : "Collection created successfully.",
+    errorMessage: "Unable to save collection.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: productsApi.deleteCollection,
-    onSuccess: () => {
-      toast.success("Collection deleted successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete collection.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: "Collection deleted successfully.",
+    errorMessage: "Unable to delete collection.",
   });
 
   return { saveMutation, deleteMutation };
@@ -178,10 +145,9 @@ export function useCategoriesList(params: {
 }
 
 export function useCategoryMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateKeys = [queryKeys.categories.all()];
 
-  const saveMutation = useMutation({
+  const saveMutation = useAppMutation({
     mutationFn: (vars: {
       id?: string;
       name: string;
@@ -193,22 +159,17 @@ export function useCategoryMutations() {
       const { id, ...payload } = vars;
       return id ? productsApi.updateCategory(id, payload) : productsApi.createCategory(payload);
     },
-    onSuccess: (_, vars) => {
-      toast.success(vars.id ? "Category updated successfully." : "Category created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.categories.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to save category.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: (_, vars) =>
+      vars.id ? "Category updated successfully." : "Category created successfully.",
+    errorMessage: "Unable to save category.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: productsApi.deleteCategory,
-    onSuccess: () => {
-      toast.success("Category deleted successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.categories.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete category.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: "Category deleted successfully.",
+    errorMessage: "Unable to delete category.",
   });
 
   return { saveMutation, deleteMutation };

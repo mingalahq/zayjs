@@ -14,7 +14,7 @@ import {
   PageHeader,
   Select,
 } from "@zay/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -96,87 +96,97 @@ export function ReservationsPage() {
     createDrawer.close();
   }
 
-  function handleRelease(reservation: ReservationItemDTO) {
-    const item = itemMap.get(reservation.inventoryItemId);
-    const itemLabel = item?.title ?? item?.sku ?? reservation.inventoryItemId;
+  const { mutateAsync: releaseReservationAsync, isPending: isReleasing } = releaseMutation;
 
-    void confirm({
-      title: "Release reservation?",
-      description: `Release ${reservation.quantity} reserved unit(s) of ${itemLabel} back to available stock.`,
-      confirmLabel: "Release Stock",
-      variant: "danger",
-      onConfirm: async () => {
-        await releaseMutation.mutateAsync(reservation.id);
-      },
-    });
-  }
+  const handleRelease = useCallback(
+    (reservation: ReservationItemDTO) => {
+      const item = itemMap.get(reservation.inventoryItemId);
+      const itemLabel = item?.title ?? item?.sku ?? reservation.inventoryItemId;
 
-  const columns: DataTableColumn<ReservationItemDTO>[] = [
-    {
-      key: "item",
-      header: "Inventory Item",
-      sortable: true,
-      maxWidth: 220,
-      text: (r) => {
-        const item = itemMap.get(r.inventoryItemId);
-        return r.description
-          ? `${item?.title ?? item?.sku ?? r.inventoryItemId} - ${r.description}`
-          : (item?.title ?? item?.sku ?? r.inventoryItemId);
+      void confirm({
+        title: "Release reservation?",
+        description: `Release ${reservation.quantity} reserved unit(s) of ${itemLabel} back to available stock.`,
+        confirmLabel: "Release Stock",
+        variant: "danger",
+        onConfirm: async () => {
+          await releaseReservationAsync(reservation.id);
+        },
+      });
+    },
+    [confirm, itemMap, releaseReservationAsync],
+  );
+
+  const columns = useMemo<DataTableColumn<ReservationItemDTO>[]>(
+    () => [
+      {
+        key: "item",
+        header: "Inventory Item",
+        sortable: true,
+        maxWidth: 220,
+        text: (r) => {
+          const item = itemMap.get(r.inventoryItemId);
+          return r.description
+            ? `${item?.title ?? item?.sku ?? r.inventoryItemId} - ${r.description}`
+            : (item?.title ?? item?.sku ?? r.inventoryItemId);
+        },
+        render: (r) => {
+          const it = itemMap.get(r.inventoryItemId);
+          return (
+            <div>
+              <p className="font-medium text-slate-900">
+                {it?.title ?? it?.sku ?? r.inventoryItemId}
+              </p>
+              {r.description && <p className="text-xs text-slate-500">{r.description}</p>}
+            </div>
+          );
+        },
       },
-      render: (r) => {
-        const it = itemMap.get(r.inventoryItemId);
-        return (
-          <div>
-            <p className="font-medium text-slate-900">
-              {it?.title ?? it?.sku ?? r.inventoryItemId}
-            </p>
-            {r.description && <p className="text-xs text-slate-500">{r.description}</p>}
-          </div>
-        );
+      {
+        key: "location",
+        header: "Location",
+        sortable: true,
+        maxWidth: 180,
+        text: (r) => locMap.get(r.locationId) ?? r.locationId,
+        render: (r) => (
+          <span className="text-slate-700">{locMap.get(r.locationId) ?? r.locationId}</span>
+        ),
       },
-    },
-    {
-      key: "location",
-      header: "Location",
-      sortable: true,
-      maxWidth: 180,
-      text: (r) => locMap.get(r.locationId) ?? r.locationId,
-      render: (r) => (
-        <span className="text-slate-700">{locMap.get(r.locationId) ?? r.locationId}</span>
-      ),
-    },
-    {
-      key: "quantity",
-      header: "Reserved Qty",
-      align: "right",
-      sortable: true,
-      render: (r) => <Badge variant="warning">{r.quantity} units</Badge>,
-    },
-    {
-      key: "createdAt",
-      header: "Created",
-      nowrap: true,
-      sortable: true,
-      render: (r) => <span className="text-xs text-slate-500">{formatDateTime(r.createdAt)}</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (r) => (
-        <PermissionGate permission="inventory:write">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={releaseMutation.isPending}
-            onClick={() => handleRelease(r)}
-          >
-            Release
-          </Button>
-        </PermissionGate>
-      ),
-    },
-  ];
+      {
+        key: "quantity",
+        header: "Reserved Qty",
+        align: "right",
+        sortable: true,
+        render: (r) => <Badge variant="warning">{r.quantity} units</Badge>,
+      },
+      {
+        key: "createdAt",
+        header: "Created",
+        nowrap: true,
+        sortable: true,
+        render: (r) => (
+          <span className="text-xs text-slate-500">{formatDateTime(r.createdAt)}</span>
+        ),
+      },
+      {
+        key: "actions",
+        header: "",
+        align: "right",
+        render: (r) => (
+          <PermissionGate permission="inventory:write">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={isReleasing}
+              onClick={() => handleRelease(r)}
+            >
+              Release
+            </Button>
+          </PermissionGate>
+        ),
+      },
+    ],
+    [handleRelease, isReleasing, itemMap, locMap],
+  );
 
   return (
     <div className="space-y-6">

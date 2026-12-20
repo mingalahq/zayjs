@@ -1,8 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { PromotionDTO } from "@zay/types";
-import { useToast } from "@zay/ui";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { promotionsApi, type UpsertPromotionPayload } from "../api/promotions.api";
 
 export function usePromotionsList(params: Parameters<typeof promotionsApi.list>[0] = {}) {
@@ -13,45 +12,32 @@ export function usePromotionsList(params: Parameters<typeof promotionsApi.list>[
 }
 
 export function usePromotionMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateKeys = [queryKeys.promotions.all()];
 
-  const saveMutation = useMutation({
+  const saveMutation = useAppMutation({
     mutationFn: (vars: { id?: string; payload: UpsertPromotionPayload }) =>
       vars.id ? promotionsApi.update(vars.id, vars.payload) : promotionsApi.create(vars.payload),
-    onSuccess: (_, vars) => {
-      toast.success(
-        vars.id ? "Promotion updated successfully." : "Promotion created successfully.",
-      );
-      void queryClient.invalidateQueries({ queryKey: queryKeys.promotions.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to save promotion.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: (_, vars) =>
+      vars.id ? "Promotion updated successfully." : "Promotion created successfully.",
+    errorMessage: "Unable to save promotion.",
   });
 
-  const toggleMutation = useMutation({
+  const toggleMutation = useAppMutation({
     mutationFn: (promo: PromotionDTO) =>
       promotionsApi.update(promo.id, {
         status: promo.status === "active" ? "inactive" : "active",
       }),
-    onSuccess: () => {
-      toast.success("Promotion status updated successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.promotions.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to update promotion status.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys,
+    successMessage: "Promotion status updated successfully.",
+    errorMessage: "Unable to update promotion status.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: promotionsApi.delete,
-    onSuccess: () => {
-      toast.success("Promotion deleted successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.promotions.all() });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete promotion.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: "Promotion deleted successfully.",
+    errorMessage: "Unable to delete promotion.",
   });
 
   return { saveMutation, toggleMutation, deleteMutation };

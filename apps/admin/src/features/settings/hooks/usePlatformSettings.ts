@@ -1,8 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { OutboxStatus } from "@zay/types";
-import { useToast } from "@zay/ui";
 import { queryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { settingsApi } from "../api/settings.api";
 
 type ListParams = { q?: string; sort?: string; direction?: "asc" | "desc" };
@@ -15,40 +14,29 @@ export function useWebhooksList(params: ListParams = {}) {
 }
 
 export function useWebhookMutations() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const invalidateKeys = [queryKeys.settings.webhooks()];
 
-  const createMutation = useMutation({
+  const createMutation = useAppMutation({
     mutationFn: settingsApi.createWebhook,
-    onSuccess: () => {
-      toast.success("Webhook created successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.webhooks() });
-    },
-    onError: (err) =>
-      toast.error("Unable to create webhook.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: "Webhook created successfully.",
+    errorMessage: "Unable to create webhook.",
   });
 
-  const toggleMutation = useMutation({
+  const toggleMutation = useAppMutation({
     mutationFn: (vars: { id: string; isActive: boolean }) =>
       settingsApi.updateWebhook(vars.id, { isActive: vars.isActive }),
-    onSuccess: (_, vars) => {
-      toast.success(
-        vars.isActive ? "Webhook enabled successfully." : "Webhook paused successfully.",
-      );
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.webhooks() });
-    },
-    onError: (err) =>
-      toast.error("Unable to update webhook.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: (_, vars) =>
+      vars.isActive ? "Webhook enabled successfully." : "Webhook paused successfully.",
+    errorMessage: "Unable to update webhook.",
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAppMutation({
     mutationFn: settingsApi.deleteWebhook,
-    onSuccess: () => {
-      toast.success("Webhook deleted successfully.");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.webhooks() });
-    },
-    onError: (err) =>
-      toast.error("Unable to delete webhook.", { description: getErrorMessage(err) }),
+    invalidateKeys,
+    successMessage: "Webhook deleted successfully.",
+    errorMessage: "Unable to delete webhook.",
   });
 
   return { createMutation, toggleMutation, deleteMutation };
@@ -64,16 +52,11 @@ export function useOutboxEvents(
 }
 
 export function useFlushOutbox() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
+  return useAppMutation({
     mutationFn: settingsApi.flushOutbox,
-    onSuccess: (res) => {
-      toast.success(`Outbox flushed: ${res.delivered} delivered, ${res.failed} failed.`);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.outbox() });
-    },
-    onError: (err) => toast.error("Unable to flush outbox.", { description: getErrorMessage(err) }),
+    invalidateKeys: [queryKeys.settings.outbox()],
+    successMessage: (res) => `Outbox flushed: ${res.delivered} delivered, ${res.failed} failed.`,
+    errorMessage: "Unable to flush outbox.",
   });
 }
 
