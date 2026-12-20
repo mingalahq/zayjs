@@ -1,8 +1,7 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createIdempotencyKey } from "@zay/js-sdk";
-import { useToast } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -10,7 +9,7 @@ import { accountApi } from "@/features/account/api/account.api";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { ZayApiError } from "@/shared/api/client";
 import { storeQueryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { checkoutApi, type StoreShippingOptionDTO } from "../api/checkout.api";
 import { buildCheckoutFingerprint, type CheckoutFormValues } from "../schemas/checkout.schema";
 
@@ -48,9 +47,8 @@ export function usePaymentProviders() {
 
 export function useSelectShippingOption() {
   const { cartId, syncCart } = useCart();
-  const { toast } = useToast();
 
-  return useMutation({
+  return useAppMutation({
     mutationFn: async (option: StoreShippingOptionDTO) => {
       if (!cartId) {
         throw new Error("Your cart is empty");
@@ -64,25 +62,19 @@ export function useSelectShippingOption() {
 
       return res.cart;
     },
+    errorMessage: "Unable to update shipping option.",
     onSuccess: (nextCart) => {
       syncCart(nextCart);
-    },
-    onError: (err) => {
-      toast.error("Unable to update shipping option.", {
-        description: getErrorMessage(err),
-      });
     },
   });
 }
 
 export function usePlaceOrder() {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
   const { cart, clearCart } = useCart();
   const pendingKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
-  return useMutation({
+  return useAppMutation({
     mutationFn: async (vars: {
       values: CheckoutFormValues;
       customerId?: string | null;
@@ -146,11 +138,13 @@ export function usePlaceOrder() {
         paymentProviderId: paymentProviderId ?? undefined,
       });
     },
+    invalidateKeys: [storeQueryKeys.account.ordersAll()],
+    successMessage: (completed) =>
+      `Order ${formatOrderNumber(completed.order.displayId)} placed successfully.`,
+    errorMessage: "Unable to complete checkout.",
     onSuccess: (completed) => {
       pendingKeyRef.current = null;
       clearCart();
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.ordersAll() });
-      toast.success(`Order ${formatOrderNumber(completed.order.displayId)} placed successfully.`);
       const tokenQuery = completed.guest_token
         ? `?token=${encodeURIComponent(completed.guest_token)}`
         : "";
@@ -160,10 +154,6 @@ export function usePlaceOrder() {
       if (err instanceof ZayApiError && err.status >= 400 && err.status < 500) {
         pendingKeyRef.current = null;
       }
-
-      toast.error("Unable to complete checkout.", {
-        description: getErrorMessage(err),
-      });
     },
   });
 }

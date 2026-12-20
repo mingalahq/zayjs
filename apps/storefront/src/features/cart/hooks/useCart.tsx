@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CartDTO } from "@zay/types";
 import { useToast } from "@zay/ui";
 import {
@@ -14,7 +14,7 @@ import {
 } from "react";
 import { ZayApiError } from "@/shared/api/client";
 import { storeQueryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { CART_STORAGE_KEY, cartApi, REGION_STORAGE_KEY } from "../api/cart.api";
 
 interface CartContextValue {
@@ -90,7 +90,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
-  const addMutation = useMutation({
+  const addMutation = useAppMutation({
     mutationFn: async (vars: { variantId: string; regionId: string; quantity?: number }) => {
       let activeCartId = window.localStorage.getItem(CART_STORAGE_KEY);
       const savedRegion = window.localStorage.getItem(REGION_STORAGE_KEY);
@@ -106,20 +106,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       return res.cart;
     },
+    successMessage: "Item added to cart successfully.",
+    errorMessage: "Unable to add item to cart.",
     onSuccess: (nextCart) => {
       setCartId(nextCart.id);
       setCartCache(nextCart);
       setDrawerOpen(true);
-      toast.success("Item added to cart successfully.");
-    },
-    onError: (err) => {
-      toast.error("Unable to add item to cart.", {
-        description: getErrorMessage(err),
-      });
     },
   });
 
-  const qtyMutation = useMutation({
+  const qtyMutation = useAppMutation({
     mutationFn: async (vars: { lineId: string; quantity: number }) => {
       if (!cartId) {
         throw new Error("No active cart");
@@ -132,14 +128,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       return res.cart;
     },
+    errorMessage: "Unable to update cart quantity.",
     onSuccess: (nextCart) => setCartCache(nextCart),
-    onError: (err) =>
-      toast.error("Unable to update cart quantity.", {
-        description: getErrorMessage(err),
-      }),
   });
 
-  const promoMutation = useMutation({
+  const promoMutation = useAppMutation({
     mutationFn: async (code: string) => {
       if (!cartId) {
         throw new Error("No active cart");
@@ -149,17 +142,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       return res.cart;
     },
+    successMessage: "Promo code applied successfully.",
+    errorMessage: "Unable to apply promo code.",
     onSuccess: (nextCart) => {
       setCartCache(nextCart);
-      toast.success("Promo code applied successfully.");
     },
-    onError: (err) =>
-      toast.error("Unable to apply promo code.", {
-        description: getErrorMessage(err),
-      }),
   });
 
-  const removePromoMutation = useMutation({
+  const removePromoMutation = useAppMutation({
     mutationFn: async (code: string) => {
       if (!cartId) {
         throw new Error("No active cart");
@@ -169,14 +159,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       return res.cart;
     },
+    errorMessage: "Unable to remove promo code.",
     onSuccess: (nextCart) => {
       setCartCache(nextCart);
       toast.info("Promo code removed.");
     },
-    onError: (err) =>
-      toast.error("Unable to remove promo code.", {
-        description: getErrorMessage(err),
-      }),
   });
 
   const clearCart = useCallback(() => {

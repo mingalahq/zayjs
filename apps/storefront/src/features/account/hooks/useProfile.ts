@@ -1,13 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CustomerDTO } from "@zay/types";
-import { useToast } from "@zay/ui";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { storeQueryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { accountApi } from "../api/account.api";
 import { type ProfileFormValues, profileSchema } from "../schemas/account.schema";
 
@@ -35,10 +33,7 @@ export function useProfileForm(customer: CustomerDTO | null) {
 }
 
 export function useUpdateProfile() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
+  return useAppMutation({
     mutationFn: (vals: ProfileFormValues) =>
       accountApi.updateCustomerProfile({
         firstName: vals.firstName || null,
@@ -46,14 +41,8 @@ export function useUpdateProfile() {
         phone: vals.phone || null,
         companyName: vals.companyName || null,
       }),
-    onSuccess: () => {
-      toast.success("Profile updated successfully.");
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.customerAll() });
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.checkout.customer() });
-    },
-    onError: (err) =>
-      toast.error("Unable to update profile.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: [storeQueryKeys.account.customerAll(), storeQueryKeys.checkout.customer()],
+    successMessage: "Profile updated successfully.",
+    errorMessage: "Unable to update profile.",
   });
 }

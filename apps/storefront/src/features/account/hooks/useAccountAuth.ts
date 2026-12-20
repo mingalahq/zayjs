@@ -1,13 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@zay/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { storeQueryKeys } from "@/shared/api/query-keys";
-import { getErrorMessage } from "@/shared/lib/format";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { accountApi } from "../api/account.api";
 import {
   type AuthFormValues,
@@ -19,11 +19,9 @@ import {
 export type AuthMode = "signin" | "signup" | "forgot";
 
 export function useCustomerAuth(mode: AuthMode, options: { onSuccess?: () => void } = {}) {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
   const { onSuccess } = options;
 
-  return useMutation({
+  return useAppMutation({
     mutationFn: async (vals: AuthFormValues) => {
       if (mode === "signup") {
         await accountApi.signUp({
@@ -38,28 +36,24 @@ export function useCustomerAuth(mode: AuthMode, options: { onSuccess?: () => voi
 
       await accountApi.signIn({ email: vals.email, password: vals.password });
     },
+    invalidateKeys: [
+      storeQueryKeys.account.session(),
+      storeQueryKeys.account.ordersAll(),
+      storeQueryKeys.account.customerAll(),
+      storeQueryKeys.checkout.customer(),
+    ],
+    successMessage: mode === "signup" ? "Account created successfully." : "Signed in successfully.",
+    errorMessage: mode === "signup" ? "Unable to create account." : "Unable to sign in.",
     onSuccess: () => {
       onSuccess?.();
-      toast.success(
-        mode === "signup" ? "Account created successfully." : "Signed in successfully.",
-      );
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.session() });
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.ordersAll() });
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.customerAll() });
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.checkout.customer() });
     },
-    onError: (err) =>
-      toast.error(mode === "signup" ? "Unable to create account." : "Unable to sign in.", {
-        description: getErrorMessage(err),
-      }),
   });
 }
 
 export function useForgotPassword(options: { onSent?: (email: string) => void } = {}) {
-  const { toast } = useToast();
   const { onSent } = options;
 
-  return useMutation({
+  return useAppMutation({
     mutationFn: async (vals: ForgotFormValues) => {
       await accountApi.requestPasswordReset({
         email: vals.email,
@@ -68,13 +62,10 @@ export function useForgotPassword(options: { onSent?: (email: string) => void } 
 
       return vals.email;
     },
+    errorMessage: "Unable to send password reset email.",
     onSuccess: (email) => {
       onSent?.(email);
     },
-    onError: (err) =>
-      toast.error("Unable to send password reset email.", {
-        description: getErrorMessage(err),
-      }),
   });
 }
 
@@ -122,20 +113,17 @@ export function useSignOut(options: { onSuccess?: () => void } = {}) {
   const { toast } = useToast();
   const { onSuccess } = options;
 
-  return useMutation({
+  return useAppMutation({
     mutationFn: accountApi.signOut,
+    invalidateKeys: [storeQueryKeys.account.session()],
+    errorMessage: "Unable to sign out.",
     onSuccess: () => {
       onSuccess?.();
       toast.info("You have been signed out.");
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.session() });
       void queryClient.removeQueries({ queryKey: storeQueryKeys.account.ordersAll() });
       void queryClient.removeQueries({ queryKey: storeQueryKeys.account.customerAll() });
       void queryClient.removeQueries({ queryKey: storeQueryKeys.checkout.customer() });
     },
-    onError: (err) =>
-      toast.error("Unable to sign out.", {
-        description: getErrorMessage(err),
-      }),
   });
 }
 
@@ -143,18 +131,15 @@ export function useResetPassword() {
   const router = useRouter();
   const { toast } = useToast();
 
-  return useMutation({
+  return useAppMutation({
     mutationFn: (payload: { token: string; newPassword: string }) =>
       accountApi.resetPassword(payload),
+    errorMessage: "Unable to reset password.",
     onSuccess: () => {
       toast.success("Password updated successfully.", {
         description: "You can now sign in with your new password.",
       });
       router.replace("/account");
     },
-    onError: (err) =>
-      toast.error("Unable to reset password.", {
-        description: getErrorMessage(err),
-      }),
   });
 }

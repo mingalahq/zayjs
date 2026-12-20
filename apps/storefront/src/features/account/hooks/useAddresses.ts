@@ -1,13 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CustomerAddressDTO, CustomerDTO } from "@zay/types";
-import { useToast } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { storeQueryKeys } from "@/shared/api/query-keys";
+import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
-import { getErrorMessage } from "@/shared/lib/format";
 import { accountApi } from "../api/account.api";
 import { type AddressFormValues, addressSchema } from "../schemas/account.schema";
 
@@ -15,11 +13,9 @@ export function useSaveAddress(options: {
   editingAddress: CustomerAddressDTO | null;
   onSaved?: () => void;
 }) {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
   const { editingAddress, onSaved } = options;
 
-  return useMutation({
+  return useAppMutation({
     mutationFn: async (vals: AddressFormValues) => {
       const payload = {
         addressName: vals.addressName || null,
@@ -41,36 +37,23 @@ export function useSaveAddress(options: {
 
       return accountApi.addAddress(payload);
     },
+    invalidateKeys: [storeQueryKeys.account.customerAll(), storeQueryKeys.checkout.customer()],
+    successMessage: editingAddress
+      ? "Address updated successfully."
+      : "Address saved successfully.",
+    errorMessage: "Unable to save address.",
     onSuccess: () => {
       onSaved?.();
-      toast.success(
-        editingAddress ? "Address updated successfully." : "Address saved successfully.",
-      );
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.customerAll() });
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.checkout.customer() });
     },
-    onError: (err) =>
-      toast.error("Unable to save address.", {
-        description: getErrorMessage(err),
-      }),
   });
 }
 
 export function useDeleteAddress() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
+  return useAppMutation({
     mutationFn: (addressId: string) => accountApi.deleteAddress(addressId),
-    onSuccess: () => {
-      toast.success("Address removed successfully.");
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.account.customerAll() });
-      void queryClient.invalidateQueries({ queryKey: storeQueryKeys.checkout.customer() });
-    },
-    onError: (err) =>
-      toast.error("Unable to remove address.", {
-        description: getErrorMessage(err),
-      }),
+    invalidateKeys: [storeQueryKeys.account.customerAll(), storeQueryKeys.checkout.customer()],
+    successMessage: "Address removed successfully.",
+    errorMessage: "Unable to remove address.",
   });
 }
 
