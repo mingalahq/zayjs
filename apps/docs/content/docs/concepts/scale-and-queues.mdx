@@ -62,12 +62,17 @@ flowchart LR
 3. Add `@zay/queue-bullmq` to the `plugins` array in `zay.config.ts`:
 
 ```ts
+import { loadEnv } from "@zay/config";
+import { defineConfig } from "@zay/types";
+
+const env = loadEnv();
+
 export default defineConfig({
   plugins: [
     {
       resolve: "@zay/queue-bullmq",
       options: {
-        redisUrl: process.env.REDIS_URL!,
+        redisUrl: env.redisUrl,
       },
     },
   ],

@@ -36,7 +36,7 @@ The default `CORS_ORIGINS` value is derived from `ADMIN_PORT` and `STOREFRONT_PO
 | Variable | Default | Description |
 | --- | --- | --- |
 | `ADMIN_PORT` | `5173` | Vite dev server port |
-| `ZAY_SERVER_URL` | Resolved by `resolveClientApiUrl()` | Server base URL; when unset, Admin calls port `9000` on the hostname it was loaded from |
+| `ZAY_SERVER_URL` | `http://localhost:9000` | Server-only `@zay/server` upstream URL used by the Vite dev proxy and Vercel `/api/zay/[...path]` proxy (browser calls stay same-origin on `/api/zay`) |
 
 ### Storefront (`@zay/storefront`)
 
@@ -87,14 +87,12 @@ export default defineConfig({
     localStorageDir: env.storageDir,
   },
   plugins: [
-    ...(env.redisUrl
-      ? [
-          {
-            resolve: "@zay/queue-bullmq",
-            options: { redisUrl: env.redisUrl },
-          },
-        ]
-      : []),
+    {
+      resolve: "@zay/queue-bullmq",
+      options: {
+        redisUrl: env.redisUrl,
+      },
+    },
   ],
   modules: [
     // { resolve: "./src/modules/loyalty", options: { pointsPerUnit: 10 } },

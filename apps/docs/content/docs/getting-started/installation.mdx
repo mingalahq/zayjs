@@ -1,15 +1,14 @@
 ---
 title: Installation
-description: "Install ZayJS as a standalone store or a contributor monorepo, set up PostgreSQL, run migrations, and start the apps."
+description: "Install ZayJS as a standalone store, set up PostgreSQL, run migrations, and start the apps."
 ---
 
 Choose the workflow that matches what you are building:
 
 | Workflow | Command | Purpose |
 | --- | --- | --- |
-| Starter CLI (`create-zay-app`) | `npx create-zay-app my-store` | Scaffold a lightweight standalone store (`zay.config.ts`, `src/server.ts`, `modules/`, `.env.example`) without cloning the monorepo |
+| Starter CLI (`create-zay-app`) | `npx create-zay-app my-store` | Scaffold a lightweight standalone store (`zay.config.ts`, `src/index.ts`, `src/modules/`, `src/scripts/`, `.env.example`) without cloning the monorepo |
 | ZayJS CLI (`zay new`) | `zay new my-store` | Start a full standalone workspace with `apps/` and `src/modules/*` |
-| Clone Repo | `git clone https://github.com/mingalahq/zayjs.git` | Contribute to ZayJS itself (`packages/*`, `plugins/*`, `apps/docs`) |
 
 ## Requirements
 
@@ -22,7 +21,7 @@ Choose the workflow that matches what you are building:
 <Step>
 ### Create a Project
 
-<Tabs items={["create-zay-app", "Standalone (CLI)", "Framework Contributor"]}>
+<Tabs items={["create-zay-app", "Standalone (CLI)"]}>
   <Tab value="create-zay-app">
     ```bash
     npx create-zay-app my-store
@@ -49,14 +48,6 @@ Choose the workflow that matches what you are building:
     - Copies `.env.example` to `.env` and creates `src/modules/` and `zay.project.json`.
     - Installs dependencies with pnpm, or npm when you pass `--pm npm`.
 
-  </Tab>
-  <Tab value="Framework Contributor">
-    ```bash
-    git clone https://github.com/mingalahq/zayjs.git
-    cd zayjs
-    cp .env.example .env
-    pnpm install && pnpm build
-    ```
   </Tab>
 </Tabs>
 
@@ -165,9 +156,9 @@ curl http://localhost:9000/health
 
 <Callout type="info" title="Testing on a physical phone over Wi-Fi">
   Open Admin or Storefront through your machine's LAN IP (for example
-  `http://192.168.x.x:5173`). Without an explicit server URL, the apps call port
-  `9000` on that same host. For this to work, leave `ZAY_SERVER_URL` and
-  `ZAY_SERVER_URL` unset, and make sure the server allows LAN
-  origins: `ALLOW_LAN_ORIGINS` defaults to `true` outside production, but
-  `.env.example` sets it to `false`.
+  `http://192.168.x.x:5173`). Both apps route browser API requests through their
+  same-origin `/api/zay` proxy (which forwards server-side to `ZAY_SERVER_URL`,
+  defaulting to `http://localhost:9000`), so session cookies stay first-party on
+  the phone. Make sure the server allows LAN origins: `ALLOW_LAN_ORIGINS`
+  defaults to `true` outside production, but `.env.example` sets it to `false`.
 </Callout>

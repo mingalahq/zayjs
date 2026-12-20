@@ -26,16 +26,19 @@ Business features belong in [Custom Modules](/docs/custom-modules), not plugins.
 Declare plugins in `zay.config.ts` as `{ resolve, options }` entries:
 
 ```ts
+import { loadEnv } from "@zay/config";
+import { defineConfig } from "@zay/types";
+
+const env = loadEnv();
+
 export default defineConfig({
   plugins: [
-    ...(process.env.REDIS_URL
-      ? [
-          {
-            resolve: "@zay/queue-bullmq",
-            options: { redisUrl: process.env.REDIS_URL },
-          },
-        ]
-      : []),
+    {
+      resolve: "@zay/queue-bullmq",
+      options: {
+        redisUrl: env.redisUrl,
+      },
+    },
   ],
 });
 ```

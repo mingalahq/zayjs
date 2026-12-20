@@ -131,7 +131,7 @@ The server exposes an OpenAPI 3.1 schema at `GET /openapi.json`, along with `/he
 
 - Node.js 22 or later
 - pnpm 8 or later
-- PostgreSQL 16 or later
+- PostgreSQL 15 or later (CI tests against PostgreSQL 16)
 
 ### Installation
 

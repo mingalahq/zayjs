@@ -29,4 +29,4 @@ pnpm --filter @zay/admin dev
 Optional environment variables:
 
 - `ADMIN_PORT`: Vite dev server port. Default `5173`.
-- `ZAY_SERVER_URL`: `@zay/server` base URL. When unset, Admin calls port `9000` on the hostname it was loaded from.
+- `ZAY_SERVER_URL`: Upstream `@zay/server` base URL for the Vite dev proxy and `/api/zay/[...path]` production proxy. Default `http://localhost:9000` (browser calls always stay same-origin on `/api/zay`).

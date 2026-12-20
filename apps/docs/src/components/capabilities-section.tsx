@@ -30,7 +30,7 @@ const CAPABILITIES = [
     icon: ShieldCheck,
     title: "Authentication & API Security",
     description:
-      "Secure Admin and Customer APIs with Better Auth, role-based access control, scoped API keys, rate limiting, and Idempotency-Key enforcement for reliable and safe request retries.",
+      "Secure Admin and Customer APIs with Better Auth, role-based access control, scoped API keys, rate limiting, and Idempotency-Key enforcement for reliable and safe retries.",
   },
   {
     icon: Globe,

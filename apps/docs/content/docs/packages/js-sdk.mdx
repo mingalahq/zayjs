@@ -58,7 +58,7 @@ See the [Client SDK Reference](/docs/sdk) for cookie, Bearer, API key, upload, c
 
 ## Integration
 
-- `@zay/admin` and `@zay/storefront` forbid raw `fetch()` in features. They route all traffic through configured `ZaySDK` instances, using `resolveClientApiUrl()` from `@zay/config/client` for the base URL.
+- `@zay/admin` and `@zay/storefront` forbid raw `fetch()` in features. Browser calls route through configured `ZaySDK` instances targeting the same-origin `/api/zay` proxy, while Storefront SSR and server proxies resolve the upstream URL with `resolveClientApiUrl(process.env.ZAY_SERVER_URL)` from `@zay/config/client`.
 - Call custom module `/store/<slug>/*` or `/admin/<slug>/*` routes with `sdk.client.request(...)`.
 
 ## Stability

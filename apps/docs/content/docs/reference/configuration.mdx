@@ -83,7 +83,7 @@ Read by `loadEnv()` in `@zay/config`.
 | Variable | Default | Description |
 | --- | --- | --- |
 | `ADMIN_PORT` | `5173` | Vite dev server port. |
-| `ZAY_SERVER_URL` | Derived from the browser hostname and port `9000` | Zay Server base URL. |
+| `ZAY_SERVER_URL` | `http://localhost:9000` | Upstream Zay Server base URL for the Vite dev proxy and `/api/zay/[...path]` proxy (browser calls stay same-origin on `/api/zay`). |
 
 ### Zay Storefront
 

@@ -142,7 +142,7 @@ plugins: [
 
 ## Production Checklist
 
-- Validate required `options` (such as `apiKey`) in the factory, before `setup` registers anything. `@zay/queue-bullmq` throws early when `redisUrl` is missing.
+- Validate `options` in the factory before `setup` registers anything (for example, `@zay/queue-bullmq` validates positive-integer options such as `attempts`, `backoffDelayMs`, `concurrency`, and `cronConcurrency` up front, and gracefully skips Redis setup when `redisUrl` is unset).
 - Read secrets from `process.env` in `zay.config.ts`. Never pass secrets to `ctx.registerPublicConfig()`.
 - Declare `dependencies` and `optionalDependencies` in `definePlugin(...)`. `PluginLoader` then loads peer plugins first and checks their SemVer ranges.
 - Export `"./admin"` from `package.json` so `@zay/admin` discovers your widgets and routes at build time. Guard each one with `requiredPermission`.

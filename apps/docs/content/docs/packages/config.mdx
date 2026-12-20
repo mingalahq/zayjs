@@ -51,10 +51,10 @@ const allowedOrigin = resolveCorsOrigin(requestOrigin, env.corsOrigins, env.allo
 ```
 
 ```ts
-// Browser client (Admin)
+// Storefront SSR / proxy server
 import { resolveClientApiUrl } from "@zay/config/client";
 
-const apiUrl = resolveClientApiUrl(import.meta.env.ZAY_SERVER_URL);
+const apiUrl = resolveClientApiUrl(process.env.ZAY_SERVER_URL);
 ```
 
 ## Integration
