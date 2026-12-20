@@ -213,6 +213,8 @@ export interface RouterBootstrapOptions {
   customerAuth: ZayAuthInstance;
   dbClient: ZayDbClient<Record<string, unknown>>;
   authMiddleware?: MiddlewareHandler<ZayHonoEnv>;
+  /** Secret used to sign guest order tokens; falls back to `loadEnv().authSecret`. */
+  orderTokenSecret?: string;
 }
 
 export type ExtensionKind = "module" | "plugin";

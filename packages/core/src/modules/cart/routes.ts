@@ -114,6 +114,10 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
       const cart = await deps.cartService.addShippingMethod(c.req.param("id"), body);
       return respond.created(c, { cart });
     } catch (err) {
+      if (err instanceof Error && err.name === "ZodError") {
+        throw err;
+      }
+
       throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
     }
   });

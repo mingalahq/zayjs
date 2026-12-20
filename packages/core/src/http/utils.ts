@@ -304,6 +304,15 @@ export function handleKernelError(err: Error, c: Context): Response {
   }
 
   if (err instanceof WorkflowExecutionError) {
+    if (err.causeError instanceof ZayHttpError) {
+      return respond.error(c, {
+        status: err.causeError.status,
+        code: err.causeError.code,
+        message: err.causeError.message,
+        details: err.causeError.details,
+      });
+    }
+
     if (err.causeError instanceof ZodError) {
       return respond.error(c, {
         status: 400,

@@ -70,16 +70,14 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
   const currentValue = isControlled ? value : internalValue;
 
   const parsed = useMemo(() => parseDateValue(currentValue), [currentValue]);
-  const today = useMemo(() => {
-    const now = new Date();
-    return {
-      year: now.getFullYear(),
-      month: now.getMonth(),
-      day: now.getDate(),
-      hours: now.getHours(),
-      minutes: now.getMinutes(),
-    };
-  }, []);
+  const now = new Date();
+  const today = {
+    year: now.getFullYear(),
+    month: now.getMonth(),
+    day: now.getDate(),
+    hours: now.getHours(),
+    minutes: now.getMinutes(),
+  };
 
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(parsed?.year ?? today.year);

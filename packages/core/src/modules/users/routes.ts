@@ -125,32 +125,3 @@ export function createInvitesAdminRouter(
 
   return router;
 }
-
-export function createInviteAcceptRouter(service: UserInviteService): Hono<ZayHonoEnv> {
-  const router = new Hono<ZayHonoEnv>();
-
-  router.post("/accept-invite", async (c) => {
-    const body = await parseJsonBody<{
-      token: string;
-      name: string;
-      password: string;
-    }>(c);
-
-    try {
-      const result = await service.acceptInvite(body);
-      return respond.created(c, result);
-    } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") {
-        throw err;
-      }
-
-      throw new ZayHttpError(
-        400,
-        "INVALID_INVITE",
-        err instanceof Error ? err.message : String(err),
-      );
-    }
-  });
-
-  return router;
-}

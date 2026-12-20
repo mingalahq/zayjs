@@ -135,6 +135,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
   // Rate limit authentication, checkout, order lookup, upload, and CSV import endpoints
   const rateLimitCfg = config.server?.rateLimit;
   const rateLimitWindowMs = rateLimitCfg?.windowMs ?? 60_000;
+  const rateLimitTrustProxy = rateLimitCfg?.trustProxy;
   const isTestEnv = process.env.NODE_ENV === "test";
 
   const authRateLimiter = createRateLimitMiddleware({
@@ -146,42 +147,49 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
       isTestEnv,
     ),
     keyPrefix: "auth",
+    trustProxy: rateLimitTrustProxy,
     store: () => container.rateLimitStore,
   });
   const checkoutRateLimiter = createRateLimitMiddleware({
     windowMs: rateLimitWindowMs,
     maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 120, isTestEnv),
     keyPrefix: "checkout",
+    trustProxy: rateLimitTrustProxy,
     store: () => container.rateLimitStore,
   });
   const promoApplyRateLimiter = createRateLimitMiddleware({
     windowMs: rateLimitWindowMs,
     maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 30, isTestEnv),
     keyPrefix: "cart-promo",
+    trustProxy: rateLimitTrustProxy,
     store: () => container.rateLimitStore,
   });
   const paymentSessionRateLimiter = createRateLimitMiddleware({
     windowMs: rateLimitWindowMs,
     maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 30, isTestEnv),
     keyPrefix: "payment-session",
+    trustProxy: rateLimitTrustProxy,
     store: () => container.rateLimitStore,
   });
   const orderLookupRateLimiter = createRateLimitMiddleware({
     windowMs: rateLimitWindowMs,
     maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 60, isTestEnv),
     keyPrefix: "order-lookup",
+    trustProxy: rateLimitTrustProxy,
     store: () => container.rateLimitStore,
   });
   const adminUploadRateLimiter = createRateLimitMiddleware({
     windowMs: rateLimitWindowMs,
     maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 30, isTestEnv),
     keyPrefix: "admin-upload",
+    trustProxy: rateLimitTrustProxy,
     store: () => container.rateLimitStore,
   });
   const adminCsvImportRateLimiter = createRateLimitMiddleware({
     windowMs: rateLimitWindowMs,
     maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 10, isTestEnv),
     keyPrefix: "admin-csv-import",
+    trustProxy: rateLimitTrustProxy,
     store: () => container.rateLimitStore,
   });
 
@@ -338,7 +346,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     rbac,
   };
 
-  const orderTokenSecret = loadEnv().authSecret;
+  const orderTokenSecret = opts.orderTokenSecret ?? loadEnv().authSecret;
 
   const orderRouteDeps = {
     orderService: modules.order,

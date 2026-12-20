@@ -2,7 +2,7 @@
 
 import { IconSearch as Search, IconX as X } from "@tabler/icons-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import type { ProductCategoryDTO, ProductCollectionDTO, ProductDTO } from "@zay/types";
+import type { ProductCollectionDTO, ProductDTO } from "@zay/types";
 import { Button, EmptyState, Skeleton } from "@zay/ui";
 import { useEffect, useState } from "react";
 import { QueryErrorState } from "@/shared/components/QueryErrorState";
@@ -14,7 +14,6 @@ export function CatalogSection({
   products: initialProducts,
   initialCount,
   collections,
-  categories,
   activeCurrency,
   activeRegionId,
   offline,
@@ -22,7 +21,6 @@ export function CatalogSection({
   products: ProductDTO[];
   initialCount?: number;
   collections: ProductCollectionDTO[];
-  categories: ProductCategoryDTO[];
   activeCurrency: string;
   activeRegionId?: string;
   offline: boolean;
@@ -210,7 +208,7 @@ export function CatalogSection({
         </div>
       </div>
 
-      {(activeFilters || categories.length > 0) && (
+      {activeFilters && (
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <button
             type="button"

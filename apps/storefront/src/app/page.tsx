@@ -8,13 +8,12 @@ export const dynamic = "force-dynamic";
 export default async function StorefrontHomePage() {
   const ctx = await resolveStoreContext();
 
-  const [{ products, count, offline }, collections, categories] = await Promise.all([
+  const [{ products, count, offline }, collections] = await Promise.all([
     catalogApi.fetchProducts(ctx.activeCurrency, undefined, {
       limit: PRODUCTS_PAGE_SIZE,
       offset: 0,
     }),
     catalogApi.fetchCollections(),
-    catalogApi.fetchCategories(),
   ]);
 
   return (
@@ -23,7 +22,6 @@ export default async function StorefrontHomePage() {
         products={products}
         initialCount={count}
         collections={collections}
-        categories={categories}
         activeCurrency={ctx.activeCurrency}
         activeRegionId={ctx.activeRegion?.id}
         offline={offline}

@@ -1,11 +1,14 @@
-import type { ApiKeyDTO, WebhookEndpointDTO } from "@zay/types";
+import type {
+  ApiKeyDTO,
+  DeadLetterJobDTO,
+  QueueStatsDTO,
+  StorageUploadResult,
+  WebhookEndpointDTO,
+} from "@zay/types";
 
-export interface UploadedFileDTO {
-  key: string;
-  url: string;
-  size: number;
-  mimeType: string;
-}
+export type UploadedFileDTO = StorageUploadResult;
+export type { QueueStatsDTO };
+export type DeadLetterWebhookJobDTO = DeadLetterJobDTO;
 
 export interface ApiKeyWithChannelsDTO extends ApiKeyDTO {
   salesChannelIds?: string[];
@@ -18,38 +21,17 @@ export interface KernelMetaDTO {
   version: string;
   persistence: string;
   authEnabled?: boolean;
+  distributed?: boolean;
   plugins: Array<{ name: string; version: string }>;
+  customModules?: Array<{ name: string; version: string; routePrefix?: string }>;
   providers: Record<string, string[]>;
   permissions: Array<{ key: string; description: string }>;
+  roles?: Array<{ id: string; name: string; permissions: string[] }>;
+  cronJobs?: Array<{ name: string; schedule: string }>;
+  adminExtensions?: Array<{ id: string; kind: string }>;
   links: Array<{
     tableName: string;
     left?: { module: string; entity: string };
     right?: { module: string; entity: string };
   }>;
-}
-
-export interface QueueStatsDTO {
-  mode: "local" | "bullmq" | "memory";
-  queueName: string;
-  waiting: number;
-  active: number;
-  completed: number;
-  failed: number;
-  delayed: number;
-}
-
-export interface DeadLetterWebhookJobDTO {
-  jobId: string;
-  name: string;
-  data: {
-    eventId: string;
-    eventName: string;
-    payload: unknown;
-    createdAt: string;
-  };
-  attemptsMade: number;
-  maxAttempts: number;
-  failedReason: string;
-  timestamp: number;
-  finishedOn: number | null;
 }
