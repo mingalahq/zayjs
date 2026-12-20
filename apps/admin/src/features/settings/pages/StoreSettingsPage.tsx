@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { CurrencyChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
-import { QueryErrorCard } from "@/shared/components/QueryState";
+import { QueryErrorCard, SectionTableLoadingSkeleton } from "@/shared/components/QueryState";
 import {
   useRegionsList,
   useSalesChannelsList,
@@ -105,10 +105,39 @@ export function StoreSettingsPage() {
       ) : (
         <Card className="max-w-2xl space-y-5">
           {storeQuery.isLoading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-10 w-56" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
+            <div className="space-y-5">
+              <div className="flex items-center gap-2.5">
+                <Skeleton className="h-9 w-9 shrink-0 rounded-xl" />
+                <div className="space-y-1.5">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3 w-64 max-w-full" />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-10 w-full rounded-xl" />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3 w-28" />
+                  <Skeleton className="h-10 w-full rounded-xl" />
+                </div>
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3 w-36" />
+                  <Skeleton className="h-10 w-full rounded-xl" />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {["reg", "sc", "loc"].map((key) => (
+                  <div key={key} className="space-y-1.5">
+                    <Skeleton className="h-3 w-28" />
+                    <Skeleton className="h-10 w-full rounded-xl" />
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-end pt-2">
+                <Skeleton className="h-9 w-36 rounded-xl" />
+              </div>
             </div>
           ) : (
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" noValidate>
@@ -232,13 +261,17 @@ export function StoreSettingsPage() {
         </Card>
       )}
 
-      {storeQuery.data?.store && (
-        <AuditLogSection
-          resourceType="store"
-          resourceId={storeQuery.data.store.id}
-          title="Change History"
-          emptyMessage="No store settings changes recorded yet."
-        />
+      {storeQuery.isLoading ? (
+        <SectionTableLoadingSkeleton />
+      ) : (
+        storeQuery.data?.store && (
+          <AuditLogSection
+            resourceType="store"
+            resourceId={storeQuery.data.store.id}
+            title="Change History"
+            emptyMessage="No store settings changes recorded yet."
+          />
+        )
       )}
 
       <PluginSlot name="settings.details.after" />

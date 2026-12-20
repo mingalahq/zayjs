@@ -41,26 +41,77 @@ export function QueryErrorCard({
   );
 }
 
-export function DetailLoadingSkeleton() {
+export function SectionTableLoadingSkeleton({
+  rows = 3,
+  withSearch = true,
+}: {
+  rows?: number;
+  withSearch?: boolean;
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-5 w-32" />
+        <Skeleton className="h-3 w-16" />
+      </div>
+      <Card className="space-y-4">
+        {withSearch && <Skeleton className="h-9 w-64 max-w-full rounded-xl" />}
+        <div className="divide-y divide-slate-100">
+          {Array.from({ length: rows }, (_, idx) => `row-${idx}`).map((key) => (
+            <div key={key} className="flex items-center justify-between gap-4 py-3">
+              <Skeleton className="h-4 w-36 max-w-[40%]" />
+              <Skeleton className="h-4 w-28 max-w-[30%]" />
+              <Skeleton className="h-4 w-20 shrink-0" />
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+          <Skeleton className="h-3 w-20" />
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-16 rounded-lg" />
+            <Skeleton className="h-7 w-16 rounded-lg" />
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+export function PriceListDetailLoadingSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <Skeleton className="h-4 w-20" />
-        <Skeleton className="h-8 w-64" />
-      </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card className="space-y-3">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
-          </Card>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <Skeleton className="h-8 w-52 max-w-full" />
+            <Skeleton className="h-5 w-16 rounded-full" />
+            <Skeleton className="h-5 w-14 rounded-full" />
+          </div>
+          <Skeleton className="h-3 w-64 max-w-full" />
         </div>
-        <Card className="space-y-3">
-          <Skeleton className="h-5 w-32" />
-          <Skeleton className="h-24 w-full" />
-        </Card>
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-9 w-28" />
+          <Skeleton className="h-9 w-36" />
+          <Skeleton className="h-9 w-10" />
+        </div>
       </div>
+
+      <Card className="space-y-4">
+        <Skeleton className="h-5 w-44" />
+        <div className="divide-y divide-slate-100">
+          {["p-1", "p-2", "p-3"].map((key) => (
+            <div key={key} className="flex items-center justify-between gap-3 py-3">
+              <Skeleton className="h-4 w-52 max-w-[60%]" />
+              <div className="flex shrink-0 items-center gap-2">
+                <Skeleton className="h-5 w-12 rounded-full" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <SectionTableLoadingSkeleton />
     </div>
   );
 }
@@ -124,13 +175,15 @@ export function OrderDetailLoadingSkeleton() {
           <Skeleton className="h-3 w-24" />
         </Card>
 
-        {[0, 1, 2, 3].map((section) => (
+        {["pay", "ful", "ret", "act"].map((section) => (
           <Card key={section} className="space-y-3">
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-3/4 max-w-full" />
           </Card>
         ))}
+
+        <SectionTableLoadingSkeleton />
       </div>
     </div>
   );
@@ -179,26 +232,9 @@ export function CustomerDetailLoadingSkeleton() {
           </div>
         </Card>
 
-        <Card className="space-y-3">
-          <Skeleton className="h-5 w-16" />
-          <Skeleton className="h-3 w-64 max-w-full" />
-        </Card>
+        <SectionTableLoadingSkeleton />
 
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <Skeleton className="h-5 w-20" />
-            <Skeleton className="h-3 w-16" />
-          </div>
-          <Card className="space-y-4">
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="flex items-center gap-3">
-                <Skeleton className="h-6 w-6 shrink-0 rounded-full" />
-                <Skeleton className="h-4 flex-1" />
-                <Skeleton className="h-4 w-24 shrink-0" />
-              </div>
-            ))}
-          </Card>
-        </div>
+        <SectionTableLoadingSkeleton withSearch={false} />
       </div>
     </div>
   );
@@ -294,6 +330,8 @@ export function ProductDetailLoadingSkeleton() {
             </div>
           ))}
         </Card>
+
+        <SectionTableLoadingSkeleton />
       </div>
     </div>
   );

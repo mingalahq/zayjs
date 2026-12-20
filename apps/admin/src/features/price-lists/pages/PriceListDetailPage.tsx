@@ -22,8 +22,8 @@ import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import {
-  DetailLoadingSkeleton,
   NotFoundCard,
+  PriceListDetailLoadingSkeleton,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -99,7 +99,7 @@ export function PriceListDetailPage() {
   }
 
   if (detailQuery.isLoading) {
-    return <DetailLoadingSkeleton />;
+    return <PriceListDetailLoadingSkeleton />;
   }
 
   if (detailQuery.error) {

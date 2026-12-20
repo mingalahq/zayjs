@@ -151,9 +151,25 @@ export function ShippingSettingsPage() {
   const renderFulfillmentSets = () => {
     if (setsQuery.isLoading) {
       return (
-        <Card className="space-y-3">
-          <Skeleton className="h-5 w-44" />
-          <Skeleton className="h-24 w-full" />
+        <Card className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1.5">
+              <Skeleton className="h-5 w-44" />
+              <Skeleton className="h-3 w-32" />
+            </div>
+            <Skeleton className="h-8 w-32 rounded-xl" />
+          </div>
+          <div className="space-y-3">
+            {["z-1", "z-2"].map((key) => (
+              <div key={key} className="space-y-2 rounded-xl bg-slate-50 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-4 w-36" />
+                  <Skeleton className="h-7 w-24 rounded-lg" />
+                </div>
+                <Skeleton className="h-10 w-full rounded-lg" />
+              </div>
+            ))}
+          </div>
         </Card>
       );
     }
