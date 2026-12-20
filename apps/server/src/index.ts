@@ -143,8 +143,7 @@ async function bootstrap(): Promise<void> {
     max: env.dbPoolMax ?? 20,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
-    statementTimeoutMs: 15_000,
-    idleInTransactionSessionTimeoutMs: 30_000,
+    queryTimeoutMs: 15_000,
     onPoolError: (err) => {
       zayLogger.error("[zay:server] Unexpected PostgreSQL pool error:", err);
     },

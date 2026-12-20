@@ -47,7 +47,6 @@ async function runWithAdvisoryLock() {
       env: {
         ...process.env,
         ...(databaseUrl ? { DATABASE_URL: databaseUrl } : {}),
-        PGOPTIONS: `${process.env.PGOPTIONS ? `${process.env.PGOPTIONS} ` : ""}-c lock_timeout=5s`,
       },
     });
 
