@@ -17,6 +17,11 @@ export default function StorefrontError({
     console.error("[ZayStorefront] Uncaught route error:", error);
   }, [error]);
 
+  const rawMessage = getErrorMessage(error, "Unable to load this page right now.");
+  const displayMessage = rawMessage.includes("Server Components render")
+    ? "Unable to load this page right now."
+    : rawMessage;
+
   return (
     <main className="mx-auto max-w-lg px-6 py-20">
       <ZayBreadcrumbs
@@ -28,9 +33,7 @@ export default function StorefrontError({
           <AlertTriangle className="h-5 w-5" aria-hidden="true" />
         </div>
         <h1 className="mt-4 text-base font-semibold text-slate-900">Something went wrong</h1>
-        <p className="mt-1 text-xs text-slate-500">
-          {getErrorMessage(error, "Unable to load this page right now.")}
-        </p>
+        <p className="mt-1 text-xs text-slate-500">{displayMessage}</p>
         <div className="mt-5 flex justify-center">
           <Button variant="secondary" onClick={reset}>
             <RotateCcw className="h-3.5 w-3.5" />
