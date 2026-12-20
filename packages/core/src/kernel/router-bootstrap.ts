@@ -2,80 +2,24 @@ import { loadEnv } from "@zay/config";
 import { respond } from "@zay/module-sdk";
 import { Hono } from "hono";
 import { deriveSubkey } from "#auth/derive-secret";
-import { createAuthRouter, resolveAdminRoles } from "#auth/routes";
+import { createAuthRouter } from "#auth/routes";
 import {
   createBodyLimitMiddleware,
+  createCsrfOriginMiddleware,
   createIdempotencyMiddleware,
-  createPublishableKeyMiddleware,
   createRequestContextMiddleware,
-  createSecretKeyAuthMiddleware,
   securityHeadersMiddleware,
 } from "#http/middleware/index";
 import { buildOpenApiSpec } from "#http/openapi";
 import { handleKernelError } from "#http/utils";
-import { createCartStoreRouter, createShippingOptionsStoreRouter } from "#modules/cart/routes";
-import { createCustomerAdminRouter, createCustomerStoreRouter } from "#modules/customer/routes";
-import {
-  createFulfillmentSetsAdminRouter,
-  createShippingOptionsAdminRouter,
-  createShippingProfilesAdminRouter,
-} from "#modules/fulfillment/shipping-routes";
-import {
-  createInventoryAdminRouter,
-  createReservationAdminRouter,
-} from "#modules/inventory/routes";
-import { createOrderAdminRouter } from "#modules/order/admin-routes";
-import { createDraftOrdersAdminRouter } from "#modules/order/draft-orders.routes";
-import {
-  createRefundReasonsAdminRouter,
-  createReturnReasonsAdminRouter,
-} from "#modules/order/reasons.routes";
-import { createOrderAdvancedRouter } from "#modules/order/returns-exchanges.routes";
-import { createOrderStoreRouter } from "#modules/order/store-routes";
-import { createPaymentStoreRouter } from "#modules/payment/routes";
-import { createApiKeysAdminRouter } from "#modules/platform/api-keys.routes";
-import { createAuditLogsAdminRouter } from "#modules/platform/audit-logs.routes";
-import { createWorkflowExecutionsAdminRouter } from "#modules/platform/kernel-meta.routes";
-import { createRbacAdminRouter } from "#modules/platform/rbac.routes";
-import {
-  createStoreConfigStoreRouter,
-  createStoreSettingsAdminRouter,
-} from "#modules/platform/store-config.routes";
-import { createUploadsAdminRouter } from "#modules/platform/uploads.routes";
-import { createPriceListAdminRouter } from "#modules/pricing/routes";
-import { createProductAdminRouter } from "#modules/product/admin-routes";
-import {
-  createCategoriesAdminRouter,
-  createCategoriesStoreRouter,
-  createCollectionsAdminRouter,
-  createCollectionsStoreRouter,
-} from "#modules/product/collections-categories.routes";
-import { createProductStoreRouter, createSearchStoreRouter } from "#modules/product/store-routes";
-import {
-  createProductExtensionsRouter,
-  createProductTagsAdminRouter,
-  createProductTypesAdminRouter,
-} from "#modules/product/taxonomy-routes";
-import {
-  createCampaignsAdminRouter,
-  createPromotionRulesAdminRouter,
-} from "#modules/promotion/campaign-routes";
-import { createPromotionAdminRouter } from "#modules/promotion/routes";
-import { createRegionAdminRouter, createRegionStoreRouter } from "#modules/region/routes";
-import { createSalesChannelAdminRouter } from "#modules/sales-channel/routes";
-import { createStockLocationAdminRouter } from "#modules/stock-location/routes";
-import { createTaxAdminRouter } from "#modules/tax/routes";
-import { createInvitesAdminRouter, createUsersAdminRouter } from "#modules/users/routes";
-import {
-  createOutboxAdminRouter,
-  createQueuesAdminRouter,
-  createWebhooksAdminRouter,
-} from "#modules/webhooks/routes";
 import type { ZayHonoEnv } from "#rbac/middleware";
+import { createAdminApp } from "./admin-app.js";
 import { createKernelRateLimiters } from "./rate-limiters.js";
+import { createStoreApp } from "./store-app.js";
 import type { RouterBootstrapOptions } from "./types.js";
+import { ZAY_KERNEL_VERSION } from "./version.js";
 
-export const ZAY_KERNEL_VERSION = "0.1.0";
+export { ZAY_KERNEL_VERSION };
 
 export function createKernelApps(opts: RouterBootstrapOptions): {
   app: Hono<ZayHonoEnv>;
@@ -83,15 +27,10 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
   adminApp: Hono<ZayHonoEnv>;
 } {
   const { config, container, adminAuth, customerAuth, dbClient, authMiddleware } = opts;
-  const { modules, workflows, coreWorkflows, providers, rbac, linkRegistry } = container;
+  const { modules, rbac } = container;
 
   const app = new Hono<ZayHonoEnv>();
-  const storeApp = new Hono<ZayHonoEnv>();
-  const adminApp = new Hono<ZayHonoEnv>();
-
   app.onError(handleKernelError);
-  storeApp.onError(handleKernelError);
-  adminApp.onError(handleKernelError);
 
   // Global edge middleware: request context, structured logging, security headers, body limit
   app.use(
@@ -99,6 +38,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     createRequestContextMiddleware({ logRequests: config.server?.logRequests ?? false }),
   );
   app.use("*", securityHeadersMiddleware);
+
   const defaultMaxBodyBytes = config.server?.maxBodyBytes ?? 2 * 1024 * 1024;
   const uploadMaxBodyBytes = Math.max(defaultMaxBodyBytes, 7 * 1024 * 1024);
   const defaultBodyLimit = createBodyLimitMiddleware(defaultMaxBodyBytes);
@@ -111,75 +51,27 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     return defaultBodyLimit(c, next);
   });
 
-  // Rate limit authentication, checkout, order lookup, upload, and CSV import endpoints
+  // Rate limit authentication endpoints on the root edge router
   const rateLimiters = createKernelRateLimiters(config, container);
-
   app.use("/auth/*", rateLimiters.auth);
   app.on("POST", "/auth/*/sign-in/email", rateLimiters.authByAccount);
   app.on("POST", "/auth/*/forget-password", rateLimiters.authByAccount);
-  storeApp.use("/carts/:id/complete", rateLimiters.checkout);
-  storeApp.on("POST", "/carts/:id/promotions", rateLimiters.promoApply);
-  storeApp.on("POST", "/carts/:id/payment-sessions", rateLimiters.paymentSession);
-  storeApp.on("GET", "/orders/:id", rateLimiters.orderLookup);
-  adminApp.on("POST", "/uploads", rateLimiters.adminUpload);
-  adminApp.on("POST", "/products/import/csv", rateLimiters.adminCsvImport);
 
-  // Isolated session resolution per actor surface:
-  // - /admin/* resolves ONLY adminAuth (zay_admin cookie -> principal)
-  // - /store/* resolves ONLY customerAuth (zay_store cookie -> authUser)
+  // Initialize actor context defaults before delegating to /store or /admin
   app.use("*", async (c, next) => {
     c.set("principal", null);
     c.set("authUser", null);
     await next();
   });
 
-  adminApp.use("*", async (c, next) => {
-    const sessionUser = await adminAuth.resolveUser(c.req.raw.headers);
-
-    if (sessionUser) {
-      c.set("authUser", sessionUser);
-      const roles = await resolveAdminRoles(container.rbacRepo, sessionUser.id, sessionUser.role);
-
-      if (roles.length > 0) {
-        c.set("principal", {
-          id: sessionUser.id,
-          email: sessionUser.email,
-          roles,
-        });
-      }
-    }
-
-    await next();
+  const env = loadEnv();
+  const allowedOrigins = config.server?.corsOrigins ?? env.corsOrigins;
+  const csrfMiddleware = createCsrfOriginMiddleware({
+    allowedOrigins,
+    allowLanOrigins: env.allowLanOrigins,
   });
-
-  storeApp.use("*", async (c, next) => {
-    const customerUser = await customerAuth.resolveUser(c.req.raw.headers);
-
-    if (customerUser) {
-      c.set("authUser", customerUser);
-    }
-
-    await next();
-  });
-
-  // Publishable API key scoping on /store/* and Secret API key auth on /admin/*
-  storeApp.use(
-    "*",
-    createPublishableKeyMiddleware(modules.platform, linkRegistry, {
-      required: config.server?.requirePublishableKey ?? false,
-    }),
-  );
-  adminApp.use("*", createSecretKeyAuthMiddleware(modules.platform));
-
-  if (authMiddleware) {
-    adminApp.use("*", authMiddleware);
-    storeApp.use("*", authMiddleware);
-  }
-
-  // Idempotency middleware (activates only when `Idempotency-Key` header is supplied)
   const idempotencyMiddleware = createIdempotencyMiddleware(container.idempotencyRepo);
-  storeApp.use("*", idempotencyMiddleware);
-  adminApp.use("*", idempotencyMiddleware);
+  const orderTokenSecret = opts.orderTokenSecret ?? deriveSubkey(env.authSecret, "zay:guest-order");
 
   // Mount isolated Auth, Invite, and First-Admin Setup router
   app.route(
@@ -248,194 +140,28 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     return c.json(cachedOpenApiSpec);
   });
 
-  storeApp.get("/health", (c) =>
-    respond.ok(c, {
-      status: "ok",
-      scope: "store",
-      providers: providers.list(),
-    }),
-  );
-
-  // Mount Core Commerce Module routers
-  const productRouteDeps = {
-    productService: modules.product,
-    pricingService: modules.pricing,
-    inventoryService: modules.inventory,
-    regionService: modules.region,
-    salesChannelService: modules.salesChannel,
-    linkRegistry,
-    workflows,
-    createProductsWorkflow: coreWorkflows.createProducts,
-    rbac,
-    auditLogService: modules.auditLog,
-  };
-
-  const orderTokenSecret =
-    opts.orderTokenSecret ?? deriveSubkey(loadEnv().authSecret, "zay:guest-order");
-
-  const orderRouteDeps = {
-    orderService: modules.order,
-    paymentService: modules.payment,
-    fulfillmentService: modules.fulfillment,
-    inventoryService: modules.inventory,
-    linkRegistry,
-    workflows,
-    createFulfillmentWorkflow: coreWorkflows.createFulfillment,
-    shipFulfillmentWorkflow: coreWorkflows.shipFulfillment,
-    refundPaymentWorkflow: coreWorkflows.refundPayment,
-    rbac,
-    auditLogService: modules.auditLog,
+  const storeApp = createStoreApp({
+    config,
+    container,
+    customerAuth,
+    rateLimiters,
+    csrfMiddleware,
+    idempotencyMiddleware,
     orderTokenSecret,
-  };
+    authMiddleware,
+  });
 
-  storeApp.route(
-    "/store",
-    createStoreConfigStoreRouter(modules.platform, container.publicPluginConfig),
-  );
-  storeApp.route(
-    "/",
-    createPaymentStoreRouter({
-      providers,
-      cartService: modules.cart,
-      paymentService: modules.payment,
-      orderService: modules.order,
-      inventoryService: modules.inventory,
-      linkRegistry,
-      events: container.events,
-    }),
-  );
-  storeApp.route("/search", createSearchStoreRouter(providers));
-  storeApp.route("/regions", createRegionStoreRouter(modules.region));
-  storeApp.route("/products", createProductStoreRouter(productRouteDeps));
-  storeApp.route("/collections", createCollectionsStoreRouter(modules.product));
-  storeApp.route("/product-categories", createCategoriesStoreRouter(modules.product));
-  storeApp.route(
-    "/shipping-options",
-    createShippingOptionsStoreRouter(modules.region, providers, modules.shipping),
-  );
-  storeApp.route("/customers", createCustomerStoreRouter(modules.customer));
-  storeApp.route(
-    "/carts",
-    createCartStoreRouter({
-      cartService: modules.cart,
-      workflows,
-      completeCartWorkflow: coreWorkflows.completeCart,
-      orderTokenSecret,
-    }),
-  );
-  storeApp.route("/orders", createOrderStoreRouter(orderRouteDeps));
-
-  adminApp.route("/regions", createRegionAdminRouter(modules.region, rbac));
-  adminApp.route(
-    "/sales-channels",
-    createSalesChannelAdminRouter(modules.salesChannel, linkRegistry, rbac),
-  );
-  adminApp.route("/products", createProductAdminRouter(productRouteDeps));
-  adminApp.route(
-    "/products",
-    createProductExtensionsRouter({
-      catalogTaxonomyRepo: container.catalogTaxonomyRepo,
-      productService: modules.product,
-      linkRegistry,
-      workflows,
-      createProductsWorkflow: coreWorkflows.createProducts,
-      rbac,
-    }),
-  );
-  adminApp.route(
-    "/product-types",
-    createProductTypesAdminRouter(container.catalogTaxonomyRepo, rbac),
-  );
-  adminApp.route(
-    "/product-tags",
-    createProductTagsAdminRouter(container.catalogTaxonomyRepo, rbac),
-  );
-  adminApp.route("/collections", createCollectionsAdminRouter(modules.product, rbac));
-  adminApp.route("/product-categories", createCategoriesAdminRouter(modules.product, rbac));
-  adminApp.route(
-    "/price-lists",
-    createPriceListAdminRouter(modules.pricing, rbac, modules.auditLog),
-  );
-  adminApp.route(
-    "/stock-locations",
-    createStockLocationAdminRouter(modules.stockLocation, linkRegistry, rbac),
-  );
-  adminApp.route(
-    "/inventory-items",
-    createInventoryAdminRouter(modules.inventory, rbac, linkRegistry),
-  );
-  adminApp.route("/reservations", createReservationAdminRouter(modules.inventory, rbac));
-  adminApp.route("/customers", createCustomerAdminRouter(modules.customer, rbac));
-  adminApp.route("/promotions", createPromotionAdminRouter(modules.promotion, rbac));
-  adminApp.route("/promotions", createPromotionRulesAdminRouter(container.campaignRepo, rbac));
-  adminApp.route("/campaigns", createCampaignsAdminRouter(container.campaignRepo, rbac));
-  adminApp.route("/orders", createOrderAdminRouter(orderRouteDeps));
-  adminApp.route(
-    "/orders",
-    createOrderAdvancedRouter({
-      orderLifecycleRepo: container.orderLifecycleRepo,
-      orderService: modules.order,
-      inventoryService: modules.inventory,
-      fulfillmentService: modules.fulfillment,
-      linkRegistry,
-      events: container.events,
-      workflows: container.workflows,
-      coreWorkflows: container.coreWorkflows,
-      rbac,
-    }),
-  );
-  adminApp.route(
-    "/draft-orders",
-    createDraftOrdersAdminRouter({
-      orderLifecycleRepo: container.orderLifecycleRepo,
-      orderService: modules.order,
-      paymentService: modules.payment,
-      linkRegistry,
-      events: container.events,
-      rbac,
-    }),
-  );
-  adminApp.route(
-    "/return-reasons",
-    createReturnReasonsAdminRouter(container.orderLifecycleRepo, rbac),
-  );
-  adminApp.route(
-    "/refund-reasons",
-    createRefundReasonsAdminRouter(container.orderLifecycleRepo, rbac),
-  );
-  adminApp.route(
-    "/store",
-    createStoreSettingsAdminRouter(modules.platform, rbac, modules.auditLog),
-  );
-  adminApp.route(
-    "/api-keys",
-    createApiKeysAdminRouter(modules.platform, rbac, linkRegistry, modules.auditLog),
-  );
-  adminApp.route("/audit-logs", createAuditLogsAdminRouter(modules.auditLog, rbac));
-  adminApp.route("/uploads", createUploadsAdminRouter(providers, rbac));
-  adminApp.route("/rbac", createRbacAdminRouter(rbac, modules.auditLog));
-  adminApp.route("/users", createUsersAdminRouter(modules.users, rbac));
-  adminApp.route(
-    "/invites",
-    createInvitesAdminRouter(
-      modules.users,
-      rbac,
-      providers,
-      config.providers?.notification ?? "console",
-      config.server?.corsOrigins ?? loadEnv().corsOrigins,
-    ),
-  );
-  adminApp.route("/tax-regions", createTaxAdminRouter(modules.tax, rbac));
-  adminApp.route("/shipping-profiles", createShippingProfilesAdminRouter(modules.shipping, rbac));
-  adminApp.route("/fulfillment-sets", createFulfillmentSetsAdminRouter(modules.shipping, rbac));
-  adminApp.route("/shipping-options", createShippingOptionsAdminRouter(modules.shipping, rbac));
-  adminApp.route(
-    "/workflows/executions",
-    createWorkflowExecutionsAdminRouter(container.workflowExecutionRepo, rbac, workflows),
-  );
-  adminApp.route("/webhooks", createWebhooksAdminRouter(container.webhookRepo, rbac));
-  adminApp.route("/outbox", createOutboxAdminRouter(container.outboxRepo, container.events, rbac));
-  adminApp.route("/queues", createQueuesAdminRouter(container.events, container.cron, rbac));
+  const adminApp = createAdminApp({
+    config,
+    container,
+    adminAuth,
+    rateLimiters,
+    csrfMiddleware,
+    idempotencyMiddleware,
+    allowedOrigins,
+    orderTokenSecret,
+    authMiddleware,
+  });
 
   return { app, storeApp, adminApp };
 }

@@ -9,8 +9,7 @@ A release covers two repositories: the framework monorepo (`mingalahq/zayjs`) an
 
 Keep these versions in sync before tagging a release:
 
-- Root `package.json` and workspace package versions
-- `ZAY_KERNEL_VERSION` in `packages/core`
+- Root `package.json` and workspace package versions (`ZAY_KERNEL_VERSION` is automatically derived from `packages/core/package.json`)
 - `compatibility` ranges in plugins and in the `create-zay-module` and `create-zay-plugin` templates
 - The default `--ref` tag in `mingalahq/zayjs-cli`
 

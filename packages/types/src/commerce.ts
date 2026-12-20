@@ -284,6 +284,67 @@ export const createProductVariantSchema = z.object({
 export const UNICODE_HANDLE_REGEX =
   /^(?!.*[\p{Lu}\p{Lt}])[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:-[\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*$/u;
 
+const MAX_METADATA_KEYS = 50;
+const MAX_METADATA_DEPTH = 4;
+const MAX_METADATA_BYTES = 16 * 1024;
+
+function isWithinMetadataDepth(value: unknown, depth: number): boolean {
+  if (depth > MAX_METADATA_DEPTH) {
+    return false;
+  }
+
+  if (value === null || typeof value !== "object") {
+    return true;
+  }
+
+  if (Array.isArray(value)) {
+    return value.every((item) => isWithinMetadataDepth(item, depth + 1));
+  }
+
+  return Object.values(value as Record<string, unknown>).every((item) =>
+    isWithinMetadataDepth(item, depth + 1),
+  );
+}
+
+/**
+ * Bounded JSONB metadata schema for public/storefront endpoints.
+ * Enforces max 50 top-level keys, max nesting depth 4, and max 16 KiB serialized JSON.
+ */
+export const boundedMetadataSchema = z
+  .record(z.unknown())
+  .refine((val) => Object.keys(val).length <= MAX_METADATA_KEYS, {
+    message: `Metadata must contain at most ${MAX_METADATA_KEYS} keys`,
+  })
+  .refine((val) => isWithinMetadataDepth(val, 1), {
+    message: `Metadata exceeds maximum nesting depth of ${MAX_METADATA_DEPTH}`,
+  })
+  .refine((val) => JSON.stringify(val).length <= MAX_METADATA_BYTES, {
+    message: `Metadata exceeds maximum size of ${MAX_METADATA_BYTES} bytes`,
+  });
+
+export function isSafeMediaUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+
+  if (trimmed.length === 0) {
+    return false;
+  }
+
+  if (trimmed.startsWith("/uploads/") && !trimmed.includes("..")) {
+    return true;
+  }
+
+  return /^https?:\/\/[^\s]+$/i.test(trimmed);
+}
+
+export const safeMediaUrlSchema = z
+  .string()
+  .trim()
+  .min(1, "URL is required")
+  .max(2048, "URL is too long")
+  .refine(isSafeMediaUrl, {
+    message: "URL must use http(s):// or a relative /uploads/ path",
+  });
+
 export const createProductSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().nullable().optional(),
@@ -294,7 +355,7 @@ export const createProductSchema = z.object({
     .optional(),
   description: z.string().nullable().optional(),
   status: z.enum(["draft", "proposed", "published", "rejected"]).optional().default("draft"),
-  thumbnail: z.string().nullable().optional(),
+  thumbnail: safeMediaUrlSchema.nullable().optional(),
   collectionId: z.string().nullable().optional(),
   options: z
     .array(
@@ -320,7 +381,7 @@ export const updateProductSchema = z.object({
     .optional(),
   description: z.string().nullable().optional(),
   status: z.enum(["draft", "proposed", "published", "rejected"]).optional(),
-  thumbnail: z.string().nullable().optional(),
+  thumbnail: safeMediaUrlSchema.nullable().optional(),
   collectionId: z.string().nullable().optional(),
   metadata: z.record(z.unknown()).optional(),
 });

@@ -95,6 +95,15 @@ export class InMemoryRateLimitStore implements RateLimitStore {
           this.buckets.delete(k);
         }
       }
+
+      // FIFO eviction if still above cap within an active burst window
+      while (this.buckets.size > 10_000) {
+        const oldestKey = this.buckets.keys().next().value;
+        if (oldestKey === undefined) {
+          break;
+        }
+        this.buckets.delete(oldestKey);
+      }
     }
 
     return { count: bucket.count, resetAt: bucket.resetAt };

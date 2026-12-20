@@ -43,6 +43,39 @@ interface GlobalWithWindow {
   };
 }
 
+export interface ProxyEnvConfig {
+  isProduction: boolean;
+  serverUrl?: string;
+  publishableKey?: string;
+  /**
+   * Optional lowercase HTTP header name injected by a trusted reverse proxy
+   * (e.g. `"x-real-ip"` behind Nginx/Caddy, or `"cf-connecting-ip"` behind Cloudflare).
+   * When unset, proxies fall back to the direct socket peer address.
+   */
+  trustProxyIpHeader?: string;
+}
+
+/**
+ * Loads hosting-agnostic runtime environment settings for Admin/Storefront
+ * BFF proxy handlers and SSR API clients without reading `process.env` directly
+ * across app code.
+ */
+export function loadProxyEnv(
+  rawEnv: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
+): ProxyEnvConfig {
+  const nodeEnv = rawEnv.NODE_ENV?.trim().toLowerCase();
+  const serverUrl = rawEnv.ZAY_SERVER_URL?.trim() || undefined;
+  const publishableKey = rawEnv.ZAY_PUBLISHABLE_KEY?.trim() || undefined;
+  const trustProxyIpHeader = rawEnv.TRUST_PROXY_IP_HEADER?.trim().toLowerCase() || undefined;
+
+  return {
+    isProduction: nodeEnv === "production",
+    serverUrl,
+    publishableKey,
+    trustProxyIpHeader,
+  };
+}
+
 /**
  * Resolves the ZayJS server base URL for frontend apps:
  * 1. Explicit env override (`ZAY_SERVER_URL`) when set.

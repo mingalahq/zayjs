@@ -4,6 +4,7 @@ import {
   type ProviderRegistryLike,
   type WorkflowDefinition,
   WorkflowExecutionError,
+  ZAY_ERROR_CODES,
 } from "@zay/types";
 import { Hono } from "hono";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
@@ -29,9 +30,30 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
 
   router.post("/", async (c) => {
     const body = await parseJsonBody<Parameters<CartService["create"]>[0]>(c);
+    const scopedChannelIds = c.get("scopedSalesChannelIds");
+    const { customerId: _ignoredCustomerId, salesChannelId, ...safeBody } = body;
+
+    let resolvedSalesChannelId = salesChannelId;
+
+    if (scopedChannelIds) {
+      if (salesChannelId && !scopedChannelIds.includes(salesChannelId)) {
+        throw new ZayHttpError(
+          403,
+          ZAY_ERROR_CODES.FORBIDDEN,
+          "Sales channel is not allowed for this publishable API key",
+        );
+      }
+
+      if (!resolvedSalesChannelId && scopedChannelIds[0]) {
+        resolvedSalesChannelId = scopedChannelIds[0];
+      }
+    }
 
     try {
-      const cart = await deps.cartService.create(body);
+      const cart = await deps.cartService.create({
+        ...safeBody,
+        salesChannelId: resolvedSalesChannelId,
+      });
       return respond.created(c, { cart });
     } catch (err) {
       if (err instanceof Error && err.name === "ZodError") {
@@ -54,7 +76,8 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
 
   router.patch("/:id", async (c) => {
     const body = await parseJsonBody<Parameters<CartService["update"]>[1]>(c);
-    const cart = await deps.cartService.update(c.req.param("id"), body);
+    const { customerId: _ignoredCustomerId, ...safeBody } = body;
+    const cart = await deps.cartService.update(c.req.param("id"), safeBody);
 
     if (!cart) {
       throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");

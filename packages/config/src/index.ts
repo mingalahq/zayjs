@@ -1,4 +1,10 @@
-export { ADMIN_DEFAULTS, resolveClientApiUrl, STOREFRONT_DEFAULTS } from "./client.js";
+export {
+  ADMIN_DEFAULTS,
+  loadProxyEnv,
+  type ProxyEnvConfig,
+  resolveClientApiUrl,
+  STOREFRONT_DEFAULTS,
+} from "./client.js";
 export {
   buildOriginUrl,
   DEFAULTS,

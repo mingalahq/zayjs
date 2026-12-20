@@ -48,12 +48,12 @@ Application-facing entry points for `@zay/server`, `@zay/admin`, `@zay/storefron
 
 ### `@zay/config`
 
-- Environment: `loadEnv`, `ConfigValidationError`, `NodeEnv`, `WorkerMode`, `EnvConfig`
+- Environment: `loadEnv`, `loadProxyEnv`, `ConfigValidationError`, `NodeEnv`, `WorkerMode`, `EnvConfig`, `ProxyEnvConfig`
 - Defaults: `PORTS`, `DEFAULTS`, `ADMIN_DEFAULTS`, `STOREFRONT_DEFAULTS`
 - Origins and CORS: `buildOriginUrl`, `getDefaultCorsOrigins`, `getDefaultTrustedOrigins`, `normalizeOrigin`, `parseOriginList`, `isPrivateLanHostname`, `isPrivateLanOrigin`, `resolveCorsOrigin`, `createTrustedOriginsResolver`
 - Client URLs: `resolveClientApiUrl`
 
-The browser-safe `./client` subpath exposes only `resolveClientApiUrl`, `PORTS`, `STOREFRONT_DEFAULTS`, and `ADMIN_DEFAULTS`.
+The browser-safe `./client` subpath exposes only `resolveClientApiUrl`, `loadProxyEnv`, `ProxyEnvConfig`, `PORTS`, `STOREFRONT_DEFAULTS`, and `ADMIN_DEFAULTS`.
 
 ### `@zay/utils`
 

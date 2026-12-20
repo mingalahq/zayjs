@@ -1,5 +1,5 @@
 import { respond } from "@zay/module-sdk";
-import type { RbacServiceLike } from "@zay/types";
+import { type RbacServiceLike, updateStoreSchema } from "@zay/types";
 import { Hono } from "hono";
 import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -45,7 +45,7 @@ export function createStoreSettingsAdminRouter(
   });
 
   router.patch("/", requirePermission(rbac, "settings:manage"), async (c) => {
-    const body = await parseJsonBody(c);
+    const body = await parseJsonBody(c, updateStoreSchema);
     const before = auditLogService ? await platformService.getStore() : null;
     const store = await platformService.updateStore(body);
 

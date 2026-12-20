@@ -232,8 +232,27 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
     }
   }
 
-  // 4. Enforce read targets in "scoped" mode
+  // 4. Enforce read targets in "scoped" mode (including comma-separated FROM table lists)
   if (scope.trustLevel === "scoped") {
+    const checkReadTarget = (rawTarget: string, afterToken: string) => {
+      const tableName = normalizeTableToken(rawTarget);
+      const isFunctionCall = /^\s*\(/.test(afterToken);
+
+      if (
+        tableName &&
+        !isFunctionCall &&
+        !cteAliases.has(tableName) &&
+        !isOwnedTable(tableName, scope) &&
+        !readAllowed.has(tableName)
+      ) {
+        throw new ModuleDatabaseIsolationError(
+          scope.moduleName,
+          `Read access to table "${tableName}" is denied for scoped module (declare it in manifest.readAccess or use RemoteQuery)`,
+          tableName,
+        );
+      }
+    };
+
     const readPatterns = [
       /\bFROM\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
       /\bJOIN\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
@@ -244,23 +263,24 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
 
       while (match !== null) {
         const rawTarget = match[1] ?? "";
-        const tableName = normalizeTableToken(rawTarget);
-        // Ignore subqueries like FROM (SELECT ...), CTE aliases, and SQL functions like FROM unnest(...)
         const afterMatch = withoutTrailingSemi.slice(match.index + match[0].length);
-        const isFunctionCall = /^\s*\(/.test(afterMatch);
+        checkReadTarget(rawTarget, afterMatch);
 
-        if (
-          tableName &&
-          !isFunctionCall &&
-          !cteAliases.has(tableName) &&
-          !isOwnedTable(tableName, scope) &&
-          !readAllowed.has(tableName)
-        ) {
-          throw new ModuleDatabaseIsolationError(
-            scope.moduleName,
-            `Read access to table "${tableName}" is denied for scoped module (declare it in manifest.readAccess or use RemoteQuery)`,
-            tableName,
+        if (pattern.source.startsWith("\\bFROM")) {
+          const clauseEnd = afterMatch.search(
+            /\b(?:WHERE|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|CROSS|GROUP|ORDER|HAVING|LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|FOR|ON|USING)\b|\)/i,
           );
+          const fromTail = clauseEnd === -1 ? afterMatch : afterMatch.slice(0, clauseEnd);
+          const commaTablePattern =
+            /,\s*(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi;
+          let commaMatch = commaTablePattern.exec(fromTail);
+
+          while (commaMatch !== null) {
+            const commaTarget = commaMatch[1] ?? "";
+            const afterComma = fromTail.slice(commaMatch.index + commaMatch[0].length);
+            checkReadTarget(commaTarget, afterComma);
+            commaMatch = commaTablePattern.exec(fromTail);
+          }
         }
 
         match = pattern.exec(withoutTrailingSemi);

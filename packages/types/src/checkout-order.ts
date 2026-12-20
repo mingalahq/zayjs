@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { boundedMetadataSchema } from "./commerce.js";
 
 // ============================================================================
 // 8. Promotion Module
@@ -152,7 +153,7 @@ export const createCartSchema = z.object({
   salesChannelId: z.string().nullable().optional(),
   customerId: z.string().nullable().optional(),
   email: z.string().email().nullable().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: boundedMetadataSchema.optional(),
 });
 
 export const updateCartSchema = z.object({
@@ -160,7 +161,7 @@ export const updateCartSchema = z.object({
   customerId: z.string().nullable().optional(),
   shippingAddress: checkoutAddressSchema.nullable().optional(),
   billingAddress: checkoutAddressSchema.nullable().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: boundedMetadataSchema.optional(),
 });
 
 export const addCartLineItemSchema = z.object({

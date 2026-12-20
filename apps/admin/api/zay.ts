@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { buildOriginUrl, PORTS } from "@zay/config";
+import { buildOriginUrl, loadProxyEnv, PORTS } from "@zay/config";
 
 const DEFAULT_SERVER_URL = buildOriginUrl(PORTS.server);
 const INTERNAL_PARSE_BASE = "https://zay.internal";
@@ -158,8 +158,8 @@ export function rewriteAdminSetCookie(rawCookie: string, isHttps: boolean): stri
   return rewritten.join("; ");
 }
 
-function resolveUpstreamBaseUrl(): string {
-  return (process.env.ZAY_SERVER_URL?.trim() || DEFAULT_SERVER_URL).replace(/\/+$/, "");
+function resolveUpstreamBaseUrl(serverUrl?: string): string {
+  return (serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, "");
 }
 
 function readRequestBody(req: IncomingMessage): Promise<Buffer> {
@@ -202,11 +202,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
-  const upstreamUrl = `${resolveUpstreamBaseUrl()}/${segments.map(encodeURIComponent).join("/")}${search}`;
+  const proxyEnv = loadProxyEnv();
+  const upstreamUrl = `${resolveUpstreamBaseUrl(proxyEnv.serverUrl)}/${segments.map(encodeURIComponent).join("/")}${search}`;
   const method = (req.method ?? "GET").toUpperCase();
-  const isProduction = process.env.NODE_ENV === "production";
   const host = req.headers.host ?? "localhost";
-  const isHttps = isProduction || req.headers["x-forwarded-proto"] === "https";
+  const isHttps = proxyEnv.isProduction || req.headers["x-forwarded-proto"] === "https";
   const requestOrigin = `${isHttps ? "https" : "http"}://${host}`;
 
   const headers = new Headers();
@@ -225,11 +225,14 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     headers.set("origin", requestOrigin);
   }
 
-  const forwardedClientIp =
-    (typeof req.headers["x-vercel-forwarded-for"] === "string" &&
-      req.headers["x-vercel-forwarded-for"].split(",")[0]?.trim()) ||
-    (typeof req.headers["x-real-ip"] === "string" && req.headers["x-real-ip"].trim()) ||
-    req.socket?.remoteAddress?.trim();
+  const trustedHeaderValue = proxyEnv.trustProxyIpHeader
+    ? req.headers[proxyEnv.trustProxyIpHeader]
+    : undefined;
+
+  const trustedHeaderIp =
+    typeof trustedHeaderValue === "string" ? trustedHeaderValue.split(",")[0]?.trim() : undefined;
+
+  const forwardedClientIp = trustedHeaderIp || req.socket?.remoteAddress?.trim();
 
   if (forwardedClientIp) {
     const existingXff =

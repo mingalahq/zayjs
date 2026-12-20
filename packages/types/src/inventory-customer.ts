@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { boundedMetadataSchema } from "./commerce.js";
 
 // ============================================================================
 // 5. Stock Location Module
@@ -213,7 +214,7 @@ export const createCustomerAddressSchema = z.object({
   province: z.string().nullable().optional(),
   postalCode: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: boundedMetadataSchema.optional(),
 });
 
 export const updateCustomerAddressSchema = createCustomerAddressSchema.partial();

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { safeMediaUrlSchema } from "./commerce.js";
 
 // ============================================================================
 // Product Types, Tags, Multi-Image Gallery & Campaigns
@@ -64,7 +65,7 @@ export const createProductTagSchema = z.object({
 });
 
 export const addProductImageSchema = z.object({
-  url: z.string().trim().min(1, "Image URL is required"),
+  url: safeMediaUrlSchema,
   alt: z.string().trim().max(240).nullable().optional(),
   rank: z.number().int().min(0).optional().default(0),
 });

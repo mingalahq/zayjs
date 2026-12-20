@@ -1,4 +1,6 @@
 import { lookup } from "node:dns/promises";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { ZayHttpError } from "#http/utils";
 
@@ -226,12 +228,21 @@ export function assertSafeWebhookUrl(rawUrl: string): URL {
   return parsed;
 }
 
-export async function assertSafeWebhookDestination(rawUrl: string): Promise<URL> {
+export interface SafeWebhookResolution {
+  url: URL;
+  address: string;
+  family: 4 | 6;
+}
+
+export async function resolveSafeWebhookDestination(
+  rawUrl: string,
+): Promise<SafeWebhookResolution> {
   const parsed = assertSafeWebhookUrl(rawUrl);
   const hostname = normalizeHost(parsed.hostname);
+  const ipFamily = isIP(hostname);
 
-  if (isIP(hostname) !== 0) {
-    return parsed;
+  if (ipFamily === 4 || ipFamily === 6) {
+    return { url: parsed, address: hostname, family: ipFamily };
   }
 
   let records: Array<{ address: string; family: number }>;
@@ -264,5 +275,70 @@ export async function assertSafeWebhookDestination(rawUrl: string): Promise<URL>
     }
   }
 
-  return parsed;
+  const first = records[0]!;
+  return {
+    url: parsed,
+    address: first.address,
+    family: first.family === 6 ? 6 : 4,
+  };
+}
+
+export async function assertSafeWebhookDestination(rawUrl: string): Promise<URL> {
+  const resolved = await resolveSafeWebhookDestination(rawUrl);
+  return resolved.url;
+}
+
+/**
+ * Sends a webhook POST pinned to the exact validated IP address returned by
+ * `resolveSafeWebhookDestination`, eliminating DNS rebinding (TOCTOU) while
+ * preserving TLS SNI and Host header verification. Redirects (3xx) are rejected.
+ */
+export async function pinnedWebhookPost(
+  rawUrl: string,
+  init: {
+    headers: Record<string, string>;
+    body: string;
+    signal?: AbortSignal;
+  },
+): Promise<{ ok: boolean; status: number }> {
+  const { url, address, family } = await resolveSafeWebhookDestination(rawUrl);
+  const isHttps = url.protocol === "https:";
+  const defaultPort = isHttps ? 443 : 80;
+  const transport = isHttps ? httpsRequest : httpRequest;
+
+  return new Promise((resolve, reject) => {
+    const req = transport(
+      {
+        protocol: url.protocol,
+        hostname: url.hostname,
+        port: url.port ? Number(url.port) : defaultPort,
+        path: `${url.pathname}${url.search}`,
+        method: "POST",
+        headers: {
+          ...init.headers,
+          Host: url.host,
+          "Content-Length": String(Buffer.byteLength(init.body, "utf8")),
+        },
+        servername: isHttps ? url.hostname : undefined,
+        lookup: (_host, _opts, cb) => {
+          cb(null, address, family);
+        },
+        signal: init.signal,
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        res.resume();
+
+        if (status >= 300 && status < 400) {
+          reject(new Error(`Webhook redirect blocked (HTTP ${status})`));
+          return;
+        }
+
+        resolve({ ok: status >= 200 && status < 300, status });
+      },
+    );
+
+    req.on("error", reject);
+    req.end(init.body);
+  });
 }

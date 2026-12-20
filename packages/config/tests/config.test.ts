@@ -6,6 +6,7 @@ import {
   DEFAULTS,
   isPrivateLanOrigin,
   loadEnv,
+  loadProxyEnv,
   PORTS,
   resolveClientApiUrl,
   resolveCorsOrigin,
@@ -180,5 +181,39 @@ describe("@zay/config", () => {
       location: { protocol: "http:", hostname: "::1" },
     };
     expect(resolveClientApiUrl(undefined)).toBe("http://[::1]:9000");
+  });
+
+  it("parses TRUST_PROXY, ZAY_ALLOW_PROD_SEED, hasExplicitAuthUrl, and loadProxyEnv()", () => {
+    const defaultEnv = loadEnv({});
+    expect(defaultEnv.trustProxy).toBe(false);
+    expect(defaultEnv.allowProdSeed).toBe(false);
+    expect(defaultEnv.hasExplicitAuthUrl).toBe(false);
+
+    expect(loadEnv({ TRUST_PROXY: "true" }).trustProxy).toBe(true);
+    expect(loadEnv({ TRUST_PROXY: "2" }).trustProxy).toBe(2);
+    expect(loadEnv({ TRUST_PROXY: "0" }).trustProxy).toBe(false);
+    expect(loadEnv({ TRUST_PROXY: "invalid" }).trustProxy).toBe(false);
+    expect(loadEnv({ ZAY_ALLOW_PROD_SEED: "true" }).allowProdSeed).toBe(true);
+    expect(loadEnv({ AUTH_URL: "https://api.zay.test" }).hasExplicitAuthUrl).toBe(true);
+
+    const proxyEnv = loadProxyEnv({
+      NODE_ENV: "production",
+      ZAY_SERVER_URL: " https://api.zay.test ",
+      ZAY_PUBLISHABLE_KEY: " pk_live_123 ",
+      TRUST_PROXY_IP_HEADER: " X-Real-IP ",
+    });
+    expect(proxyEnv).toEqual({
+      isProduction: true,
+      serverUrl: "https://api.zay.test",
+      publishableKey: "pk_live_123",
+      trustProxyIpHeader: "x-real-ip",
+    });
+
+    expect(loadProxyEnv({})).toEqual({
+      isProduction: false,
+      serverUrl: undefined,
+      publishableKey: undefined,
+      trustProxyIpHeader: undefined,
+    });
   });
 });

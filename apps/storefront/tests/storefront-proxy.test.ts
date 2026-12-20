@@ -22,7 +22,7 @@ describe("Storefront /api/zay proxy security guards", () => {
 
   it("rewrites upstream Set-Cookie headers for first-party HTTPS and HTTP dev", () => {
     const raw =
-      "zay_store.session_token=abc123; Path=/; Domain=zay-server.onrender.com; HttpOnly; Secure; SameSite=None";
+      "zay_store.session_token=abc123; Path=/; Domain=api.zay.test; HttpOnly; Secure; SameSite=None";
 
     expect(rewriteUpstreamSetCookie(raw, true)).toBe(
       "zay_store.session_token=abc123; Path=/; HttpOnly; Secure; SameSite=Lax",

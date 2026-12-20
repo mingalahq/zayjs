@@ -40,7 +40,7 @@ function resolveAuthBaseUrl(env: EnvConfig, port: number): string {
     return env.authBaseUrl;
   }
 
-  if (process.env.AUTH_URL?.trim()) {
+  if (env.hasExplicitAuthUrl) {
     return env.authBaseUrl;
   }
 

@@ -14,7 +14,7 @@ import type {
   VerifyWebhookSignatureOptions,
   WebhookFetchFn,
 } from "./types.js";
-import { assertSafeWebhookDestination } from "./webhook-url-guard.js";
+import { pinnedWebhookPost } from "./webhook-url-guard.js";
 
 export const DEFAULT_CRITICAL_EVENT_PREFIXES = [
   "order.",
@@ -281,24 +281,28 @@ export class DurableEventBus extends InMemoryEventBus {
       const timeout = setTimeout(() => controller.abort(), this.deliveryTimeoutMs);
 
       try {
-        if (!this.hasCustomFetcher) {
-          await assertSafeWebhookDestination(hook.url);
-        }
-
         const signature = signWebhookPayload(hook.secret, timestamp, rawBody);
-        const res = await this.fetcher(hook.url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Idempotency-Key": `${item.eventId}:${hook.id}`,
-            "X-Zay-Event": item.eventName,
-            "X-Zay-Delivery-Id": item.eventId,
-            "X-Zay-Signature": signature,
-          },
-          body: rawBody,
-          signal: controller.signal,
-          redirect: "error",
-        });
+        const deliveryHeaders = {
+          "Content-Type": "application/json",
+          "Idempotency-Key": `${item.eventId}:${hook.id}`,
+          "X-Zay-Event": item.eventName,
+          "X-Zay-Delivery-Id": item.eventId,
+          "X-Zay-Signature": signature,
+        };
+
+        const res = this.hasCustomFetcher
+          ? await this.fetcher(hook.url, {
+              method: "POST",
+              headers: deliveryHeaders,
+              body: rawBody,
+              signal: controller.signal,
+              redirect: "error",
+            })
+          : await pinnedWebhookPost(hook.url, {
+              headers: deliveryHeaders,
+              body: rawBody,
+              signal: controller.signal,
+            });
 
         if (!res.ok) {
           errors.push(`Webhook ${hook.id} returned HTTP ${res.status}`);

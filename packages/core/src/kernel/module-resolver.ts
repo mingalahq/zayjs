@@ -2,6 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { loadProxyEnv } from "@zay/config";
 import type {
   ModuleServiceRegistryLike,
   ZayModule,
@@ -90,7 +91,7 @@ async function importLocalModule(
   }
 
   const absBase = isAbsolute(specifier) ? specifier : resolve(baseDir, specifier);
-  const isProd = process.env.NODE_ENV === "production";
+  const isProd = loadProxyEnv().isProduction;
   const jsCandidates = [
     absBase,
     resolve(absBase, "dist/index.js"),

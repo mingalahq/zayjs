@@ -1,4 +1,4 @@
-import { resolveClientApiUrl } from "@zay/config/client";
+import { loadProxyEnv, resolveClientApiUrl } from "@zay/config/client";
 
 const ALLOWED_SINGLE_ROOTS = new Set(["store"]);
 
@@ -7,7 +7,7 @@ const ALLOWED_SINGLE_ROOTS = new Set(["store"]);
  * calls and the `/api/zay/[...path]` proxy route handler.
  */
 export function getUpstreamServerUrl(): string {
-  return resolveClientApiUrl(process.env.ZAY_SERVER_URL);
+  return resolveClientApiUrl(loadProxyEnv().serverUrl);
 }
 
 /**

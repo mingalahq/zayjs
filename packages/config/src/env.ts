@@ -34,10 +34,13 @@ export interface EnvConfig {
   persistence: "postgres";
   storageDir: string;
   authBaseUrl: string;
+  hasExplicitAuthUrl: boolean;
   authSecret: string;
   corsOrigins: string[];
   trustedOrigins: string[];
   allowLanOrigins: boolean;
+  allowProdSeed: boolean;
+  trustProxy: boolean | number;
 }
 
 function parsePort(value: string | undefined, fallback: number): number {
@@ -66,6 +69,30 @@ function parseBoolean(value: string | undefined, fallback: boolean): boolean {
   }
 
   return fallback;
+}
+
+function parseTrustProxy(value: string | undefined): boolean | number {
+  if (value === undefined || value === "") {
+    return false;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (normalized === "true" || normalized === "yes") {
+    return true;
+  }
+
+  if (normalized === "false" || normalized === "no" || normalized === "0") {
+    return false;
+  }
+
+  const hops = Number(normalized);
+
+  if (Number.isInteger(hops) && hops > 0) {
+    return hops;
+  }
+
+  return false;
 }
 
 function parseNodeEnv(value: string | undefined): NodeEnv {
@@ -160,6 +187,8 @@ export function loadEnv(
   const trustedOrigins = Array.from(new Set([...corsOrigins, authBaseUrl, ...defaultTrusted]));
 
   const allowLanOrigins = parseBoolean(rawEnv.ALLOW_LAN_ORIGINS, !isProduction);
+  const allowProdSeed = parseBoolean(rawEnv.ZAY_ALLOW_PROD_SEED, false);
+  const trustProxy = parseTrustProxy(rawEnv.TRUST_PROXY);
 
   return {
     nodeEnv,
@@ -175,9 +204,12 @@ export function loadEnv(
     persistence,
     storageDir,
     authBaseUrl,
+    hasExplicitAuthUrl: Boolean(normalizedAuthUrl),
     authSecret,
     corsOrigins,
     trustedOrigins,
     allowLanOrigins,
+    allowProdSeed,
+    trustProxy,
   };
 }

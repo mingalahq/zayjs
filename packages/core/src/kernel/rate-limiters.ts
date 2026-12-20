@@ -1,3 +1,4 @@
+import { loadEnv } from "@zay/config";
 import type { ZayConfig } from "@zay/types";
 import type { MiddlewareHandler } from "hono";
 import { createRateLimitMiddleware } from "#http/middleware/rate-limit";
@@ -30,10 +31,13 @@ function resolveRateLimitMax(
 export interface KernelRateLimiters {
   auth: MiddlewareHandler<ZayHonoEnv>;
   authByAccount: MiddlewareHandler<ZayHonoEnv>;
+  storeCartCreate: MiddlewareHandler<ZayHonoEnv>;
+  storeSearch: MiddlewareHandler<ZayHonoEnv>;
   checkout: MiddlewareHandler<ZayHonoEnv>;
   promoApply: MiddlewareHandler<ZayHonoEnv>;
   paymentSession: MiddlewareHandler<ZayHonoEnv>;
   orderLookup: MiddlewareHandler<ZayHonoEnv>;
+  adminMutation: MiddlewareHandler<ZayHonoEnv>;
   adminUpload: MiddlewareHandler<ZayHonoEnv>;
   adminCsvImport: MiddlewareHandler<ZayHonoEnv>;
 }
@@ -42,10 +46,11 @@ export function createKernelRateLimiters(
   config: ZayConfig,
   container: KernelContainer,
 ): KernelRateLimiters {
+  const env = loadEnv();
   const rateLimitCfg = config.server?.rateLimit;
   const windowMs = rateLimitCfg?.windowMs ?? 60_000;
-  const trustProxy = rateLimitCfg?.trustProxy;
-  const isTestEnv = process.env.NODE_ENV === "test";
+  const trustProxy = rateLimitCfg?.trustProxy ?? env.trustProxy;
+  const isTestEnv = env.isTest;
   const store = () => container.rateLimitStore;
 
   return {
@@ -91,6 +96,20 @@ export function createKernelRateLimiters(
         return null;
       },
     }),
+    storeCartCreate: createRateLimitMiddleware({
+      windowMs,
+      maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 30, isTestEnv),
+      keyPrefix: "store-cart-create",
+      trustProxy,
+      store,
+    }),
+    storeSearch: createRateLimitMiddleware({
+      windowMs,
+      maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 60, isTestEnv),
+      keyPrefix: "store-search",
+      trustProxy,
+      store,
+    }),
     checkout: createRateLimitMiddleware({
       windowMs,
       maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 120, isTestEnv),
@@ -116,6 +135,13 @@ export function createKernelRateLimiters(
       windowMs,
       maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 60, isTestEnv),
       keyPrefix: "order-lookup",
+      trustProxy,
+      store,
+    }),
+    adminMutation: createRateLimitMiddleware({
+      windowMs,
+      maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 300, isTestEnv),
+      keyPrefix: "admin-mutation",
       trustProxy,
       store,
     }),

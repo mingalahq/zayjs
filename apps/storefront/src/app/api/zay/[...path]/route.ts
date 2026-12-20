@@ -1,3 +1,4 @@
+import { loadProxyEnv } from "@zay/config/client";
 import { type NextRequest, NextResponse } from "next/server";
 import {
   getUpstreamServerUrl,
@@ -69,23 +70,21 @@ async function handleProxy(
     upstreamHeaders.set("origin", req.nextUrl.origin);
   }
 
-  const forwardedClientIp =
-    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip")?.trim() ||
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const proxyEnv = loadProxyEnv();
+  const trustedClientIp = proxyEnv.trustProxyIpHeader
+    ? req.headers.get(proxyEnv.trustProxyIpHeader)?.split(",")[0]?.trim()
+    : undefined;
 
-  if (forwardedClientIp) {
+  if (trustedClientIp) {
     const existingXff = req.headers.get("x-forwarded-for")?.trim();
     upstreamHeaders.set(
       "x-forwarded-for",
-      existingXff ? `${existingXff}, ${forwardedClientIp}` : forwardedClientIp,
+      existingXff ? `${existingXff}, ${trustedClientIp}` : trustedClientIp,
     );
   }
 
-  const publishableKey = process.env.ZAY_PUBLISHABLE_KEY?.trim();
-
-  if (publishableKey) {
-    upstreamHeaders.set("x-publishable-api-key", publishableKey);
+  if (proxyEnv.publishableKey) {
+    upstreamHeaders.set("x-publishable-api-key", proxyEnv.publishableKey);
   }
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
@@ -111,19 +110,50 @@ async function handleProxy(
       }
     }
 
-    body = await req.arrayBuffer();
+    if (req.body) {
+      const reader = req.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
 
-    if (body.byteLength > MAX_PROXY_BODY_BYTES) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "PAYLOAD_TOO_LARGE",
-            message: "Request body exceeds maximum allowed size.",
-          },
-        },
-        { status: 413 },
-      );
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+
+          if (done) {
+            break;
+          }
+
+          totalBytes += value.byteLength;
+
+          if (totalBytes > MAX_PROXY_BODY_BYTES) {
+            await reader.cancel();
+            return NextResponse.json(
+              {
+                success: false,
+                error: {
+                  code: "PAYLOAD_TOO_LARGE",
+                  message: "Request body exceeds maximum allowed size.",
+                },
+              },
+              { status: 413 },
+            );
+          }
+
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+
+      const merged = new Uint8Array(totalBytes);
+      let offset = 0;
+
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+
+      body = merged.buffer;
     }
   }
 
@@ -160,8 +190,7 @@ async function handleProxy(
     }
   }
 
-  const isProduction = process.env.NODE_ENV === "production";
-  const isHttps = isProduction || req.nextUrl.protocol === "https:";
+  const isHttps = proxyEnv.isProduction || req.nextUrl.protocol === "https:";
   const setCookies = upstreamRes.headers.getSetCookie?.() ?? [];
 
   for (const cookie of setCookies) {

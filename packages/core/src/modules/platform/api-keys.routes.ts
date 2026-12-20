@@ -1,6 +1,6 @@
 import { apiKeySalesChannelLink, type LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
-import type { RbacServiceLike } from "@zay/types";
+import { createApiKeySchema, type RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -59,7 +59,7 @@ export function createApiKeysAdminRouter(
   });
 
   router.post("/", requirePermission(rbac, "settings:manage"), async (c) => {
-    const body = await parseJsonBody<{ title: string; type: "publishable" | "secret" }>(c);
+    const body = await parseJsonBody(c, createApiKeySchema);
     const principal = c.get("principal");
     const api_key = await platformService.createApiKey(body, principal?.email ?? principal?.id);
 

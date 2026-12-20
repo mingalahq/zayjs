@@ -48,7 +48,7 @@ export async function parseJsonBody<T = Record<string, unknown>>(
       const isJsonContentType =
         contentType.includes("application/json") || contentType.includes("+json");
 
-      if (contentType && !isJsonContentType) {
+      if (!isJsonContentType) {
         throw new ZayHttpError(
           415,
           "UNSUPPORTED_MEDIA_TYPE",

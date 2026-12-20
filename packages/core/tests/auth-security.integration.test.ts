@@ -133,7 +133,7 @@ describe("Area 1: Authentication & Identity security hardening", () => {
     const cookie = await setupAdminCookie(kernel);
     const headers = {
       "Content-Type": "application/json",
-      Origin: "https://evil.attacker.example",
+      Origin: ADMIN_TEST_ORIGIN,
       Cookie: cookie,
     };
 

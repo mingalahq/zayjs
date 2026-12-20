@@ -1,3 +1,4 @@
+import { loadProxyEnv } from "@zay/config";
 import { respond } from "@zay/module-sdk";
 import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -8,7 +9,13 @@ export const securityHeadersMiddleware: MiddlewareHandler<ZayHonoEnv> = async (c
   c.header("X-Content-Type-Options", "nosniff");
   c.header("X-Frame-Options", "DENY");
   c.header("Referrer-Policy", "no-referrer");
+  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  c.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
   c.header("X-XSS-Protection", "0");
+
+  if (loadProxyEnv().isProduction) {
+    c.header("Strict-Transport-Security", "max-age=63072000; includeSubDomains");
+  }
 };
 
 export function createBodyLimitMiddleware(

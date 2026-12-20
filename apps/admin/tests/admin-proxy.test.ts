@@ -6,7 +6,7 @@ import {
 } from "../api/zay.js";
 
 describe("@zay/admin same-origin proxy", () => {
-  it("extracts segments and preserves user query params from Vercel rewrites and direct paths", () => {
+  it("extracts segments and preserves user query params from rewritten query and direct paths", () => {
     expect(extractAdminProxyTarget("/api/zay?__zayPath=auth/admin/sign-in/email")).toEqual({
       segments: ["auth", "admin", "sign-in", "email"],
       search: "",
@@ -38,7 +38,7 @@ describe("@zay/admin same-origin proxy", () => {
 
   it("rewrites upstream Set-Cookie headers into first-party cookies for Safari ITP compatibility", () => {
     const raw =
-      "zay_admin.session_token=abc123; Domain=zay-server.onrender.com; Path=/auth; HttpOnly; SameSite=None; Secure";
+      "zay_admin.session_token=abc123; Domain=api.zay.test; Path=/auth; HttpOnly; SameSite=None; Secure";
 
     expect(rewriteAdminSetCookie(raw, true)).toBe(
       "zay_admin.session_token=abc123; Path=/; HttpOnly; SameSite=Lax; Secure",

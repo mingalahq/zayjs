@@ -2,9 +2,9 @@ import { buildQueryString, createZaySDK, type UploadedFileDTO, ZayApiError } fro
 
 /**
  * Same-origin proxy base path (`/api/zay`).
- * - In development, Vite proxies `/api/zay/*` to `ZAY_SERVER_URL` (`http://localhost:9000`).
- * - In production on Vercel, `api/zay/[...path].ts` proxies to `process.env.ZAY_SERVER_URL`
- *   and rewrites `Set-Cookie` to first-party cookies so Safari ITP never blocks admin sessions.
+ * - In development, Vite proxies `/api/zay/*` to `ZAY_SERVER_URL`.
+ * - In production, the reverse proxy / BFF (`api/zay.ts`, Nginx, or Caddy) forwards `/api/zay/*`
+ *   to `ZAY_SERVER_URL` and rewrites `Set-Cookie` to first-party cookies so Safari ITP never blocks admin sessions.
  */
 export const ADMIN_API_URL = "/api/zay";
 

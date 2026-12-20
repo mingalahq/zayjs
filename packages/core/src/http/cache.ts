@@ -95,12 +95,14 @@ export function projectFields<T extends object>(
     return items;
   }
 
+  const FORBIDDEN_PROJECTION_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
   return items.map((item) => {
     const record = item as Record<string, unknown>;
     const projected: Record<string, unknown> = {};
 
     for (const key of requested) {
-      if (key in record) {
+      if (!FORBIDDEN_PROJECTION_KEYS.has(key) && Object.hasOwn(record, key)) {
         projected[key] = record[key];
       }
     }

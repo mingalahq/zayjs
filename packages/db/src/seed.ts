@@ -39,7 +39,7 @@ import {
 async function seed(): Promise<void> {
   const env = loadEnv();
 
-  if (env.isProduction && process.env.ZAY_ALLOW_PROD_SEED !== "true") {
+  if (env.isProduction && !env.allowProdSeed) {
     throw new Error(
       "[zay:seed] Refusing to run development seed in production (NODE_ENV=production). Set ZAY_ALLOW_PROD_SEED=true to override explicitly.",
     );

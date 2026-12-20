@@ -14,8 +14,9 @@ import { ModuleLoader } from "./module-loader.js";
 import { PluginLoader } from "./plugins/plugin-loader.js";
 import type { LoadedPluginSummary } from "./plugins/types.js";
 import { registerRemoteQueryAdapters } from "./remote-query-bootstrap.js";
-import { createKernelApps, ZAY_KERNEL_VERSION } from "./router-bootstrap.js";
+import { createKernelApps } from "./router-bootstrap.js";
 import type { KernelState, ZayKernel, ZayKernelInternals, ZayKernelOptions } from "./types.js";
+import { ZAY_KERNEL_VERSION } from "./version.js";
 
 function getKernelStartRejectionMessage(state: Exclude<KernelState, "created">): string {
   if (state === "starting") {

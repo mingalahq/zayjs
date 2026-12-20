@@ -22,20 +22,21 @@ pnpm add @zay/config
 
 | Category | Exports |
 | --- | --- |
-| Environment | `loadEnv`, `ConfigValidationError`, `EnvConfig`, `NodeEnv`, `WorkerMode` |
+| Environment | `loadEnv`, `loadProxyEnv`, `ConfigValidationError`, `EnvConfig`, `ProxyEnvConfig`, `NodeEnv`, `WorkerMode` |
 | Defaults | `PORTS`, `DEFAULTS`, `ADMIN_DEFAULTS`, `STOREFRONT_DEFAULTS`, `buildOriginUrl`, `getDefaultCorsOrigins`, `getDefaultTrustedOrigins` |
 | Origins | `normalizeOrigin`, `parseOriginList`, `isPrivateLanHostname`, `isPrivateLanOrigin`, `resolveCorsOrigin`, `createTrustedOriginsResolver` |
 | Client URL | `resolveClientApiUrl` |
 
 ### `@zay/config/client`
 
-`resolveClientApiUrl`, `PORTS`, `STOREFRONT_DEFAULTS`, `ADMIN_DEFAULTS`.
+`resolveClientApiUrl`, `loadProxyEnv`, `ProxyEnvConfig`, `PORTS`, `STOREFRONT_DEFAULTS`, `ADMIN_DEFAULTS`.
 
 ## API Reference
 
 | Symbol | Purpose |
 | --- | --- |
-| `loadEnv(env?)` | Parses server environment variables with defaults. Throws `ConfigValidationError` on unrecognized `NODE_ENV`, or in production when `DATABASE_URL` is missing or `AUTH_SECRET` is missing, the default, or shorter than 32 characters. |
+| `loadEnv(env?)` | Parses server environment variables with defaults (`TRUST_PROXY`, `ZAY_ALLOW_PROD_SEED`, `DATABASE_URL`, `AUTH_SECRET`, etc.). Throws `ConfigValidationError` on unrecognized `NODE_ENV`, or in production when `DATABASE_URL` is missing or `AUTH_SECRET` is missing, the default, or shorter than 32 characters. |
+| `loadProxyEnv(env?)` | Parses hosting-agnostic BFF proxy / SSR environment variables (`NODE_ENV`, `ZAY_SERVER_URL`, `ZAY_PUBLISHABLE_KEY`, `TRUST_PROXY_IP_HEADER`) without scattering `process.env` reads across Admin or Storefront code. |
 | `PORTS` / `DEFAULTS` | Default ports (`server: 9000`, `admin: 5173`, `storefront: 3000`) plus default host, database, Redis, and storage values. |
 | `resolveCorsOrigin(origin, allowedOrigins, allowLan)` / `createTrustedOriginsResolver(configuredOrigins, allowLan)` | Match explicit origins and, when enabled, private RFC1918 LAN origins (`ALLOW_LAN_ORIGINS`, on by default outside production). |
 | `resolveClientApiUrl(explicitUrl?, defaultPort?)` | Returns the explicit URL when set. Otherwise uses the browser's current hostname (so LAN devices work without config), or `http://localhost:<port>` during SSR. |
@@ -52,9 +53,9 @@ const allowedOrigin = resolveCorsOrigin(requestOrigin, env.corsOrigins, env.allo
 
 ```ts
 // Storefront SSR / proxy server
-import { resolveClientApiUrl } from "@zay/config/client";
+import { loadProxyEnv, resolveClientApiUrl } from "@zay/config/client";
 
-const apiUrl = resolveClientApiUrl(process.env.ZAY_SERVER_URL);
+const apiUrl = resolveClientApiUrl(loadProxyEnv().serverUrl);
 ```
 
 ## Integration
