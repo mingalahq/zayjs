@@ -1,323 +1,229 @@
+"use client";
+
 import {
-  IconBox as Box,
-  IconLayoutDashboard as LayoutDashboard,
-  IconMenu as Menu,
-  IconPackage as Package,
-  IconPercentage as Percent,
-  IconSearch as Search,
-  IconSettings as Settings,
-  IconShield as Shield,
-  IconShoppingBag as ShoppingBag,
-  IconTag as Tag,
-  IconUser as User,
-  IconUsers as Users,
+  IconChevronLeft as ChevronLeft,
+  IconChevronRight as ChevronRight,
 } from "@tabler/icons-react";
-import { ZayLogo } from "@zay/ui";
+import Image from "next/image";
+import { useState } from "react";
 
-const KPIS = [
-  { label: "Orders", value: "5", sub: "Recent USD: $35.70" },
-  { label: "Products", value: "4", sub: "1 sales channel(s)" },
-  { label: "Regions", value: "2", sub: "Multi-currency & tax" },
-  { label: "Module Links", value: "9", sub: "1 external plugin(s)" },
-];
+interface ShowcaseSlide {
+  id: string;
+  group: "admin" | "storefront";
+  label: string;
+  url: string;
+  src: string;
+  alt: string;
+}
 
-const RECENT_ORDERS = [
+const SLIDES: readonly ShowcaseSlide[] = [
   {
-    id: "#0006",
-    customer: "Thura Aung",
-    date: "Dec 3, 2026, 06:31 PM",
-    payment: "captured",
-    paymentClass: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-    paymentDot: "bg-emerald-500",
-    fulfillment: "fulfilled",
-    fulfillmentClass: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-    fulfillmentDot: "bg-emerald-500",
-    amount: "565,500 MMK",
+    id: "admin-orders",
+    group: "admin",
+    label: "Orders",
+    url: "admin.zay.store/orders",
+    src: "/screenshots/admin-orders.jpg",
+    alt: "Zay Admin Orders table with multi-currency totals, payment and fulfillment statuses",
   },
   {
-    id: "#0005",
-    customer: "Hnin Wai",
-    date: "Dec 3, 2026, 04:15 PM",
-    payment: "captured",
-    paymentClass: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-    paymentDot: "bg-emerald-500",
-    fulfillment: "fulfilled",
-    fulfillmentClass: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-    fulfillmentDot: "bg-emerald-500",
-    amount: "68,000 MMK",
+    id: "admin-order-detail",
+    group: "admin",
+    label: "Order Detail",
+    url: "admin.zay.store/orders/ord_01M9ZC5DWK",
+    src: "/screenshots/admin-order-detail.jpg",
+    alt: "Zay Admin Order Detail with summary, customer, shipping address, and refund controls",
   },
   {
-    id: "#0004",
-    customer: "Kyaw Min",
-    date: "Dec 3, 2026, 01:40 PM",
-    payment: "authorized",
-    paymentClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-    paymentDot: "bg-amber-500",
-    fulfillment: "pending",
-    fulfillmentClass: "bg-sky-500/12 text-sky-700 dark:text-sky-300",
-    fulfillmentDot: "bg-sky-500",
-    amount: "135,500 MMK",
+    id: "admin-invoice",
+    group: "admin",
+    label: "Invoice PDF",
+    url: "admin.zay.store/orders/ord_01M9ZC5DWK",
+    src: "/screenshots/admin-order-invoice.jpg",
+    alt: "Zay Admin printable and downloadable PDF invoice drawer",
   },
   {
-    id: "#0003",
-    customer: "May Thu",
-    date: "Dec 3, 2026, 11:20 AM",
-    payment: "captured",
-    paymentClass: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-    paymentDot: "bg-emerald-500",
-    fulfillment: "fulfilled",
-    fulfillmentClass: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-    fulfillmentDot: "bg-emerald-500",
-    amount: "$35.70",
+    id: "admin-store-settings",
+    group: "admin",
+    label: "Settings",
+    url: "admin.zay.store/settings/store",
+    src: "/screenshots/admin-store-settings.jpg",
+    alt: "Zay Admin Store Profile with contextual Change History audit log table",
   },
   {
-    id: "#0002",
-    customer: "Aung Ko",
-    date: "Dec 3, 2026, 09:05 AM",
-    payment: "captured",
-    paymentClass: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-    paymentDot: "bg-emerald-500",
-    fulfillment: "fulfilled",
-    fulfillmentClass: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-    fulfillmentDot: "bg-emerald-500",
-    amount: "45,500 MMK",
+    id: "admin-command",
+    group: "admin",
+    label: "Quick Jump",
+    url: "admin.zay.store",
+    src: "/screenshots/admin-command-palette.jpg",
+    alt: "Zay Admin keyboard command palette for quick navigation",
   },
-];
-
-const STORE_PRODUCTS = [
-  { initials: "EC", title: "Essential Cotton Tee", price: "45,000 MMK" },
-  { initials: "CS", title: "Canvas Studio Tote", price: "68,000 MMK" },
-  { initials: "LC", title: "Linen Chore Coat", price: "125,000 MMK" },
-  { initials: "SM", title: "Studio Ceramic Mug", price: "28,000 MMK" },
+  {
+    id: "storefront-catalog",
+    group: "storefront",
+    label: "Catalog",
+    url: "shop.zay.store",
+    src: "/screenshots/storefront-catalog.jpg",
+    alt: "Zay Storefront 4-column product catalog with collection filters and search",
+  },
+  {
+    id: "storefront-bag",
+    group: "storefront",
+    label: "Shopping Bag",
+    url: "shop.zay.store",
+    src: "/screenshots/storefront-bag-drawer.jpg",
+    alt: "Zay Storefront slide-over shopping bag drawer with quantity controls",
+  },
+  {
+    id: "storefront-checkout",
+    group: "storefront",
+    label: "Checkout",
+    url: "shop.zay.store/checkout",
+    src: "/screenshots/storefront-checkout.jpg",
+    alt: "Zay Storefront checkout with saved addresses, shipping methods, and promo codes",
+  },
+  {
+    id: "storefront-confirmation",
+    group: "storefront",
+    label: "Confirmation",
+    url: "shop.zay.store/orders/ord_01MA9MZF9T",
+    src: "/screenshots/storefront-order-confirmation.jpg",
+    alt: "Zay Storefront order confirmation with progress tracker and order summary",
+  },
 ];
 
 export function HeroShowcase() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const active = SLIDES[activeIndex] ?? SLIDES[0]!;
+
+  const activeGroup = active.group;
+  const groupSlides = SLIDES.filter((slide) => slide.group === activeGroup);
+
+  function selectGroup(group: "admin" | "storefront") {
+    const idx = SLIDES.findIndex((slide) => slide.group === group);
+    if (idx !== -1) {
+      setActiveIndex(idx);
+    }
+  }
+
+  function step(delta: number) {
+    setActiveIndex((prev) => (prev + delta + SLIDES.length) % SLIDES.length);
+  }
+
   return (
     <div className="relative w-full">
-      {/* Restrained ambient glows */}
+      {/* Subtle ambient glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-10 left-8 h-56 w-56 rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-400/12"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-6 right-8 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl dark:bg-emerald-400/10"
+        className="pointer-events-none absolute -bottom-10 right-8 h-56 w-56 rounded-full bg-sky-500/10 blur-3xl dark:bg-sky-400/12"
       />
 
-      {/* Zay Commerce Admin Console + Overlapping Storefront Phone */}
-      <div className="relative w-full pr-3 pb-7 sm:pr-7 sm:pb-9">
-        {/* Zay Commerce Admin Window */}
-        <div className="overflow-hidden rounded-2xl border border-fd-border/90 bg-white text-left shadow-2xl ring-1 ring-black/5 dark:bg-neutral-950 dark:ring-white/10">
-          <div className="flex">
-            {/* Left Sidebar (matches Zay Commerce screenshot) */}
-            <aside className="hidden w-40 shrink-0 flex-col justify-between border-r border-fd-border bg-white p-3 sm:flex dark:bg-neutral-950">
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 px-1.5 pt-0.5">
-                  <ZayLogo size={18} />
-                  <span className="truncate text-[11px] font-semibold text-fd-foreground">
-                    Zay Commerce
-                  </span>
-                </div>
+      {/* Top App Switcher & Slide Pills */}
+      <div className="relative mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label="Preview application"
+          className="inline-flex rounded-xl border border-fd-border bg-fd-card/80 p-0.5 shadow-xs backdrop-blur-xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeGroup === "admin"}
+            onClick={() => selectGroup("admin")}
+            className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+              activeGroup === "admin"
+                ? "bg-fd-primary text-fd-primary-foreground shadow-xs"
+                : "text-fd-muted-foreground hover:text-fd-foreground"
+            }`}
+          >
+            Admin Console
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeGroup === "storefront"}
+            onClick={() => selectGroup("storefront")}
+            className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+              activeGroup === "storefront"
+                ? "bg-fd-primary text-fd-primary-foreground shadow-xs"
+                : "text-fd-muted-foreground hover:text-fd-foreground"
+            }`}
+          >
+            Storefront
+          </button>
+        </div>
 
-                <nav className="space-y-0.5 text-[10px]">
-                  <div className="flex items-center gap-2 rounded-lg bg-slate-950 px-2.5 py-1.5 font-medium text-white dark:bg-white dark:text-slate-950">
-                    <LayoutDashboard className="h-3 w-3 shrink-0" />
-                    <span>Dashboard</span>
-                  </div>
-                  {[
-                    { icon: ShoppingBag, label: "Orders" },
-                    { icon: Package, label: "Products" },
-                    { icon: Box, label: "Inventory" },
-                    { icon: Users, label: "Customers" },
-                    { icon: Tag, label: "Promotions" },
-                    { icon: Percent, label: "Price Lists" },
-                  ].map(({ icon: Icon, label }) => (
-                    <div
-                      key={label}
-                      className="flex items-center gap-2 px-2.5 py-1 text-fd-muted-foreground"
-                    >
-                      <Icon className="h-3 w-3 shrink-0" />
-                      <span>{label}</span>
-                    </div>
-                  ))}
-                </nav>
-              </div>
+        <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {groupSlides.map((slide) => {
+            const slideIdx = SLIDES.findIndex((s) => s.id === slide.id);
+            const isSelected = slideIdx === activeIndex;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                onClick={() => setActiveIndex(slideIdx)}
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  isSelected
+                    ? "bg-fd-accent text-fd-foreground ring-1 ring-fd-border"
+                    : "text-fd-muted-foreground hover:bg-fd-accent/50 hover:text-fd-foreground"
+                }`}
+              >
+                {slide.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-              <div className="space-y-2 pt-5">
-                <div className="flex items-center gap-2 px-2.5 text-[10px] text-fd-muted-foreground">
-                  <Settings className="h-3 w-3 shrink-0" />
-                  <span>Settings</span>
-                </div>
-                <div className="rounded-xl border border-fd-border bg-neutral-50/70 p-2 dark:bg-neutral-900/50">
-                  <div className="text-[10px] font-semibold text-fd-foreground">Admin</div>
-                  <div className="truncate text-[9px] text-fd-muted-foreground">
-                    admin@zayjs.dev
-                  </div>
-                  <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-medium text-indigo-600 dark:text-indigo-300">
-                    <Shield className="h-2 w-2" />
-                    <span>Super Admin</span>
-                  </div>
-                </div>
-              </div>
-            </aside>
+      {/* Browser Frame */}
+      <div className="relative overflow-hidden rounded-2xl border border-fd-border bg-white shadow-2xl shadow-slate-950/10 dark:shadow-black/40">
+        {/* Chrome Bar */}
+        <div className="flex items-center justify-between border-b border-slate-200/80 bg-slate-50/90 px-3.5 py-2">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+          </div>
 
-            {/* Right Content Pane */}
-            <div className="min-w-0 flex-1 bg-slate-50/50 dark:bg-neutral-900/20">
-              {/* Top Header Bar */}
-              <div className="flex items-center justify-between border-b border-fd-border bg-white px-3.5 py-2 sm:px-5 dark:bg-neutral-950">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center sm:hidden">
-                    <ZayLogo size={15} />
-                  </span>
-                  <span className="text-[11px] font-medium text-fd-muted-foreground">Home</span>
-                </div>
-                <div className="flex items-center gap-1.5 rounded-lg border border-fd-border bg-neutral-50 px-2 py-0.5 text-[10px] text-fd-muted-foreground dark:bg-neutral-900">
-                  <Search className="h-2.5 w-2.5" />
-                  <span>Quick Jump</span>
-                  <span className="rounded bg-white px-1 font-mono text-[8px] shadow-2xs dark:bg-neutral-800">
-                    ⌘K
-                  </span>
-                </div>
-              </div>
+          <div className="mx-3 flex-1 truncate rounded-md border border-slate-200/80 bg-white px-2.5 py-0.5 text-center font-mono text-[11px] text-slate-500">
+            {active.url}
+          </div>
 
-              <div className="p-3.5 sm:p-5">
-                <div>
-                  <div className="text-sm font-semibold text-fd-foreground sm:text-base">
-                    Dashboard
-                  </div>
-                  <div className="text-[10px] text-fd-muted-foreground sm:text-[11px]">
-                    Store overview and recent activity.
-                  </div>
-                </div>
-
-                {/* 4 KPI Cards */}
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {KPIS.map((kpi) => (
-                    <div
-                      key={kpi.label}
-                      className="rounded-xl border border-fd-border bg-white p-2.5 dark:bg-neutral-950"
-                    >
-                      <div className="text-[9px] text-fd-muted-foreground">{kpi.label}</div>
-                      <div className="mt-0.5 text-base font-bold tracking-tight text-fd-foreground">
-                        {kpi.value}
-                      </div>
-                      <div className="truncate text-[8px] text-fd-muted-foreground">{kpi.sub}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Recent Orders (5 Myanmar Customer Orders) */}
-                <div className="mt-3 rounded-xl border border-fd-border bg-white p-3 dark:bg-neutral-950">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-fd-foreground">
-                      Recent Orders
-                    </span>
-                    <span className="text-[9px] font-medium text-indigo-600 dark:text-indigo-400">
-                      View all →
-                    </span>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    {RECENT_ORDERS.map((order) => (
-                      <div
-                        key={order.id}
-                        className="flex items-center justify-between gap-2 border-t border-fd-border/70 pt-1.5 first:border-t-0 first:pt-0"
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate text-[10px] font-medium text-fd-foreground">
-                            {order.id} · {order.customer}
-                          </div>
-                          <div className="text-[8px] text-fd-muted-foreground">{order.date}</div>
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-1">
-                          <span
-                            className={`hidden items-center gap-1 rounded-full px-1.5 py-0.5 text-[8px] font-medium md:inline-flex ${order.paymentClass}`}
-                          >
-                            <span className={`h-1 w-1 rounded-full ${order.paymentDot}`} />
-                            {order.payment}
-                          </span>
-                          <span
-                            className={`hidden items-center gap-1 rounded-full px-1.5 py-0.5 text-[8px] font-medium sm:inline-flex ${order.fulfillmentClass}`}
-                          >
-                            <span className={`h-1 w-1 rounded-full ${order.fulfillmentDot}`} />
-                            {order.fulfillment}
-                          </span>
-                          <span className="whitespace-nowrap font-mono text-[9px] font-semibold text-fd-foreground sm:pl-1">
-                            {order.amount}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              aria-label="Previous screenshot"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-900"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              aria-label="Next screenshot"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-900"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
 
-        {/* Overlapping Mobile Storefront Phone (matches Storefront screenshot with 4 square cards) */}
-        <div className="absolute right-0 bottom-0 w-[164px] overflow-hidden rounded-[20px] border-[3px] border-neutral-900 bg-white text-left shadow-2xl sm:w-[206px] sm:rounded-[26px] dark:border-neutral-700 dark:bg-neutral-950">
-          {/* Top Mobile Nav */}
-          <div className="flex items-center justify-between border-b border-fd-border px-2.5 py-2 sm:px-3">
-            <Menu className="h-3 w-3 text-fd-muted-foreground" />
-            <span className="text-[8px] font-semibold tracking-[0.2em] text-fd-foreground sm:text-[9px]">
-              ZAY STORE
-            </span>
-            <div className="flex items-center gap-1.5">
-              <User className="h-2.5 w-2.5 text-fd-muted-foreground" />
-              <span className="inline-flex items-center gap-1 rounded-full border border-fd-border px-1.5 py-0.5 text-[7px] font-semibold text-fd-foreground">
-                <ShoppingBag className="h-2 w-2" />
-                <span>1</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="p-2.5 sm:p-3">
-            {/* Heading */}
-            <div className="text-[11px] font-semibold tracking-tight text-fd-foreground sm:text-xs">
-              Latest arrivals
-            </div>
-            <div className="text-[8px] text-fd-muted-foreground">4 products available</div>
-
-            {/* Search Input */}
-            <div className="mt-1.5 flex items-center gap-1 rounded-full border border-fd-border px-2 py-1 text-[8px] text-fd-muted-foreground">
-              <Search className="h-2 w-2 shrink-0" />
-              <span className="truncate">Search products...</span>
-            </div>
-
-            {/* Collection Filter Pills */}
-            <div className="mt-1.5 flex items-center gap-1">
-              <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-[7px] font-medium text-white dark:bg-white dark:text-neutral-950">
-                All
-              </span>
-              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[7px] font-medium text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400">
-                Essentials
-              </span>
-            </div>
-
-            {/* 2x2 Grid of 4 Square Product Cards */}
-            <div className="mt-2 grid grid-cols-2 gap-1 sm:gap-2">
-              {STORE_PRODUCTS.map((product) => (
-                <div key={product.initials} className="min-w-0">
-                  <div className="relative flex aspect-square w-full items-center justify-center rounded-lg bg-stone-100 sm:rounded-xl dark:bg-neutral-900">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-white text-[8px] font-semibold text-neutral-700 shadow-2xs sm:h-8 sm:w-8 sm:rounded-lg sm:text-[9px] dark:bg-neutral-800 dark:text-neutral-200">
-                      {product.initials}
-                    </span>
-                    <span className="absolute right-1 bottom-1 rounded-full bg-neutral-950 px-1.5 py-0.5 text-[6px] font-medium whitespace-nowrap text-white sm:right-1.5 sm:bottom-1.5 sm:text-[6.5px] dark:bg-white dark:text-neutral-950">
-                      + Quick add
-                    </span>
-                  </div>
-                  <div className="mt-1 truncate text-[7.5px] font-medium text-fd-foreground sm:text-[8px]">
-                    {product.title}
-                  </div>
-                  <div className="text-[7px] font-semibold text-fd-foreground sm:text-[7.5px]">
-                    {product.price}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+        {/* Screenshot Canvas */}
+        <div className="relative aspect-[2000/1184] w-full bg-white">
+          <Image
+            key={active.id}
+            src={active.src}
+            alt={active.alt}
+            width={2000}
+            height={1184}
+            priority
+            sizes="(max-width: 768px) 100vw, 55vw"
+            className="h-full w-full object-cover object-top"
+          />
         </div>
       </div>
     </div>
