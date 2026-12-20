@@ -20,6 +20,8 @@ export interface RateLimitOptions {
    * - positive integer `N`: trusts `N` proxy hops from the right of `X-Forwarded-For`.
    */
   trustProxy?: boolean | number;
+  /** Optional custom bucket key resolver; return `null` to skip rate limiting for the request. */
+  keyResolver?: (c: Context<ZayHonoEnv>) => Promise<string | null> | string | null;
 }
 
 function getSocketRemoteAddress(c: Context<ZayHonoEnv>): string | undefined {
@@ -111,8 +113,16 @@ export function createRateLimitMiddleware(
 
   return async (c, next) => {
     const now = Date.now();
-    const clientIp = resolveClientIp(c, trustProxy);
-    const key = `${keyPrefix}:${clientIp}`;
+    const resolvedIdentity = options.keyResolver
+      ? await options.keyResolver(c)
+      : resolveClientIp(c, trustProxy);
+
+    if (!resolvedIdentity) {
+      await next();
+      return;
+    }
+
+    const key = `${keyPrefix}:${resolvedIdentity}`;
 
     const activeStore =
       typeof options.store === "function" ? options.store() : (options.store ?? defaultStore);
@@ -123,10 +133,11 @@ export function createRateLimitMiddleware(
       result = await activeStore.consume(key, windowMs, maxRequests);
     } catch (err) {
       const errorMessage = getErrorMessage(err);
-      logger.warn("[zay:rate-limit] Store error (failing open):", errorMessage);
-      await next();
-
-      return;
+      logger.warn(
+        "[zay:rate-limit] Store error; falling back to local in-memory limiter:",
+        errorMessage,
+      );
+      result = defaultStore.consume(key, windowMs);
     }
 
     const remaining = Math.max(0, maxRequests - result.count);

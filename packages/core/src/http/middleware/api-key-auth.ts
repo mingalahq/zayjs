@@ -1,5 +1,6 @@
 import type { LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
+import type { PermissionString } from "@zay/types";
 import type { MiddlewareHandler } from "hono";
 import type { PlatformService } from "#modules/platform/service";
 import type { ZayHonoEnv } from "#rbac/middleware";
@@ -86,10 +87,12 @@ export function createSecretKeyAuthMiddleware(
           }
 
           c.set("apiKey", apiKey);
+          const hasScopes = Boolean(apiKey.scopes && apiKey.scopes.length > 0);
           c.set("principal", {
             id: apiKey.id,
             email: `apikey:${apiKey.title}`,
-            roles: ["super_admin"],
+            roles: hasScopes ? [] : ["super_admin"],
+            directPermissions: hasScopes ? (apiKey.scopes as PermissionString[]) : undefined,
           });
         }
       }

@@ -1,6 +1,7 @@
 import { loadEnv } from "@zay/config";
 import { respond } from "@zay/module-sdk";
 import { Hono } from "hono";
+import { deriveSubkey } from "#auth/derive-secret";
 import { createAuthRouter, resolveAdminRoles } from "#auth/routes";
 import {
   createBodyLimitMiddleware,
@@ -114,6 +115,8 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
   const rateLimiters = createKernelRateLimiters(config, container);
 
   app.use("/auth/*", rateLimiters.auth);
+  app.on("POST", "/auth/*/sign-in/email", rateLimiters.authByAccount);
+  app.on("POST", "/auth/*/forget-password", rateLimiters.authByAccount);
   storeApp.use("/carts/:id/complete", rateLimiters.checkout);
   storeApp.on("POST", "/carts/:id/promotions", rateLimiters.promoApply);
   storeApp.on("POST", "/carts/:id/payment-sessions", rateLimiters.paymentSession);
@@ -267,7 +270,8 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     auditLogService: modules.auditLog,
   };
 
-  const orderTokenSecret = opts.orderTokenSecret ?? loadEnv().authSecret;
+  const orderTokenSecret =
+    opts.orderTokenSecret ?? deriveSubkey(loadEnv().authSecret, "zay:guest-order");
 
   const orderRouteDeps = {
     orderService: modules.order,
@@ -418,6 +422,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
       rbac,
       providers,
       config.providers?.notification ?? "console",
+      config.server?.corsOrigins ?? loadEnv().corsOrigins,
     ),
   );
   adminApp.route("/tax-regions", createTaxAdminRouter(modules.tax, rbac));

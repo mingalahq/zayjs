@@ -25,7 +25,7 @@ describe("Storefront /api/zay proxy security guards", () => {
       "zay_store.session_token=abc123; Path=/; Domain=zay-server.onrender.com; HttpOnly; Secure; SameSite=None";
 
     expect(rewriteUpstreamSetCookie(raw, true)).toBe(
-      "zay_store.session_token=abc123; Path=/; HttpOnly; Secure; SameSite=None",
+      "zay_store.session_token=abc123; Path=/; HttpOnly; Secure; SameSite=Lax",
     );
 
     expect(rewriteUpstreamSetCookie(raw, false)).toBe(

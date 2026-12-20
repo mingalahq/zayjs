@@ -41,6 +41,7 @@ export interface ZaySessionUser {
   email: string;
   name?: string;
   role?: string;
+  emailVerified?: boolean;
 }
 
 export interface ZayAuthInstance {

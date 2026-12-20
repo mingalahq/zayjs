@@ -25,6 +25,8 @@ export const apiKeys = pgTable(
     type: text("type").notNull().default("publishable"),
     token: text("token").notNull().unique(),
     redacted: text("redacted").notNull(),
+    scopes: jsonb("scopes").$type<string[]>(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdBy: text("created_by"),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

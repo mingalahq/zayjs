@@ -13,7 +13,7 @@ import { ZodError, type ZodType, type ZodTypeDef } from "zod";
 import { zayLogger } from "#kernel/logger";
 import { respond } from "./response/index.js";
 
-export type ZayHttpStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 422 | 429 | 500 | 503;
+export type ZayHttpStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 500 | 503;
 
 export class ZayHttpError extends Error {
   constructor(
@@ -44,6 +44,18 @@ export async function parseJsonBody<T = Record<string, unknown>>(
         throw new ZayHttpError(400, "INVALID_JSON", "Request body is empty");
       }
     } else {
+      const contentType = c.req.header("content-type")?.toLowerCase() ?? "";
+      const isJsonContentType =
+        contentType.includes("application/json") || contentType.includes("+json");
+
+      if (contentType && !isJsonContentType) {
+        throw new ZayHttpError(
+          415,
+          "UNSUPPORTED_MEDIA_TYPE",
+          "Content-Type must be application/json",
+        );
+      }
+
       raw = JSON.parse(text);
     }
   } catch (err) {

@@ -223,6 +223,23 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     headers.set("origin", requestOrigin);
   }
 
+  const forwardedClientIp =
+    (typeof req.headers["x-vercel-forwarded-for"] === "string" &&
+      req.headers["x-vercel-forwarded-for"].split(",")[0]?.trim()) ||
+    (typeof req.headers["x-real-ip"] === "string" && req.headers["x-real-ip"].trim()) ||
+    req.socket?.remoteAddress?.trim();
+
+  if (forwardedClientIp) {
+    const existingXff =
+      typeof req.headers["x-forwarded-for"] === "string"
+        ? req.headers["x-forwarded-for"].trim()
+        : "";
+    headers.set(
+      "x-forwarded-for",
+      existingXff ? `${existingXff}, ${forwardedClientIp}` : forwardedClientIp,
+    );
+  }
+
   let body: BodyInit | undefined;
 
   if (method !== "GET" && method !== "HEAD") {

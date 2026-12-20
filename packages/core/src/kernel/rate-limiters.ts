@@ -29,6 +29,7 @@ function resolveRateLimitMax(
 
 export interface KernelRateLimiters {
   auth: MiddlewareHandler<ZayHonoEnv>;
+  authByAccount: MiddlewareHandler<ZayHonoEnv>;
   checkout: MiddlewareHandler<ZayHonoEnv>;
   promoApply: MiddlewareHandler<ZayHonoEnv>;
   paymentSession: MiddlewareHandler<ZayHonoEnv>;
@@ -59,6 +60,36 @@ export function createKernelRateLimiters(
       keyPrefix: "auth",
       trustProxy,
       store,
+    }),
+    authByAccount: createRateLimitMiddleware({
+      windowMs,
+      maxRequests: resolveRateLimitMax(
+        rateLimitCfg?.authMax ? Math.min(rateLimitCfg.authMax, 15) : undefined,
+        rateLimitCfg?.maxRequests,
+        15,
+        isTestEnv,
+      ),
+      keyPrefix: "auth-account",
+      trustProxy,
+      store,
+      keyResolver: async (c) => {
+        if (c.req.method !== "POST") {
+          return null;
+        }
+
+        try {
+          const cloned = c.req.raw.clone();
+          const body = (await cloned.json()) as { email?: unknown };
+
+          if (typeof body?.email === "string" && body.email.trim().length > 0) {
+            return body.email.trim().toLowerCase();
+          }
+        } catch {
+          // Non-JSON or unreadable body falls through to IP rate limiter
+        }
+
+        return null;
+      },
     }),
     checkout: createRateLimitMiddleware({
       windowMs,

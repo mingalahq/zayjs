@@ -67,6 +67,8 @@ export interface ApiKeyDTO {
   type: ApiKeyType;
   token: string;
   redacted: string;
+  scopes?: string[] | null;
+  expiresAt?: string | null;
   createdBy: string | null;
   revokedAt: string | null;
   createdAt: string;
@@ -76,6 +78,8 @@ export interface ApiKeyDTO {
 export const createApiKeySchema = z.object({
   title: z.string().min(1),
   type: z.enum(["publishable", "secret"]).default("publishable"),
+  scopes: z.array(z.string().min(1)).optional(),
+  expiresAt: z.string().datetime().nullable().optional(),
 });
 
 export type CreateApiKeyInput = z.input<typeof createApiKeySchema>;

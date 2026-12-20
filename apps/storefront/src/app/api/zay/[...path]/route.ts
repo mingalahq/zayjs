@@ -69,6 +69,19 @@ async function handleProxy(
     upstreamHeaders.set("origin", req.nextUrl.origin);
   }
 
+  const forwardedClientIp =
+    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+
+  if (forwardedClientIp) {
+    const existingXff = req.headers.get("x-forwarded-for")?.trim();
+    upstreamHeaders.set(
+      "x-forwarded-for",
+      existingXff ? `${existingXff}, ${forwardedClientIp}` : forwardedClientIp,
+    );
+  }
+
   const publishableKey = process.env.ZAY_PUBLISHABLE_KEY?.trim();
 
   if (publishableKey) {

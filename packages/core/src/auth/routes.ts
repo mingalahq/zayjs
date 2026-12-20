@@ -150,6 +150,8 @@ async function withSetupLock<T>(
   }
 }
 
+const INVALID_INVITE_MESSAGE = "This invite link is invalid or has expired.";
+
 /**
  * Mounts `/auth/*` routes: staff invite inspection/acceptance, first-admin setup,
  * live RBAC session inspection (`/auth/admin/me`), and Better Auth handlers.
@@ -163,16 +165,8 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
     const token = c.req.param("token").trim();
     const invite = await usersService.findInviteByToken(token);
 
-    if (!invite) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Invite link is invalid.");
-    }
-
-    if (invite.acceptedAt) {
-      throw new ZayHttpError(410, "INVITE_USED", "This invite has already been accepted.");
-    }
-
-    if (new Date(invite.expiresAt).getTime() < Date.now()) {
-      throw new ZayHttpError(410, "INVITE_EXPIRED", "This invite link has expired.");
+    if (!invite || invite.acceptedAt || new Date(invite.expiresAt).getTime() < Date.now()) {
+      throw new ZayHttpError(400, "INVALID_OR_EXPIRED_INVITE", INVALID_INVITE_MESSAGE);
     }
 
     return respond.ok(c, {
@@ -189,16 +183,8 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
     const input = await parseJsonBody(c, acceptInviteBodySchema);
     const invite = await usersService.findInviteByToken(input.token);
 
-    if (!invite) {
-      throw new ZayHttpError(400, "INVALID_INVITE", "Invalid invite token.");
-    }
-
-    if (invite.acceptedAt) {
-      throw new ZayHttpError(400, "INVITE_USED", "Invite has already been accepted.");
-    }
-
-    if (new Date(invite.expiresAt).getTime() < Date.now()) {
-      throw new ZayHttpError(400, "INVITE_EXPIRED", "Invite token has expired.");
+    if (!invite || invite.acceptedAt || new Date(invite.expiresAt).getTime() < Date.now()) {
+      throw new ZayHttpError(400, "INVALID_OR_EXPIRED_INVITE", INVALID_INVITE_MESSAGE);
     }
 
     const reqUrl = new URL(c.req.url);
@@ -222,14 +208,20 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
       throw new ZayHttpError(
         mapSignUpErrorStatus(signUpRes.status),
         "INVITE_ACCEPT_FAILED",
-        signUpBody.message ?? "Could not create account for invited user.",
+        "Could not create account for invited user.",
       );
+    }
+
+    // Atomically claim the invite BEFORE granting any role so a lost race never elevates privileges.
+    const acceptedInvite = await usersService.markInviteAccepted(invite.id);
+
+    if (!acceptedInvite) {
+      throw new ZayHttpError(400, "INVALID_OR_EXPIRED_INVITE", INVALID_INVITE_MESSAGE);
     }
 
     const updatedUser = await usersService.updateUserRoles(signUpBody.user.id, {
       roleIds: [invite.roleId],
     });
-    const acceptedInvite = (await usersService.markInviteAccepted(invite.id)) ?? invite;
 
     const roles = updatedUser?.roles ?? [invite.roleId];
     const permissions = rbac.resolvePermissions({

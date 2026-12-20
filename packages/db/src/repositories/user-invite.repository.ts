@@ -1,10 +1,10 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { CreateInviteInput, StaffInviteDTO, StaffUserDTO } from "@zay/types";
-import { and, desc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
-import { authUsers } from "../schemas/auth.js";
+import { authSessions, authUsers } from "../schemas/auth.js";
 import { staffInvites } from "../schemas/platform.js";
 import { zayUserRoles } from "../schemas/rbac.js";
 
@@ -18,6 +18,7 @@ export interface UserInviteRepository {
     roleIds: string[];
   }): Promise<StaffUserDTO>;
   updateUserRoles(userId: string, roleIds: string[]): Promise<StaffUserDTO | null>;
+  revokeUserSessions(userId: string): Promise<number>;
   deleteStaffUser(userId: string): Promise<boolean>;
   listInvites(): Promise<StaffInviteDTO[]>;
   findInviteByToken(token: string): Promise<StaffInviteDTO | null>;
@@ -28,15 +29,22 @@ export interface UserInviteRepository {
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+function hashInviteToken(token: string): string {
+  return `sha256:${createHash("sha256").update(token).digest("hex")}`;
+}
+
 export class PostgresUserInviteRepository implements UserInviteRepository {
   constructor(private readonly db: NodePgDatabase<Record<string, unknown>>) {}
 
-  private toInviteDTO(row: typeof staffInvites.$inferSelect): StaffInviteDTO {
+  private toInviteDTO(
+    row: typeof staffInvites.$inferSelect,
+    oneTimeToken?: string,
+  ): StaffInviteDTO {
     return {
       id: row.id,
       email: row.email,
       roleId: row.roleId,
-      token: row.token,
+      token: oneTimeToken ?? "",
       invitedBy: row.invitedBy ?? null,
       acceptedAt: row.acceptedAt ? row.acceptedAt.toISOString() : null,
       expiresAt: row.expiresAt.toISOString(),
@@ -181,6 +189,8 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
         .insert(zayUserRoles)
         .values(uniqueRoles.map((roleId) => ({ userId, roleId })))
         .onConflictDoNothing();
+    } else {
+      await this.revokeUserSessions(userId);
     }
 
     return {
@@ -188,6 +198,15 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       role: primaryRole,
       roles: uniqueRoles,
     };
+  }
+
+  async revokeUserSessions(userId: string): Promise<number> {
+    const deleted = await this.db
+      .delete(authSessions)
+      .where(eq(authSessions.userId, userId))
+      .returning({ id: authSessions.id });
+
+    return deleted.length;
   }
 
   async deleteStaffUser(userId: string): Promise<boolean> {
@@ -206,10 +225,11 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
   }
 
   async findInviteByToken(token: string): Promise<StaffInviteDTO | null> {
+    const hashed = hashInviteToken(token);
     const [row] = await this.db
       .select()
       .from(staffInvites)
-      .where(eq(staffInvites.token, token))
+      .where(or(eq(staffInvites.token, hashed), eq(staffInvites.token, token)))
       .limit(1);
 
     return row ? this.toInviteDTO(row) : null;
@@ -217,6 +237,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
 
   async createInvite(input: CreateInviteInput, invitedBy?: string | null): Promise<StaffInviteDTO> {
     const now = new Date();
+    const rawToken = `inv_${randomBytes(18).toString("hex")}`;
     const [row] = await withPersistenceErrors(() =>
       this.db
         .insert(staffInvites)
@@ -224,7 +245,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
           id: generateEntityId("inv"),
           email: input.email.toLowerCase(),
           roleId: input.roleId,
-          token: `inv_${randomBytes(18).toString("hex")}`,
+          token: hashInviteToken(rawToken),
           invitedBy: invitedBy ?? null,
           expiresAt: new Date(now.getTime() + INVITE_TTL_MS),
           createdAt: now,
@@ -232,7 +253,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
         .returning(),
     );
 
-    return this.toInviteDTO(row!);
+    return this.toInviteDTO(row!, rawToken);
   }
 
   async markInviteAccepted(id: string): Promise<StaffInviteDTO | null> {

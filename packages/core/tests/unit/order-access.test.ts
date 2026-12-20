@@ -40,7 +40,9 @@ describe("GET /store/orders/:id access control", () => {
     updatedAt: "2026-01-01T00:00:00.000Z",
   };
 
-  function buildApp(authUser: { id: string; email: string } | null = null) {
+  function buildApp(
+    authUser: { id: string; email: string; emailVerified?: boolean } | null = null,
+  ) {
     const app = new Hono<ZayHonoEnv>();
     app.onError(handleKernelError);
     app.use("*", async (c, next) => {
@@ -89,7 +91,7 @@ describe("GET /store/orders/:id access control", () => {
     expect(body.data.order.id).toBe("ord_123");
   });
 
-  it("allows a guest caller with a valid x-order-token header or token query parameter", async () => {
+  it("allows a guest caller with a valid x-order-token header and rejects the query parameter", async () => {
     const token = createGuestOrderToken("ord_123", TEST_SECRET);
     const headerRes = await buildApp(null).request("/store/orders/ord_123", {
       headers: { "x-order-token": token },
@@ -99,6 +101,15 @@ describe("GET /store/orders/:id access control", () => {
     const queryRes = await buildApp(null).request(
       `/store/orders/ord_123?token=${encodeURIComponent(token)}`,
     );
-    expect(queryRes.status).toBe(200);
+    expect(queryRes.status).toBe(404);
+  });
+
+  it("denies an authenticated but unverified customer matching by email (404)", async () => {
+    const res = await buildApp({
+      id: "u_owner",
+      email: "su.su@example.com",
+      emailVerified: false,
+    }).request("/store/orders/ord_123");
+    expect(res.status).toBe(404);
   });
 });

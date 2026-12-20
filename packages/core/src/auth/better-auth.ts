@@ -6,6 +6,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer } from "better-auth/plugins";
 import { zayLogger } from "#kernel/logger";
+import { deriveSubkey } from "./derive-secret.js";
 import type {
   AuthAudience,
   PasswordResetNotifierOptions,
@@ -30,10 +31,17 @@ const DEFAULT_RESET_PASSWORD_NOTIFICATION = {
  * Configures an isolated Better Auth instance against Zay's PostgreSQL Drizzle client
  * with its own route prefix, cookie prefix, and user/session tables.
  */
-export function createZayAuth(options: ZayAuthOptions): ZayAuthInstance {
+export interface ZayAuthInternalOptions extends ZayAuthOptions {
+  enableBearer?: boolean;
+  sessionExpiresIn?: number;
+  sessionUpdateAge?: number;
+}
+
+export function createZayAuth(options: ZayAuthInternalOptions): ZayAuthInstance {
   const env = loadEnv(process.env);
   const baseUrl = options.baseUrl ?? env.authBaseUrl;
-  const secret = options.secret ?? env.authSecret;
+  const secret =
+    options.secret ?? deriveSubkey(env.authSecret, `zay:auth:${options.basePath ?? "/auth/admin"}`);
   const allowLan = options.allowLanOrigins ?? env.allowLanOrigins;
   const basePath = options.basePath ?? "/auth/admin";
   const cookiePrefix = options.cookiePrefix ?? "zay_admin";
@@ -61,11 +69,18 @@ export function createZayAuth(options: ZayAuthOptions): ZayAuthInstance {
     baseURL: baseUrl,
     secret,
     trustedOrigins: createTrustedOriginsResolver(configuredOrigins, allowLan),
+    session:
+      options.sessionExpiresIn !== undefined || options.sessionUpdateAge !== undefined
+        ? {
+            expiresIn: options.sessionExpiresIn ?? 60 * 60 * 24 * 7,
+            updateAge: options.sessionUpdateAge ?? 60 * 60 * 24,
+          }
+        : undefined,
     advanced: {
       cookiePrefix,
       defaultCookieAttributes,
     },
-    plugins: [bearer()],
+    plugins: options.enableBearer === false ? [] : [bearer()],
     database: drizzleAdapter(options.dbClient.db, {
       provider: "pg",
       schema,
@@ -103,6 +118,7 @@ export function createZayAuth(options: ZayAuthOptions): ZayAuthInstance {
           email: string;
           name?: string;
           role?: string;
+          emailVerified?: boolean;
         };
 
         return {
@@ -110,6 +126,7 @@ export function createZayAuth(options: ZayAuthOptions): ZayAuthInstance {
           email: rawUser.email,
           name: rawUser.name,
           role: rawUser.role ?? defaultRole,
+          emailVerified: rawUser.emailVerified,
         };
       } catch {
         return null;
@@ -172,6 +189,9 @@ export function createAdminAuth(
     cookiePrefix: "zay_admin",
     schema: authTables,
     defaultRole: "viewer",
+    enableBearer: false,
+    sessionExpiresIn: 60 * 60 * 24,
+    sessionUpdateAge: 60 * 60,
   });
 }
 

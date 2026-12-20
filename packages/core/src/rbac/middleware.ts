@@ -11,7 +11,13 @@ import type { MiddlewareHandler } from "hono";
 export interface ZayHonoVariables {
   requestId: string;
   principal: RbacPrincipal | null;
-  authUser: { id: string; email: string; name?: string; role?: string } | null;
+  authUser: {
+    id: string;
+    email: string;
+    name?: string;
+    role?: string;
+    emailVerified?: boolean;
+  } | null;
   apiKey: ApiKeyDTO | null;
   scopedSalesChannelIds: string[] | null;
 }

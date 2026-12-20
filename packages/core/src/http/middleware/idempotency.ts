@@ -79,12 +79,19 @@ export interface IdempotencyMiddlewareOptions {
  * Idempotency-Key middleware for mutating commerce endpoints.
  * Activates only when the `Idempotency-Key` header is supplied.
  */
+const NON_CACHEABLE_CREDENTIAL_PATHS = new Set(["/admin/api-keys", "/admin/invites"]);
+
 export function createIdempotencyMiddleware(
   repo: IdempotencyRepository,
   options: IdempotencyMiddlewareOptions = {},
 ): MiddlewareHandler<ZayHonoEnv> {
   return async (c, next) => {
     if (!MUTATING_METHODS.has(c.req.method)) {
+      await next();
+      return;
+    }
+
+    if (NON_CACHEABLE_CREDENTIAL_PATHS.has(c.req.path)) {
       await next();
       return;
     }

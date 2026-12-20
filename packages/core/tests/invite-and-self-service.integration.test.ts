@@ -77,10 +77,10 @@ describe("Staff invite lifecycle, customer address updates, and dynamic shipping
       expect(acceptRes.status).toBe(201);
 
       const reusedRes = await kernel.app.request(`/auth/admin/invite/${invite.token}`);
-      expect(reusedRes.status).toBe(410);
+      expect(reusedRes.status).toBe(400);
 
       const missingRes = await kernel.app.request("/auth/admin/invite/inv_nonexistent");
-      expect(missingRes.status).toBe(404);
+      expect(missingRes.status).toBe(400);
     } finally {
       await kernel.shutdown();
     }

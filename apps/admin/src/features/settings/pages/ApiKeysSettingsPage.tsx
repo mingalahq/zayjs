@@ -212,16 +212,18 @@ export function ApiKeysSettingsPage() {
                 </Button>
               </PermissionGate>
             )}
-            <PermissionGate permission="settings:manage">
-              <Button size="sm" variant="secondary" onClick={() => copyToken(k)}>
-                {copiedId === k.id ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                Copy
-              </Button>
-            </PermissionGate>
+            {k.token && (
+              <PermissionGate permission="settings:manage">
+                <Button size="sm" variant="secondary" onClick={() => copyToken(k)}>
+                  {copiedId === k.id ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  Copy
+                </Button>
+              </PermissionGate>
+            )}
             {!k.revokedAt && (
               <PermissionGate permission="settings:manage">
                 <Button

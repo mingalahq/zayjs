@@ -52,12 +52,12 @@ export function isAllowedStoreProxyPath(segments: readonly string[]): boolean {
  * serving local plain HTTP development requests.
  */
 export function rewriteUpstreamSetCookie(cookieHeader: string, isHttpsRequest: boolean): string {
-  let rewritten = cookieHeader.replace(/;\s*Domain=[^;]*/gi, "");
+  let rewritten = cookieHeader
+    .replace(/;\s*Domain=[^;]*/gi, "")
+    .replace(/;\s*SameSite=None\b/gi, "; SameSite=Lax");
 
   if (!isHttpsRequest) {
-    rewritten = rewritten
-      .replace(/;\s*Secure\b/gi, "")
-      .replace(/;\s*SameSite=None\b/gi, "; SameSite=Lax");
+    rewritten = rewritten.replace(/;\s*Secure\b/gi, "");
   }
 
   return rewritten;

@@ -33,6 +33,17 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
     }
 
     const pagination = parsePagination(c);
+
+    // Prevent unverified signups from enumerating historical guest orders by email.
+    if (authUser.emailVerified === false) {
+      return respond.ok(c, {
+        orders: [],
+        count: 0,
+        limit: pagination.limit,
+        offset: pagination.offset,
+      });
+    }
+
     const page = await deps.orderService.listPaginated({
       email: authUser.email,
       limit: pagination.limit,
@@ -60,8 +71,9 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
     const isAdmin = Boolean(principal);
     const isOwnerByEmail =
       Boolean(authUser?.email && order.email) &&
+      authUser?.emailVerified !== false &&
       authUser?.email.toLowerCase() === order.email?.toLowerCase();
-    const guestToken = c.req.header("x-order-token") ?? c.req.query("token");
+    const guestToken = c.req.header("x-order-token");
     const hasValidGuestToken = Boolean(
       deps.orderTokenSecret && verifyGuestOrderToken(order.id, guestToken, deps.orderTokenSecret),
     );

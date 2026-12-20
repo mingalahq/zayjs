@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type {
   ApiKeyDTO,
   ApiKeyType,
@@ -6,11 +6,26 @@ import type {
   StoreSettingsDTO,
   UpdateStoreInput,
 } from "@zay/types";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, or } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
 import { apiKeys, stores } from "../schemas/platform.js";
+
+function hashSecretToken(token: string): string {
+  return `sha256:${createHash("sha256").update(token).digest("hex")}`;
+}
+
+function safeTokenEquals(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+
+  return timingSafeEqual(bufA, bufB);
+}
 
 function generateApiToken(type: ApiKeyType): { token: string; redacted: string } {
   const prefix = type === "publishable" ? "pk_zay_" : "sk_zay_";
@@ -48,13 +63,18 @@ export class PostgresPlatformRepository implements PlatformRepository {
     };
   }
 
-  private toKeyDTO(row: typeof apiKeys.$inferSelect): ApiKeyDTO {
+  private toKeyDTO(row: typeof apiKeys.$inferSelect, oneTimeSecretToken?: string): ApiKeyDTO {
+    const type = row.type as ApiKeyType;
+    const exposedToken = type === "secret" ? (oneTimeSecretToken ?? "") : row.token;
+
     return {
       id: row.id,
       title: row.title,
-      type: row.type as ApiKeyType,
-      token: row.token,
+      type,
+      token: exposedToken,
       redacted: row.redacted,
+      scopes: row.scopes ?? null,
+      expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
       createdBy: row.createdBy ?? null,
       revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
       createdAt: row.createdAt.toISOString(),
@@ -129,18 +149,42 @@ export class PostgresPlatformRepository implements PlatformRepository {
   }
 
   async findApiKeyByToken(token: string): Promise<ApiKeyDTO | null> {
-    const rows = await this.db.select().from(apiKeys).where(eq(apiKeys.token, token)).limit(1);
+    const hashed = hashSecretToken(token);
+    const rows = await this.db
+      .select()
+      .from(apiKeys)
+      .where(or(eq(apiKeys.token, hashed), eq(apiKeys.token, token)))
+      .limit(1);
 
-    if (!rows[0] || rows[0].revokedAt) {
+    const row = rows[0];
+
+    if (!row || row.revokedAt) {
       return null;
     }
 
-    return this.toKeyDTO(rows[0]);
+    if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) {
+      return null;
+    }
+
+    const expected = row.token.startsWith("sha256:") ? hashed : token;
+
+    if (!safeTokenEquals(row.token, expected)) {
+      return null;
+    }
+
+    return this.toKeyDTO(row);
   }
 
   async createApiKey(input: CreateApiKeyInput, createdBy?: string | null): Promise<ApiKeyDTO> {
     const type = input.type ?? "publishable";
     const { token, redacted } = generateApiToken(type);
+    const storedToken = type === "secret" ? hashSecretToken(token) : token;
+    const expiresAt = input.expiresAt ? new Date(input.expiresAt) : null;
+    const scopes =
+      type === "secret" && input.scopes && input.scopes.length > 0
+        ? Array.from(new Set(input.scopes))
+        : null;
+
     const [row] = await withPersistenceErrors(() =>
       this.db
         .insert(apiKeys)
@@ -148,14 +192,16 @@ export class PostgresPlatformRepository implements PlatformRepository {
           id: generateEntityId("apk"),
           title: input.title,
           type,
-          token,
+          token: storedToken,
           redacted,
+          scopes,
+          expiresAt,
           createdBy: createdBy ?? null,
         })
         .returning(),
     );
 
-    return this.toKeyDTO(row!);
+    return this.toKeyDTO(row!, type === "secret" ? token : undefined);
   }
 
   async revokeApiKey(id: string): Promise<ApiKeyDTO | null> {

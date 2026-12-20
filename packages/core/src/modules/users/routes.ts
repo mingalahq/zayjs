@@ -62,8 +62,10 @@ export function createInvitesAdminRouter(
   rbac: RbacServiceLike,
   providers?: ProviderRegistryLike,
   notificationProviderId?: string,
+  allowedOrigins: string[] = [],
 ): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
+  const normalizedAllowed = allowedOrigins.map((o) => o.replace(/\/+$/, ""));
 
   router.get("/", requirePermission(rbac, "settings:read"), async (c) => {
     const params = parsePagination(c);
@@ -88,7 +90,11 @@ export function createInvitesAdminRouter(
 
     if (providers) {
       try {
-        const origin = c.req.header("origin")?.replace(/\/+$/, "") ?? "http://localhost:5173";
+        const requestedOrigin = c.req.header("origin")?.replace(/\/+$/, "");
+        const origin =
+          requestedOrigin && normalizedAllowed.includes(requestedOrigin)
+            ? requestedOrigin
+            : (normalizedAllowed[0] ?? "http://localhost:5173");
         const notifier = notificationProviderId
           ? providers.get("notification", notificationProviderId)
           : providers.getNotificationByChannel("email");
