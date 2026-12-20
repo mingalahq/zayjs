@@ -3,12 +3,14 @@ import { respond } from "@zay/module-sdk";
 import type { ProviderRegistryLike, RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log.service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { UserInviteService } from "./service.js";
 
 export function createUsersAdminRouter(
   service: UserInviteService,
   rbac: RbacServiceLike,
+  auditLogService?: AuditLogService,
 ): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
@@ -28,12 +30,25 @@ export function createUsersAdminRouter(
   });
 
   router.patch("/:id/roles", requirePermission(rbac, "settings:manage"), async (c) => {
+    const id = c.req.param("id");
+    const before = await service.retrieveUser(id);
     const body = await parseJsonBody<{ roleIds: string[] }>(c);
-    const user = await service.updateUserRoles(c.req.param("id"), body);
+    const user = await service.updateUserRoles(id, body);
 
     if (!user) {
       throw new ZayHttpError(404, "NOT_FOUND", "User not found");
     }
+
+    await auditLogService?.recordFromContext(c, {
+      action: "user.roles_updated",
+      resourceType: "user",
+      resourceId: user.id,
+      resourceLabel: user.email,
+      diff: computeFieldDiff(
+        { roles: before?.roles ?? [], role: before?.role ?? null },
+        { roles: user.roles, role: user.role },
+      ),
+    });
 
     return respond.ok(c, { user });
   });
@@ -46,11 +61,20 @@ export function createUsersAdminRouter(
       throw new ZayHttpError(400, "SELF_DELETE", "Cannot remove your own account");
     }
 
+    const before = await service.retrieveUser(id);
     const deleted = await service.deleteUser(id);
 
     if (!deleted) {
       throw new ZayHttpError(404, "NOT_FOUND", "User not found");
     }
+
+    await auditLogService?.recordFromContext(c, {
+      action: "user.deleted",
+      resourceType: "user",
+      resourceId: id,
+      resourceLabel: before?.email ?? id,
+      diff: computeFieldDiff(before ? { email: before.email, roles: before.roles } : null, null),
+    });
 
     return respond.ok(c, { id, deleted: true });
   });
@@ -64,6 +88,7 @@ export function createInvitesAdminRouter(
   providers?: ProviderRegistryLike,
   notificationProviderId?: string,
   allowedOrigins: string[] = [],
+  auditLogService?: AuditLogService,
 ): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
   const normalizedAllowed = allowedOrigins.map((o) => o.replace(/\/+$/, ""));
@@ -116,6 +141,14 @@ export function createInvitesAdminRouter(
       }
     }
 
+    await auditLogService?.recordFromContext(c, {
+      action: "invite.created",
+      resourceType: "invite",
+      resourceId: invite.id,
+      resourceLabel: invite.email,
+      diff: computeFieldDiff(null, { email: invite.email, roleId: invite.roleId }),
+    });
+
     return respond.created(c, { invite });
   });
 
@@ -126,6 +159,13 @@ export function createInvitesAdminRouter(
     if (!deleted) {
       throw new ZayHttpError(404, "NOT_FOUND", "Invite not found");
     }
+
+    await auditLogService?.recordFromContext(c, {
+      action: "invite.deleted",
+      resourceType: "invite",
+      resourceId: id,
+      resourceLabel: id,
+    });
 
     return respond.ok(c, { id, deleted: true });
   });

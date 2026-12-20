@@ -60,54 +60,55 @@ export class PostgresRbacRepository implements RbacRepository {
 
   async upsertRole(role: RoleDefinition): Promise<RoleDefinition> {
     const now = new Date();
-
-    // Ensure every permission key (including wildcards like "*" or "orders:*") exists before FK insert
-    for (const key of role.permissions) {
-      await this.db
-        .insert(zayPermissions)
-        .values({
-          key,
-          description: `Permission ${key}`,
-          module: key.includes(":") ? (key.split(":")[0] ?? "core") : "core",
-        })
-        .onConflictDoNothing();
-    }
-
-    await this.db
-      .insert(zayRoles)
-      .values({
-        id: role.id,
-        name: role.name,
-        description: role.description,
-        isSystem: role.isSystem ?? false,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: zayRoles.id,
-        set: {
-          name: role.name,
-          description: role.description,
-          updatedAt: now,
-        },
-      });
-
-    await this.db.delete(zayRolePermissions).where(eq(zayRolePermissions.roleId, role.id));
-
     const uniquePerms = Array.from(new Set(role.permissions));
 
-    if (uniquePerms.length > 0) {
-      await this.db
-        .insert(zayRolePermissions)
-        .values(
-          uniquePerms.map((permissionKey) => ({
-            roleId: role.id,
-            permissionKey,
-          })),
-        )
-        .onConflictDoNothing();
-    }
+    return this.db.transaction(async (tx) => {
+      // Ensure every permission key (including wildcards like "*" or "orders:*") exists before FK insert
+      for (const key of uniquePerms) {
+        await tx
+          .insert(zayPermissions)
+          .values({
+            key,
+            description: `Permission ${key}`,
+            module: key.includes(":") ? (key.split(":")[0] ?? "core") : "core",
+          })
+          .onConflictDoNothing();
+      }
 
-    return { ...role, permissions: uniquePerms };
+      await tx
+        .insert(zayRoles)
+        .values({
+          id: role.id,
+          name: role.name,
+          description: role.description,
+          isSystem: role.isSystem ?? false,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: zayRoles.id,
+          set: {
+            name: role.name,
+            description: role.description,
+            updatedAt: now,
+          },
+        });
+
+      await tx.delete(zayRolePermissions).where(eq(zayRolePermissions.roleId, role.id));
+
+      if (uniquePerms.length > 0) {
+        await tx
+          .insert(zayRolePermissions)
+          .values(
+            uniquePerms.map((permissionKey) => ({
+              roleId: role.id,
+              permissionKey,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+
+      return { ...role, permissions: uniquePerms };
+    });
   }
 
   async deleteRole(id: string): Promise<boolean> {
@@ -129,14 +130,17 @@ export class PostgresRbacRepository implements RbacRepository {
   }
 
   async setUserRoles(userId: string, roleIds: string[]): Promise<void> {
-    await this.db.delete(zayUserRoles).where(eq(zayUserRoles.userId, userId));
     const unique = Array.from(new Set(roleIds));
 
-    if (unique.length > 0) {
-      await this.db
-        .insert(zayUserRoles)
-        .values(unique.map((roleId) => ({ userId, roleId })))
-        .onConflictDoNothing();
-    }
+    await this.db.transaction(async (tx) => {
+      await tx.delete(zayUserRoles).where(eq(zayUserRoles.userId, userId));
+
+      if (unique.length > 0) {
+        await tx
+          .insert(zayUserRoles)
+          .values(unique.map((roleId) => ({ userId, roleId })))
+          .onConflictDoNothing();
+      }
+    });
   }
 }

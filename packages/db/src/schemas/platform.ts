@@ -168,6 +168,8 @@ export const auditLogs = pgTable(
     resourceLabel: text("resource_label"),
     diff: jsonb("diff").$type<AuditLogDiff>(),
     requestId: text("request_id"),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

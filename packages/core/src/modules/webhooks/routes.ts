@@ -12,6 +12,7 @@ import type { CronScheduler } from "#cron/scheduler";
 import type { DurableEventBus } from "#events/durable-event-bus";
 import { assertSafeWebhookUrl } from "#events/webhook-url-guard";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log.service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 
 function sanitizeWebhook(hook: WebhookEndpointDTO): Omit<WebhookEndpointDTO, "secret"> {
@@ -22,6 +23,7 @@ function sanitizeWebhook(hook: WebhookEndpointDTO): Omit<WebhookEndpointDTO, "se
 export function createWebhooksAdminRouter(
   webhookRepo: WebhookRepository,
   rbac: RbacServiceLike,
+  auditLogService?: AuditLogService,
 ): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
@@ -50,34 +52,59 @@ export function createWebhooksAdminRouter(
     assertSafeWebhookUrl(input.url);
     const webhook = await webhookRepo.create(input);
 
+    await auditLogService?.recordFromContext(c, {
+      action: "webhook.created",
+      resourceType: "webhook",
+      resourceId: webhook.id,
+      resourceLabel: webhook.url,
+      diff: computeFieldDiff(null, sanitizeWebhook(webhook)),
+    });
+
     // Secret is returned once on creation for HMAC-SHA256 verification setup
     return respond.created(c, { webhook });
   });
 
   router.patch("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
+    const id = c.req.param("id");
     const input = await parseJsonBody(c, updateWebhookSchema);
 
     if (input.url !== undefined) {
       assertSafeWebhookUrl(input.url);
     }
 
-    const updated = await webhookRepo.update(c.req.param("id"), input);
+    const updated = await webhookRepo.update(id, input);
 
     if (!updated) {
       throw new ZayHttpError(404, "NOT_FOUND", "Webhook not found");
     }
 
+    await auditLogService?.recordFromContext(c, {
+      action: "webhook.updated",
+      resourceType: "webhook",
+      resourceId: updated.id,
+      resourceLabel: updated.url,
+      diff: computeFieldDiff(null, sanitizeWebhook(updated)),
+    });
+
     return respond.ok(c, { webhook: sanitizeWebhook(updated) });
   });
 
   router.delete("/:id", requirePermission(rbac, "settings:manage"), async (c) => {
-    const deleted = await webhookRepo.delete(c.req.param("id"));
+    const id = c.req.param("id");
+    const deleted = await webhookRepo.delete(id);
 
     if (!deleted) {
       throw new ZayHttpError(404, "NOT_FOUND", "Webhook not found");
     }
 
-    return respond.ok(c, { id: c.req.param("id"), deleted: true });
+    await auditLogService?.recordFromContext(c, {
+      action: "webhook.deleted",
+      resourceType: "webhook",
+      resourceId: id,
+      resourceLabel: id,
+    });
+
+    return respond.ok(c, { id, deleted: true });
   });
 
   return router;

@@ -5,7 +5,7 @@ import type {
   CheckoutAddressDTO,
   UpdateCartInput,
 } from "@zay/types";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { generateEntityId } from "../id.js";
 import { cartLineItems, cartShippingMethods, carts } from "../schemas/cart.js";
@@ -45,6 +45,7 @@ export interface CartRepository {
   create(input: CreateRawCartInput): Promise<RawCartRecord>;
   update(id: string, input: UpdateCartInput): Promise<RawCartRecord | null>;
   setPromoCodes(id: string, promoCodes: string[]): Promise<RawCartRecord | null>;
+  claimForCompletion(id: string): Promise<RawCartRecord | null>;
   markCompleted(id: string, completedAt: Date | null): Promise<RawCartRecord | null>;
   addLineItem(cartId: string, input: AddRawLineItemInput): Promise<CartLineItemDTO>;
   updateLineItem(cartId: string, lineId: string, quantity: number): Promise<CartLineItemDTO | null>;
@@ -176,6 +177,17 @@ export class PostgresCartRepository implements CartRepository {
     return rows[0] ? this.hydrate(rows[0]) : null;
   }
 
+  async claimForCompletion(id: string): Promise<RawCartRecord | null> {
+    const now = new Date();
+    const rows = await this.db
+      .update(carts)
+      .set({ completedAt: now, updatedAt: now })
+      .where(and(eq(carts.id, id), isNull(carts.completedAt), isNull(carts.deletedAt)))
+      .returning();
+
+    return rows[0] ? this.hydrate(rows[0]) : null;
+  }
+
   async markCompleted(id: string, completedAt: Date | null): Promise<RawCartRecord | null> {
     const rows = await this.db
       .update(carts)
@@ -187,27 +199,8 @@ export class PostgresCartRepository implements CartRepository {
   }
 
   async addLineItem(cartId: string, input: AddRawLineItemInput): Promise<CartLineItemDTO> {
-    const existing = await this.db
-      .select()
-      .from(cartLineItems)
-      .where(and(eq(cartLineItems.cartId, cartId), eq(cartLineItems.variantId, input.variantId)))
-      .limit(1);
-
-    if (existing[0]) {
-      const [updated] = await this.db
-        .update(cartLineItems)
-        .set({
-          quantity: existing[0].quantity + input.quantity,
-          unitPrice: input.unitPrice,
-          updatedAt: new Date(),
-        })
-        .where(eq(cartLineItems.id, existing[0].id))
-        .returning();
-
-      return toLineItemDTO(updated!);
-    }
-
-    const [inserted] = await this.db
+    const now = new Date();
+    const [saved] = await this.db
       .insert(cartLineItems)
       .values({
         id: generateEntityId("cali"),
@@ -220,10 +213,20 @@ export class PostgresCartRepository implements CartRepository {
         unitPrice: input.unitPrice,
         quantity: input.quantity,
         metadata: input.metadata ?? null,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [cartLineItems.cartId, cartLineItems.variantId],
+        set: {
+          quantity: sql`${cartLineItems.quantity} + ${input.quantity}`,
+          unitPrice: input.unitPrice,
+          updatedAt: now,
+        },
       })
       .returning();
 
-    return toLineItemDTO(inserted!);
+    return toLineItemDTO(saved!);
   }
 
   async updateLineItem(
@@ -253,25 +256,27 @@ export class PostgresCartRepository implements CartRepository {
     cartId: string,
     input: { providerId: string; name: string; amount: number },
   ): Promise<CartShippingMethodDTO> {
-    await this.db.delete(cartShippingMethods).where(eq(cartShippingMethods.cartId, cartId));
+    return this.db.transaction(async (tx) => {
+      await tx.delete(cartShippingMethods).where(eq(cartShippingMethods.cartId, cartId));
 
-    const [inserted] = await this.db
-      .insert(cartShippingMethods)
-      .values({
-        id: generateEntityId("csm"),
-        cartId,
-        providerId: input.providerId,
-        name: input.name,
-        amount: input.amount,
-      })
-      .returning();
+      const [inserted] = await tx
+        .insert(cartShippingMethods)
+        .values({
+          id: generateEntityId("csm"),
+          cartId,
+          providerId: input.providerId,
+          name: input.name,
+          amount: input.amount,
+        })
+        .returning();
 
-    return {
-      id: inserted!.id,
-      cartId: inserted!.cartId,
-      providerId: inserted!.providerId,
-      name: inserted!.name,
-      amount: inserted!.amount,
-    };
+      return {
+        id: inserted!.id,
+        cartId: inserted!.cartId,
+        providerId: inserted!.providerId,
+        name: inserted!.name,
+        amount: inserted!.amount,
+      };
+    });
   }
 }

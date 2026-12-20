@@ -98,6 +98,11 @@ export class CartService {
     return raw ? this.calculateCart(raw) : null;
   }
 
+  async claimForCompletion(id: string): Promise<CartDTO | null> {
+    const raw = await this.deps.repo.claimForCompletion(id);
+    return raw ? this.calculateCart(raw) : null;
+  }
+
   async update(id: string, rawInput: UpdateCartInput): Promise<CartDTO | null> {
     const parsed = updateCartSchema.parse(rawInput);
     const raw = await this.deps.repo.update(id, parsed);

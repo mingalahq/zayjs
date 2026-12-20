@@ -44,8 +44,10 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
       });
     }
 
+    const scopedChannelIds = c.get("scopedSalesChannelIds");
     const page = await deps.orderService.listPaginated({
       email: authUser.email,
+      ...(scopedChannelIds ? { salesChannelIds: scopedChannelIds } : {}),
       limit: pagination.limit,
       offset: pagination.offset,
     });
@@ -68,7 +70,17 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
 
     const authUser = c.get("authUser");
     const principal = c.get("principal");
+    const scopedChannelIds = c.get("scopedSalesChannelIds");
     const isAdmin = Boolean(principal);
+
+    if (
+      !isAdmin &&
+      scopedChannelIds &&
+      order.salesChannelId &&
+      !scopedChannelIds.includes(order.salesChannelId)
+    ) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
     const isOwnerByEmail =
       Boolean(authUser?.email && order.email) &&
       authUser?.emailVerified !== false &&

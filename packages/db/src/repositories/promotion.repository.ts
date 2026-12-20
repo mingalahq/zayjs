@@ -20,7 +20,8 @@ export interface PromotionRepository {
   findByCodes?(codes: string[]): Promise<PromotionDTO[]>;
   create(input: CreatePromotionInput): Promise<PromotionDTO>;
   update(id: string, input: UpdatePromotionInput): Promise<PromotionDTO | null>;
-  incrementUsage(id: string): Promise<void>;
+  incrementUsage(id: string): Promise<boolean>;
+  decrementUsage(id: string): Promise<void>;
   softDelete(id: string): Promise<boolean>;
 }
 
@@ -181,8 +182,8 @@ export class PostgresPromotionRepository implements PromotionRepository {
     });
   }
 
-  async incrementUsage(id: string): Promise<void> {
-    await this.db
+  async incrementUsage(id: string): Promise<boolean> {
+    const rows = await this.db
       .update(promotions)
       .set({
         usageCount: sql`${promotions.usageCount} + 1`,
@@ -194,7 +195,20 @@ export class PostgresPromotionRepository implements PromotionRepository {
           isNull(promotions.deletedAt),
           or(isNull(promotions.usageLimit), lt(promotions.usageCount, promotions.usageLimit)),
         ),
-      );
+      )
+      .returning({ id: promotions.id });
+
+    return rows.length > 0;
+  }
+
+  async decrementUsage(id: string): Promise<void> {
+    await this.db
+      .update(promotions)
+      .set({
+        usageCount: sql`GREATEST(0, ${promotions.usageCount} - 1)`,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(promotions.id, id), isNull(promotions.deletedAt)));
   }
 
   async softDelete(id: string): Promise<boolean> {

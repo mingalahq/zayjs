@@ -167,7 +167,18 @@ export type UpdateRoleInput = z.input<typeof updateRoleSchema>;
 
 export type AuditActorType = "admin" | "api_key" | "system";
 
-export type AuditResourceType = "price_list" | "product" | "role" | "api_key" | "order" | "store";
+export type AuditResourceType =
+  | "price_list"
+  | "product"
+  | "role"
+  | "api_key"
+  | "order"
+  | "store"
+  | "user"
+  | "invite"
+  | "webhook"
+  | "promotion"
+  | "draft_order";
 
 export interface AuditFieldChange {
   from: unknown;
@@ -190,6 +201,8 @@ export interface AuditLogDTO {
   resourceLabel: string | null;
   diff: AuditLogDiff | null;
   requestId: string | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
   createdAt: string;
 }
 
@@ -203,6 +216,8 @@ export interface CreateAuditLogInput {
   resourceLabel?: string | null;
   diff?: AuditLogDiff | null;
   requestId?: string | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
 }
 
 export interface ListAuditLogsParams {

@@ -31,7 +31,8 @@ function makeRepo(overrides: Partial<PromotionRepository> = {}): PromotionReposi
     findByCode: vi.fn().mockResolvedValue(null),
     create: vi.fn(),
     update: vi.fn(),
-    incrementUsage: vi.fn(),
+    incrementUsage: vi.fn().mockResolvedValue(true),
+    decrementUsage: vi.fn().mockResolvedValue(undefined),
     softDelete: vi.fn(),
     ...overrides,
   };

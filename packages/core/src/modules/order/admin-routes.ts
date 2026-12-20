@@ -200,6 +200,26 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
 
     const hydratedAfterCapture = await syncFulfillmentAndCompletion(updated, deps, actor);
 
+    if (deps.auditLogService) {
+      await deps.auditLogService.recordFromContext(c, {
+        action: "order.captured",
+        resourceType: "order",
+        resourceId: orderId,
+        resourceLabel: `#${String(updated.displayId).padStart(4, "0")}`,
+        diff: computeFieldDiff(
+          { paymentStatus: order.paymentStatus },
+          { paymentStatus: updated.paymentStatus },
+          {
+            metadata: {
+              paymentId: targetPaymentId,
+              amount: body.amount ?? collection.capturedAmount,
+              currencyCode: updated.currencyCode,
+            },
+          },
+        ),
+      });
+    }
+
     return respond.ok(c, {
       order: hydratedAfterCapture,
       payment_collection: collection,
@@ -335,6 +355,20 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
             .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
         }
       }
+    }
+
+    if (deps.auditLogService) {
+      await deps.auditLogService.recordFromContext(c, {
+        action: "order.canceled",
+        resourceType: "order",
+        resourceId: orderId,
+        resourceLabel: `#${String(order.displayId).padStart(4, "0")}`,
+        diff: computeFieldDiff(
+          { status: existing.status, paymentStatus: existing.paymentStatus },
+          { status: order.status, paymentStatus: order.paymentStatus },
+          { metadata: { reason: body.reason ?? null } },
+        ),
+      });
     }
 
     return respond.ok(c, { order: await hydrateOrder(order, deps) });

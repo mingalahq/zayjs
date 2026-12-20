@@ -36,8 +36,12 @@ export class PromotionService {
     return this.repo.update(id, parsed);
   }
 
-  incrementUsage(id: string): Promise<void> {
+  incrementUsage(id: string): Promise<boolean> {
     return this.repo.incrementUsage(id);
+  }
+
+  decrementUsage(id: string): Promise<void> {
+    return this.repo.decrementUsage(id);
   }
 
   delete(id: string): Promise<boolean> {

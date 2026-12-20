@@ -116,12 +116,17 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
     let totalCount: number;
     let pagedRecords: Record<string, unknown>[];
 
+    const effectivePagination = {
+      offset: Math.max(0, request.pagination?.offset ?? 0),
+      limit: request.pagination?.limit ?? this.limits.maxLimit,
+    };
+
     if (canPushdown && baseAdapter.query) {
       const [rows, pushedCount] = await Promise.all([
         baseAdapter.query({
           filters: Object.keys(preFilters).length > 0 ? preFilters : undefined,
           sort: request.sort,
-          pagination: request.pagination,
+          pagination: effectivePagination,
         }),
         baseAdapter.count
           ? baseAdapter.count(Object.keys(preFilters).length > 0 ? preFilters : undefined)
@@ -141,10 +146,12 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
         );
       }
     } else {
+      const fallbackCap = this.limits.maxLimit * 10;
       const fetched = await baseAdapter.findAll(
         Object.keys(preFilters).length > 0 ? preFilters : undefined,
       );
       let workingRecords = fetched
+        .slice(0, fallbackCap)
         .filter((rec) => matchesFilters(rec, preFilters))
         .map((rec) => cloneRecordShallow(rec));
 
@@ -164,7 +171,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
 
       workingRecords = sortRecords(workingRecords, request.sort);
       totalCount = workingRecords.length;
-      pagedRecords = paginateRecords(workingRecords, request.pagination);
+      pagedRecords = paginateRecords(workingRecords, effectivePagination);
     }
 
     const preservedLinkKeys = linkRootNames.size > 0 ? linkRootNames : undefined;

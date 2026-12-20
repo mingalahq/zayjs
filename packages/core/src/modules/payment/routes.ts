@@ -4,6 +4,7 @@ import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
 import { Hono } from "hono";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { logNonCriticalError, zayLogger } from "#kernel/logger";
+import { assertStoreCartAccess } from "#modules/cart/routes";
 import type { CartService } from "#modules/cart/service";
 import type { InventoryService } from "#modules/inventory/service";
 import type { OrderService } from "#modules/order/service";
@@ -60,6 +61,8 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
     if (!cart) {
       throw new ZayHttpError(404, "CART_NOT_FOUND", `Cart "${cartId}" not found`);
     }
+
+    assertStoreCartAccess(c, cart);
 
     if (cart.completedAt) {
       throw new ZayHttpError(400, "CART_COMPLETED", "Cart is already completed");

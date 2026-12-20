@@ -23,7 +23,12 @@ export async function resolveAdminRoles(
     return assigned;
   }
 
-  if (fallbackRole && fallbackRole !== "customer") {
+  if (
+    fallbackRole &&
+    fallbackRole !== "customer" &&
+    fallbackRole !== "revoked" &&
+    fallbackRole !== "none"
+  ) {
     return [fallbackRole];
   }
 

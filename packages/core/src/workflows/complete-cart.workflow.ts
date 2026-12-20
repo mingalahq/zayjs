@@ -19,23 +19,77 @@ import type { CompleteCartInput, CompleteCartResult, CompleteCartWorkflowDeps } 
  * 5. Increment promotion usage, emit `orderCreated` hook & `order.placed` domain event, send confirmation email
  */
 export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
-  const validateCartStep = createStep("validate-cart-step", async (cartId: string) => {
-    const cart = await deps.cartService.retrieve(cartId);
+  const claimCartStep = createStep(
+    "validate-cart-step",
+    async (cartId: string) => {
+      const existing = await deps.cartService.retrieve(cartId);
 
-    if (!cart) {
-      throw new Error(`Cart "${cartId}" not found`);
-    }
+      if (!existing) {
+        throw new Error(`Cart "${cartId}" not found`);
+      }
 
-    if (cart.completedAt) {
-      throw new Error(`Cart "${cartId}" is already completed`);
-    }
+      if (existing.completedAt) {
+        throw new Error(`Cart "${cartId}" is already completed`);
+      }
 
-    if (cart.items.length === 0) {
-      throw new Error("Cannot complete an empty cart");
-    }
+      if (existing.items.length === 0) {
+        throw new Error("Cannot complete an empty cart");
+      }
 
-    return stepResponse(cart);
-  });
+      const claimed = await deps.cartService.claimForCompletion(cartId);
+
+      if (!claimed) {
+        throw new Error(`Cart "${cartId}" is already completed`);
+      }
+
+      return stepResponse(claimed, { cartId: claimed.id });
+    },
+    async (comp) => {
+      await deps.cartService.markCompleted(comp.cartId, null);
+    },
+  );
+
+  const reservePromotionsStep = createStep(
+    "reserve-promotions-step",
+    async (promoCodes: string[]) => {
+      const reservedIds: string[] = [];
+
+      try {
+        for (const code of promoCodes) {
+          const promo = await deps.promotionService.findByCode(code);
+
+          if (!promo) {
+            continue;
+          }
+
+          const ok = await deps.promotionService.incrementUsage(promo.id);
+
+          if (!ok) {
+            throw new Error(`Promotion "${promo.code}" has reached its usage limit`);
+          }
+
+          reservedIds.push(promo.id);
+        }
+      } catch (err) {
+        for (const id of reservedIds.reverse()) {
+          await deps.promotionService
+            .decrementUsage(id)
+            .catch((compErr) => logNonCriticalError("workflow:complete-cart", compErr));
+        }
+
+        throw err;
+      }
+
+      return stepResponse(reservedIds, { promoIds: reservedIds });
+    },
+    async (comp) => {
+      for (const id of [...comp.promoIds].reverse()) {
+        await deps.promotionService
+          .decrementUsage(id)
+          .catch((err) => logNonCriticalError("workflow:complete-cart", err));
+      }
+    },
+  );
 
   const reserveInventoryStep = createAllocateAndReserveStep(deps.inventoryService);
 
@@ -73,15 +127,12 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         },
       });
 
-      await deps.cartService.markCompleted(input.cart.id, new Date());
-
       return stepResponse(order, {
         orderId: order.id,
         cartId: input.cart.id,
       });
     },
     async (comp) => {
-      await deps.cartService.markCompleted(comp.cartId, null);
       await deps.orderService.updateStatuses(comp.orderId, {
         status: "canceled",
         paymentStatus: "canceled",
@@ -175,7 +226,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
   return createWorkflow(
     "completeCart",
     async (input: CompleteCartInput, helper): Promise<CompleteCartResult> => {
-      const cart = await helper.runStep(validateCartStep, input.cartId);
+      const cart = await helper.runStep(claimCartStep, input.cartId);
 
       // Allocate inventory reservations using SalesChannel <-> StockLocation priority & stock availability
       const orderedLocationIds = await resolvePrioritizedLocationIds({
@@ -201,6 +252,10 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
           : [];
       const reservationIds = reservations.map((r) => r.id);
 
+      if (cart.promoCodes.length > 0) {
+        await helper.runStep(reservePromotionsStep, cart.promoCodes);
+      }
+
       const pendingOrder = await helper.runStep(createPendingOrderStep, {
         cart,
         reservationIds,
@@ -215,15 +270,6 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         payment: PaymentRecordDTO;
         order: OrderDTO;
       };
-
-      // Increment usage counts for applied promotions only after payment succeeds
-      for (const code of cart.promoCodes) {
-        const promo = await deps.promotionService.findByCode(code);
-
-        if (promo) {
-          await deps.promotionService.incrementUsage(promo.id);
-        }
-      }
 
       await helper.emitHook("orderCreated", {
         order: authResult.order,
@@ -258,6 +304,12 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         reservationIds,
       };
     },
-    [validateCartStep, reserveInventoryStep, createPendingOrderStep, authorizePaymentStep],
+    [
+      claimCartStep,
+      reserveInventoryStep,
+      reservePromotionsStep,
+      createPendingOrderStep,
+      authorizePaymentStep,
+    ],
   );
 }

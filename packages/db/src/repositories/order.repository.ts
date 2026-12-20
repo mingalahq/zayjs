@@ -63,6 +63,7 @@ export interface OrderListFilters {
   fulfillmentStatus?: string;
   regionId?: string;
   salesChannelId?: string;
+  salesChannelIds?: string[];
   customerId?: string;
   email?: string;
   createdAfter?: Date;
@@ -243,12 +244,20 @@ export class PostgresOrderRepository implements OrderRepository {
       conditions.push(eq(orders.salesChannelId, filters.salesChannelId));
     }
 
+    if (filters.salesChannelIds) {
+      if (filters.salesChannelIds.length === 0) {
+        conditions.push(sql`FALSE`);
+      } else {
+        conditions.push(inArray(orders.salesChannelId, filters.salesChannelIds));
+      }
+    }
+
     if (filters.customerId) {
       conditions.push(eq(orders.customerId, filters.customerId));
     }
 
     if (filters.email) {
-      conditions.push(ilike(orders.email, escapeLikePattern(filters.email)));
+      conditions.push(eq(sql`lower(${orders.email})`, filters.email.toLowerCase()));
     }
 
     if (filters.createdAfter) {

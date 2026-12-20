@@ -17,6 +17,11 @@ const AUDIT_RESOURCE_TYPES = [
   "api_key",
   "order",
   "store",
+  "user",
+  "invite",
+  "webhook",
+  "promotion",
+  "draft_order",
 ] as const;
 
 const listAuditLogsQuerySchema = z.object({
@@ -37,7 +42,10 @@ function requiredPermissionForResource(resourceType?: AuditResourceType): Permis
     case "product":
       return "products:read";
     case "order":
+    case "draft_order":
       return "orders:read";
+    case "promotion":
+      return "promotions:read";
     default:
       return "settings:read";
   }

@@ -24,11 +24,13 @@ export interface PaymentRepository {
     externalTransactionId: string,
   ): Promise<PaymentRecordDTO | null>;
   recordCapture(paymentId: string, amount: number): Promise<PaymentCollectionDTO | null>;
+  revertCapture(paymentId: string, amount: number): Promise<void>;
   recordRefund(
     paymentId: string,
     amount: number,
     reason?: string,
   ): Promise<{ collection: PaymentCollectionDTO; refund: PaymentRefundDTO } | null>;
+  revertRefund(paymentId: string, refundId: string, amount: number): Promise<void>;
   markPaymentStatus(
     paymentId: string,
     status: "authorized" | "captured" | "canceled" | "error",
@@ -374,6 +376,60 @@ export class PostgresPaymentRepository implements PaymentRepository {
     return hydrated ?? null;
   }
 
+  async revertCapture(paymentId: string, amount: number): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const [p] = await tx
+        .select()
+        .from(payments)
+        .where(eq(payments.id, paymentId))
+        .for("update")
+        .limit(1);
+
+      if (!p) {
+        return;
+      }
+
+      const [col] = await tx
+        .select()
+        .from(paymentCollections)
+        .where(eq(paymentCollections.id, p.paymentCollectionId))
+        .for("update")
+        .limit(1);
+
+      if (!col) {
+        return;
+      }
+
+      const nextCap = Math.max(0, p.capturedAmount - amount);
+      let nextStatus: string;
+
+      if (nextCap === 0) {
+        nextStatus = "authorized";
+      } else if (nextCap >= p.amount) {
+        nextStatus = "captured";
+      } else {
+        nextStatus = "partially_captured";
+      }
+
+      await tx
+        .update(payments)
+        .set({ capturedAmount: nextCap, status: nextStatus, updatedAt: new Date() })
+        .where(eq(payments.id, p.id));
+
+      const colCap = Math.max(0, col.capturedAmount - amount);
+      const status = computeCollectionStatus({
+        amount: col.amount,
+        authorizedAmount: col.authorizedAmount,
+        capturedAmount: colCap,
+        refundedAmount: col.refundedAmount,
+      });
+      await tx
+        .update(paymentCollections)
+        .set({ capturedAmount: colCap, status, updatedAt: new Date() })
+        .where(eq(paymentCollections.id, col.id));
+    });
+  }
+
   async recordRefund(
     paymentId: string,
     amount: number,
@@ -464,6 +520,64 @@ export class PostgresPaymentRepository implements PaymentRepository {
         createdAt: result.refRow.createdAt.toISOString(),
       },
     };
+  }
+
+  async revertRefund(paymentId: string, refundId: string, amount: number): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const [p] = await tx
+        .select()
+        .from(payments)
+        .where(eq(payments.id, paymentId))
+        .for("update")
+        .limit(1);
+
+      if (!p) {
+        return;
+      }
+
+      const [col] = await tx
+        .select()
+        .from(paymentCollections)
+        .where(eq(paymentCollections.id, p.paymentCollectionId))
+        .for("update")
+        .limit(1);
+
+      if (!col) {
+        return;
+      }
+
+      await tx
+        .delete(paymentRefunds)
+        .where(and(eq(paymentRefunds.id, refundId), eq(paymentRefunds.paymentId, paymentId)));
+
+      const nextRef = Math.max(0, p.refundedAmount - amount);
+      let nextStatus: string;
+
+      if (nextRef === 0) {
+        nextStatus = p.capturedAmount >= p.amount ? "captured" : "partially_captured";
+      } else if (nextRef >= p.capturedAmount) {
+        nextStatus = "refunded";
+      } else {
+        nextStatus = "partially_refunded";
+      }
+
+      await tx
+        .update(payments)
+        .set({ refundedAmount: nextRef, status: nextStatus, updatedAt: new Date() })
+        .where(eq(payments.id, p.id));
+
+      const colRef = Math.max(0, col.refundedAmount - amount);
+      const status = computeCollectionStatus({
+        amount: col.amount,
+        authorizedAmount: col.authorizedAmount,
+        capturedAmount: col.capturedAmount,
+        refundedAmount: colRef,
+      });
+      await tx
+        .update(paymentCollections)
+        .set({ refundedAmount: colRef, status, updatedAt: new Date() })
+        .where(eq(paymentCollections.id, col.id));
+    });
   }
 
   async markPaymentStatus(

@@ -17,6 +17,11 @@ const RESOURCE_LABELS: Record<AuditResourceType, string> = {
   api_key: "API Key",
   order: "Order",
   store: "Store",
+  user: "Staff User",
+  invite: "Invite",
+  webhook: "Webhook",
+  promotion: "Promotion",
+  draft_order: "Draft Order",
 };
 
 const AUDIT_FILTER_DEFINITIONS: DataTableFilterDefinition[] = [
@@ -31,6 +36,11 @@ const AUDIT_FILTER_DEFINITIONS: DataTableFilterDefinition[] = [
       { value: "api_key", label: "API Key" },
       { value: "order", label: "Order" },
       { value: "store", label: "Store" },
+      { value: "user", label: "Staff User" },
+      { value: "invite", label: "Invite" },
+      { value: "webhook", label: "Webhook" },
+      { value: "promotion", label: "Promotion" },
+      { value: "draft_order", label: "Draft Order" },
     ],
   },
   {

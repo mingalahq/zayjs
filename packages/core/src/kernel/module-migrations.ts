@@ -7,6 +7,11 @@ import {
   type ZayModule,
 } from "@zay/module-sdk";
 import { type ZayLogger, zayLogger } from "./logger.js";
+import {
+  type ModuleDatabaseScope,
+  splitModuleSqlStatements,
+  validateModuleSqlScope,
+} from "./module-db-guard.js";
 
 const MIGRATION_ADVISORY_LOCK_ID = 74291834;
 
@@ -119,6 +124,7 @@ export async function applyModuleMigrations(
   modules: ReadonlyArray<{
     moduleName: string;
     migrations: ReadonlyArray<ModuleMigrationEntry>;
+    scope?: ModuleDatabaseScope;
   }>,
   options: { dryRun?: boolean; logger?: ZayLogger } = {},
 ): Promise<{
@@ -219,6 +225,14 @@ export async function applyModuleMigrations(
       }
 
       for (const moduleEntry of modules) {
+        const effectiveScope: ModuleDatabaseScope = moduleEntry.scope ?? {
+          moduleName: moduleEntry.moduleName,
+          tablePrefix: deriveModuleTablePrefix(moduleEntry.moduleName),
+          ownedTables: [],
+          readAccess: [],
+          trustLevel: "scoped",
+        };
+
         for (const migration of moduleEntry.migrations) {
           const key = `${moduleEntry.moduleName}::${migration.id}`;
           const checksum = computeMigrationChecksum(migration.upSql);
@@ -241,6 +255,10 @@ export async function applyModuleMigrations(
           }
 
           if (!dryRun) {
+            for (const stmt of splitModuleSqlStatements(migration.upSql)) {
+              validateModuleSqlScope(stmt, effectiveScope);
+            }
+
             await conn.query("BEGIN");
 
             try {

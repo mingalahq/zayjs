@@ -11,16 +11,8 @@ import {
   type OrderDTO,
   type RbacServiceLike,
 } from "@zay/types";
-import { formatOrderNumber } from "@zay/utils";
 import { Hono } from "hono";
-import {
-  applyPagination,
-  matchesDateRange,
-  parseDateRangeQuery,
-  parseJsonBody,
-  parsePagination,
-  ZayHttpError,
-} from "#http/utils";
+import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { PaymentService } from "#modules/payment/service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -37,47 +29,29 @@ export function createDraftOrdersAdminRouter(deps: {
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", requirePermission(deps.rbac, "orders:read"), async (c) => {
-    const allDraftOrders = await deps.orderLifecycleRepo.listDraftOrders();
     const params = parsePagination(c);
     const regionId = c.req.query("region_id")?.trim() || undefined;
     const createdRange = parseDateRangeQuery(c, "created");
     const updatedRange = parseDateRangeQuery(c, "updated");
-    const filtered = allDraftOrders.filter((d) => {
-      if (params.status && d.status !== params.status) {
-        return false;
-      }
-      if (regionId && d.regionId !== regionId) {
-        return false;
-      }
-      if (!matchesDateRange(d.createdAt, createdRange)) {
-        return false;
-      }
-      if (!matchesDateRange(d.updatedAt, updatedRange)) {
-        return false;
-      }
-      return true;
+    const page = await deps.orderLifecycleRepo.listDraftOrdersPaginated({
+      q: params.q,
+      status: params.status,
+      regionId,
+      createdAfter: createdRange.after,
+      createdBefore: createdRange.before,
+      updatedAfter: updatedRange.after,
+      updatedBefore: updatedRange.before,
+      sortBy: params.sort,
+      sortOrder: params.direction,
+      limit: params.limit,
+      offset: params.offset,
     });
-    const page = applyPagination(
-      filtered,
-      params,
-      (d) =>
-        `${formatOrderNumber(d.displayId)} ${d.displayId} ${d.id} ${d.email ?? ""} ${d.status} ${d.items
-          .map((item) => item.title)
-          .join(" ")} ${d.note ?? ""} ${d.currencyCode} ${d.total} ${d.createdAt}`,
-      {
-        displayId: (d) => d.displayId,
-        status: (d) => d.status,
-        items: (d) => d.items.length,
-        total: (d) => d.total,
-        createdAt: (d) => d.createdAt,
-      },
-    );
 
     return respond.ok(c, {
-      draft_orders: page.items,
+      draft_orders: page.draftOrders,
       count: page.count,
-      limit: page.limit,
-      offset: page.offset,
+      limit: params.limit,
+      offset: params.offset,
     });
   });
 

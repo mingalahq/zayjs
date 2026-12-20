@@ -1,4 +1,5 @@
-import { randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { loadEnv } from "@zay/config";
 import type { CreateWebhookInput, UpdateWebhookInput, WebhookEndpointDTO } from "@zay/types";
 import { desc, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -11,6 +12,42 @@ export interface WebhookRepository {
   create(input: CreateWebhookInput): Promise<WebhookEndpointDTO>;
   update(id: string, input: UpdateWebhookInput): Promise<WebhookEndpointDTO | null>;
   delete(id: string): Promise<boolean>;
+}
+
+const ENCRYPTED_SECRET_PREFIX = "enc:v1:";
+
+function deriveWebhookEncryptionKey(masterSecret: string): Buffer {
+  return Buffer.from(hkdfSync("sha256", masterSecret, "zay:webhook-secret", "aes-256-gcm", 32));
+}
+
+function encryptWebhookSecret(plaintext: string, key: Buffer): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+
+  return `${ENCRYPTED_SECRET_PREFIX}${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
+}
+
+function decryptWebhookSecret(stored: string, key: Buffer): string {
+  if (!stored.startsWith(ENCRYPTED_SECRET_PREFIX)) {
+    // Backward compatibility for legacy unencrypted webhook secrets
+    return stored;
+  }
+
+  const parts = stored.slice(ENCRYPTED_SECRET_PREFIX.length).split(":");
+
+  if (parts.length !== 3) {
+    throw new Error("[zay:db] Malformed encrypted webhook secret");
+  }
+
+  const [ivHex, tagHex, dataHex] = parts;
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(ivHex!, "hex"));
+  decipher.setAuthTag(Buffer.from(tagHex!, "hex"));
+
+  return Buffer.concat([decipher.update(Buffer.from(dataHex!, "hex")), decipher.final()]).toString(
+    "utf8",
+  );
 }
 
 function generateWebhookSecret(): { secret: string; redactedSecret: string } {
@@ -36,14 +73,21 @@ function matchesEventPattern(patterns: string[], eventName: string): boolean {
 }
 
 export class PostgresWebhookRepository implements WebhookRepository {
-  constructor(private readonly db: NodePgDatabase<Record<string, unknown>>) {}
+  private readonly encryptionKey: Buffer;
+
+  constructor(
+    private readonly db: NodePgDatabase<Record<string, unknown>>,
+    encryptionSecret?: string,
+  ) {
+    this.encryptionKey = deriveWebhookEncryptionKey(encryptionSecret ?? loadEnv().authSecret);
+  }
 
   private toDTO(row: typeof webhookEndpoints.$inferSelect): WebhookEndpointDTO {
     return {
       id: row.id,
       url: row.url,
       events: row.events ?? [],
-      secret: row.secret,
+      secret: decryptWebhookSecret(row.secret, this.encryptionKey),
       redactedSecret: row.redactedSecret,
       isActive: row.isActive,
       description: row.description ?? null,
@@ -72,6 +116,7 @@ export class PostgresWebhookRepository implements WebhookRepository {
 
   async create(input: CreateWebhookInput): Promise<WebhookEndpointDTO> {
     const { secret, redactedSecret } = generateWebhookSecret();
+    const encryptedSecret = encryptWebhookSecret(secret, this.encryptionKey);
 
     const [row] = await this.db
       .insert(webhookEndpoints)
@@ -79,7 +124,7 @@ export class PostgresWebhookRepository implements WebhookRepository {
         id: generateEntityId("wh"),
         url: input.url,
         events: input.events,
-        secret,
+        secret: encryptedSecret,
         redactedSecret,
         isActive: input.isActive ?? true,
         description: input.description ?? null,

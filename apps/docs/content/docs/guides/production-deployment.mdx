@@ -21,18 +21,46 @@ CORS_ORIGINS=https://yourstore.com,https://admin.yourstore.com
 - Generate `AUTH_SECRET` with `openssl rand -hex 32`. In production, `loadEnv()` refuses to start unless `DATABASE_URL` is explicitly set and `AUTH_SECRET` is at least 32 characters and not the development default.
 - `ALLOW_LAN_ORIGINS` defaults to `false` and unset `CORS_ORIGINS` defaults to `[]` when `NODE_ENV=production`.
 
-## 2. Migrations, Backup and Restore
+## 2. Database Roles, Migrations, Backup and Restore
 
-ZayJS never runs migrations during server startup. Run `zay db migrate` (and any custom module migrations) as a pre-deploy job, before rolling out new web or worker containers. Keep schema changes additive so old and new containers can run side by side.
+ZayJS never runs migrations during server startup. Run `pnpm db:migrate` (or `zay db migrate`) and any custom module migrations as a pre-deploy job, before rolling out new web or worker containers. `pnpm db:migrate` acquires a PostgreSQL advisory lock and `lock_timeout=5s` so concurrent rollout jobs cannot race.
 
-Schedule `pg_dump --format=custom` backups, plus WAL archiving or point-in-time recovery on managed PostgreSQL. Test restores regularly in staging:
+### Least-Privilege Database Roles
+
+Separate DDL ownership (`MIGRATION_DATABASE_URL`) from runtime traffic (`DATABASE_URL`) so the running server cannot drop tables or tamper with `audit_log`:
+
+```sql
+CREATE ROLE zay_runtime LOGIN PASSWORD '<strong-password>';
+GRANT CONNECT ON DATABASE zay_prod TO zay_runtime;
+GRANT USAGE ON SCHEMA public TO zay_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO zay_runtime;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO zay_runtime;
+
+-- Enforce append-only audit logs at the role level (in addition to the DB trigger)
+REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_log FROM zay_runtime;
+```
+
+### Encrypted Backups & Sanitized Staging Restores
+
+Schedule encrypted `pg_dump --format=custom` backups over TLS (`PGSSLMODE=verify-full`), plus WAL archiving or point-in-time recovery. Always encrypt dump files at rest (dumps contain customer PII, password hashes, active sessions, and encrypted webhook secrets):
 
 ```bash
-# Logical backup
-pg_dump --format=custom --file=zay_prod_$(date +%F).dump "$DATABASE_URL"
+# Encrypted logical backup over verified TLS
+PGSSLMODE=verify-full pg_dump --format=custom "$DATABASE_URL" \
+  | gpg --symmetric --cipher-algo AES256 --output "zay_prod_$(date +%F).dump.gpg"
 
-# Restore into clean target database
-pg_restore --clean --if-exists --dbname="$TARGET_DATABASE_URL" zay_prod_2026-12-01.dump
+# Decrypt and restore into a clean target database
+gpg --decrypt zay_prod_2026-12-01.dump.gpg \
+  | PGSSLMODE=verify-full pg_restore --clean --if-exists --dbname="$TARGET_DATABASE_URL"
+```
+
+When restoring a production backup into staging or development, sanitize sessions, idempotency cache, webhook endpoints, and customer PII immediately after restore:
+
+```sql
+TRUNCATE TABLE auth_session, customer_auth_session, idempotency_key;
+UPDATE webhook_endpoint SET is_active = false, url = 'https://disabled.invalid/webhook';
+UPDATE customer SET email = 'redacted+' || id || '@staging.invalid', phone = NULL;
+UPDATE "order" SET email = 'redacted+' || id || '@staging.invalid' WHERE email IS NOT NULL;
 ```
 
 ## 3. Multiple Replicas with Redis Workers

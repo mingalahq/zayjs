@@ -132,7 +132,7 @@ describe("createIdempotencyMiddleware", () => {
       body: "{}",
     });
     expect(okRepo.complete).toHaveBeenCalledWith(
-      "k_ok",
+      expect.stringMatching(/^anon:[a-f0-9]{16}:k_ok$/),
       201,
       expect.objectContaining({
         __zayIdempotencyEnvelope: true,
@@ -148,7 +148,9 @@ describe("createIdempotencyMiddleware", () => {
       headers: { "idempotency-key": "k_500" },
       body: "{}",
     });
-    expect(failRepo.release).toHaveBeenCalledWith("k_500");
+    expect(failRepo.release).toHaveBeenCalledWith(
+      expect.stringMatching(/^anon:[a-f0-9]{16}:k_500$/),
+    );
     expect(failRepo.complete).not.toHaveBeenCalled();
   });
 

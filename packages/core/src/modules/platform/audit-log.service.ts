@@ -1,3 +1,4 @@
+import { loadEnv } from "@zay/config";
 import type { AuditLogRepository } from "@zay/db/internal";
 import type {
   AuditActorType,
@@ -8,6 +9,8 @@ import type {
   ListAuditLogsParams,
 } from "@zay/types";
 import type { Context } from "hono";
+import { resolveClientIp } from "#http/middleware/rate-limit";
+import { zayLogger } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 const DEFAULT_REDACTED_KEYS = new Set([
@@ -163,10 +166,15 @@ export interface AuditActorContext {
   actorEmail: string | null;
   actorType: AuditActorType;
   requestId: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
 }
 
 export function extractAuditActor(c: Context<ZayHonoEnv>): AuditActorContext {
   const requestId = c.get("requestId") ?? null;
+  const ipAddress = resolveClientIp(c, loadEnv().trustProxy);
+  const rawUa = c.req.header("user-agent")?.trim();
+  const userAgent = rawUa ? rawUa.slice(0, 512) : null;
   const apiKey = c.get("apiKey");
 
   if (apiKey) {
@@ -175,6 +183,8 @@ export function extractAuditActor(c: Context<ZayHonoEnv>): AuditActorContext {
       actorEmail: apiKey.title,
       actorType: "api_key",
       requestId,
+      ipAddress,
+      userAgent,
     };
   }
 
@@ -187,6 +197,8 @@ export function extractAuditActor(c: Context<ZayHonoEnv>): AuditActorContext {
       actorEmail: authUser?.email ?? principal?.email ?? null,
       actorType: "admin",
       requestId,
+      ipAddress,
+      userAgent,
     };
   }
 
@@ -195,6 +207,8 @@ export function extractAuditActor(c: Context<ZayHonoEnv>): AuditActorContext {
     actorEmail: null,
     actorType: "system",
     requestId,
+    ipAddress,
+    userAgent,
   };
 }
 
@@ -207,7 +221,10 @@ export class AuditLogService {
 
   async recordFromContext(
     c: Context<ZayHonoEnv>,
-    entry: Omit<CreateAuditLogInput, "actorId" | "actorEmail" | "actorType" | "requestId">,
+    entry: Omit<
+      CreateAuditLogInput,
+      "actorId" | "actorEmail" | "actorType" | "requestId" | "ipAddress" | "userAgent"
+    >,
   ): Promise<AuditLogDTO | null> {
     const actor = extractAuditActor(c);
 
@@ -216,7 +233,15 @@ export class AuditLogService {
         ...actor,
         ...entry,
       });
-    } catch {
+    } catch (err) {
+      zayLogger.error("[zay:audit] Failed to persist audit log entry:", {
+        action: entry.action,
+        resourceType: entry.resourceType,
+        resourceId: entry.resourceId,
+        actorId: actor.actorId,
+        requestId: actor.requestId,
+        err,
+      });
       return null;
     }
   }

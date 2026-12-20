@@ -69,12 +69,17 @@ export class UserInviteService {
       throw new Error("Invite token has expired");
     }
 
+    const accepted = await this.repo.markInviteAccepted(invite.id);
+
+    if (!accepted) {
+      throw new Error("Invite has already been accepted or expired");
+    }
+
     const user = await this.repo.createStaffUser({
       name: parsed.name,
       email: invite.email,
       roleIds: [invite.roleId],
     });
-    const accepted = (await this.repo.markInviteAccepted(invite.id)) ?? invite;
 
     return { user, invite: accepted };
   }

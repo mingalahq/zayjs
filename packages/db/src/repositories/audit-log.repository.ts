@@ -53,6 +53,8 @@ export class PostgresAuditLogRepository implements AuditLogRepository {
       resourceLabel: row.resourceLabel ?? null,
       diff: row.diff ?? null,
       requestId: row.requestId ?? null,
+      ipAddress: row.ipAddress ?? null,
+      userAgent: row.userAgent ?? null,
       createdAt: row.createdAt.toISOString(),
     };
   }
@@ -72,6 +74,8 @@ export class PostgresAuditLogRepository implements AuditLogRepository {
           resourceLabel: input.resourceLabel ?? null,
           diff: input.diff ?? null,
           requestId: input.requestId ?? null,
+          ipAddress: input.ipAddress ?? null,
+          userAgent: input.userAgent ?? null,
         })
         .returning(),
     );
@@ -169,6 +173,8 @@ export class InMemoryAuditLogRepository implements AuditLogRepository {
       resourceLabel: input.resourceLabel ?? null,
       diff: input.diff ?? null,
       requestId: input.requestId ?? null,
+      ipAddress: input.ipAddress ?? null,
+      userAgent: input.userAgent ?? null,
       createdAt: new Date().toISOString(),
     };
 

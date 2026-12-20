@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { CreateInviteInput, StaffInviteDTO, StaffUserDTO } from "@zay/types";
 import { and, desc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -28,9 +28,26 @@ export interface UserInviteRepository {
 }
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const REVOKED_ROLE = "revoked";
+const NON_ADMIN_ROLES = new Set(["customer", "none", REVOKED_ROLE]);
 
 function hashInviteToken(token: string): string {
   return `sha256:${createHash("sha256").update(token).digest("hex")}`;
+}
+
+function safeTokenEquals(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+
+  return timingSafeEqual(bufA, bufB);
+}
+
+function resolveFallbackRoles(role: string): string[] {
+  return NON_ADMIN_ROLES.has(role) ? [] : [role];
 }
 
 export class PostgresUserInviteRepository implements UserInviteRepository {
@@ -79,7 +96,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
 
     return rows.map((r) => {
       const assigned = rolesByUser.get(r.id);
-      const roles = assigned && assigned.length > 0 ? assigned : [r.role];
+      const roles = assigned && assigned.length > 0 ? assigned : resolveFallbackRoles(r.role);
 
       return {
         id: r.id,
@@ -100,7 +117,8 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
     }
 
     const roleRows = await this.db.select().from(zayUserRoles).where(eq(zayUserRoles.userId, id));
-    const roles = roleRows.length > 0 ? roleRows.map((r) => r.roleId) : [row.role];
+    const roles =
+      roleRows.length > 0 ? roleRows.map((r) => r.roleId) : resolveFallbackRoles(row.role);
 
     return {
       id: row.id,
@@ -122,82 +140,90 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
     const primaryRole = uniqueRoles[0] ?? "viewer";
     const id = input.id ?? generateEntityId("usr");
     const now = new Date();
+    const normalizedEmail = input.email.toLowerCase();
 
-    await this.db
-      .insert(authUsers)
-      .values({
-        id,
-        name: input.name,
-        email: input.email.toLowerCase(),
+    return this.db.transaction(async (tx) => {
+      await tx
+        .insert(authUsers)
+        .values({
+          id,
+          name: input.name,
+          email: normalizedEmail,
+          role: primaryRole,
+          emailVerified: true,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: authUsers.email,
+          set: { name: input.name, role: primaryRole, updatedAt: now },
+        });
+
+      const [saved] = await tx
+        .select()
+        .from(authUsers)
+        .where(eq(authUsers.email, normalizedEmail))
+        .limit(1);
+      const resolvedId = saved?.id ?? id;
+
+      await tx.delete(zayUserRoles).where(eq(zayUserRoles.userId, resolvedId));
+
+      if (uniqueRoles.length > 0) {
+        await withPersistenceErrors(() =>
+          tx
+            .insert(zayUserRoles)
+            .values(uniqueRoles.map((roleId) => ({ userId: resolvedId, roleId })))
+            .onConflictDoNothing(),
+        );
+      }
+
+      return {
+        id: resolvedId,
+        name: saved?.name ?? input.name,
+        email: saved?.email ?? normalizedEmail,
         role: primaryRole,
-        emailVerified: true,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: authUsers.email,
-        set: { name: input.name, role: primaryRole, updatedAt: now },
-      });
-
-    const [saved] = await this.db
-      .select()
-      .from(authUsers)
-      .where(eq(authUsers.email, input.email.toLowerCase()))
-      .limit(1);
-    const resolvedId = saved?.id ?? id;
-
-    await this.db.delete(zayUserRoles).where(eq(zayUserRoles.userId, resolvedId));
-
-    if (uniqueRoles.length > 0) {
-      await withPersistenceErrors(() =>
-        this.db
-          .insert(zayUserRoles)
-          .values(uniqueRoles.map((roleId) => ({ userId: resolvedId, roleId })))
-          .onConflictDoNothing(),
-      );
-    }
-
-    return {
-      id: resolvedId,
-      name: saved?.name ?? input.name,
-      email: saved?.email ?? input.email.toLowerCase(),
-      role: primaryRole,
-      roles: uniqueRoles.length > 0 ? uniqueRoles : [primaryRole],
-      createdAt: (saved?.createdAt ?? now).toISOString(),
-    };
+        roles: uniqueRoles.length > 0 ? uniqueRoles : [primaryRole],
+        createdAt: (saved?.createdAt ?? now).toISOString(),
+      };
+    });
   }
 
   async updateUserRoles(userId: string, roleIds: string[]): Promise<StaffUserDTO | null> {
-    const existing = await this.findStaffUserById(userId);
-
-    if (!existing) {
-      return null;
-    }
-
     const uniqueRoles = Array.from(new Set(roleIds));
-    const primaryRole = uniqueRoles[0] ?? existing.role;
+    const primaryRole = uniqueRoles[0] ?? REVOKED_ROLE;
 
-    await this.db
-      .update(authUsers)
-      .set({ role: primaryRole, updatedAt: new Date() })
-      .where(eq(authUsers.id, userId));
+    return this.db.transaction(async (tx) => {
+      const [existing] = await tx.select().from(authUsers).where(eq(authUsers.id, userId)).limit(1);
 
-    await this.db.delete(zayUserRoles).where(eq(zayUserRoles.userId, userId));
+      if (!existing) {
+        return null;
+      }
 
-    if (uniqueRoles.length > 0) {
-      await this.db
-        .insert(zayUserRoles)
-        .values(uniqueRoles.map((roleId) => ({ userId, roleId })))
-        .onConflictDoNothing();
-    } else {
-      await this.revokeUserSessions(userId);
-    }
+      await tx
+        .update(authUsers)
+        .set({ role: primaryRole, updatedAt: new Date() })
+        .where(eq(authUsers.id, userId));
 
-    return {
-      ...existing,
-      role: primaryRole,
-      roles: uniqueRoles,
-    };
+      await tx.delete(zayUserRoles).where(eq(zayUserRoles.userId, userId));
+
+      if (uniqueRoles.length > 0) {
+        await tx
+          .insert(zayUserRoles)
+          .values(uniqueRoles.map((roleId) => ({ userId, roleId })))
+          .onConflictDoNothing();
+      } else {
+        await tx.delete(authSessions).where(eq(authSessions.userId, userId));
+      }
+
+      return {
+        id: existing.id,
+        name: existing.name,
+        email: existing.email,
+        role: primaryRole,
+        roles: uniqueRoles,
+        createdAt: existing.createdAt.toISOString(),
+      };
+    });
   }
 
   async revokeUserSessions(userId: string): Promise<number> {
@@ -210,13 +236,16 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
   }
 
   async deleteStaffUser(userId: string): Promise<boolean> {
-    await this.db.delete(zayUserRoles).where(eq(zayUserRoles.userId, userId));
-    const deleted = await this.db
-      .delete(authUsers)
-      .where(eq(authUsers.id, userId))
-      .returning({ id: authUsers.id });
+    return this.db.transaction(async (tx) => {
+      await tx.delete(zayUserRoles).where(eq(zayUserRoles.userId, userId));
+      await tx.delete(authSessions).where(eq(authSessions.userId, userId));
+      const deleted = await tx
+        .delete(authUsers)
+        .where(eq(authUsers.id, userId))
+        .returning({ id: authUsers.id });
 
-    return deleted.length > 0;
+      return deleted.length > 0;
+    });
   }
 
   async listInvites(): Promise<StaffInviteDTO[]> {
@@ -225,6 +254,10 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
   }
 
   async findInviteByToken(token: string): Promise<StaffInviteDTO | null> {
+    if (!token || token.startsWith("sha256:")) {
+      return null;
+    }
+
     const hashed = hashInviteToken(token);
     const [row] = await this.db
       .select()
@@ -232,7 +265,19 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       .where(or(eq(staffInvites.token, hashed), eq(staffInvites.token, token)))
       .limit(1);
 
-    return row ? this.toInviteDTO(row) : null;
+    if (!row) {
+      return null;
+    }
+
+    if (row.token.startsWith("sha256:")) {
+      if (!safeTokenEquals(row.token, hashed)) {
+        return null;
+      }
+    } else if (!safeTokenEquals(row.token, token)) {
+      return null;
+    }
+
+    return this.toInviteDTO(row);
   }
 
   async createInvite(input: CreateInviteInput, invitedBy?: string | null): Promise<StaffInviteDTO> {

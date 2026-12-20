@@ -392,43 +392,45 @@ export class PostgresCustomerRepository implements CustomerRepository {
     customerId: string,
     input: CreateCustomerAddressInput,
   ): Promise<CustomerAddressDTO> {
-    if (input.isDefaultShipping) {
-      await this.db
-        .update(customerAddresses)
-        .set({ isDefaultShipping: false })
-        .where(eq(customerAddresses.customerId, customerId));
-    }
+    return this.db.transaction(async (tx) => {
+      if (input.isDefaultShipping) {
+        await tx
+          .update(customerAddresses)
+          .set({ isDefaultShipping: false })
+          .where(eq(customerAddresses.customerId, customerId));
+      }
 
-    if (input.isDefaultBilling) {
-      await this.db
-        .update(customerAddresses)
-        .set({ isDefaultBilling: false })
-        .where(eq(customerAddresses.customerId, customerId));
-    }
+      if (input.isDefaultBilling) {
+        await tx
+          .update(customerAddresses)
+          .set({ isDefaultBilling: false })
+          .where(eq(customerAddresses.customerId, customerId));
+      }
 
-    const [inserted] = await this.db
-      .insert(customerAddresses)
-      .values({
-        id: generateEntityId("cuaddr"),
-        customerId,
-        addressName: input.addressName ?? null,
-        isDefaultShipping: input.isDefaultShipping ?? false,
-        isDefaultBilling: input.isDefaultBilling ?? false,
-        firstName: input.firstName ?? null,
-        lastName: input.lastName ?? null,
-        company: input.company ?? null,
-        address1: input.address1,
-        address2: input.address2 ?? null,
-        city: input.city,
-        countryCode: input.countryCode.toLowerCase(),
-        province: input.province ?? null,
-        postalCode: input.postalCode ?? null,
-        phone: input.phone ?? null,
-        metadata: input.metadata ?? null,
-      })
-      .returning();
+      const [inserted] = await tx
+        .insert(customerAddresses)
+        .values({
+          id: generateEntityId("cuaddr"),
+          customerId,
+          addressName: input.addressName ?? null,
+          isDefaultShipping: input.isDefaultShipping ?? false,
+          isDefaultBilling: input.isDefaultBilling ?? false,
+          firstName: input.firstName ?? null,
+          lastName: input.lastName ?? null,
+          company: input.company ?? null,
+          address1: input.address1,
+          address2: input.address2 ?? null,
+          city: input.city,
+          countryCode: input.countryCode.toLowerCase(),
+          province: input.province ?? null,
+          postalCode: input.postalCode ?? null,
+          phone: input.phone ?? null,
+          metadata: input.metadata ?? null,
+        })
+        .returning();
 
-    return this.toAddressDTO(inserted!);
+      return this.toAddressDTO(inserted!);
+    });
   }
 
   async updateAddress(
@@ -436,91 +438,110 @@ export class PostgresCustomerRepository implements CustomerRepository {
     addressId: string,
     input: UpdateCustomerAddressInput,
   ): Promise<CustomerAddressDTO | null> {
-    if (input.isDefaultShipping) {
-      await this.db
+    return this.db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: customerAddresses.id })
+        .from(customerAddresses)
+        .where(
+          and(
+            eq(customerAddresses.id, addressId),
+            eq(customerAddresses.customerId, customerId),
+            isNull(customerAddresses.deletedAt),
+          ),
+        )
+        .for("update")
+        .limit(1);
+
+      if (!existing) {
+        return null;
+      }
+
+      if (input.isDefaultShipping) {
+        await tx
+          .update(customerAddresses)
+          .set({ isDefaultShipping: false })
+          .where(eq(customerAddresses.customerId, customerId));
+      }
+
+      if (input.isDefaultBilling) {
+        await tx
+          .update(customerAddresses)
+          .set({ isDefaultBilling: false })
+          .where(eq(customerAddresses.customerId, customerId));
+      }
+
+      const values: Record<string, unknown> = { updatedAt: new Date() };
+
+      if (input.addressName !== undefined) {
+        values.addressName = input.addressName;
+      }
+
+      if (input.isDefaultShipping !== undefined) {
+        values.isDefaultShipping = input.isDefaultShipping;
+      }
+
+      if (input.isDefaultBilling !== undefined) {
+        values.isDefaultBilling = input.isDefaultBilling;
+      }
+
+      if (input.firstName !== undefined) {
+        values.firstName = input.firstName;
+      }
+
+      if (input.lastName !== undefined) {
+        values.lastName = input.lastName;
+      }
+
+      if (input.company !== undefined) {
+        values.company = input.company;
+      }
+
+      if (input.address1 !== undefined) {
+        values.address1 = input.address1;
+      }
+
+      if (input.address2 !== undefined) {
+        values.address2 = input.address2;
+      }
+
+      if (input.city !== undefined) {
+        values.city = input.city;
+      }
+
+      if (input.countryCode !== undefined) {
+        values.countryCode = input.countryCode.toLowerCase();
+      }
+
+      if (input.province !== undefined) {
+        values.province = input.province;
+      }
+
+      if (input.postalCode !== undefined) {
+        values.postalCode = input.postalCode;
+      }
+
+      if (input.phone !== undefined) {
+        values.phone = input.phone;
+      }
+
+      if (input.metadata !== undefined) {
+        values.metadata = input.metadata;
+      }
+
+      const [updated] = await tx
         .update(customerAddresses)
-        .set({ isDefaultShipping: false })
-        .where(eq(customerAddresses.customerId, customerId));
-    }
+        .set(values)
+        .where(
+          and(
+            eq(customerAddresses.id, addressId),
+            eq(customerAddresses.customerId, customerId),
+            isNull(customerAddresses.deletedAt),
+          ),
+        )
+        .returning();
 
-    if (input.isDefaultBilling) {
-      await this.db
-        .update(customerAddresses)
-        .set({ isDefaultBilling: false })
-        .where(eq(customerAddresses.customerId, customerId));
-    }
-
-    const values: Record<string, unknown> = { updatedAt: new Date() };
-
-    if (input.addressName !== undefined) {
-      values.addressName = input.addressName;
-    }
-
-    if (input.isDefaultShipping !== undefined) {
-      values.isDefaultShipping = input.isDefaultShipping;
-    }
-
-    if (input.isDefaultBilling !== undefined) {
-      values.isDefaultBilling = input.isDefaultBilling;
-    }
-
-    if (input.firstName !== undefined) {
-      values.firstName = input.firstName;
-    }
-
-    if (input.lastName !== undefined) {
-      values.lastName = input.lastName;
-    }
-
-    if (input.company !== undefined) {
-      values.company = input.company;
-    }
-
-    if (input.address1 !== undefined) {
-      values.address1 = input.address1;
-    }
-
-    if (input.address2 !== undefined) {
-      values.address2 = input.address2;
-    }
-
-    if (input.city !== undefined) {
-      values.city = input.city;
-    }
-
-    if (input.countryCode !== undefined) {
-      values.countryCode = input.countryCode.toLowerCase();
-    }
-
-    if (input.province !== undefined) {
-      values.province = input.province;
-    }
-
-    if (input.postalCode !== undefined) {
-      values.postalCode = input.postalCode;
-    }
-
-    if (input.phone !== undefined) {
-      values.phone = input.phone;
-    }
-
-    if (input.metadata !== undefined) {
-      values.metadata = input.metadata;
-    }
-
-    const [updated] = await this.db
-      .update(customerAddresses)
-      .set(values)
-      .where(
-        and(
-          eq(customerAddresses.id, addressId),
-          eq(customerAddresses.customerId, customerId),
-          isNull(customerAddresses.deletedAt),
-        ),
-      )
-      .returning();
-
-    return updated ? this.toAddressDTO(updated) : null;
+      return updated ? this.toAddressDTO(updated) : null;
+    });
   }
 
   async deleteAddress(customerId: string, addressId: string): Promise<boolean> {

@@ -29,6 +29,8 @@ export interface EnvConfig {
   adminPort: number;
   storefrontPort: number;
   databaseUrl: string;
+  migrationDatabaseUrl?: string;
+  dbPoolMax?: number;
   redisUrl?: string;
   workerMode: WorkerMode;
   persistence: "postgres";
@@ -138,6 +140,13 @@ export function loadEnv(
   const storefrontPort = parsePort(rawEnv.STOREFRONT_PORT, DEFAULTS.storefrontPort);
 
   const databaseUrl = rawEnv.DATABASE_URL?.trim() || DEFAULTS.databaseUrl;
+  const migrationDatabaseUrl = rawEnv.MIGRATION_DATABASE_URL?.trim() || undefined;
+  const rawPoolMax = rawEnv.DB_POOL_MAX?.trim();
+  const parsedPoolMax = rawPoolMax ? Number(rawPoolMax) : undefined;
+  const dbPoolMax =
+    parsedPoolMax !== undefined && Number.isInteger(parsedPoolMax) && parsedPoolMax > 0
+      ? parsedPoolMax
+      : undefined;
 
   if (isProduction && !rawEnv.DATABASE_URL?.trim()) {
     throw new ConfigValidationError(
@@ -199,6 +208,8 @@ export function loadEnv(
     adminPort,
     storefrontPort,
     databaseUrl,
+    migrationDatabaseUrl,
+    dbPoolMax,
     redisUrl,
     workerMode,
     persistence,

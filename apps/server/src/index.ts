@@ -115,7 +115,40 @@ async function bootstrap(): Promise<void> {
     );
   }
 
-  const dbClient = createDbClient<Record<string, unknown>>(dbUrl);
+  if (env.isProduction) {
+    try {
+      const parsedDbUrl = new URL(dbUrl);
+      const isLocalDbHost =
+        parsedDbUrl.hostname === "localhost" ||
+        parsedDbUrl.hostname === "127.0.0.1" ||
+        parsedDbUrl.hostname === "::1";
+      const sslMode = parsedDbUrl.searchParams.get("sslmode")?.toLowerCase();
+
+      if (
+        !isLocalDbHost &&
+        sslMode !== "require" &&
+        sslMode !== "verify-ca" &&
+        sslMode !== "verify-full"
+      ) {
+        zayLogger.warn(
+          "[zay:server] Production DATABASE_URL targets a remote host without sslmode=require or sslmode=verify-full.",
+        );
+      }
+    } catch {
+      // Ignore non-URL connection strings
+    }
+  }
+
+  const dbClient = createDbClient<Record<string, unknown>>(dbUrl, undefined, {
+    max: env.dbPoolMax ?? 20,
+    connectionTimeoutMillis: 5_000,
+    idleTimeoutMillis: 30_000,
+    statementTimeoutMs: 15_000,
+    idleInTransactionSessionTimeoutMs: 30_000,
+    onPoolError: (err) => {
+      zayLogger.error("[zay:server] Unexpected PostgreSQL pool error:", err);
+    },
+  });
   const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
   let kernel: Kernel | undefined;

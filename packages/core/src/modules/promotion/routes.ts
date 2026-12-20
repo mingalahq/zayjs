@@ -8,12 +8,14 @@ import {
   parseJsonBody,
   parsePagination,
 } from "#http/utils";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log.service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { PromotionService } from "./service.js";
 
 export function createPromotionAdminRouter(
   promotionService: PromotionService,
   rbac: RbacServiceLike,
+  auditLogService?: AuditLogService,
 ): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
@@ -67,12 +69,22 @@ export function createPromotionAdminRouter(
     const body = await parseJsonBody<Parameters<PromotionService["create"]>[0]>(c);
     const promotion = await promotionService.create(body);
 
+    await auditLogService?.recordFromContext(c, {
+      action: "promotion.created",
+      resourceType: "promotion",
+      resourceId: promotion.id,
+      resourceLabel: promotion.code,
+      diff: computeFieldDiff(null, { ...promotion }),
+    });
+
     return respond.created(c, { promotion });
   });
 
   router.patch("/:id", requirePermission(rbac, "products:write"), async (c) => {
+    const id = c.req.param("id");
+    const before = await promotionService.retrieve(id);
     const body = await parseJsonBody<Parameters<PromotionService["update"]>[1]>(c);
-    const promotion = await promotionService.update(c.req.param("id"), body);
+    const promotion = await promotionService.update(id, body);
 
     if (!promotion) {
       return respond.error(c, {
@@ -82,11 +94,21 @@ export function createPromotionAdminRouter(
       });
     }
 
+    await auditLogService?.recordFromContext(c, {
+      action: "promotion.updated",
+      resourceType: "promotion",
+      resourceId: promotion.id,
+      resourceLabel: promotion.code,
+      diff: computeFieldDiff(before ? { ...before } : null, { ...promotion }),
+    });
+
     return respond.ok(c, { promotion });
   });
 
   router.delete("/:id", requirePermission(rbac, "products:write"), async (c) => {
-    const deleted = await promotionService.delete(c.req.param("id"));
+    const id = c.req.param("id");
+    const before = await promotionService.retrieve(id);
+    const deleted = await promotionService.delete(id);
 
     if (!deleted) {
       return respond.error(c, {
@@ -96,7 +118,15 @@ export function createPromotionAdminRouter(
       });
     }
 
-    return respond.ok(c, { id: c.req.param("id"), deleted: true });
+    await auditLogService?.recordFromContext(c, {
+      action: "promotion.deleted",
+      resourceType: "promotion",
+      resourceId: id,
+      resourceLabel: before?.code ?? id,
+      diff: computeFieldDiff(before ? { ...before } : null, null),
+    });
+
+    return respond.ok(c, { id, deleted: true });
   });
 
   return router;

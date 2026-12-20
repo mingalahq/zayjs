@@ -102,13 +102,23 @@ export class PaymentService {
       throw new Error(`Payment "${paymentId}" has no remaining capturable amount`);
     }
 
-    const provider = this.providers.get("payment", payment.providerId);
-    await provider.capture(payment.externalTransactionId, captureAmount);
-
+    // Reserve capture balance under PostgreSQL FOR UPDATE before calling the external PSP
+    // so concurrent requests cannot double-capture real funds.
     const collection = await this.repo.recordCapture(paymentId, captureAmount);
 
     if (!collection) {
       throw new Error(`Payment collection not found for "${paymentId}"`);
+    }
+
+    const provider = this.providers.get("payment", payment.providerId);
+
+    try {
+      await provider.capture(payment.externalTransactionId, captureAmount);
+    } catch (err) {
+      await this.repo
+        .revertCapture(paymentId, captureAmount)
+        .catch((revertErr) => logNonCriticalError("payment:revert-capture", revertErr));
+      throw err;
     }
 
     await this.events?.emit("payment.captured", {
@@ -130,21 +140,23 @@ export class PaymentService {
       throw new Error(`Payment "${paymentId}" not found`);
     }
 
-    const refundable = payment.capturedAmount - payment.refundedAmount;
-
-    if (amount > refundable) {
-      throw new Error(
-        `Refund amount ${amount} exceeds refundable balance ${refundable} for payment "${paymentId}"`,
-      );
-    }
-
-    const provider = this.providers.get("payment", payment.providerId);
-    await provider.refund(payment.externalTransactionId, amount, reason);
-
+    // Reserve refundable balance under PostgreSQL FOR UPDATE before calling the external PSP
+    // so concurrent requests cannot double-refund real funds.
     const result = await this.repo.recordRefund(paymentId, amount, reason);
 
     if (!result) {
       throw new Error(`Failed to record refund for payment "${paymentId}"`);
+    }
+
+    const provider = this.providers.get("payment", payment.providerId);
+
+    try {
+      await provider.refund(payment.externalTransactionId, amount, reason);
+    } catch (err) {
+      await this.repo
+        .revertRefund(paymentId, result.refund.id, amount)
+        .catch((revertErr) => logNonCriticalError("payment:revert-refund", revertErr));
+      throw err;
     }
 
     return result;

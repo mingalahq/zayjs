@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import type { IdempotencyRepository } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode, StatusCode } from "hono/utils/http-status";
+import { resolveClientIp } from "#http/middleware/rate-limit";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH"]);
@@ -37,15 +38,12 @@ function normalizeQueryString(rawUrl: string): string {
   }
 }
 
-function resolveScopedIdempotencyKey(
-  c: { get: (key: "principal" | "authUser" | "apiKey") => unknown },
-  rawKey: string,
-): string {
+function resolveScopedIdempotencyKey(c: Context<ZayHonoEnv>, rawKey: string): string {
   const principal = c.get("principal") as { id?: string } | null | undefined;
   const authUser = c.get("authUser") as { id?: string } | null | undefined;
   const apiKey = c.get("apiKey") as { id?: string } | null | undefined;
 
-  let actorPrefix: string | null = null;
+  let actorPrefix: string;
 
   if (principal?.id) {
     actorPrefix = `admin:${principal.id}`;
@@ -53,10 +51,13 @@ function resolveScopedIdempotencyKey(
     actorPrefix = `customer:${authUser.id}`;
   } else if (apiKey?.id) {
     actorPrefix = `apikey:${apiKey.id}`;
-  }
-
-  if (!actorPrefix) {
-    return rawKey;
+  } else {
+    const clientIp = resolveClientIp(c, false);
+    const anonScope = createHash("sha256")
+      .update(`${c.req.path}:${clientIp}`)
+      .digest("hex")
+      .slice(0, 16);
+    actorPrefix = `anon:${anonScope}`;
   }
 
   const scoped = `${actorPrefix}:${rawKey}`;
@@ -79,7 +80,11 @@ export interface IdempotencyMiddlewareOptions {
  * Idempotency-Key middleware for mutating commerce endpoints.
  * Activates only when the `Idempotency-Key` header is supplied.
  */
-const NON_CACHEABLE_CREDENTIAL_PATHS = new Set(["/admin/api-keys", "/admin/invites"]);
+const NON_CACHEABLE_CREDENTIAL_PATHS = new Set([
+  "/admin/api-keys",
+  "/admin/invites",
+  "/admin/webhooks",
+]);
 
 export function createIdempotencyMiddleware(
   repo: IdempotencyRepository,

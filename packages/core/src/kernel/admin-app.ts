@@ -193,7 +193,10 @@ export function createAdminApp(opts: AdminAppOptions): Hono<ZayHonoEnv> {
   );
   adminApp.route("/reservations", createReservationAdminRouter(modules.inventory, rbac));
   adminApp.route("/customers", createCustomerAdminRouter(modules.customer, rbac));
-  adminApp.route("/promotions", createPromotionAdminRouter(modules.promotion, rbac));
+  adminApp.route(
+    "/promotions",
+    createPromotionAdminRouter(modules.promotion, rbac, modules.auditLog),
+  );
   adminApp.route("/promotions", createPromotionRulesAdminRouter(container.campaignRepo, rbac));
   adminApp.route("/campaigns", createCampaignsAdminRouter(container.campaignRepo, rbac));
   adminApp.route("/orders", createOrderAdminRouter(orderRouteDeps));
@@ -241,7 +244,7 @@ export function createAdminApp(opts: AdminAppOptions): Hono<ZayHonoEnv> {
   adminApp.route("/audit-logs", createAuditLogsAdminRouter(modules.auditLog, rbac));
   adminApp.route("/uploads", createUploadsAdminRouter(providers, rbac));
   adminApp.route("/rbac", createRbacAdminRouter(rbac, modules.auditLog));
-  adminApp.route("/users", createUsersAdminRouter(modules.users, rbac));
+  adminApp.route("/users", createUsersAdminRouter(modules.users, rbac, modules.auditLog));
   adminApp.route(
     "/invites",
     createInvitesAdminRouter(
@@ -250,6 +253,7 @@ export function createAdminApp(opts: AdminAppOptions): Hono<ZayHonoEnv> {
       providers,
       config.providers?.notification ?? "console",
       [...allowedOrigins],
+      modules.auditLog,
     ),
   );
   adminApp.route("/tax-regions", createTaxAdminRouter(modules.tax, rbac));
@@ -260,7 +264,10 @@ export function createAdminApp(opts: AdminAppOptions): Hono<ZayHonoEnv> {
     "/workflows/executions",
     createWorkflowExecutionsAdminRouter(container.workflowExecutionRepo, rbac, workflows),
   );
-  adminApp.route("/webhooks", createWebhooksAdminRouter(container.webhookRepo, rbac));
+  adminApp.route(
+    "/webhooks",
+    createWebhooksAdminRouter(container.webhookRepo, rbac, modules.auditLog),
+  );
   adminApp.route("/outbox", createOutboxAdminRouter(container.outboxRepo, container.events, rbac));
   adminApp.route("/queues", createQueuesAdminRouter(container.events, container.cron, rbac));
 

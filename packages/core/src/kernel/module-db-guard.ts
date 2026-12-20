@@ -161,6 +161,14 @@ function isOwnedTable(tableName: string, scope: ModuleDatabaseScope): boolean {
   return scope.tablePrefix.length > 0 && normalized.startsWith(scope.tablePrefix.toLowerCase());
 }
 
+export function splitModuleSqlStatements(rawSql: string): string[] {
+  const sanitized = stripSqlCommentsAndLiterals(rawSql);
+  return sanitized
+    .split(";")
+    .map((stmt) => stmt.trim())
+    .filter((stmt) => stmt.length > 0);
+}
+
 /**
  * Validates that a SQL statement executed by a custom module respects its declared
  * `tablePrefix`, `ownedTables`, `readAccess`, and `trustLevel` boundaries.
@@ -182,15 +190,18 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
     );
   }
 
-  // 2. Reject privileged session / system commands (including anonymous DO blocks)
+  // 2. Reject privileged session / system / server-side file commands
   if (
-    /\b(?:SET\s+(?:LOCAL\s+|SESSION\s+)?ROLE|RESET\s+ROLE|COPY\s+|CREATE\s+EXTENSION|ALTER\s+SYSTEM|DO(?:\s|$|'))/i.test(
+    /\b(?:SET\s+(?:LOCAL\s+|SESSION\s+)?ROLE|RESET\s+ROLE|COPY\s+|CREATE\s+EXTENSION|ALTER\s+(?:SYSTEM|ROLE|USER|DATABASE|SCHEMA)|DO(?:\s|$|')|CREATE\s+(?:OR\s+REPLACE\s+)?(?:FUNCTION|PROCEDURE|TRIGGER)\b|CALL\s+|GRANT\s+|REVOKE\s+|LOCK\s+TABLE\b)/i.test(
+      withoutTrailingSemi,
+    ) ||
+    /\b(?:pg_read_file|pg_read_binary_file|pg_ls_dir|pg_stat_file|lo_import|lo_export|dblink(?:_exec|_connect|_send_query)?)\s*\(/i.test(
       withoutTrailingSemi,
     )
   ) {
     throw new ModuleDatabaseIsolationError(
       scope.moduleName,
-      "Privileged PostgreSQL session or system commands are forbidden in module queries",
+      "Privileged PostgreSQL session, routine, permission, or file commands are forbidden in module queries",
     );
   }
 
@@ -256,6 +267,8 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
     const readPatterns = [
       /\bFROM\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
       /\bJOIN\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+      /(?:^|\(\s*|\bUNION(?:\s+ALL)?\s+|\bINTERSECT\s+|\bEXCEPT\s+)TABLE\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+      /\bDELETE\s+FROM\b[\s\S]*?\bUSING\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     ];
 
     for (const pattern of readPatterns) {

@@ -1,12 +1,13 @@
-import { InsufficientInventoryError } from "@zay/db";
+import { InsufficientInventoryError, PersistenceError } from "@zay/db";
 import { respond } from "@zay/module-sdk";
 import {
+  type CartDTO,
   type ProviderRegistryLike,
   type WorkflowDefinition,
   WorkflowExecutionError,
   ZAY_ERROR_CODES,
 } from "@zay/types";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
@@ -25,12 +26,65 @@ export interface CartStoreRouteDeps {
   orderTokenSecret?: string;
 }
 
+/**
+ * Enforces publishable-key sales-channel isolation and customer ownership
+ * on storefront cart endpoints. Returns `404` on mismatch to avoid leaking cart existence.
+ */
+export function assertStoreCartAccess(c: Context<ZayHonoEnv>, cart: CartDTO): void {
+  const scopedChannelIds = c.get("scopedSalesChannelIds");
+
+  if (scopedChannelIds && cart.salesChannelId && !scopedChannelIds.includes(cart.salesChannelId)) {
+    throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+  }
+
+  if (cart.customerId) {
+    const authUser = c.get("authUser");
+
+    if (!authUser) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+    }
+
+    const matchesId = cart.customerId === authUser.id;
+    const matchesEmail =
+      Boolean(cart.email && authUser.email) &&
+      cart.email?.toLowerCase() === authUser.email.toLowerCase();
+
+    if (!matchesId && !matchesEmail) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+    }
+  }
+}
+
+function handleCartMutationError(err: unknown): never {
+  if (err instanceof ZayHttpError || err instanceof PersistenceError) {
+    throw err;
+  }
+
+  if (err instanceof Error && err.name === "ZodError") {
+    throw err;
+  }
+
+  throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
+}
+
 export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
+
+  async function requireAccessibleCart(c: Context<ZayHonoEnv>, cartId: string): Promise<CartDTO> {
+    const cart = await deps.cartService.retrieve(cartId);
+
+    if (!cart) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+    }
+
+    assertStoreCartAccess(c, cart);
+    return cart;
+  }
 
   router.post("/", async (c) => {
     const body = await parseJsonBody<Parameters<CartService["create"]>[0]>(c);
     const scopedChannelIds = c.get("scopedSalesChannelIds");
+    const authUser = c.get("authUser");
     const { customerId: _ignoredCustomerId, salesChannelId, ...safeBody } = body;
 
     let resolvedSalesChannelId = salesChannelId;
@@ -53,31 +107,26 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
       const cart = await deps.cartService.create({
         ...safeBody,
         salesChannelId: resolvedSalesChannelId,
+        ...(authUser?.id ? { customerId: authUser.id } : {}),
+        ...(authUser?.email && !safeBody.email ? { email: authUser.email } : {}),
       });
       return respond.created(c, { cart });
     } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") {
-        throw err;
-      }
-
-      throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
+      handleCartMutationError(err);
     }
   });
 
   router.get("/:id", async (c) => {
-    const cart = await deps.cartService.retrieve(c.req.param("id"));
-
-    if (!cart) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
-    }
-
+    const cart = await requireAccessibleCart(c, c.req.param("id"));
     return respond.ok(c, { cart });
   });
 
   router.patch("/:id", async (c) => {
+    const cartId = c.req.param("id");
+    await requireAccessibleCart(c, cartId);
     const body = await parseJsonBody<Parameters<CartService["update"]>[1]>(c);
     const { customerId: _ignoredCustomerId, ...safeBody } = body;
-    const cart = await deps.cartService.update(c.req.param("id"), safeBody);
+    const cart = await deps.cartService.update(cartId, safeBody);
 
     if (!cart) {
       throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
@@ -87,27 +136,23 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
   });
 
   router.post("/:id/line-items", async (c) => {
+    const cartId = c.req.param("id");
+    await requireAccessibleCart(c, cartId);
     const body = await parseJsonBody<Parameters<CartService["addLineItem"]>[1]>(c);
 
     try {
-      const cart = await deps.cartService.addLineItem(c.req.param("id"), body);
+      const cart = await deps.cartService.addLineItem(cartId, body);
       return respond.created(c, { cart });
     } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") {
-        throw err;
-      }
-
-      throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
+      handleCartMutationError(err);
     }
   });
 
   router.patch("/:id/line-items/:lineId", async (c) => {
+    const cartId = c.req.param("id");
+    await requireAccessibleCart(c, cartId);
     const body = await parseJsonBody<Parameters<CartService["updateLineItem"]>[2]>(c);
-    const cart = await deps.cartService.updateLineItem(
-      c.req.param("id"),
-      c.req.param("lineId"),
-      body,
-    );
+    const cart = await deps.cartService.updateLineItem(cartId, c.req.param("lineId"), body);
 
     if (!cart) {
       throw new ZayHttpError(404, "NOT_FOUND", "Line item not found");
@@ -117,7 +162,9 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
   });
 
   router.delete("/:id/line-items/:lineId", async (c) => {
-    const cart = await deps.cartService.deleteLineItem(c.req.param("id"), c.req.param("lineId"));
+    const cartId = c.req.param("id");
+    await requireAccessibleCart(c, cartId);
+    const cart = await deps.cartService.deleteLineItem(cartId, c.req.param("lineId"));
 
     if (!cart) {
       throw new ZayHttpError(404, "NOT_FOUND", "Line item not found");
@@ -127,6 +174,8 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
   });
 
   router.post("/:id/shipping-methods", async (c) => {
+    const cartId = c.req.param("id");
+    await requireAccessibleCart(c, cartId);
     const body = await parseJsonBody<Parameters<CartService["addShippingMethod"]>[1]>(
       c,
       undefined,
@@ -134,34 +183,30 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     );
 
     try {
-      const cart = await deps.cartService.addShippingMethod(c.req.param("id"), body);
+      const cart = await deps.cartService.addShippingMethod(cartId, body);
       return respond.created(c, { cart });
     } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") {
-        throw err;
-      }
-
-      throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
+      handleCartMutationError(err);
     }
   });
 
   router.post("/:id/promotions", async (c) => {
+    const cartId = c.req.param("id");
+    await requireAccessibleCart(c, cartId);
     const body = await parseJsonBody<Parameters<CartService["applyPromoCode"]>[1]>(c);
 
     try {
-      const cart = await deps.cartService.applyPromoCode(c.req.param("id"), body);
+      const cart = await deps.cartService.applyPromoCode(cartId, body);
       return respond.ok(c, { cart });
     } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") {
-        throw err;
-      }
-
-      throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
+      handleCartMutationError(err);
     }
   });
 
   router.delete("/:id/promotions/:code", async (c) => {
-    const cart = await deps.cartService.removePromoCode(c.req.param("id"), c.req.param("code"));
+    const cartId = c.req.param("id");
+    await requireAccessibleCart(c, cartId);
+    const cart = await deps.cartService.removePromoCode(cartId, c.req.param("code"));
 
     if (!cart) {
       throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
@@ -171,12 +216,15 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
   });
 
   router.post("/:id/complete", async (c) => {
+    const cartId = c.req.param("id");
+    await requireAccessibleCart(c, cartId);
+
     try {
       const body = await parseJsonBody(c, completeCartSchema, {
         allowEmpty: true,
       });
       const result = await deps.workflows.execute(deps.completeCartWorkflow, {
-        cartId: c.req.param("id"),
+        cartId,
         paymentProviderId: body.paymentProviderId,
       });
       const guestToken = deps.orderTokenSecret

@@ -19,10 +19,11 @@ import type {
   RefundReasonDTO,
   ReturnReasonDTO,
 } from "@zay/types";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, lte, or, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
+import { escapeLikePattern } from "../query-utils.js";
 import {
   draftOrders,
   orderChanges,
@@ -53,6 +54,19 @@ export interface OrderLifecycleRepository {
   ): Promise<OrderReturnDTO | null>;
 
   listDraftOrders(): Promise<DraftOrderDTO[]>;
+  listDraftOrdersPaginated(filters: {
+    q?: string;
+    status?: string;
+    regionId?: string;
+    createdAfter?: Date;
+    createdBefore?: Date;
+    updatedAfter?: Date;
+    updatedBefore?: Date;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    limit: number;
+    offset: number;
+  }): Promise<{ draftOrders: DraftOrderDTO[]; count: number }>;
   findDraftOrderById(id: string): Promise<DraftOrderDTO | null>;
   createDraftOrder(input: CreateDraftOrderInput): Promise<DraftOrderDTO>;
   markDraftOrderCompleted(id: string, orderId: string): Promise<DraftOrderDTO | null>;
@@ -261,6 +275,99 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
   async listDraftOrders(): Promise<DraftOrderDTO[]> {
     const rows = await this.db.select().from(draftOrders).orderBy(desc(draftOrders.createdAt));
     return rows.map((r) => this.toDraftDTO(r));
+  }
+
+  async listDraftOrdersPaginated(filters: {
+    q?: string;
+    status?: string;
+    regionId?: string;
+    createdAfter?: Date;
+    createdBefore?: Date;
+    updatedAfter?: Date;
+    updatedBefore?: Date;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    limit: number;
+    offset: number;
+  }): Promise<{ draftOrders: DraftOrderDTO[]; count: number }> {
+    const conditions: SQL[] = [];
+
+    if (filters.status) {
+      conditions.push(eq(draftOrders.status, filters.status));
+    }
+
+    if (filters.regionId) {
+      conditions.push(eq(draftOrders.regionId, filters.regionId));
+    }
+
+    if (filters.createdAfter) {
+      conditions.push(gte(draftOrders.createdAt, filters.createdAfter));
+    }
+
+    if (filters.createdBefore) {
+      conditions.push(lte(draftOrders.createdAt, filters.createdBefore));
+    }
+
+    if (filters.updatedAfter) {
+      conditions.push(gte(draftOrders.updatedAt, filters.updatedAfter));
+    }
+
+    if (filters.updatedBefore) {
+      conditions.push(lte(draftOrders.updatedAt, filters.updatedBefore));
+    }
+
+    if (filters.q) {
+      const stripped = filters.q.trim().replace(/^#/, "");
+      const asNum = Number.parseInt(stripped, 10);
+      const pattern = `%${escapeLikePattern(filters.q)}%`;
+      const searchCond =
+        /^\d+$/.test(stripped) && Number.isSafeInteger(asNum)
+          ? or(
+              eq(draftOrders.displayId, asNum),
+              ilike(draftOrders.id, pattern),
+              ilike(draftOrders.email, pattern),
+              ilike(draftOrders.note, pattern),
+            )
+          : or(
+              ilike(draftOrders.id, pattern),
+              ilike(draftOrders.email, pattern),
+              ilike(draftOrders.note, pattern),
+            );
+
+      if (searchCond) {
+        conditions.push(searchCond);
+      }
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const dir = filters.sortOrder === "asc" ? asc : desc;
+    let orderExpr: SQL = dir(draftOrders.createdAt);
+
+    if (filters.sortBy === "displayId") {
+      orderExpr = dir(draftOrders.displayId);
+    } else if (filters.sortBy === "status") {
+      orderExpr = dir(draftOrders.status);
+    } else if (filters.sortBy === "total") {
+      orderExpr = dir(draftOrders.total);
+    }
+
+    const [totalRow] = await this.db
+      .select({ total: count() })
+      .from(draftOrders)
+      .where(whereClause);
+
+    const rows = await this.db
+      .select()
+      .from(draftOrders)
+      .where(whereClause)
+      .orderBy(orderExpr)
+      .limit(filters.limit)
+      .offset(filters.offset);
+
+    return {
+      draftOrders: rows.map((r) => this.toDraftDTO(r)),
+      count: Number(totalRow?.total ?? 0),
+    };
   }
 
   async findDraftOrderById(id: string): Promise<DraftOrderDTO | null> {

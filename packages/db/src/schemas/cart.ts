@@ -1,5 +1,5 @@
 import type { CheckoutAddressDTO } from "@zay/types";
-import { index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const carts = pgTable(
   "cart",
@@ -42,7 +42,7 @@ export const cartLineItems = pgTable(
   },
   (table) => [
     index("idx_cart_line_item_cart").on(table.cartId),
-    index("idx_cart_line_item_cart_variant").on(table.cartId, table.variantId),
+    uniqueIndex("idx_cart_line_item_cart_variant").on(table.cartId, table.variantId),
   ],
 );
 

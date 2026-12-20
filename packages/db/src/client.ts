@@ -30,6 +30,12 @@ export interface ZayDbPoolOptions {
   idleTimeoutMillis?: number;
   /** Milliseconds to wait when connecting a new client. */
   connectionTimeoutMillis?: number;
+  /** PostgreSQL server-side `statement_timeout` in milliseconds. */
+  statementTimeoutMs?: number;
+  /** Client-side query timeout in milliseconds. */
+  queryTimeoutMs?: number;
+  /** PostgreSQL `idle_in_transaction_session_timeout` in milliseconds. */
+  idleInTransactionSessionTimeoutMs?: number;
   /** SSL configuration passed directly to `pg.Pool`. */
   ssl?: PoolConfig["ssl"];
   /** Handler invoked on unexpected idle PostgreSQL pool errors (prevents unhandled crashes). */
@@ -55,6 +61,13 @@ export function createDbClient<TSchema extends Record<string, unknown> = typeof 
       : {}),
     ...(options?.connectionTimeoutMillis !== undefined
       ? { connectionTimeoutMillis: options.connectionTimeoutMillis }
+      : {}),
+    ...(options?.statementTimeoutMs !== undefined
+      ? { statement_timeout: options.statementTimeoutMs }
+      : {}),
+    ...(options?.queryTimeoutMs !== undefined ? { query_timeout: options.queryTimeoutMs } : {}),
+    ...(options?.idleInTransactionSessionTimeoutMs !== undefined
+      ? { idle_in_transaction_session_timeout: options.idleInTransactionSessionTimeoutMs }
       : {}),
     ...(options?.ssl !== undefined ? { ssl: options.ssl } : {}),
   });
