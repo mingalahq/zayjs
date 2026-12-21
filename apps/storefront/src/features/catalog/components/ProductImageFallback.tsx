@@ -1,9 +1,6 @@
 "use client";
 
 import { useState } from "react";
-"use client";
-
-import { useState } from "react";
 import { getInitials } from "@/shared/lib/format";
 
 export interface ProductImageFallbackProps {
@@ -70,37 +67,5 @@ export function ProductImage({
   return (
     // biome-ignore lint/performance/noImgElement: merchant product URLs can be dynamic external/local-disk origins outside Next.js static remotePatterns
     <img src={src} alt={title} onError={() => setFailedSrc(src)} className={imgClassName} />
-  );
-}
-
-export interface ProductImageProps {
-  src?: string | null;
-  title: string;
-  subtitle?: string;
-  size?: "card" | "detail";
-  imgClassName?: string;
-}
-
-export function ProductImage({
-  src,
-  title,
-  subtitle,
-  size = "card",
-  imgClassName = "h-full w-full object-cover",
-}: ProductImageProps) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-
-  if (!src || failedSrc === src) {
-    return <ProductImageFallback title={title} subtitle={subtitle} size={size} />;
-  }
-
-  return (
-    // biome-ignore lint/performance/noImgElement: merchant product URLs can be dynamic external/local-disk origins outside Next.js static remotePatterns
-    <img
-      src={src}
-      alt={title}
-      onError={() => setFailedSrc(src)}
-      className={imgClassName}
-    />
   );
 }
