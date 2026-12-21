@@ -2,7 +2,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconShield as Shield, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { RoleDefinition } from "@zay/types";
-import { Alert, Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Drawer,
+  Field,
+  IconBox,
+  Input,
+  PageHeader,
+  Surface,
+} from "@zay/ui";
 import { hasPermissionMatch } from "@zay/utils";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -117,9 +128,9 @@ export function RolesSettingsPage() {
         sortable: true,
         render: (r) => (
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <IconBox tone="accent">
               <Shield className="h-4 w-4" />
-            </div>
+            </IconBox>
             <div>
               <div className="flex items-center gap-2">
                 <p className="font-medium text-slate-900">{r.name}</p>
@@ -289,14 +300,7 @@ export function RolesSettingsPage() {
               {allPerms.map((perm) => {
                 const checked = hasPermissionMatch(selectedPerms, perm.key);
                 return (
-                  <div
-                    key={perm.key}
-                    className={`rounded-xl p-3 ring-1 transition ${
-                      checked
-                        ? "bg-indigo-50/70 ring-indigo-500/40"
-                        : "bg-slate-50 ring-slate-200/70 hover:bg-slate-100"
-                    }`}
-                  >
+                  <Surface key={perm.key} variant={checked ? "accent" : "interactive"} padding="md">
                     <Checkbox
                       checked={checked}
                       disabled={isSystemRole}
@@ -308,7 +312,7 @@ export function RolesSettingsPage() {
                       description={perm.description}
                       onCheckedChange={(next) => togglePermission(perm.key, next)}
                     />
-                  </div>
+                  </Surface>
                 );
               })}
             </div>

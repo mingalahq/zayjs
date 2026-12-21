@@ -14,3 +14,8 @@ export {
 export { BaseField, Field, type FormFieldProps } from "./field/field.js";
 export { Form, type FormProps } from "./form/form.js";
 export { NumberInput, type NumberInputProps } from "./number-input/number-input.js";
+export {
+  SearchInput,
+  type SearchInputProps,
+  type SearchInputSize,
+} from "./search-input/search-input.js";

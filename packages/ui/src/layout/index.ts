@@ -41,6 +41,12 @@ export {
 } from "./sidebar/sidebar.js";
 export { StatCard, type StatCardProps, type StatTrend } from "./stat-card/stat-card.js";
 export {
+  Surface,
+  type SurfacePadding,
+  type SurfaceProps,
+  type SurfaceVariant,
+} from "./surface/surface.js";
+export {
   Tabs,
   TabsContent,
   type TabsContentProps,

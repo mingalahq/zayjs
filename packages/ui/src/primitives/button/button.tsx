@@ -18,9 +18,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   secondary:
     "bg-[var(--zay-bg-muted,#f1f5f9)] text-[var(--zay-fg,#0f172a)] hover:opacity-85 active:opacity-95",
   outline:
-    "border border-[var(--zay-border,rgba(15,23,42,0.1))] bg-[var(--zay-bg,#ffffff)] text-[var(--zay-fg,#0f172a)] hover:bg-[var(--zay-bg-subtle,#f8fafc)] active:bg-[var(--zay-bg-muted,#f1f5f9)]",
+    "border border-[var(--zay-border,rgba(15,23,42,0.1))] bg-[var(--zay-bg-subtle,#f8fafc)] text-[var(--zay-fg-muted,#475569)] hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)] active:bg-[var(--zay-bg-muted,#f1f5f9)] data-[popup-open]:bg-[var(--zay-bg-muted,#f1f5f9)] data-[popup-open]:text-[var(--zay-fg,#0f172a)]",
   ghost:
-    "text-[var(--zay-fg-muted,#475569)] hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)]",
+    "text-[var(--zay-fg-muted,#475569)] hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)] data-[popup-open]:bg-[var(--zay-bg-muted,#f1f5f9)] data-[popup-open]:text-[var(--zay-fg,#0f172a)]",
   danger: "bg-[var(--zay-danger,#e11d48)] text-white hover:opacity-90 active:opacity-95",
   link: "text-[var(--zay-fg,#0f172a)] underline-offset-4 hover:underline",
 };

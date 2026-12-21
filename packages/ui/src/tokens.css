@@ -12,6 +12,7 @@
   --zay-primary-fg: #ffffff;
   --zay-accent: #4f46e5;
   --zay-accent-fg: #ffffff;
+  --zay-accent-bg: #eef2ff;
   --zay-success: #059669;
   --zay-success-bg: #ecfdf5;
   --zay-warning: #d97706;
@@ -40,6 +41,7 @@
   --zay-primary-fg: #0f172a;
   --zay-accent: #6366f1;
   --zay-accent-fg: #ffffff;
+  --zay-accent-bg: rgba(99, 102, 241, 0.16);
   --zay-success: #34d399;
   --zay-success-bg: rgba(16, 185, 129, 0.15);
   --zay-warning: #fbbf24;
@@ -49,4 +51,27 @@
   --zay-ring: #e2e8f0;
   --zay-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
   --zay-shadow-lg: 0 10px 25px -5px rgb(0 0 0 / 0.5);
+}
+
+/* Tailwind v4 semantic theme bindings for ZayUI */
+@theme inline {
+  --color-surface: var(--zay-bg);
+  --color-surface-subtle: var(--zay-bg-subtle);
+  --color-surface-muted: var(--zay-bg-muted);
+  --color-fg: var(--zay-fg);
+  --color-fg-muted: var(--zay-fg-muted);
+  --color-fg-subtle: var(--zay-fg-subtle);
+  --color-border: var(--zay-border);
+  --color-border-subtle: var(--zay-border-subtle);
+  --color-primary: var(--zay-primary);
+  --color-primary-fg: var(--zay-primary-fg);
+  --color-accent: var(--zay-accent);
+  --color-accent-fg: var(--zay-accent-fg);
+  --color-accent-bg: var(--zay-accent-bg);
+  --color-success: var(--zay-success);
+  --color-success-bg: var(--zay-success-bg);
+  --color-warning: var(--zay-warning);
+  --color-warning-bg: var(--zay-warning-bg);
+  --color-danger: var(--zay-danger);
+  --color-danger-bg: var(--zay-danger-bg);
 }

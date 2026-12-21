@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconBuildingStore as Store } from "@tabler/icons-react";
 import { PermissionGate, PluginSlot } from "@zay/admin-sdk";
-import { Button, Card, Field, Input, PageHeader, Select, Skeleton } from "@zay/ui";
+import { Button, Card, Field, IconBox, Input, PageHeader, Select, Skeleton } from "@zay/ui";
 import { DEFAULT_CURRENCY_CODE, DEFAULT_CURRENCY_CODES } from "@zay/utils";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -142,9 +142,9 @@ export function StoreSettingsPage() {
           ) : (
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" noValidate>
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
+                <IconBox tone="primary" size="md">
                   <Store className="h-4 w-4" />
-                </div>
+                </IconBox>
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">General Storefront</h2>
                   <p className="text-xs text-slate-500">

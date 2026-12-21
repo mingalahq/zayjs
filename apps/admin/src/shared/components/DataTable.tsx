@@ -3,13 +3,12 @@ import {
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
   IconRefresh as RefreshCw,
-  IconSearch as Search,
   IconArrowsSort as Sort,
-  IconX as X,
 } from "@tabler/icons-react";
 import {
   Button,
   Card,
+  Chip,
   cn,
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +17,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   EmptyState,
+  IconButton,
+  SearchInput,
   Skeleton,
   Tooltip,
   TooltipContent,
@@ -313,53 +314,32 @@ export function DataTable<T>({
           {filters && filters.length > 0 && (
             <div className="flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap">
               {filters.map((f) => (
-                <button
+                <Chip
                   key={f.value}
-                  type="button"
-                  aria-pressed={activeFilter === f.value}
+                  active={activeFilter === f.value}
                   onClick={() => onFilterChange?.(f.value)}
-                  className={cn(
-                    "shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition",
-                    activeFilter === f.value
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900",
-                  )}
                 >
                   {f.label}
-                </button>
+                </Chip>
               ))}
             </div>
           )}
 
           <div className="flex w-full items-center gap-2 sm:w-auto">
             {onSearchChange && (
-              <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={searchValue ?? ""}
-                  onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder={`Search by ${searchableName}...`}
-                  aria-label={`Search by ${searchableName}`}
-                  className="w-full rounded-xl bg-slate-50 py-1.5 pr-8 pl-8 text-xs text-slate-900 placeholder:text-slate-400 ring-1 ring-slate-900/10 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
-                />
-                {searchValue && (
-                  <button
-                    type="button"
-                    aria-label="Clear search"
-                    onClick={() => onSearchChange("")}
-                    className="absolute top-1/2 right-2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
+              <SearchInput
+                value={searchValue ?? ""}
+                onValueChange={onSearchChange}
+                placeholder={`Search by ${searchableName}...`}
+                aria-label={`Search by ${searchableName}`}
+                containerClassName="flex-1 sm:w-64 sm:flex-none"
+              />
             )}
 
             {onSortChange && sortableColumns.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  aria-label="Sort table"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-50 text-slate-600 ring-1 ring-slate-900/10 outline-none transition hover:bg-slate-100 hover:text-slate-900 data-[popup-open]:bg-slate-100 data-[popup-open]:text-slate-900"
+                  render={<IconButton aria-label="Sort table" variant="outline" size="sm" />}
                 >
                   <Sort className="h-4 w-4" />
                 </DropdownMenuTrigger>

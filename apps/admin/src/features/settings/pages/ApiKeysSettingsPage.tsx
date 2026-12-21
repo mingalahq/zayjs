@@ -14,6 +14,7 @@ import {
   DialogModal,
   Drawer,
   Field,
+  IconBox,
   Input,
   PageHeader,
   Select,
@@ -141,9 +142,9 @@ export function ApiKeysSettingsPage() {
         text: (k) => k.title,
         render: (k) => (
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+            <IconBox>
               <KeyRound className="h-4 w-4" />
-            </div>
+            </IconBox>
             <div>
               <p className="font-medium text-slate-900">{k.title}</p>
               <p className="font-mono text-xs text-slate-500">{k.redacted}</p>

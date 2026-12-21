@@ -1,9 +1,8 @@
 "use client";
 
-import { IconSearch as Search, IconX as X } from "@tabler/icons-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ProductCollectionDTO, ProductDTO } from "@zay/types";
-import { Button, EmptyState, Skeleton } from "@zay/ui";
+import { Button, Chip, EmptyState, SearchInput, Skeleton } from "@zay/ui";
 import { useEffect, useState } from "react";
 import { QueryErrorState } from "@/shared/components/QueryErrorState";
 import { PRODUCTS_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -180,66 +179,38 @@ export function CatalogSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
-            <label htmlFor="catalog-search" className="sr-only">
-              Search products
-            </label>
-            <input
-              id="catalog-search"
-              name="search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search products..."
-              className="w-full rounded-full border border-neutral-200 bg-neutral-50/70 py-2 pr-8 pl-9 text-xs text-neutral-900 placeholder:text-neutral-400 outline-none transition focus:border-neutral-900 focus:bg-white"
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-full p-0.5 text-neutral-400 hover:text-neutral-700"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            id="catalog-search"
+            name="search"
+            size="md"
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Search products..."
+            aria-label="Search products"
+            containerClassName="w-full sm:w-64"
+          />
         </div>
       </div>
 
       {activeFilters && (
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={selectedCollectionId === "all"}
+          <Chip
+            size="md"
+            active={selectedCollectionId === "all"}
             onClick={() => setSelectedCollectionId("all")}
-            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-              selectedCollectionId === "all"
-                ? "bg-neutral-950 text-white"
-                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 hover:text-neutral-950"
-            }`}
           >
             All
-          </button>
-          {collections.map((col) => {
-            const active = selectedCollectionId === col.id;
-            return (
-              <button
-                key={col.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedCollectionId(col.id)}
-                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                  active
-                    ? "bg-neutral-950 text-white"
-                    : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 hover:text-neutral-950"
-                }`}
-              >
-                {col.title}
-              </button>
-            );
-          })}
+          </Chip>
+          {collections.map((col) => (
+            <Chip
+              key={col.id}
+              size="md"
+              active={selectedCollectionId === col.id}
+              onClick={() => setSelectedCollectionId(col.id)}
+            >
+              {col.title}
+            </Chip>
+          ))}
         </div>
       )}
 
