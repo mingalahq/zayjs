@@ -7,10 +7,11 @@ import {
   IconTruck as Truck,
 } from "@tabler/icons-react";
 import type { CustomerAddressDTO } from "@zay/types";
-import { Button, Card, EmptyState, Field, Input, Skeleton, Spinner } from "@zay/ui";
+import { Button, Card, EmptyState, Field, Input, Select, Skeleton, Spinner } from "@zay/ui";
+import { COUNTRY_OPTIONS } from "@zay/utils";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { QueryErrorState } from "@/shared/components/QueryErrorState";
 import { TruncatedText } from "@/shared/components/TruncatedText";
@@ -406,14 +407,22 @@ export function CheckoutView() {
                 <Input {...checkoutForm.register("city")} />
               </Field>
               <Field
-                label="Country code (ISO2)"
+                label="Country"
                 required
                 error={checkoutForm.formState.errors.countryCode?.message}
               >
-                <Input
-                  maxLength={2}
-                  {...checkoutForm.register("countryCode")}
-                  className="uppercase"
+                <Controller
+                  control={checkoutForm.control}
+                  name="countryCode"
+                  render={({ field }) => (
+                    <Select
+                      value={(field.value ?? "").toLowerCase()}
+                      onValueChange={field.onChange}
+                      options={[...COUNTRY_OPTIONS]}
+                      placeholder="Select country"
+                      invalid={Boolean(checkoutForm.formState.errors.countryCode)}
+                    />
+                  )}
                 />
               </Field>
             </div>

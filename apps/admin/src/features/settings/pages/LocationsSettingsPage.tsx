@@ -8,9 +8,20 @@ import {
 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { StockLocationDTO } from "@zay/types";
-import { Badge, Button, Combobox, Drawer, Field, Input, PageHeader, StatusBadge } from "@zay/ui";
+import {
+  Badge,
+  Button,
+  Combobox,
+  Drawer,
+  Field,
+  Input,
+  PageHeader,
+  Select,
+  StatusBadge,
+} from "@zay/ui";
+import { COUNTRY_OPTIONS } from "@zay/utils";
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -260,8 +271,19 @@ export function LocationsSettingsPage() {
             <Field label="City">
               <Input {...form.register("city")} />
             </Field>
-            <Field label="Country ISO2">
-              <Input maxLength={2} {...form.register("countryCode")} />
+            <Field label="Country">
+              <Controller
+                control={form.control}
+                name="countryCode"
+                render={({ field }) => (
+                  <Select
+                    value={(field.value ?? "").toLowerCase()}
+                    onValueChange={field.onChange}
+                    options={[...COUNTRY_OPTIONS]}
+                    placeholder="Select country"
+                  />
+                )}
+              />
             </Field>
           </div>
         </form>

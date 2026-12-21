@@ -4,7 +4,7 @@ import { useToast } from "@zay/ui";
 import {
   DEFAULT_COUNTRY_CODE,
   DEFAULT_CURRENCY_CODE,
-  DEFAULT_SUPPORTED_CURRENCY_CODES,
+  DEFAULT_CURRENCY_CODES,
   getCurrencyDecimals,
   getSuggestedCurrencyForCountry,
   toMinorAmount,
@@ -133,7 +133,7 @@ export function useOnboarding() {
     const supported = Array.from(
       new Set([
         defaultCurrency,
-        ...(existingStore?.supportedCurrencyCodes ?? [...DEFAULT_SUPPORTED_CURRENCY_CODES]),
+        ...(existingStore?.supportedCurrencyCodes ?? [...DEFAULT_CURRENCY_CODES]),
       ]),
     );
 

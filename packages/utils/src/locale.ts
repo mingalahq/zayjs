@@ -51,13 +51,6 @@ export const COUNTRY_PRESETS = {
     currencyCode: "thb",
     phoneCallingCode: "+66",
   },
-  us: {
-    iso2: "us",
-    iso3: "usa",
-    name: "United States",
-    currencyCode: "usd",
-    phoneCallingCode: "+1",
-  },
   sg: {
     iso2: "sg",
     iso3: "sgp",
@@ -65,12 +58,54 @@ export const COUNTRY_PRESETS = {
     currencyCode: "sgd",
     phoneCallingCode: "+65",
   },
-  gb: {
-    iso2: "gb",
-    iso3: "gbr",
-    name: "United Kingdom",
-    currencyCode: "gbp",
-    phoneCallingCode: "+44",
+  my: {
+    iso2: "my",
+    iso3: "mys",
+    name: "Malaysia",
+    currencyCode: "myr",
+    phoneCallingCode: "+60",
+  },
+  vn: {
+    iso2: "vn",
+    iso3: "vnm",
+    name: "Vietnam",
+    currencyCode: "vnd",
+    phoneCallingCode: "+84",
+  },
+  id: {
+    iso2: "id",
+    iso3: "idn",
+    name: "Indonesia",
+    currencyCode: "idr",
+    phoneCallingCode: "+62",
+  },
+  ph: {
+    iso2: "ph",
+    iso3: "phl",
+    name: "Philippines",
+    currencyCode: "php",
+    phoneCallingCode: "+63",
+  },
+  kh: {
+    iso2: "kh",
+    iso3: "khm",
+    name: "Cambodia",
+    currencyCode: "khr",
+    phoneCallingCode: "+855",
+  },
+  la: {
+    iso2: "la",
+    iso3: "lao",
+    name: "Laos",
+    currencyCode: "lak",
+    phoneCallingCode: "+856",
+  },
+  bn: {
+    iso2: "bn",
+    iso3: "brn",
+    name: "Brunei",
+    currencyCode: "bnd",
+    phoneCallingCode: "+673",
   },
   jp: {
     iso2: "jp",
@@ -79,22 +114,35 @@ export const COUNTRY_PRESETS = {
     currencyCode: "jpy",
     phoneCallingCode: "+81",
   },
+  us: {
+    iso2: "us",
+    iso3: "usa",
+    name: "United States",
+    currencyCode: "usd",
+    phoneCallingCode: "+1",
+  },
 } as const satisfies Record<string, CountryPreset>;
 
 export type CountryPresetCode = keyof typeof COUNTRY_PRESETS;
 
 export const DEFAULT_COUNTRY_CODE: CountryPresetCode = "mm";
 export const DEFAULT_CURRENCY_CODE = "mmk";
-export const DEFAULT_SUPPORTED_CURRENCY_CODES = ["mmk", "thb", "usd"] as const;
+export const DEFAULT_CURRENCY_CODES = ["mmk", "usd"] as const;
 
 export const CURRENCY_OPTIONS: readonly CurrencyOption[] = [
   { value: "mmk", label: "MMK — Myanmar Kyat (Ks)" },
   { value: "thb", label: "THB — Thai Baht (฿)" },
-  { value: "usd", label: "USD — US Dollar ($)" },
   { value: "sgd", label: "SGD — Singapore Dollar (S$)" },
-  { value: "eur", label: "EUR — Euro (€)" },
-  { value: "gbp", label: "GBP — British Pound (£)" },
+  { value: "myr", label: "MYR — Malaysian Ringgit (RM)" },
+  { value: "vnd", label: "VND — Vietnamese Dong (₫)" },
+  { value: "idr", label: "IDR — Indonesian Rupiah (Rp)" },
+  { value: "php", label: "PHP — Philippine Peso (₱)" },
+  { value: "khr", label: "KHR — Cambodian Riel (៛)" },
+  { value: "lak", label: "LAK — Lao Kip (₭)" },
+  { value: "bnd", label: "BND — Brunei Dollar (B$)" },
   { value: "jpy", label: "JPY — Japanese Yen (¥)" },
+  { value: "usd", label: "USD — US Dollar ($)" },
+  { value: "eur", label: "EUR — Euro (€)" },
 ];
 
 export const COUNTRY_OPTIONS: readonly CountryOption[] = Object.values(COUNTRY_PRESETS).map(

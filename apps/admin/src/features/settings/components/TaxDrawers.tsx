@@ -2,6 +2,7 @@ import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { TaxRateDTO, TaxRegionDTO } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, Select } from "@zay/ui";
+import { COUNTRY_OPTIONS } from "@zay/utils";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import type { TaxRateFormValues, TaxRegionFormValues } from "../schemas/settings.schema";
 
@@ -57,15 +58,22 @@ export function TaxDrawers({
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field
-              label="Country (ISO2)"
+              label="Country"
               required
               error={regionForm.formState.errors.countryCode?.message}
             >
-              <Input
-                maxLength={2}
-                {...regionForm.register("countryCode")}
-                className="uppercase"
-                placeholder="MM"
+              <Controller
+                control={regionForm.control}
+                name="countryCode"
+                render={({ field }) => (
+                  <Select
+                    value={(field.value ?? "").toLowerCase()}
+                    onValueChange={field.onChange}
+                    options={[...COUNTRY_OPTIONS]}
+                    placeholder="Select country"
+                    invalid={Boolean(regionForm.formState.errors.countryCode)}
+                  />
+                )}
               />
             </Field>
             <Field label="Province / State" hint="Optional">

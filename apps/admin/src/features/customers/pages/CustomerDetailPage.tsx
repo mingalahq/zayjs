@@ -2,10 +2,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconMapPin as MapPin, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate, useCanPermission } from "@zay/admin-sdk";
 import type { OrderDTO, OrderEventDTO } from "@zay/types";
-import { Badge, Button, Card, Drawer, Field, Input, StatusBadge } from "@zay/ui";
-import { formatOrderNumber } from "@zay/utils";
+import { Badge, Button, Card, Drawer, Field, Input, Select, StatusBadge } from "@zay/ui";
+import { COUNTRY_OPTIONS, formatOrderNumber } from "@zay/utils";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { OrderEventIcon } from "@/features/orders/components/OrderTimelineTable";
 import { useCustomerOrderActivity, useOrdersList } from "@/features/orders/hooks/useOrders";
@@ -515,13 +515,20 @@ export function CustomerDetailPage() {
               <Input {...addrForm.register("postalCode")} />
             </Field>
           </div>
-          <Field
-            label="Country ISO2"
-            required
-            hint="2-letter country code (e.g. us, mm, gb)"
-            error={addrForm.formState.errors.countryCode?.message}
-          >
-            <Input maxLength={2} {...addrForm.register("countryCode")} />
+          <Field label="Country" required error={addrForm.formState.errors.countryCode?.message}>
+            <Controller
+              control={addrForm.control}
+              name="countryCode"
+              render={({ field }) => (
+                <Select
+                  value={(field.value ?? "").toLowerCase()}
+                  onValueChange={field.onChange}
+                  options={[...COUNTRY_OPTIONS]}
+                  placeholder="Select country"
+                  invalid={Boolean(addrForm.formState.errors.countryCode)}
+                />
+              )}
+            />
           </Field>
         </form>
       </Drawer>

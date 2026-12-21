@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconBuildingStore as Store } from "@tabler/icons-react";
 import { PermissionGate, PluginSlot } from "@zay/admin-sdk";
 import { Button, Card, Field, Input, PageHeader, Select, Skeleton } from "@zay/ui";
-import { DEFAULT_CURRENCY_CODE, DEFAULT_SUPPORTED_CURRENCY_CODES } from "@zay/utils";
+import { DEFAULT_CURRENCY_CODE, DEFAULT_CURRENCY_CODES } from "@zay/utils";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
@@ -29,7 +29,7 @@ export function StoreSettingsPage() {
     defaultValues: {
       name: "",
       defaultCurrencyCode: DEFAULT_CURRENCY_CODE,
-      supportedCurrencyCodes: [...DEFAULT_SUPPORTED_CURRENCY_CODES],
+      supportedCurrencyCodes: [...DEFAULT_CURRENCY_CODES],
       defaultRegionId: "",
       defaultSalesChannelId: "",
       defaultLocationId: "",
@@ -72,7 +72,7 @@ export function StoreSettingsPage() {
     { value: "", label: "None" },
     ...(regionsQuery.data?.regions ?? []).map((r) => ({
       value: r.id,
-      label: `${r.name} (${r.currencyCode.toUpperCase()})`,
+      label: `${r.name}`,
     })),
   ];
 

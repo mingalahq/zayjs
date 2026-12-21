@@ -5,7 +5,7 @@ import {
   CURRENCY_OPTIONS,
   DEFAULT_COUNTRY_CODE,
   DEFAULT_CURRENCY_CODE,
-  DEFAULT_SUPPORTED_CURRENCY_CODES,
+  DEFAULT_CURRENCY_CODES,
   getCountryPreset,
   getSuggestedCurrencyForCountry,
   toRegionCountryInput,
@@ -39,7 +39,7 @@ describe("locale country and currency presets", () => {
   it("uses Myanmar-first defaults", () => {
     expect(DEFAULT_COUNTRY_CODE).toBe("mm");
     expect(DEFAULT_CURRENCY_CODE).toBe("mmk");
-    expect(DEFAULT_SUPPORTED_CURRENCY_CODES).toEqual(["mmk", "thb", "usd"]);
+    expect(DEFAULT_CURRENCY_CODES).toEqual(["mmk", "usd"]);
   });
 
   it("resolves country presets and suggested currencies case-insensitively", () => {
@@ -56,10 +56,16 @@ describe("locale country and currency presets", () => {
       name: "Myanmar",
       displayName: "Myanmar",
     });
-    expect(toRegionCountryInput("la", "Laos")).toEqual({
+    expect(toRegionCountryInput("la")).toEqual({
       iso2: "la",
+      iso3: "lao",
       name: "Laos",
       displayName: "Laos",
+    });
+    expect(toRegionCountryInput("zz", "Unknownland")).toEqual({
+      iso2: "zz",
+      name: "Unknownland",
+      displayName: "Unknownland",
     });
   });
 

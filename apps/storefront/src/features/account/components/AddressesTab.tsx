@@ -11,8 +11,11 @@ import {
   EmptyState,
   Field,
   Input,
+  Select,
   Skeleton,
 } from "@zay/ui";
+import { COUNTRY_OPTIONS } from "@zay/utils";
+import { Controller } from "react-hook-form";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatPersonName } from "@/shared/lib/format";
 import { useAddressEditor, useDeleteAddress } from "../hooks/useAddresses";
@@ -177,11 +180,23 @@ export function AddressesTab({
               <Input {...addressForm.register("city")} placeholder="Yangon" />
             </Field>
             <Field
-              label="Country (ISO2)"
+              label="Country"
               required
               error={addressForm.formState.errors.countryCode?.message}
             >
-              <Input maxLength={2} {...addressForm.register("countryCode")} className="uppercase" />
+              <Controller
+                control={addressForm.control}
+                name="countryCode"
+                render={({ field }) => (
+                  <Select
+                    value={(field.value ?? "").toLowerCase()}
+                    onValueChange={field.onChange}
+                    options={[...COUNTRY_OPTIONS]}
+                    placeholder="Select country"
+                    invalid={Boolean(addressForm.formState.errors.countryCode)}
+                  />
+                )}
+              />
             </Field>
           </div>
 

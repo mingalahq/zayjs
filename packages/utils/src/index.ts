@@ -25,7 +25,7 @@ export {
   type CurrencyOption,
   DEFAULT_COUNTRY_CODE,
   DEFAULT_CURRENCY_CODE,
-  DEFAULT_SUPPORTED_CURRENCY_CODES,
+  DEFAULT_CURRENCY_CODES,
   getCountryPreset,
   getSuggestedCurrencyForCountry,
   type RegionCountryInput,
