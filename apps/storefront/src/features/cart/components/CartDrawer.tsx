@@ -7,7 +7,7 @@ import {
   IconShoppingBag as ShoppingBag,
   IconTrash as Trash2,
 } from "@tabler/icons-react";
-import { Button, Drawer, EmptyState } from "@zay/ui";
+import { Button, Drawer, EmptyState, IconButton } from "@zay/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { TruncatedText } from "@/shared/components/TruncatedText";
@@ -108,39 +108,42 @@ export function CartDrawer() {
 
                   <div className="mt-3 flex items-center justify-between">
                     <div className="inline-flex items-center gap-1 rounded-lg bg-neutral-100 p-0.5">
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="ghost"
+                        size="xs"
                         disabled={Boolean(updatingItemId)}
                         aria-label={`Decrease quantity for ${item.title}`}
                         onClick={() => void handleUpdateQuantity(item.id, item.quantity - 1)}
-                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-6 w-6 rounded-md hover:bg-white"
                       >
                         <Minus className="h-3 w-3" aria-hidden="true" />
-                      </button>
+                      </IconButton>
                       <span className="w-6 text-center text-xs font-semibold tabular-nums">
                         {item.quantity}
                       </span>
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="ghost"
+                        size="xs"
                         disabled={Boolean(updatingItemId)}
                         aria-label={`Increase quantity for ${item.title}`}
                         onClick={() => void handleUpdateQuantity(item.id, item.quantity + 1)}
-                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-6 w-6 rounded-md hover:bg-white"
                       >
                         <Plus className="h-3 w-3" aria-hidden="true" />
-                      </button>
+                      </IconButton>
                     </div>
 
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       disabled={Boolean(updatingItemId)}
                       aria-label={`Remove ${item.title}`}
                       onClick={() => void handleUpdateQuantity(item.id, 0)}
-                      className="inline-flex cursor-pointer items-center gap-1 text-xs text-neutral-400 transition hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="px-2 py-1 text-neutral-400 hover:bg-transparent hover:text-rose-600"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Remove
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>

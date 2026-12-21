@@ -13,7 +13,8 @@ import { Button } from "@zay/ui";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
-import { formatStorePrice, getInitials } from "@/shared/lib/format";
+import { formatStorePrice } from "@/shared/lib/format";
+import { ProductImage } from "./ProductImageFallback";
 
 export function ProductDetailView({
   product,
@@ -60,23 +61,12 @@ export function ProductDetailView({
       <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-stone-100 lg:col-span-7">
           <div className="flex aspect-square w-full items-center justify-center">
-            {product.thumbnail ? (
-              // biome-ignore lint/performance/noImgElement: merchant product URLs can be dynamic external/local-disk origins outside Next.js static remotePatterns
-              <img
-                src={product.thumbnail}
-                alt={product.title}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-10 text-center">
-                <span className="flex h-24 w-24 items-center justify-center rounded-3xl bg-white/85 text-2xl font-semibold tracking-wider text-neutral-700 shadow-xs">
-                  {getInitials(product.title)}
-                </span>
-                <span className="mt-5 max-w-full truncate text-xs font-medium uppercase tracking-[0.2em] text-neutral-400">
-                  {product.handle}
-                </span>
-              </div>
-            )}
+            <ProductImage
+              src={product.thumbnail}
+              title={product.title}
+              subtitle={product.handle}
+              size="detail"
+            />
           </div>
         </div>
 

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { TruncatedText } from "@/shared/components/TruncatedText";
-import { formatStorePrice, getInitials } from "@/shared/lib/format";
+import { formatStorePrice } from "@/shared/lib/format";
+import { ProductImage } from "./ProductImageFallback";
 
 export function ProductCard({
   product,
@@ -50,23 +51,12 @@ export function ProductCard({
           aria-label={product.title}
           className="flex h-full w-full items-center justify-center"
         >
-          {product.thumbnail ? (
-            // biome-ignore lint/performance/noImgElement: merchant product URLs can be dynamic external/local-disk origins outside Next.js static remotePatterns
-            <img
-              src={product.thumbnail}
-              alt={product.title}
-              className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-[1.04]"
-            />
-          ) : (
-            <div
-              aria-hidden="true"
-              className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-6 text-center transition duration-500 group-hover:scale-[1.02]"
-            >
-              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/80 text-lg font-semibold tracking-wider text-neutral-700 shadow-xs">
-                {getInitials(product.title)}
-              </span>
-            </div>
-          )}
+          <ProductImage
+            src={product.thumbnail}
+            title={product.title}
+            size="card"
+            imgClassName="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-[1.04]"
+          />
         </Link>
 
         {firstVariant && activeRegionId && (

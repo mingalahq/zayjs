@@ -6,7 +6,7 @@ import {
   IconSearch as Search,
 } from "@tabler/icons-react";
 import { hasPermissionMatch, useAdminRoutes, useRbac } from "@zay/admin-sdk";
-import { cn } from "@zay/ui";
+import { Button, cn, IconButton } from "@zay/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthProvider";
@@ -163,28 +163,30 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200/70 bg-white/90 px-4 backdrop-blur sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <button
-              type="button"
+            <IconButton
+              variant="ghost"
+              size="sm"
               aria-label="Open navigation"
               onClick={() => setMobileNavOpen(true)}
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+              className="lg:hidden"
             >
               <Menu className="h-4 w-4" />
-            </button>
+            </IconButton>
 
-            <button
-              type="button"
+            <IconButton
+              variant="ghost"
+              size="sm"
               aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               title={sidebarCollapsed ? "Expand sidebar (⌘B)" : "Collapse sidebar (⌘B)"}
               onClick={toggleSidebar}
-              className="hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 lg:inline-flex"
+              className="hidden lg:inline-flex"
             >
               {sidebarCollapsed ? (
                 <PanelLeftOpen className="h-4 w-4" />
               ) : (
                 <PanelLeftClose className="h-4 w-4" />
               )}
-            </button>
+            </IconButton>
 
             <nav
               aria-label="Breadcrumb"
@@ -231,18 +233,19 @@ export function AppShell() {
             </nav>
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             aria-label="Quick Jump"
             onClick={() => setCmdOpen(true)}
-            className="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-slate-100 px-2.5 py-1.5 text-xs text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 sm:px-3"
+            className="text-slate-500 hover:text-slate-800"
           >
             <Search className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Quick Jump</span>
             <kbd className="hidden rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline">
               ⌘K
             </kbd>
-          </button>
+          </Button>
         </header>
 
         <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">

@@ -23,6 +23,7 @@ export function ProductThumbnailField({
 }: ProductThumbnailFieldProps) {
   const { toast } = useToast();
   const [uploading, setUploading] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   async function handleFileUpload(file: File | undefined) {
     if (!file) {
@@ -52,11 +53,19 @@ export function ProductThumbnailField({
       <div className="space-y-2.5">
         {trimmed ? (
           <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-            <img
-              src={trimmed}
-              alt="Product thumbnail preview"
-              className="h-36 w-full object-cover"
-            />
+            {failedSrc !== trimmed ? (
+              <img
+                src={trimmed}
+                alt="Product thumbnail preview"
+                onError={() => setFailedSrc(trimmed)}
+                className="h-36 w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-36 w-full flex-col items-center justify-center gap-1.5 text-xs text-slate-400">
+                <ImageIcon className="h-5 w-5" />
+                <span>Image could not be loaded</span>
+              </div>
+            )}
             {!disabled && (
               <div className="absolute top-2 right-2">
                 <Button

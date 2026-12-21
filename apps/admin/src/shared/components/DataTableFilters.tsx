@@ -1,4 +1,10 @@
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@zay/ui";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@zay/ui";
 import { useState } from "react";
 import { DateRangeFilterChip } from "./filters/DateRangeFilterChip";
 import { SelectFilterChip } from "./filters/SelectFilterChip";
@@ -128,12 +134,7 @@ export function DataTableFilters({
       {availableDefinitions.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                className="inline-flex h-7 cursor-pointer items-center rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-              />
-            }
+            render={<Button variant="outline" size="sm" className="h-7 rounded-lg px-2.5" />}
           >
             Add filter
           </DropdownMenuTrigger>

@@ -3,6 +3,7 @@
 import { IconGlobe as Globe } from "@tabler/icons-react";
 import { STOREFRONT_DEFAULTS } from "@zay/config/client";
 import type { RegionDTO } from "@zay/types";
+import { Select } from "@zay/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -69,27 +70,21 @@ export function StorefrontFooter({
           </p>
 
           {regions.length > 1 && (
-            <label
-              htmlFor="storefront-region"
-              className="inline-flex max-w-full flex-wrap items-center gap-2 text-xs text-neutral-600"
-            >
-              <Globe className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+            <div className="inline-flex max-w-full flex-wrap items-center gap-2 text-xs text-neutral-600">
+              <Globe className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
               <span className="shrink-0">Shipping to</span>
-              <select
-                id="storefront-region"
-                name="regionId"
+              <Select
+                size="sm"
                 aria-label="Shipping region"
                 value={activeRegionId ?? regions[0]?.id ?? ""}
-                onChange={(e) => handleRegionChange(e.target.value)}
-                className="min-w-0 max-w-full cursor-pointer rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-900 outline-none transition hover:border-neutral-300 focus:border-neutral-900"
-              >
-                {regions.map((region) => (
-                  <option key={region.id} value={region.id}>
-                    {region.name} ({region.currencyCode.toUpperCase()})
-                  </option>
-                ))}
-              </select>
-            </label>
+                onValueChange={handleRegionChange}
+                options={regions.map((region) => ({
+                  value: region.id,
+                  label: `${region.name} (${region.currencyCode.toUpperCase()})`,
+                }))}
+                className="w-auto min-w-[160px]"
+              />
+            </div>
           )}
         </div>
       </div>

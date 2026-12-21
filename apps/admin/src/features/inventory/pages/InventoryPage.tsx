@@ -8,7 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { InventoryItemDTO } from "@zay/types";
-import { Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
+import { Button, Drawer, Field, IconButton, Input, PageHeader, Select } from "@zay/ui";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
@@ -201,8 +201,9 @@ export function InventoryPage() {
                   <div className="inline-flex flex-col items-center gap-0.5">
                     <div className="inline-flex items-center gap-1">
                       <PermissionGate permission="inventory:write">
-                        <button
-                          type="button"
+                        <IconButton
+                          variant="secondary"
+                          size="xs"
                           title="Decrease by 1"
                           aria-label="Decrease stock by 1"
                           onClick={() =>
@@ -212,10 +213,10 @@ export function InventoryPage() {
                               delta: -1,
                             })
                           }
-                          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
+                          className="h-6 w-6 rounded-md"
                         >
                           <Minus className="h-3 w-3" />
-                        </button>
+                        </IconButton>
                       </PermissionGate>
                       <span
                         className={
@@ -227,8 +228,9 @@ export function InventoryPage() {
                         {lvl.availableQuantity} / {lvl.stockedQuantity}
                       </span>
                       <PermissionGate permission="inventory:write">
-                        <button
-                          type="button"
+                        <IconButton
+                          variant="secondary"
+                          size="xs"
                           title="Increase by 5"
                           aria-label="Increase stock by 5"
                           onClick={() =>
@@ -238,10 +240,10 @@ export function InventoryPage() {
                               delta: 5,
                             })
                           }
-                          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
+                          className="h-6 w-6 rounded-md"
                         >
                           <Plus className="h-3 w-3" />
-                        </button>
+                        </IconButton>
                       </PermissionGate>
                     </div>
                     <p className="text-center text-[10px] text-slate-400">available / stocked</p>

@@ -42,6 +42,7 @@ export function ProductDetailPage() {
   const canReadInventory = useCanPermission("inventory:read");
   const overlay = useDisclosure<ProductDetailOverlay>();
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
+  const [failedThumbnailSrc, setFailedThumbnailSrc] = useState<string | null>(null);
 
   const activeOverlay = overlay.data;
   const isEditOpen = activeOverlay?.type === "edit";
@@ -161,18 +162,19 @@ export function ProductDetailPage() {
             <div className="min-w-0 space-y-3">
               <h3 className="text-xs font-medium text-slate-500">Thumbnail</h3>
               <div className="flex flex-col items-start gap-3">
-                {product.thumbnail ? (
+                {product.thumbnail && failedThumbnailSrc !== product.thumbnail ? (
                   <div className="h-40 w-40 shrink-0 overflow-hidden rounded-xl border border-slate-100">
                     <img
                       src={product.thumbnail}
                       alt={product.title}
+                      onError={() => setFailedThumbnailSrc(product.thumbnail ?? null)}
                       className="h-full w-full object-cover"
                     />
                   </div>
                 ) : (
                   <div className="flex h-40 w-40 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400">
                     <ImageIcon className="h-5 w-5" />
-                    <span>No product image yet</span>
+                    <span>{product.thumbnail ? "Image unavailable" : "No product image yet"}</span>
                   </div>
                 )}
                 {canWrite && (

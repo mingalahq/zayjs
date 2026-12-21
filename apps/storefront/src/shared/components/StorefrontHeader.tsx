@@ -6,7 +6,7 @@ import {
   IconUser as User,
   IconX as X,
 } from "@tabler/icons-react";
-import { ZayLogo } from "@zay/ui";
+import { IconButton, ZayLogo } from "@zay/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -26,15 +26,16 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
     <header className="sticky top-0 z-30 border-b border-neutral-200/70 bg-white/85 backdrop-blur-md">
       <div className="mx-auto grid h-14 max-w-6xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 sm:h-16 sm:grid-cols-[1fr_auto_1fr] sm:px-6">
         <div className="flex items-center">
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="md"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-neutral-700 transition hover:bg-neutral-100 hover:text-neutral-950 sm:hidden"
+            className="rounded-full sm:hidden"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+          </IconButton>
 
           <nav
             aria-label="Primary navigation"

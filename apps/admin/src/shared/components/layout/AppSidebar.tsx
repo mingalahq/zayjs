@@ -6,7 +6,16 @@ import {
   IconX as X,
 } from "@tabler/icons-react";
 import type { ReactAdminRoute } from "@zay/admin-sdk";
-import { Badge, cn, Popover, PopoverClose, PopoverContent, PopoverTrigger, ZayLogo } from "@zay/ui";
+import {
+  Badge,
+  cn,
+  IconButton,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+  ZayLogo,
+} from "@zay/ui";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
 import type { NavItemConfig } from "./navigation";
@@ -276,15 +285,15 @@ export function AppSidebar({
 
         {collapsed ? (
           <div className="flex justify-center">
-            <button
-              type="button"
+            <IconButton
+              variant="outline"
+              size="md"
               title={`Sign out (${user?.email || user?.name || "Admin"})`}
               aria-label="Sign out"
               onClick={onRequestSignOut}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-slate-50 text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-900"
             >
               <LogOut className="h-4 w-4" />
-            </button>
+            </IconButton>
           </div>
         ) : (
           <div className="rounded-2xl bg-slate-50 p-3">

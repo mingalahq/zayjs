@@ -2,7 +2,7 @@ import { IconPlus as Plus } from "@tabler/icons-react";
 import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
 import type { ProductDTO } from "@zay/types";
 import { Badge, Button, PageHeader, StatusBadge } from "@zay/ui";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSalesChannelsList } from "@/features/settings/hooks/useSettings";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -33,6 +33,28 @@ const PRODUCT_FILTER_KEYS = [
   "updated_before",
 ] as const;
 
+function ProductThumbnail({ src, title }: { src?: string | null; title: string }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(src) && failedSrc !== src;
+
+  if (showImage && src) {
+    return (
+      <img
+        src={src}
+        alt={title}
+        onError={() => setFailedSrc(src)}
+        className="h-9 w-9 shrink-0 rounded-lg border border-slate-200/80 object-cover"
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-400">
+      {title.charAt(0).toUpperCase()}
+    </div>
+  );
+}
+
 const PRODUCT_COLUMNS: DataTableColumn<ProductDTO>[] = [
   {
     key: "product",
@@ -43,17 +65,7 @@ const PRODUCT_COLUMNS: DataTableColumn<ProductDTO>[] = [
     sortValue: (p) => p.title,
     render: (p) => (
       <div className="flex min-w-0 items-center gap-3">
-        {p.thumbnail ? (
-          <img
-            src={p.thumbnail}
-            alt={p.title}
-            className="h-9 w-9 rounded-lg border border-slate-200/80 object-cover"
-          />
-        ) : (
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-400">
-            {p.title.charAt(0).toUpperCase()}
-          </div>
-        )}
+        <ProductThumbnail src={p.thumbnail} title={p.title} />
         <div className="min-w-0">
           <p className="truncate font-medium text-slate-900">{p.title}</p>
           <p className="truncate text-xs text-slate-400">/{p.handle}</p>
