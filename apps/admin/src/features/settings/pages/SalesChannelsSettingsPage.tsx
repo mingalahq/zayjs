@@ -124,7 +124,7 @@ export function SalesChannelsSettingsPage() {
         text: (sc) => (sc.description ? `${sc.name} - ${sc.description}` : sc.name),
         render: (sc) => (
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
               <ShoppingBag className="h-4 w-4" />
             </div>
             <div>

@@ -359,7 +359,7 @@ export function DataTable<T>({
               <DropdownMenu>
                 <DropdownMenuTrigger
                   aria-label="Sort table"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 outline-none transition hover:bg-slate-100 hover:text-slate-900 data-[popup-open]:bg-slate-100 data-[popup-open]:text-slate-900"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-50 text-slate-600 ring-1 ring-slate-900/10 outline-none transition hover:bg-slate-100 hover:text-slate-900 data-[popup-open]:bg-slate-100 data-[popup-open]:text-slate-900"
                 >
                   <Sort className="h-4 w-4" />
                 </DropdownMenuTrigger>

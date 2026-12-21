@@ -142,7 +142,7 @@ export function StoreSettingsPage() {
           ) : (
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" noValidate>
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
                   <Store className="h-4 w-4" />
                 </div>
                 <div>
