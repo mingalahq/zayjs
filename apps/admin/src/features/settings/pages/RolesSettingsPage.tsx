@@ -2,7 +2,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconShield as Shield, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { RoleDefinition } from "@zay/types";
-import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
+import { Alert, Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
+import { hasPermissionMatch } from "@zay/utils";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
@@ -60,6 +61,50 @@ export function RolesSettingsPage() {
 
   const selectedPerms = form.watch("permissions");
   const allPerms = permsQuery.data?.permissions ?? [];
+  const isSystemRole = Boolean(editing?.isSystem);
+  let drawerTitle = "Create Custom Role";
+
+  if (editing) {
+    drawerTitle = isSystemRole ? `Role Matrix: ${editing.name}` : `Edit Role: ${editing.name}`;
+  }
+  const matchedPermCount = allPerms.filter((perm) =>
+    hasPermissionMatch(selectedPerms, perm.key),
+  ).length;
+
+  function togglePermission(permKey: string, next: boolean) {
+    if (isSystemRole) {
+      return;
+    }
+
+    if (next) {
+      if (!selectedPerms.includes(permKey)) {
+        form.setValue("permissions", [...selectedPerms, permKey], { shouldDirty: true });
+      }
+
+      return;
+    }
+
+    // Expand any wildcard permission that covers `permKey` into concrete sibling permissions
+    const nextPerms = new Set<string>();
+
+    for (const current of selectedPerms) {
+      if (current === permKey) {
+        continue;
+      }
+
+      if (hasPermissionMatch([current], permKey)) {
+        for (const candidate of allPerms) {
+          if (candidate.key !== permKey && hasPermissionMatch([current], candidate.key)) {
+            nextPerms.add(candidate.key);
+          }
+        }
+      } else {
+        nextPerms.add(current);
+      }
+    }
+
+    form.setValue("permissions", Array.from(nextPerms), { shouldDirty: true });
+  }
 
   const openOverlay = overlay.open;
   const { mutateAsync: deleteRoleAsync, isPending: isDeletingRole } = deleteMutation;
@@ -114,7 +159,7 @@ export function RolesSettingsPage() {
                 variant="secondary"
                 onClick={() => openOverlay({ type: "edit", role: r })}
               >
-                Edit Matrix
+                {r.isSystem ? "View Matrix" : "Edit Matrix"}
               </Button>
               {!r.isSystem && (
                 <Button
@@ -186,18 +231,28 @@ export function RolesSettingsPage() {
       <Drawer
         open={drawerOpen}
         onClose={overlay.close}
-        title={editing ? `Edit Role: ${editing.name}` : "Create Custom Role"}
-        description="Choose permissions for this role."
+        title={drawerTitle}
+        description={
+          isSystemRole
+            ? "Inspect permissions granted by this built-in system role."
+            : "Choose permissions for this role."
+        }
         width="max-w-xl"
         footer={
-          <>
+          isSystemRole ? (
             <Button variant="secondary" onClick={overlay.close}>
-              Cancel
+              Close
             </Button>
-            <Button type="submit" form="role-form" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving..." : "Save Role"}
-            </Button>
-          </>
+          ) : (
+            <>
+              <Button variant="secondary" onClick={overlay.close}>
+                Cancel
+              </Button>
+              <Button type="submit" form="role-form" disabled={saveMutation.isPending}>
+                {saveMutation.isPending ? "Saving..." : "Save Role"}
+              </Button>
+            </>
+          )
         }
       >
         <form
@@ -206,23 +261,33 @@ export function RolesSettingsPage() {
           className="space-y-5"
           noValidate
         >
+          {isSystemRole && (
+            <Alert variant="info">
+              Built-in system roles are read-only. Create a custom role to tailor permissions.
+            </Alert>
+          )}
           <Field label="Role Name" required error={form.formState.errors.name?.message}>
-            <Input {...form.register("name")} placeholder="e.g. Merchandising Editor" />
+            <Input
+              {...form.register("name")}
+              disabled={isSystemRole}
+              placeholder="e.g. Merchandising Editor"
+            />
           </Field>
           <Field label="Description">
             <Input
               {...form.register("description")}
+              disabled={isSystemRole}
               placeholder="Can edit products and collections without accessing orders."
             />
           </Field>
 
           <div className="space-y-2">
             <p className="text-xs font-semibold text-slate-700">
-              Permission Matrix ({selectedPerms.length} selected)
+              Permission Matrix ({matchedPermCount} of {allPerms.length} granted)
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               {allPerms.map((perm) => {
-                const checked = selectedPerms.includes(perm.key);
+                const checked = hasPermissionMatch(selectedPerms, perm.key);
                 return (
                   <div
                     key={perm.key}
@@ -234,20 +299,14 @@ export function RolesSettingsPage() {
                   >
                     <Checkbox
                       checked={checked}
+                      disabled={isSystemRole}
                       label={
                         <span className="font-mono text-xs font-semibold text-slate-900">
                           {perm.key}
                         </span>
                       }
                       description={perm.description}
-                      onCheckedChange={(next) =>
-                        form.setValue(
-                          "permissions",
-                          next
-                            ? [...selectedPerms, perm.key]
-                            : selectedPerms.filter((p) => p !== perm.key),
-                        )
-                      }
+                      onCheckedChange={(next) => togglePermission(perm.key, next)}
                     />
                   </div>
                 );
