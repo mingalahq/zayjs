@@ -24,7 +24,7 @@
   "dependencies": {
     "@zay/types": "workspace:*",
     "@zay/utils": "workspace:*",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.5",
