@@ -242,6 +242,10 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         throw new Error(`Order "${input.orderId}" not found`);
       }
 
+      if (order.status === "canceled" || order.status === "archived") {
+        throw new Error(`Cannot create exchange for ${order.status} order "${order.id}"`);
+      }
+
       let returnTotal = 0;
 
       for (const reqRet of input.returnItems) {

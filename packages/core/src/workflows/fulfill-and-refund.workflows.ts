@@ -92,6 +92,10 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
         throw new Error(`Order "${input.orderId}" not found`);
       }
 
+      if (order.status === "canceled" || order.status === "archived") {
+        throw new Error(`Cannot fulfill ${order.status} order "${order.id}"`);
+      }
+
       const requested =
         input.items && input.items.length > 0
           ? input.items
@@ -106,21 +110,40 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
         throw new Error("No remaining unfulfilled items on this order");
       }
 
-      const snapshots: FulfillmentItemSnapshot[] = requested.map((req) => {
-        const line = order.items.find((i) => i.id === req.orderItemId);
+      const aggregatedByItem = new Map<string, number>();
+
+      for (const req of requested) {
+        aggregatedByItem.set(
+          req.orderItemId,
+          (aggregatedByItem.get(req.orderItemId) ?? 0) + req.quantity,
+        );
+      }
+
+      const snapshots: FulfillmentItemSnapshot[] = [];
+
+      for (const [orderItemId, totalQty] of aggregatedByItem.entries()) {
+        const line = order.items.find((i) => i.id === orderItemId);
 
         if (!line) {
-          throw new Error(`Order item "${req.orderItemId}" not found`);
+          throw new Error(`Order item "${orderItemId}" not found`);
         }
 
-        return {
+        const remaining = line.quantity - line.fulfilledQuantity;
+
+        if (totalQty <= 0 || totalQty > remaining) {
+          throw new Error(
+            `Fulfillment quantity (${totalQty}) exceeds remaining unfulfilled quantity (${remaining}) for "${line.title}"`,
+          );
+        }
+
+        snapshots.push({
           orderItemId: line.id,
           variantId: line.variantId,
           sku: line.sku,
           title: line.title,
-          quantity: req.quantity,
-        };
-      });
+          quantity: totalQty,
+        });
+      }
 
       let resolvedLocationId: string | null = input.locationId ?? null;
 
@@ -251,15 +274,25 @@ export function buildRefundPaymentWorkflow(deps: RefundWorkflowDeps) {
         throw new Error(`Order "${input.orderId}" not found`);
       }
 
-      let targetPaymentId = input.paymentId;
+      const { map } = await deps.linkRegistry.findLinkedIds("order", "payment_collection", [
+        order.id,
+      ]);
+      const colIds = map.get(order.id) ?? [];
+      const cols = await deps.paymentService.findCollectionsByIds(colIds);
+      const orderPayments = cols.flatMap((c) => c.payments);
 
-      if (!targetPaymentId) {
-        const { map } = await deps.linkRegistry.findLinkedIds("order", "payment_collection", [
-          order.id,
-        ]);
-        const colIds = map.get(order.id) ?? [];
-        const cols = await deps.paymentService.findCollectionsByIds(colIds);
-        targetPaymentId = cols.flatMap((c) => c.payments)[0]?.id;
+      let targetPaymentId: string | undefined;
+
+      if (input.paymentId) {
+        const matched = orderPayments.find((p) => p.id === input.paymentId);
+
+        if (!matched) {
+          throw new Error(`Payment "${input.paymentId}" does not belong to order "${order.id}"`);
+        }
+
+        targetPaymentId = matched.id;
+      } else {
+        targetPaymentId = orderPayments[0]?.id;
       }
 
       if (!targetPaymentId) {

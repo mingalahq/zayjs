@@ -335,6 +335,10 @@ export class PostgresPaymentRepository implements PaymentRepository {
         return null;
       }
 
+      if (p.status === "canceled" || p.status === "error" || p.status === "refunded") {
+        throw new Error(`Cannot capture payment "${paymentId}" with status "${p.status}"`);
+      }
+
       const nextCap = p.capturedAmount + amount;
 
       if (amount <= 0 || nextCap > p.amount) {
@@ -607,6 +611,26 @@ export class PostgresPaymentRepository implements PaymentRepository {
         return null;
       }
 
+      const isTerminalOrSettled =
+        p.status === "canceled" ||
+        p.status === "error" ||
+        p.status === "refunded" ||
+        p.status === "partially_refunded";
+
+      if (status === "authorized" && (isTerminalOrSettled || p.status === "captured")) {
+        return col.id;
+      }
+
+      if (
+        (status === "canceled" || status === "error") &&
+        (p.status === "captured" ||
+          p.status === "partially_captured" ||
+          p.status === "refunded" ||
+          p.status === "partially_refunded")
+      ) {
+        return col.id;
+      }
+
       const alreadyTerminal = p.status === "canceled" || p.status === "error";
 
       await tx
@@ -644,9 +668,17 @@ export class PostgresPaymentRepository implements PaymentRepository {
   }
 
   async markCollectionCanceled(collectionId: string): Promise<void> {
-    await this.db
-      .update(paymentCollections)
-      .set({ status: "canceled", updatedAt: new Date() })
-      .where(eq(paymentCollections.id, collectionId));
+    await this.db.transaction(async (tx) => {
+      const now = new Date();
+      await tx
+        .update(payments)
+        .set({ status: "canceled", updatedAt: now })
+        .where(and(eq(payments.paymentCollectionId, collectionId), eq(payments.capturedAmount, 0)));
+
+      await tx
+        .update(paymentCollections)
+        .set({ status: "canceled", updatedAt: now })
+        .where(eq(paymentCollections.id, collectionId));
+    });
   }
 }

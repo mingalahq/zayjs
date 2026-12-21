@@ -8,6 +8,7 @@ import { assertStoreCartAccess } from "#modules/cart/routes";
 import type { CartService } from "#modules/cart/service";
 import type { InventoryService } from "#modules/inventory/service";
 import type { OrderService } from "#modules/order/service";
+import type { RegionService } from "#modules/region/service";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import { initiatePaymentSessionSchema } from "./schemas.js";
 import type { PaymentService } from "./service.js";
@@ -18,6 +19,7 @@ export interface PaymentStoreRouterDeps {
   paymentService: PaymentService;
   orderService: OrderService;
   inventoryService: InventoryService;
+  regionService?: RegionService;
   linkRegistry: LinkRegistry;
   events: EventBusLike;
 }
@@ -70,6 +72,22 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
 
     const body = await parseJsonBody(c, initiatePaymentSessionSchema, { allowEmpty: true });
     const provider = providers.get("payment", body.providerId);
+
+    if (deps.regionService) {
+      const region = await deps.regionService.retrieve(cart.regionId);
+
+      if (
+        region &&
+        region.paymentProviderIds.length > 0 &&
+        !region.paymentProviderIds.includes(provider.id)
+      ) {
+        throw new ZayHttpError(
+          400,
+          "PAYMENT_PROVIDER_NOT_ALLOWED",
+          `Payment provider "${provider.id}" is not enabled for this region`,
+        );
+      }
+    }
 
     if (provider.initiateSession) {
       const session = await provider.initiateSession({

@@ -29,4 +29,4 @@ export { DuplicateProviderRegistrationError } from "./providers/registry.js";
 export { requirePermission, type ZayHonoEnv } from "./rbac/middleware.js";
 
 // Public workflow authoring helpers
-export { createStep, createWorkflow, stepResponse } from "./workflow/builders.js";
+export { createStep, createWorkflow, stepResponse } from "./workflows/engine/builders.js";

@@ -5,7 +5,7 @@ import {
   createCustomerAuth,
   createPasswordResetNotifier,
 } from "#auth/better-auth";
-import { createKernelMetaAdminRouter } from "#modules/platform/kernel-meta.routes";
+import { createKernelMetaAdminRouter } from "#modules/platform/kernel-meta-routes";
 import { registerProductSearchSubscribers } from "#modules/product/search-sync";
 import { createKernelContainer } from "./container.js";
 import { ExtensionLifecycleTracker } from "./lifecycle.js";

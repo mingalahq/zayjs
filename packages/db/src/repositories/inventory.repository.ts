@@ -63,6 +63,7 @@ export interface InventoryRepository {
   }): Promise<ReservationItemDTO[]>;
   createReservation(input: CreateReservationInput): Promise<ReservationItemDTO>;
   allocateAndReserve(inputs: AllocateReservationItemInput[]): Promise<ReservationItemDTO[]>;
+  rebindReservationLineItem(reservationId: string, lineItemId: string): Promise<void>;
   deleteReservation(id: string): Promise<boolean>;
   commitShipmentStock(
     input: CommitShipmentStockInput,
@@ -529,6 +530,13 @@ export class PostgresInventoryRepository implements InventoryRepository {
     });
   }
 
+  async rebindReservationLineItem(reservationId: string, lineItemId: string): Promise<void> {
+    await this.db
+      .update(reservationItems)
+      .set({ lineItemId, updatedAt: new Date() })
+      .where(and(eq(reservationItems.id, reservationId), isNull(reservationItems.deletedAt)));
+  }
+
   async deleteReservation(id: string): Promise<boolean> {
     return this.db.transaction(async (tx) => {
       const [existing] = await tx
@@ -594,7 +602,11 @@ export class PostgresInventoryRepository implements InventoryRepository {
         .orderBy(asc(reservationItems.createdAt), asc(reservationItems.id))
         .for("update");
 
-      const ordered = [...candidates].sort((a, b) => {
+      const eligible = input.lineItemId
+        ? candidates.filter((res) => res.lineItemId === input.lineItemId || res.lineItemId === null)
+        : candidates;
+
+      const ordered = [...eligible].sort((a, b) => {
         if (input.lineItemId) {
           const aMatch = a.lineItemId === input.lineItemId ? 0 : 1;
           const bMatch = b.lineItemId === input.lineItemId ? 0 : 1;

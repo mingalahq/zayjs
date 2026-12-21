@@ -262,8 +262,10 @@ export class FulfillmentService {
       return null;
     }
 
-    if (existing.status === "canceled") {
-      throw new Error(`Fulfillment "${id}" is canceled and cannot be delivered`);
+    if (existing.status !== "shipped") {
+      throw new Error(
+        `Fulfillment "${id}" must be in "shipped" status before delivery (current: "${existing.status}")`,
+      );
     }
 
     const updated = await this.repo.markDelivered(id);
@@ -287,6 +289,10 @@ export class FulfillmentService {
 
     if (existing.status === "canceled") {
       return existing;
+    }
+
+    if (existing.status === "shipped" || existing.status === "delivered") {
+      throw new Error(`Fulfillment "${id}" is already ${existing.status} and cannot be canceled`);
     }
 
     if (existing.externalShipmentId) {

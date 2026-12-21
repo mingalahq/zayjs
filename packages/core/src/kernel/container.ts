@@ -138,6 +138,9 @@ export function createKernelContainer(
   cron.schedule("zay:workflow-recovery", "*/5 * * * *", async () => {
     await workflows.recoverStaleRuns(5 * 60_000);
   });
+  cron.schedule("zay:idempotency-purge", "0 * * * *", async () => {
+    await idempotencyRepo.purgeExpired?.();
+  });
 
   const rbac = new RbacService(rbacRepo);
 
@@ -188,7 +191,7 @@ export function createKernelContainer(
   );
   const inventoryService = new InventoryService(new PostgresInventoryRepository(db), events);
   const customerService = new CustomerService(new PostgresCustomerRepository(db), events);
-  const promotionService = new PromotionService(new PostgresPromotionRepository(db));
+  const promotionService = new PromotionService(new PostgresPromotionRepository(db), campaignRepo);
   const shippingService = new ShippingService(new PostgresShippingRepository(db), linkRegistry);
   const cartService = new CartService({
     repo: new PostgresCartRepository(db),
@@ -201,7 +204,12 @@ export function createKernelContainer(
     providers,
     events,
   });
-  const paymentService = new PaymentService(new PostgresPaymentRepository(db), providers, events);
+  const paymentService = new PaymentService(
+    new PostgresPaymentRepository(db),
+    providers,
+    events,
+    idempotencyRepo,
+  );
   const fulfillmentService = new FulfillmentService(
     new PostgresFulfillmentRepository(db),
     providers,
@@ -249,6 +257,8 @@ export function createKernelContainer(
       paymentService,
       orderService,
       promotionService,
+      productService,
+      regionService,
       linkRegistry,
       providers,
       events,

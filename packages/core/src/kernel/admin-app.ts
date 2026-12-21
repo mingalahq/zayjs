@@ -15,24 +15,24 @@ import {
   createReservationAdminRouter,
 } from "#modules/inventory/routes";
 import { createOrderAdminRouter } from "#modules/order/admin-routes";
-import { createDraftOrdersAdminRouter } from "#modules/order/draft-orders.routes";
+import { createDraftOrdersAdminRouter } from "#modules/order/draft-orders-routes";
 import {
   createRefundReasonsAdminRouter,
   createReturnReasonsAdminRouter,
-} from "#modules/order/reasons.routes";
-import { createOrderAdvancedRouter } from "#modules/order/returns-exchanges.routes";
-import { createApiKeysAdminRouter } from "#modules/platform/api-keys.routes";
-import { createAuditLogsAdminRouter } from "#modules/platform/audit-logs.routes";
-import { createWorkflowExecutionsAdminRouter } from "#modules/platform/kernel-meta.routes";
-import { createRbacAdminRouter } from "#modules/platform/rbac.routes";
-import { createStoreSettingsAdminRouter } from "#modules/platform/store-config.routes";
-import { createUploadsAdminRouter } from "#modules/platform/uploads.routes";
+} from "#modules/order/reasons-routes";
+import { createOrderAdvancedRouter } from "#modules/order/returns-exchanges-routes";
+import { createApiKeysAdminRouter } from "#modules/platform/api-keys-routes";
+import { createAuditLogsAdminRouter } from "#modules/platform/audit-logs-routes";
+import { createWorkflowExecutionsAdminRouter } from "#modules/platform/kernel-meta-routes";
+import { createRbacAdminRouter } from "#modules/platform/rbac-routes";
+import { createStoreSettingsAdminRouter } from "#modules/platform/store-config-routes";
+import { createUploadsAdminRouter } from "#modules/platform/media-routes";
 import { createPriceListAdminRouter } from "#modules/pricing/routes";
 import { createProductAdminRouter } from "#modules/product/admin-routes";
 import {
   createCategoriesAdminRouter,
   createCollectionsAdminRouter,
-} from "#modules/product/collections-categories.routes";
+} from "#modules/product/collections-categories-routes";
 import {
   createProductExtensionsRouter,
   createProductTagsAdminRouter,
@@ -220,6 +220,11 @@ export function createAdminApp(opts: AdminAppOptions): Hono<ZayHonoEnv> {
       orderLifecycleRepo: container.orderLifecycleRepo,
       orderService: modules.order,
       paymentService: modules.payment,
+      regionService: modules.region,
+      inventoryService: modules.inventory,
+      stockLocationService: modules.stockLocation,
+      productService: modules.product,
+      auditLogService: modules.auditLog,
       linkRegistry,
       events: container.events,
       rbac,

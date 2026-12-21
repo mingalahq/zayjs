@@ -2,7 +2,7 @@ import type { IdempotencyRepository } from "@zay/db/internal";
 import type { IdempotencyRecordDTO } from "@zay/types";
 import { type Context, Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import { createIdempotencyMiddleware } from "./idempotency.js";
+import { createIdempotencyMiddleware } from "#http/middleware/idempotency";
 
 const STUB_IDEMPOTENCY_RECORD: IdempotencyRecordDTO = {
   key: "idem_stub",

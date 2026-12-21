@@ -1,7 +1,7 @@
 import type { PromotionRepository } from "@zay/db/internal";
 import type { PromotionDTO } from "@zay/types";
 import { describe, expect, it, vi } from "vitest";
-import { PromotionService } from "./service.js";
+import { PromotionService } from "#modules/promotion/service";
 
 function makePromo(overrides: Partial<PromotionDTO> = {}): PromotionDTO {
   return {
@@ -78,13 +78,13 @@ describe("PromotionService", () => {
       const repo = makeRepo();
       const service = new PromotionService(repo);
 
-      await expect(service.calculateDiscount([], 5000, "usd")).resolves.toEqual({
+      await expect(service.calculateDiscount([], 5000, "usd")).resolves.toMatchObject({
         discountTotal: 0,
         appliedPromotions: [],
       });
       expect(repo.findByCode).not.toHaveBeenCalled();
 
-      await expect(service.calculateDiscount(["SAVE10"], 0, "usd")).resolves.toEqual({
+      await expect(service.calculateDiscount(["SAVE10"], 0, "usd")).resolves.toMatchObject({
         discountTotal: 0,
         appliedPromotions: [],
       });

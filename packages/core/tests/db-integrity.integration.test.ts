@@ -4,6 +4,7 @@ import {
   PostgresRbacRepository,
   PostgresUserInviteRepository,
   PostgresWebhookRepository,
+  variantPriceSetLink,
 } from "@zay/db/internal";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveAdminRoles } from "#auth/routes";
@@ -94,9 +95,13 @@ describe("Area 3: Database & Data Integrity hardening", () => {
       title: "Atomic Tee",
       handle: "atomic-tee",
       status: "published",
-      variants: [{ title: "M", sku: "ATOM-M", prices: [{ amount: 2500, currencyCode: "usd" }] }],
+      variants: [{ title: "M", sku: "ATOM-M" }],
     });
     const variant = product.variants[0]!;
+    const priceSet = await kernel.modules.pricing.createPriceSet([
+      { amount: 2500, currencyCode: "usd" },
+    ]);
+    await kernel.linkRegistry.createLink(variantPriceSetLink, variant.id, priceSet.id);
     const cart = await kernel.modules.cart.create({
       regionId: region.id,
       email: "buyer@example.com",

@@ -1,3 +1,4 @@
+import { InsufficientInventoryError } from "@zay/db";
 import {
   type LinkRegistry,
   type OrderLifecycleRepository,
@@ -14,7 +15,16 @@ import {
 import { Hono } from "hono";
 import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
+import {
+  buildAtomicAllocationRequests,
+  resolvePrioritizedLocationIds,
+} from "#modules/inventory/allocator";
+import type { InventoryService } from "#modules/inventory/service";
 import type { PaymentService } from "#modules/payment/service";
+import type { AuditLogService } from "#modules/platform/audit-log.service";
+import type { ProductService } from "#modules/product/service";
+import type { RegionService } from "#modules/region/service";
+import type { StockLocationService } from "#modules/stock-location/service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { OrderService } from "./service.js";
 
@@ -22,6 +32,11 @@ export function createDraftOrdersAdminRouter(deps: {
   orderLifecycleRepo: OrderLifecycleRepository;
   orderService: OrderService;
   paymentService: PaymentService;
+  regionService?: RegionService;
+  inventoryService?: InventoryService;
+  stockLocationService?: StockLocationService;
+  productService?: ProductService;
+  auditLogService?: AuditLogService;
   linkRegistry: LinkRegistry;
   events: EventBusLike;
   rbac: RbacServiceLike;
@@ -67,6 +82,23 @@ export function createDraftOrdersAdminRouter(deps: {
 
   router.post("/", requirePermission(deps.rbac, "orders:write"), async (c) => {
     const body = await parseJsonBody(c, createDraftOrderSchema);
+
+    if (deps.regionService) {
+      const region = await deps.regionService.retrieve(body.regionId);
+
+      if (!region) {
+        throw new ZayHttpError(404, "NOT_FOUND", `Region "${body.regionId}" not found`);
+      }
+
+      if (region.currencyCode.toLowerCase() !== body.currencyCode.toLowerCase()) {
+        throw new ZayHttpError(
+          400,
+          "CURRENCY_MISMATCH",
+          `Draft order currency "${body.currencyCode}" does not match region currency "${region.currencyCode}"`,
+        );
+      }
+    }
+
     const draft_order = await deps.orderLifecycleRepo.createDraftOrder(body);
 
     return respond.created(c, { draft_order });
@@ -84,11 +116,67 @@ export function createDraftOrdersAdminRouter(deps: {
       throw new ZayHttpError(400, "INVALID_DRAFT_STATUS", `Draft order is already ${draft.status}`);
     }
 
-    const { collection, payment } = await deps.paymentService.authorizeCollection({
-      amount: draft.total,
-      currencyCode: draft.currencyCode,
-      referenceId: draft.id,
-    });
+    // Reserve inventory for any variant-backed draft items before authorizing payment
+    let reservationIds: string[] = [];
+
+    if (deps.inventoryService && deps.stockLocationService) {
+      const variantLines = draft.items
+        .filter((item): item is typeof item & { variantId: string } => Boolean(item.variantId))
+        .map((item) => ({
+          variantId: item.variantId,
+          quantity: item.quantity,
+          lineItemId: item.id,
+        }));
+
+      if (variantLines.length > 0) {
+        try {
+          const orderedLocationIds = await resolvePrioritizedLocationIds({
+            salesChannelId: draft.salesChannelId,
+            linkRegistry: deps.linkRegistry,
+            stockLocationService: deps.stockLocationService,
+          });
+          const allocationReqs = await buildAtomicAllocationRequests({
+            items: variantLines,
+            orderedLocationIds,
+            linkRegistry: deps.linkRegistry,
+            productService: deps.productService,
+            description: `Draft Order ${draft.id}`,
+          });
+
+          if (allocationReqs.length > 0) {
+            const reservations = await deps.inventoryService.allocateAndReserve(allocationReqs);
+            reservationIds = reservations.map((r) => r.id);
+          }
+        } catch (err) {
+          if (err instanceof InsufficientInventoryError) {
+            throw new ZayHttpError(409, "INSUFFICIENT_INVENTORY", err.message);
+          }
+
+          throw err;
+        }
+      }
+    }
+
+    let collection: Awaited<ReturnType<PaymentService["authorizeCollection"]>>["collection"];
+    let payment: Awaited<ReturnType<PaymentService["authorizeCollection"]>>["payment"];
+
+    try {
+      const authorized = await deps.paymentService.authorizeCollection({
+        amount: draft.total,
+        currencyCode: draft.currencyCode,
+        referenceId: draft.id,
+      });
+      collection = authorized.collection;
+      payment = authorized.payment;
+    } catch (err) {
+      for (const resId of reservationIds) {
+        await deps.inventoryService
+          ?.deleteReservation(resId)
+          .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+      }
+
+      throw err;
+    }
 
     let createdOrder: OrderDTO | null = null;
     let updatedDraft: DraftOrderDTO | null = null;
@@ -118,7 +206,7 @@ export function createDraftOrdersAdminRouter(deps: {
           quantity: item.quantity,
           subtotal: item.subtotal,
         })),
-        metadata: { draftOrderId: draft.id, note: draft.note },
+        metadata: { draftOrderId: draft.id, note: draft.note, reservationIds },
       });
 
       await deps.linkRegistry.createLink(
@@ -151,6 +239,12 @@ export function createDraftOrdersAdminRouter(deps: {
         .cancelCollection(collection.id, payment.providerId, payment.externalTransactionId)
         .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
 
+      for (const resId of reservationIds) {
+        await deps.inventoryService
+          ?.deleteReservation(resId)
+          .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+      }
+
       if (createdOrder) {
         await deps.orderService
           .updateStatuses(createdOrder.id, {
@@ -162,6 +256,13 @@ export function createDraftOrdersAdminRouter(deps: {
 
       throw err;
     }
+
+    await deps.auditLogService?.recordFromContext(c, {
+      action: "draft_order.converted",
+      resourceType: "draft_order",
+      resourceId: draft.id,
+      resourceLabel: createdOrder.id,
+    });
 
     await deps.events.emit("order.placed", {
       orderId: createdOrder.id,

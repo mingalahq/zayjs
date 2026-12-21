@@ -1,4 +1,5 @@
-import type { PaymentRepository } from "@zay/db/internal";
+import { createHash } from "node:crypto";
+import type { IdempotencyRepository, PaymentRepository } from "@zay/db/internal";
 import type {
   EventBusLike,
   PaymentCollectionDTO,
@@ -8,6 +9,8 @@ import type {
   ProviderRegistryLike,
 } from "@zay/types";
 import { logNonCriticalError } from "#kernel/logger";
+
+const TERMINAL_PAYMENT_STATUSES = new Set(["canceled", "error", "refunded", "partially_refunded"]);
 
 export interface WebhookReconcileResult {
   handled: boolean;
@@ -23,6 +26,7 @@ export class PaymentService {
     private readonly repo: PaymentRepository,
     private readonly providers: ProviderRegistryLike,
     private readonly events?: EventBusLike,
+    private readonly idempotencyRepo?: IdempotencyRepository,
   ) {}
 
   findCollectionsByIds(ids: string[]): Promise<PaymentCollectionDTO[]> {
@@ -192,51 +196,120 @@ export class PaymentService {
       };
     }
 
+    if (payment.providerId !== providerId) {
+      return {
+        handled: false,
+        event: event.event,
+        reason: `Payment "${payment.id}" belongs to provider "${payment.providerId}", not "${providerId}"`,
+      };
+    }
+
+    // Deduplicate replayed provider webhooks using idempotency_key when available
+    let webhookIdemKey: string | null = null;
+
+    if (this.idempotencyRepo) {
+      const payloadDigest = createHash("sha256")
+        .update(
+          `${providerId}:${event.externalTransactionId}:${event.event}:${event.amount ?? ""}:${rawBody}`,
+        )
+        .digest("hex");
+      webhookIdemKey = `webhook-payment:${providerId}:${payloadDigest}`;
+
+      const acquired = await this.idempotencyRepo.acquire({
+        key: webhookIdemKey,
+        method: "POST",
+        path: `/store/webhooks/payments/${providerId}`,
+        requestHash: payloadDigest,
+      });
+
+      if (acquired.state === "replay" || acquired.state === "in_progress") {
+        const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
+        return {
+          handled: true,
+          event: event.event,
+          paymentId: payment.id,
+          paymentCollectionId: payment.paymentCollectionId,
+          collection: existing ?? null,
+          reason: "Duplicate webhook event ignored",
+        };
+      }
+    }
+
     let collection: PaymentCollectionDTO | null = null;
 
-    if (event.event === "captured") {
-      const remaining = Math.max(0, payment.amount - payment.capturedAmount);
-      const amount = Math.min(remaining, event.amount ?? remaining);
+    try {
+      if (event.event === "captured") {
+        if (TERMINAL_PAYMENT_STATUSES.has(payment.status)) {
+          const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
+          collection = existing ?? null;
+        } else {
+          const remaining = Math.max(0, payment.amount - payment.capturedAmount);
+          const amount = Math.min(remaining, event.amount ?? remaining);
 
-      if (amount > 0) {
-        collection = await this.repo.recordCapture(payment.id, amount);
-        await this.events?.emit("payment.captured", { paymentId: payment.id, amount });
-      } else {
-        const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
-        collection = existing ?? null;
-      }
-    } else if (event.event === "authorized") {
-      if (payment.status !== "captured" && payment.status !== "authorized") {
-        collection = await this.repo.markPaymentStatus(payment.id, "authorized");
-      } else {
-        const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
-        collection = existing ?? null;
-      }
-    } else if (event.event === "failed" || event.event === "canceled") {
-      if (payment.status !== "captured" && payment.status !== "canceled") {
-        collection = await this.repo.markPaymentStatus(
-          payment.id,
-          event.event === "failed" ? "error" : "canceled",
-        );
-      } else {
-        const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
-        collection = existing ?? null;
-      }
-    } else if (event.event === "refunded") {
-      const refundable = Math.max(0, payment.capturedAmount - payment.refundedAmount);
-      const amount = Math.min(refundable, event.amount ?? refundable);
+          if (amount > 0) {
+            collection = await this.repo.recordCapture(payment.id, amount);
+            await this.events?.emit("payment.captured", { paymentId: payment.id, amount });
+          } else {
+            const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
+            collection = existing ?? null;
+          }
+        }
+      } else if (event.event === "authorized") {
+        if (
+          !TERMINAL_PAYMENT_STATUSES.has(payment.status) &&
+          payment.status !== "captured" &&
+          payment.status !== "authorized"
+        ) {
+          collection = await this.repo.markPaymentStatus(payment.id, "authorized");
+        } else {
+          const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
+          collection = existing ?? null;
+        }
+      } else if (event.event === "failed" || event.event === "canceled") {
+        if (
+          payment.status !== "captured" &&
+          payment.status !== "partially_captured" &&
+          payment.status !== "refunded" &&
+          payment.status !== "partially_refunded" &&
+          payment.status !== "canceled"
+        ) {
+          collection = await this.repo.markPaymentStatus(
+            payment.id,
+            event.event === "failed" ? "error" : "canceled",
+          );
+        } else {
+          const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
+          collection = existing ?? null;
+        }
+      } else if (event.event === "refunded") {
+        const refundable = Math.max(0, payment.capturedAmount - payment.refundedAmount);
+        const amount = Math.min(refundable, event.amount ?? refundable);
 
-      if (amount > 0) {
-        const refunded = await this.repo.recordRefund(
-          payment.id,
-          amount,
-          "Provider webhook refund",
-        );
-        collection = refunded?.collection ?? null;
-      } else {
-        const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
-        collection = existing ?? null;
+        if (amount > 0) {
+          const refunded = await this.repo.recordRefund(
+            payment.id,
+            amount,
+            "Provider webhook refund",
+          );
+          collection = refunded?.collection ?? null;
+        } else {
+          const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
+          collection = existing ?? null;
+        }
       }
+
+      if (this.idempotencyRepo && webhookIdemKey) {
+        await this.idempotencyRepo.complete(webhookIdemKey, 200, {
+          handled: true,
+          event: event.event,
+        });
+      }
+    } catch (err) {
+      if (this.idempotencyRepo && webhookIdemKey) {
+        await this.idempotencyRepo.release(webhookIdemKey).catch(() => undefined);
+      }
+
+      throw err;
     }
 
     return {

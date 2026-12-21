@@ -29,7 +29,7 @@ import type {
 import {
   registerOrderFulfillmentRoutes,
   syncFulfillmentAndCompletion,
-} from "./admin-fulfillment.routes.js";
+} from "./admin-fulfillment-routes.js";
 import { hydrateOrder, hydrateOrders, type OrderHydrationDeps } from "./order-hydration.js";
 import { cancelOrderSchema, capturePaymentSchema } from "./schemas.js";
 import { getOrderCancelRestriction, type OrderService } from "./service.js";
@@ -153,7 +153,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     return respond.created(c, { event });
   });
 
-  router.post("/:id/capture", requirePermission(deps.rbac, "orders:write"), async (c) => {
+  router.post("/:id/capture", requirePermission(deps.rbac, "orders:capture"), async (c) => {
     const orderId = c.req.param("id");
     const order = await deps.orderService.retrieve(orderId);
 
@@ -161,12 +161,33 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
       throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
     }
 
+    if (order.status === "canceled" || order.status === "archived") {
+      throw new ZayHttpError(409, "CONFLICT", `Cannot capture payment for ${order.status} order`);
+    }
+
     const body = await parseJsonBody(c, capturePaymentSchema, {
       allowEmpty: true,
     });
     const hydrated = await hydrateOrder(order, deps);
-    const targetPaymentId =
-      body.paymentId ?? hydrated.paymentCollections?.flatMap((col) => col.payments)[0]?.id;
+    const orderPayments = hydrated.paymentCollections?.flatMap((col) => col.payments) ?? [];
+
+    let targetPaymentId: string | undefined;
+
+    if (body.paymentId) {
+      const matched = orderPayments.find((p) => p.id === body.paymentId);
+
+      if (!matched) {
+        throw new ZayHttpError(
+          404,
+          "NOT_FOUND",
+          `Payment "${body.paymentId}" does not belong to order "${orderId}"`,
+        );
+      }
+
+      targetPaymentId = matched.id;
+    } else {
+      targetPaymentId = orderPayments[0]?.id;
+    }
 
     if (!targetPaymentId) {
       throw new ZayHttpError(400, "BAD_REQUEST", "No payment to capture");
@@ -226,7 +247,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     });
   });
 
-  router.post("/:id/refund", requirePermission(deps.rbac, "orders:write"), async (c) => {
+  router.post("/:id/refund", requirePermission(deps.rbac, "orders:refund"), async (c) => {
     const orderId = c.req.param("id");
     const body = await parseJsonBody(c, refundOrderSchema);
     const beforeOrder = deps.auditLogService ? await deps.orderService.retrieve(orderId) : null;
@@ -344,15 +365,49 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
 
     // Release any open inventory reservations for unshipped order items
     if (deps.inventoryService) {
+      const releasedIds = new Set<string>();
+      const metadataResIds = Array.isArray(existing.metadata?.reservationIds)
+        ? existing.metadata.reservationIds.filter((id): id is string => typeof id === "string")
+        : [];
+
+      for (const resId of metadataResIds) {
+        releasedIds.add(resId);
+        await deps.inventoryService
+          .deleteReservation(resId)
+          .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
+      }
+
       for (const item of existing.items) {
         const reservations = await deps.inventoryService
           .listReservations({ lineItemId: item.id })
           .catch(() => []);
 
         for (const reservation of reservations) {
+          if (releasedIds.has(reservation.id)) {
+            continue;
+          }
+
+          releasedIds.add(reservation.id);
           await deps.inventoryService
             .deleteReservation(reservation.id)
             .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
+        }
+      }
+    }
+
+    // Void any uncaptured authorized payment collections so card holds are released
+    for (const col of hydratedExisting.paymentCollections ?? []) {
+      if (col.capturedAmount === 0 && col.status !== "canceled") {
+        const primaryPayment = col.payments[0];
+
+        if (primaryPayment) {
+          await deps.paymentService
+            .cancelCollection(
+              col.id,
+              primaryPayment.providerId,
+              primaryPayment.externalTransactionId,
+            )
+            .catch((err) => logNonCriticalError("order:cancel-void-payment", err));
         }
       }
     }

@@ -12,7 +12,9 @@ export { matchPermission };
 
 export const CORE_PERMISSIONS: PermissionDefinition[] = [
   { key: "orders:read", description: "View orders and order details", module: "order" },
-  { key: "orders:write", description: "Create, edit, capture, and refund orders", module: "order" },
+  { key: "orders:write", description: "Create, edit, and manage orders", module: "order" },
+  { key: "orders:capture", description: "Capture authorized order payments", module: "order" },
+  { key: "orders:refund", description: "Issue monetary refunds on orders", module: "order" },
   {
     key: "products:read",
     description: "View products, variants, and collections",

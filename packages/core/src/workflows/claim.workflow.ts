@@ -156,6 +156,26 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
         throw new Error(`Order "${input.orderId}" not found`);
       }
 
+      if (order.status === "canceled" || order.status === "archived") {
+        throw new Error(`Cannot create claim for ${order.status} order "${order.id}"`);
+      }
+
+      const existingClaims = await deps.orderLifecycleRepo.listClaims(order.id);
+      const alreadyClaimedByItem = new Map<string, number>();
+
+      for (const claim of existingClaims) {
+        if (claim.status === "canceled") {
+          continue;
+        }
+
+        for (const ci of claim.claimItems) {
+          alreadyClaimedByItem.set(
+            ci.orderItemId,
+            (alreadyClaimedByItem.get(ci.orderItemId) ?? 0) + ci.quantity,
+          );
+        }
+      }
+
       let computedValue = 0;
       const fallbackReplacementInputs: Array<{
         variantId: string;
@@ -174,11 +194,15 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
           throw new Error(`Order item "${ci.orderItemId}" not found`);
         }
 
-        if (ci.quantity > line.quantity) {
+        const previouslyClaimed = alreadyClaimedByItem.get(ci.orderItemId) ?? 0;
+
+        if (previouslyClaimed + ci.quantity > line.quantity) {
           throw new Error(
-            `Claim quantity ${ci.quantity} exceeds ordered quantity ${line.quantity} for "${line.title}"`,
+            `Claim quantity ${ci.quantity} exceeds remaining claimable quantity ${line.quantity - previouslyClaimed} for "${line.title}"`,
           );
         }
+
+        alreadyClaimedByItem.set(ci.orderItemId, previouslyClaimed + ci.quantity);
 
         computedValue += line.unitPrice * ci.quantity;
         fallbackReplacementInputs.push({

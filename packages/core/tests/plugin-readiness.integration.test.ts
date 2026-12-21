@@ -166,6 +166,7 @@ describe("Zero-touch plugin readiness primitives", () => {
     const region = await kernel.modules.region.create({
       name: "US",
       currencyCode: "usd",
+      paymentProviderIds: ["manual", "stripe"],
       countries: [{ iso2: "us", name: "United States" }],
     });
     const cart = await kernel.modules.cart.create({ regionId: region.id });

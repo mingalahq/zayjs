@@ -1,14 +1,58 @@
-import type { PromotionRepository } from "@zay/db/internal";
+import type { CampaignRepository, PromotionRepository } from "@zay/db/internal";
 import {
+  type CampaignDTO,
   type CreatePromotionInput,
   createPromotionSchema,
   type PromotionDTO,
+  type PromotionRuleDTO,
   type UpdatePromotionInput,
   updatePromotionSchema,
 } from "@zay/types";
 
+export interface PromotionEvaluationContext {
+  currencyCode: string;
+  regionId?: string | null;
+  salesChannelId?: string | null;
+  customerId?: string | null;
+  productIds?: string[];
+  categoryIds?: string[];
+  customerGroupIds?: string[];
+  now?: Date;
+}
+
+function matchesRule(rule: PromotionRuleDTO, ctx: PromotionEvaluationContext): boolean {
+  const ruleValues = rule.values.map((v) => v.toLowerCase());
+  let targets: string[] = [];
+
+  switch (rule.attribute) {
+    case "currency_code":
+      targets = [ctx.currencyCode.toLowerCase()];
+      break;
+    case "product_id":
+      targets = (ctx.productIds ?? []).map((id) => id.toLowerCase());
+      break;
+    case "category_id":
+      targets = (ctx.categoryIds ?? []).map((id) => id.toLowerCase());
+      break;
+    case "customer_group_id":
+      targets = (ctx.customerGroupIds ?? []).map((id) => id.toLowerCase());
+      break;
+    default:
+      return true;
+  }
+
+  if (rule.operator === "ne") {
+    return targets.every((t) => !ruleValues.includes(t));
+  }
+
+  return targets.some((t) => ruleValues.includes(t));
+}
+
 export class PromotionService {
-  constructor(private readonly repo: PromotionRepository) {}
+  constructor(
+    private readonly repo: PromotionRepository,
+    private readonly campaignRepo?: CampaignRepository,
+  ) {}
 
   list(): Promise<PromotionDTO[]> {
     return this.repo.list();
@@ -31,8 +75,21 @@ export class PromotionService {
     return this.repo.create(parsed);
   }
 
-  update(id: string, rawInput: UpdatePromotionInput): Promise<PromotionDTO | null> {
+  async update(id: string, rawInput: UpdatePromotionInput): Promise<PromotionDTO | null> {
     const parsed = updatePromotionSchema.parse(rawInput);
+    const existing = await this.repo.findById(id);
+
+    if (!existing) {
+      return null;
+    }
+
+    const effectiveType = parsed.valueType ?? existing.valueType;
+    const effectiveValue = parsed.value ?? existing.value;
+
+    if (effectiveType === "percentage" && effectiveValue > 100) {
+      throw new Error("Percentage discount cannot exceed 100");
+    }
+
     return this.repo.update(id, parsed);
   }
 
@@ -46,6 +103,31 @@ export class PromotionService {
 
   delete(id: string): Promise<boolean> {
     return this.repo.softDelete(id);
+  }
+
+  async getCampaign(campaignId: string): Promise<CampaignDTO | null> {
+    if (!this.campaignRepo) {
+      return null;
+    }
+
+    return this.campaignRepo.findCampaignById(campaignId);
+  }
+
+  async reserveCampaignBudget(campaignId: string, delta: number): Promise<boolean> {
+    if (!this.campaignRepo || delta <= 0) {
+      return true;
+    }
+
+    const updated = await this.campaignRepo.incrementBudgetUsed(campaignId, delta);
+    return updated !== null;
+  }
+
+  async releaseCampaignBudget(campaignId: string, delta: number): Promise<void> {
+    if (!this.campaignRepo || delta <= 0) {
+      return;
+    }
+
+    await this.campaignRepo.incrementBudgetUsed(campaignId, -delta);
   }
 
   isEligible(promo: PromotionDTO, currencyCode: string, now = new Date()): boolean {
@@ -74,18 +156,67 @@ export class PromotionService {
     return true;
   }
 
+  async isEligibleWithContext(
+    promo: PromotionDTO,
+    ctx: PromotionEvaluationContext,
+  ): Promise<boolean> {
+    const now = ctx.now ?? new Date();
+
+    if (!this.isEligible(promo, ctx.currencyCode, now)) {
+      return false;
+    }
+
+    if (this.campaignRepo) {
+      if (promo.campaignId) {
+        const campaign = await this.campaignRepo.findCampaignById(promo.campaignId);
+
+        if (campaign) {
+          const ts = now.getTime();
+
+          if (campaign.startsAt && new Date(campaign.startsAt).getTime() > ts) {
+            return false;
+          }
+
+          if (campaign.endsAt && new Date(campaign.endsAt).getTime() < ts) {
+            return false;
+          }
+
+          if (campaign.budgetLimit !== null && campaign.budgetUsed >= campaign.budgetLimit) {
+            return false;
+          }
+        }
+      }
+
+      const rules = await this.campaignRepo.listRules(promo.id);
+
+      for (const rule of rules) {
+        if (!matchesRule(rule, ctx)) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
   async calculateDiscount(
     promoCodes: string[],
     subtotal: number,
     currencyCode: string,
     now = new Date(),
-  ): Promise<{ discountTotal: number; appliedPromotions: PromotionDTO[] }> {
+    context?: Omit<PromotionEvaluationContext, "currencyCode" | "now">,
+  ): Promise<{
+    discountTotal: number;
+    appliedPromotions: PromotionDTO[];
+    discountByPromotionId: Map<string, number>;
+  }> {
     let remaining = Math.max(0, subtotal);
     let totalDiscount = 0;
     const appliedPromotions: PromotionDTO[] = [];
+    const discountByPromotionId = new Map<string, number>();
 
     if (promoCodes.length === 0) {
-      return { discountTotal: 0, appliedPromotions };
+      return { discountTotal: 0, appliedPromotions, discountByPromotionId };
     }
 
     const promoByCode = new Map<string, PromotionDTO>();
@@ -98,13 +229,19 @@ export class PromotionService {
       }
     }
 
+    const evalCtx: PromotionEvaluationContext = {
+      currencyCode,
+      now,
+      ...context,
+    };
+
     for (const code of promoCodes) {
       const normalized = code.trim().toUpperCase();
       const promo = this.repo.findByCodes
         ? (promoByCode.get(normalized) ?? null)
         : await this.repo.findByCode(code);
 
-      if (!promo || !this.isEligible(promo, currencyCode, now)) {
+      if (!promo || !(await this.isEligibleWithContext(promo, evalCtx))) {
         continue;
       }
 
@@ -117,9 +254,10 @@ export class PromotionService {
         totalDiscount += discount;
         remaining -= discount;
         appliedPromotions.push(promo);
+        discountByPromotionId.set(promo.id, discount);
       }
     }
 
-    return { discountTotal: totalDiscount, appliedPromotions };
+    return { discountTotal: totalDiscount, appliedPromotions, discountByPromotionId };
   }
 }

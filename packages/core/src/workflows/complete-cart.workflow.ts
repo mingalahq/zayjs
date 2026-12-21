@@ -21,28 +21,49 @@ import type { CompleteCartInput, CompleteCartResult, CompleteCartWorkflowDeps } 
 export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
   const claimCartStep = createStep(
     "validate-cart-step",
-    async (cartId: string) => {
-      const existing = await deps.cartService.retrieve(cartId);
+    async (input: { cartId: string; paymentProviderId?: string }) => {
+      const existing = await deps.cartService.retrieve(input.cartId);
 
       if (!existing) {
-        throw new Error(`Cart "${cartId}" not found`);
+        throw new Error(`Cart "${input.cartId}" not found`);
       }
 
       if (existing.completedAt) {
-        throw new Error(`Cart "${cartId}" is already completed`);
+        throw new Error(`Cart "${input.cartId}" is already completed`);
       }
 
       if (existing.items.length === 0) {
         throw new Error("Cannot complete an empty cart");
       }
 
-      const claimed = await deps.cartService.claimForCompletion(cartId);
+      if (deps.regionService) {
+        const region = await deps.regionService.retrieve(existing.regionId);
+        const resolvedProvider = deps.providers.get("payment", input.paymentProviderId);
 
-      if (!claimed) {
-        throw new Error(`Cart "${cartId}" is already completed`);
+        if (
+          region &&
+          region.paymentProviderIds.length > 0 &&
+          !region.paymentProviderIds.includes(resolvedProvider.id)
+        ) {
+          throw new Error(
+            `Payment provider "${resolvedProvider.id}" is not enabled for this region`,
+          );
+        }
       }
 
-      return stepResponse(claimed, { cartId: claimed.id });
+      const claimed = await deps.cartService.claimForCompletion(input.cartId);
+
+      if (!claimed) {
+        throw new Error(`Cart "${input.cartId}" is already completed`);
+      }
+
+      try {
+        const repriced = await deps.cartService.refreshPricesForCheckout(input.cartId);
+        return stepResponse(repriced, { cartId: repriced.id });
+      } catch (err) {
+        await deps.cartService.markCompleted(input.cartId, null).catch(() => undefined);
+        throw err;
+      }
     },
     async (comp) => {
       await deps.cartService.markCompleted(comp.cartId, null);
@@ -51,27 +72,64 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
 
   const reservePromotionsStep = createStep(
     "reserve-promotions-step",
-    async (promoCodes: string[]) => {
-      const reservedIds: string[] = [];
+    async (cart: CartDTO) => {
+      const { appliedPromotions, discountByPromotionId } =
+        await deps.promotionService.calculateDiscount(
+          cart.promoCodes,
+          cart.subtotal,
+          cart.currencyCode,
+          new Date(),
+          {
+            regionId: cart.regionId,
+            salesChannelId: cart.salesChannelId,
+            customerId: cart.customerId,
+            productIds: cart.items.map((item) => item.productId),
+          },
+        );
+
+      const reservedPromoIds: string[] = [];
+      const reservedCampaignDeltas: Array<{ campaignId: string; delta: number }> = [];
 
       try {
-        for (const code of promoCodes) {
-          const promo = await deps.promotionService.findByCode(code);
-
-          if (!promo) {
-            continue;
-          }
-
+        for (const promo of appliedPromotions) {
           const ok = await deps.promotionService.incrementUsage(promo.id);
 
           if (!ok) {
             throw new Error(`Promotion "${promo.code}" has reached its usage limit`);
           }
 
-          reservedIds.push(promo.id);
+          reservedPromoIds.push(promo.id);
+
+          if (promo.campaignId) {
+            const campaign = await deps.promotionService.getCampaign(promo.campaignId);
+
+            if (campaign) {
+              const delta =
+                campaign.budgetType === "spend" ? (discountByPromotionId.get(promo.id) ?? 0) : 1;
+
+              if (delta > 0) {
+                const budgetOk = await deps.promotionService.reserveCampaignBudget(
+                  campaign.id,
+                  delta,
+                );
+
+                if (!budgetOk) {
+                  throw new Error(`Campaign "${campaign.name}" has reached its budget limit`);
+                }
+
+                reservedCampaignDeltas.push({ campaignId: campaign.id, delta });
+              }
+            }
+          }
         }
       } catch (err) {
-        for (const id of reservedIds.reverse()) {
+        for (const entry of [...reservedCampaignDeltas].reverse()) {
+          await deps.promotionService
+            .releaseCampaignBudget(entry.campaignId, entry.delta)
+            .catch((compErr) => logNonCriticalError("workflow:complete-cart", compErr));
+        }
+
+        for (const id of [...reservedPromoIds].reverse()) {
           await deps.promotionService
             .decrementUsage(id)
             .catch((compErr) => logNonCriticalError("workflow:complete-cart", compErr));
@@ -80,9 +138,18 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         throw err;
       }
 
-      return stepResponse(reservedIds, { promoIds: reservedIds });
+      return stepResponse(reservedPromoIds, {
+        promoIds: reservedPromoIds,
+        campaignDeltas: reservedCampaignDeltas,
+      });
     },
     async (comp) => {
+      for (const entry of [...comp.campaignDeltas].reverse()) {
+        await deps.promotionService
+          .releaseCampaignBudget(entry.campaignId, entry.delta)
+          .catch((err) => logNonCriticalError("workflow:complete-cart", err));
+      }
+
       for (const id of [...comp.promoIds].reverse()) {
         await deps.promotionService
           .decrementUsage(id)
@@ -95,7 +162,11 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
 
   const createPendingOrderStep = createStep(
     "create-pending-order-step",
-    async (input: { cart: CartDTO; reservationIds: string[] }) => {
+    async (input: {
+      cart: CartDTO;
+      reservationIds: string[];
+      reservationLineBindings: Array<{ reservationId: string; cartLineItemId: string | null }>;
+    }) => {
       const order = await deps.orderService.create({
         regionId: input.cart.regionId,
         salesChannelId: input.cart.salesChannelId,
@@ -109,7 +180,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         total: input.cart.total,
         shippingAddress: input.cart.shippingAddress,
         billingAddress: input.cart.billingAddress,
-        paymentStatus: "not_paid",
+        paymentStatus: input.cart.total === 0 ? "captured" : "not_paid",
         items: input.cart.items.map((item) => ({
           productId: item.productId,
           variantId: item.variantId,
@@ -126,6 +197,28 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
           reservationIds: input.reservationIds,
         },
       });
+
+      // Rebind reservations from cart_line_item.id -> order_item.id so shipment commit
+      // and order cancellation target the exact reservations for this order.
+      const cartLineToOrderItem = new Map<string, string>();
+      for (let i = 0; i < input.cart.items.length; i += 1) {
+        const cartItem = input.cart.items[i];
+        const orderItem = order.items[i];
+        if (cartItem && orderItem) {
+          cartLineToOrderItem.set(cartItem.id, orderItem.id);
+        }
+      }
+
+      for (const binding of input.reservationLineBindings) {
+        const orderItemId = binding.cartLineItemId
+          ? cartLineToOrderItem.get(binding.cartLineItemId)
+          : undefined;
+        if (orderItemId) {
+          await deps.inventoryService
+            .rebindReservationLineItem(binding.reservationId, orderItemId)
+            .catch((err) => logNonCriticalError("workflow:complete-cart:rebind", err));
+        }
+      }
 
       return stepResponse(order, {
         orderId: order.id,
@@ -226,7 +319,10 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
   return createWorkflow(
     "completeCart",
     async (input: CompleteCartInput, helper): Promise<CompleteCartResult> => {
-      const cart = await helper.runStep(claimCartStep, input.cartId);
+      const cart = await helper.runStep(claimCartStep, {
+        cartId: input.cartId,
+        paymentProviderId: input.paymentProviderId,
+      });
 
       // Allocate inventory reservations using SalesChannel <-> StockLocation priority & stock availability
       const orderedLocationIds = await resolvePrioritizedLocationIds({
@@ -243,6 +339,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         })),
         orderedLocationIds,
         linkRegistry: deps.linkRegistry,
+        productService: deps.productService,
         description: `Cart ${cart.id}`,
       });
 
@@ -251,25 +348,48 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
           ? await helper.runStep(reserveInventoryStep, reservationInputs)
           : [];
       const reservationIds = reservations.map((r) => r.id);
+      const reservationLineBindings = reservations.map((r) => ({
+        reservationId: r.id,
+        cartLineItemId: r.lineItemId,
+      }));
 
       if (cart.promoCodes.length > 0) {
-        await helper.runStep(reservePromotionsStep, cart.promoCodes);
+        await helper.runStep(reservePromotionsStep, cart);
       }
 
       const pendingOrder = await helper.runStep(createPendingOrderStep, {
         cart,
         reservationIds,
+        reservationLineBindings,
       });
 
-      const authResult = (await helper.runStep(authorizePaymentStep, {
-        cart,
-        order: pendingOrder,
-        paymentProviderId: input.paymentProviderId,
-      })) as {
-        collection: PaymentCollectionDTO;
-        payment: PaymentRecordDTO;
-        order: OrderDTO;
-      };
+      const authResult =
+        cart.total === 0
+          ? {
+              collection: {
+                id: `pcol_free_${pendingOrder.id}`,
+                currencyCode: cart.currencyCode,
+                amount: 0,
+                authorizedAmount: 0,
+                capturedAmount: 0,
+                refundedAmount: 0,
+                status: "captured" as const,
+                payments: [],
+                createdAt: pendingOrder.createdAt,
+                updatedAt: pendingOrder.updatedAt,
+              },
+              payment: undefined as unknown as PaymentRecordDTO,
+              order: pendingOrder,
+            }
+          : ((await helper.runStep(authorizePaymentStep, {
+              cart,
+              order: pendingOrder,
+              paymentProviderId: input.paymentProviderId,
+            })) as {
+              collection: PaymentCollectionDTO;
+              payment: PaymentRecordDTO;
+              order: OrderDTO;
+            });
 
       await helper.emitHook("orderCreated", {
         order: authResult.order,

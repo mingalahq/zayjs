@@ -1,7 +1,10 @@
 import type { LinkRegistry } from "@zay/db/internal";
 import { describe, expect, it, vi } from "vitest";
-import type { StockLocationService } from "../stock-location/service.js";
-import { buildAtomicAllocationRequests, resolvePrioritizedLocationIds } from "./allocator.js";
+import {
+  buildAtomicAllocationRequests,
+  resolvePrioritizedLocationIds,
+} from "#modules/inventory/allocator";
+import type { StockLocationService } from "#modules/stock-location/service";
 
 describe("inventory allocator", () => {
   describe("resolvePrioritizedLocationIds", () => {
@@ -99,6 +102,7 @@ describe("inventory allocator", () => {
           lineItemId: "li_1",
           quantity: 2,
           candidateLocationIds: ["loc_2", "loc_1"],
+          allowBackorder: false,
           description: "cart:cart_1",
         },
       ]);

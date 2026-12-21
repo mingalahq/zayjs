@@ -6,7 +6,7 @@ import type { ContentfulStatusCode, StatusCode } from "hono/utils/http-status";
 import { resolveClientIp } from "#http/middleware/rate-limit";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
-const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH"]);
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);
 const PRESERVED_RESPONSE_HEADERS = ["content-type", "location", "etag", "cache-control"] as const;
 

@@ -223,7 +223,11 @@ describe("Checkout & Orders (Carts, Promotions, Fulfillment, Refunds)", () => {
     };
     kernel.providers.register("payment", failingPayment);
 
-    const region = await kernel.modules.region.create({ name: "US", currencyCode: "usd" });
+    const region = await kernel.modules.region.create({
+      name: "US",
+      currencyCode: "usd",
+      paymentProviderIds: ["manual", "failing-card"],
+    });
     const warehouse = await kernel.modules.stockLocation.create({ name: "WH" });
     const prodWf = await kernel.workflows.execute(kernel.createProductsWorkflow, {
       title: "Limited Jacket",
@@ -306,7 +310,11 @@ describe("Checkout & Orders (Carts, Promotions, Fulfillment, Refunds)", () => {
     };
     kernel.providers.register("payment", gatewayProvider);
 
-    const region = await kernel.modules.region.create({ name: "US", currencyCode: "usd" });
+    const region = await kernel.modules.region.create({
+      name: "US",
+      currencyCode: "usd",
+      paymentProviderIds: ["manual", "gateway-test"],
+    });
     const warehouse = await kernel.modules.stockLocation.create({ name: "WH-2" });
     const prodWf = await kernel.workflows.execute(kernel.createProductsWorkflow, {
       title: "Studio Mug",

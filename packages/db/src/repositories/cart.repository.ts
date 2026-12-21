@@ -48,7 +48,12 @@ export interface CartRepository {
   claimForCompletion(id: string): Promise<RawCartRecord | null>;
   markCompleted(id: string, completedAt: Date | null): Promise<RawCartRecord | null>;
   addLineItem(cartId: string, input: AddRawLineItemInput): Promise<CartLineItemDTO>;
-  updateLineItem(cartId: string, lineId: string, quantity: number): Promise<CartLineItemDTO | null>;
+  updateLineItem(
+    cartId: string,
+    lineId: string,
+    quantity: number,
+    unitPrice?: number,
+  ): Promise<CartLineItemDTO | null>;
   deleteLineItem(cartId: string, lineId: string): Promise<boolean>;
   setShippingMethod(
     cartId: string,
@@ -233,10 +238,15 @@ export class PostgresCartRepository implements CartRepository {
     cartId: string,
     lineId: string,
     quantity: number,
+    unitPrice?: number,
   ): Promise<CartLineItemDTO | null> {
     const rows = await this.db
       .update(cartLineItems)
-      .set({ quantity, updatedAt: new Date() })
+      .set({
+        quantity,
+        ...(unitPrice !== undefined ? { unitPrice } : {}),
+        updatedAt: new Date(),
+      })
       .where(and(eq(cartLineItems.id, lineId), eq(cartLineItems.cartId, cartId)))
       .returning();
 

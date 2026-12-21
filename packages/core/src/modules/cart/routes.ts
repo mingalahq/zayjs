@@ -46,6 +46,7 @@ export function assertStoreCartAccess(c: Context<ZayHonoEnv>, cart: CartDTO): vo
 
     const matchesId = cart.customerId === authUser.id;
     const matchesEmail =
+      authUser.emailVerified !== false &&
       Boolean(cart.email && authUser.email) &&
       cart.email?.toLowerCase() === authUser.email.toLowerCase();
 
@@ -227,9 +228,10 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
         cartId,
         paymentProviderId: body.paymentProviderId,
       });
-      const guestToken = deps.orderTokenSecret
-        ? createGuestOrderToken(result.output.order.id, deps.orderTokenSecret)
-        : undefined;
+      const guestToken =
+        deps.orderTokenSecret && !result.output.order.customerId
+          ? createGuestOrderToken(result.output.order.id, deps.orderTokenSecret)
+          : undefined;
 
       return respond.created(c, {
         type: "order",
@@ -283,6 +285,7 @@ export function createShippingOptionsStoreRouter(
 
     let currencyCode = c.req.query("currency_code")?.trim().toLowerCase() ?? "usd";
     let countryCode = countryParam;
+    let allowedFulfillmentProviders: string[] | null = null;
 
     if (regionId) {
       const region = await regionService.retrieve(regionId);
@@ -292,6 +295,10 @@ export function createShippingOptionsStoreRouter(
       }
 
       currencyCode = region.currencyCode.toLowerCase();
+
+      if (region.fulfillmentProviderIds.length > 0) {
+        allowedFulfillmentProviders = region.fulfillmentProviderIds;
+      }
 
       if (!countryCode && region.countries[0]?.iso2) {
         countryCode = region.countries[0].iso2.toLowerCase();
@@ -305,9 +312,12 @@ export function createShippingOptionsStoreRouter(
         subtotal: Number.isFinite(subtotal) ? subtotal : undefined,
         isReturn: false,
       });
+      const eligible = allowedFulfillmentProviders
+        ? configured.filter((opt) => allowedFulfillmentProviders.includes(opt.providerId))
+        : configured;
 
-      if (configured.length > 0) {
-        const shipping_options = configured.map((opt) => ({
+      if (eligible.length > 0) {
+        const shipping_options = eligible.map((opt) => ({
           id: opt.id,
           providerId: opt.providerId,
           name: opt.name,
@@ -320,7 +330,10 @@ export function createShippingOptionsStoreRouter(
       }
     }
 
-    const providerIds = providers.list().fulfillment;
+    const allProviderIds = providers.list().fulfillment;
+    const providerIds = allowedFulfillmentProviders
+      ? allProviderIds.filter((id) => allowedFulfillmentProviders.includes(id))
+      : allProviderIds;
     const shipping_options = await Promise.all(
       providerIds.map(async (id) => {
         const provider = providers.get("fulfillment", id);

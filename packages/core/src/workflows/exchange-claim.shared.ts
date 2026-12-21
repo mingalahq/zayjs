@@ -89,19 +89,31 @@ export async function resolveRefundTargetPaymentId(
   paymentService: PaymentService,
   explicitPaymentId?: string,
 ): Promise<string | null> {
-  if (explicitPaymentId) {
-    return explicitPaymentId;
-  }
-
   const { map } = await linkRegistry.findLinkedIds("order", "payment_collection", [orderId]);
   const colIds = map.get(orderId) ?? [];
 
   if (colIds.length === 0) {
+    if (explicitPaymentId) {
+      throw new Error(`Payment "${explicitPaymentId}" does not belong to order "${orderId}"`);
+    }
+
     return null;
   }
 
   const cols = await paymentService.findCollectionsByIds(colIds);
-  const captured = cols.flatMap((c) => c.payments).find((p) => p.capturedAmount > p.refundedAmount);
+  const orderPayments = cols.flatMap((c) => c.payments);
+
+  if (explicitPaymentId) {
+    const matched = orderPayments.find((p) => p.id === explicitPaymentId);
+
+    if (!matched) {
+      throw new Error(`Payment "${explicitPaymentId}" does not belong to order "${orderId}"`);
+    }
+
+    return matched.id;
+  }
+
+  const captured = orderPayments.find((p) => p.capturedAmount > p.refundedAmount);
 
   return captured?.id ?? null;
 }

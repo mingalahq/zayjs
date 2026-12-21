@@ -90,6 +90,10 @@ export class InventoryService {
     return reservation;
   }
 
+  rebindReservationLineItem(reservationId: string, lineItemId: string): Promise<void> {
+    return this.repo.rebindReservationLineItem(reservationId, lineItemId);
+  }
+
   async deleteReservation(id: string): Promise<boolean> {
     const deleted = await this.repo.deleteReservation(id);
 

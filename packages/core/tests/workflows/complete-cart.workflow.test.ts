@@ -9,6 +9,7 @@ async function seedCheckoutFixture(kernel: ZayKernelTestHandle) {
     name: "US",
     currencyCode: "usd",
     taxInclusive: false,
+    paymentProviderIds: ["manual", "flaky_pay"],
     countries: [{ iso2: "us", iso3: "usa", name: "United States" }],
   });
   const channel = await kernel.modules.salesChannel.create({

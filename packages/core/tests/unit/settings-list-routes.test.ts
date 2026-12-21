@@ -8,7 +8,7 @@ import type {
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { DurableEventBus } from "#events/durable-event-bus";
-import { createWorkflowExecutionsAdminRouter } from "#modules/platform/kernel-meta.routes";
+import { createWorkflowExecutionsAdminRouter } from "#modules/platform/kernel-meta-routes";
 import { createUsersAdminRouter } from "#modules/users/routes";
 import type { UserInviteService } from "#modules/users/service";
 import { createOutboxAdminRouter } from "#modules/webhooks/routes";

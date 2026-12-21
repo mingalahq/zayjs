@@ -73,6 +73,37 @@ export function createOrderAdvancedRouter(deps: {
 
       const itemsToReceive = body.items && body.items.length > 0 ? body.items : targetReturn.items;
 
+      if (body.items && body.items.length > 0) {
+        const allowedQtyByItem = new Map(
+          targetReturn.items.map((item) => [item.orderItemId, item.quantity]),
+        );
+        const requestedTotals = new Map<string, number>();
+
+        for (const retItem of body.items) {
+          const maxAllowed = allowedQtyByItem.get(retItem.orderItemId);
+
+          if (maxAllowed === undefined) {
+            throw new ZayHttpError(
+              400,
+              "VALIDATION_ERROR",
+              `Order item "${retItem.orderItemId}" is not part of return "${returnId}".`,
+            );
+          }
+
+          const nextTotal = (requestedTotals.get(retItem.orderItemId) ?? 0) + retItem.quantity;
+
+          if (nextTotal <= 0 || nextTotal > maxAllowed) {
+            throw new ZayHttpError(
+              400,
+              "VALIDATION_ERROR",
+              `Received quantity (${nextTotal}) exceeds requested return quantity (${maxAllowed}) for item "${retItem.orderItemId}".`,
+            );
+          }
+
+          requestedTotals.set(retItem.orderItemId, nextTotal);
+        }
+      }
+
       const received = await deps.orderLifecycleRepo.markReturnReceived(returnId, {
         locationId: body.locationId ?? null,
         items: itemsToReceive,
@@ -210,6 +241,14 @@ export function createOrderAdvancedRouter(deps: {
 
     if (!order) {
       throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
+    if (
+      order.status === "canceled" ||
+      order.status === "archived" ||
+      order.status === "completed"
+    ) {
+      throw new ZayHttpError(409, "CONFLICT", `Cannot edit ${order.status} order`);
     }
 
     const body = await parseJsonBody(c, createOrderEditSchema);

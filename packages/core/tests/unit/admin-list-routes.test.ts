@@ -1,7 +1,7 @@
 import type { ProductCategoryDTO, RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import { createCategoriesAdminRouter } from "#modules/product/collections-categories.routes";
+import { createCategoriesAdminRouter } from "#modules/product/collections-categories-routes";
 import type { ProductService } from "#modules/product/service";
 import type { ZayHonoEnv } from "#rbac/middleware";
 

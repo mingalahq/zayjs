@@ -1,4 +1,6 @@
 import type { AllocateReservationItemInput, LinkRegistry } from "@zay/db/internal";
+import type { ProductVariantDTO } from "@zay/types";
+import type { ProductService } from "../product/service.js";
 import type { StockLocationService } from "../stock-location/service.js";
 
 export interface PrioritizedLocationsInput {
@@ -55,6 +57,7 @@ export interface BuildAtomicAllocationRequestsInput {
   items: AllocationLineRequest[];
   orderedLocationIds: string[];
   linkRegistry: LinkRegistry;
+  productService?: ProductService;
   explicitLocationId?: string | null;
   description?: string;
 }
@@ -73,18 +76,28 @@ export async function buildAtomicAllocationRequests(
     return [];
   }
 
-  const { map: variantInvMap } = await input.linkRegistry.findLinkedIds(
-    "product_variant",
-    "inventory_item",
-    variantIds,
-  );
+  const [{ map: variantInvMap }, variants] = await Promise.all([
+    input.linkRegistry.findLinkedIds("product_variant", "inventory_item", variantIds),
+    input.productService ? input.productService.findVariantsByIds(variantIds) : Promise.resolve([]),
+  ]);
+  const variantMap = new Map<string, ProductVariantDTO>(variants.map((v) => [v.id, v]));
 
   const requests: AllocateReservationItemInput[] = [];
 
   for (const line of input.items) {
+    if (line.quantity <= 0) {
+      continue;
+    }
+
+    const variant = variantMap.get(line.variantId);
+
+    if (variant && variant.manageInventory === false) {
+      continue;
+    }
+
     const invItemId = variantInvMap.get(line.variantId)?.[0];
 
-    if (!invItemId || line.quantity <= 0) {
+    if (!invItemId) {
       continue;
     }
 
@@ -102,6 +115,7 @@ export async function buildAtomicAllocationRequests(
       candidateLocationIds,
       quantity: line.quantity,
       lineItemId: line.lineItemId,
+      allowBackorder: variant?.allowBackorder ?? false,
       description: input.description,
     });
   }

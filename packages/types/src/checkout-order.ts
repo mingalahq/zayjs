@@ -22,6 +22,7 @@ export interface PromotionDTO {
   usageCount: number;
   startsAt: string | null;
   endsAt: string | null;
+  campaignId?: string | null;
   metadata: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
@@ -164,13 +165,16 @@ export const updateCartSchema = z.object({
   metadata: boundedMetadataSchema.optional(),
 });
 
+const MAX_MINOR_UNIT_AMOUNT = 2_147_483_647;
+const MAX_LINE_ITEM_QUANTITY = 10_000;
+
 export const addCartLineItemSchema = z.object({
   variantId: z.string().min(1),
-  quantity: z.number().int().positive().default(1),
+  quantity: z.number().int().positive().max(MAX_LINE_ITEM_QUANTITY).default(1),
 });
 
 export const updateCartLineItemSchema = z.object({
-  quantity: z.number().int().positive(),
+  quantity: z.number().int().positive().max(MAX_LINE_ITEM_QUANTITY),
 });
 
 export const addCartShippingMethodSchema = z.object({
@@ -328,7 +332,7 @@ export interface OrderDTO {
 
 export const refundOrderSchema = z.object({
   paymentId: z.string().min(1).optional(),
-  amount: z.number().int().positive(),
+  amount: z.number().int().positive().max(MAX_MINOR_UNIT_AMOUNT),
   reason: z.string().optional(),
 });
 
@@ -339,7 +343,7 @@ export const createOrderFulfillmentSchema = z.object({
     .array(
       z.object({
         orderItemId: z.string().min(1),
-        quantity: z.number().int().positive(),
+        quantity: z.number().int().positive().max(MAX_LINE_ITEM_QUANTITY),
       }),
     )
     .optional(),
@@ -350,7 +354,7 @@ export const createOrderReturnSchema = z.object({
     .array(
       z.object({
         orderItemId: z.string().min(1),
-        quantity: z.number().int().positive(),
+        quantity: z.number().int().positive().max(MAX_LINE_ITEM_QUANTITY),
       }),
     )
     .min(1),

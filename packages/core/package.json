@@ -21,7 +21,7 @@
     "#auth/*": "./src/auth/*.ts",
     "#http/*": "./src/http/*.ts",
     "#rbac/*": "./src/rbac/*.ts",
-    "#workflow/*": "./src/workflow/*.ts",
+    "#workflow/*": "./src/workflows/engine/*.ts",
     "#workflows/*": "./src/workflows/*.ts",
     "#kernel/*": "./src/kernel/*.ts",
     "#events/*": "./src/events/*.ts",
@@ -36,7 +36,7 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:unit": "vitest run src tests/unit",
+    "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run .integration.test.ts",
     "test:workflow": "vitest run .workflow.test.ts"
   },

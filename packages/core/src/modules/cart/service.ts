@@ -42,6 +42,13 @@ export class CartService {
       raw.promoCodes,
       subtotal,
       raw.currencyCode,
+      new Date(),
+      {
+        regionId: raw.regionId,
+        salesChannelId: raw.salesChannelId,
+        customerId: raw.customerId,
+        productIds: raw.items.map((item) => item.productId),
+      },
     );
 
     const discountedSubtotal = Math.max(0, subtotal - discountTotal);
@@ -98,13 +105,107 @@ export class CartService {
     return raw ? this.calculateCart(raw) : null;
   }
 
+  private async assertProductPurchasable(
+    productId: string,
+    salesChannelId: string | null,
+  ): Promise<NonNullable<Awaited<ReturnType<ProductService["retrieve"]>>>> {
+    const product = await this.deps.productService.retrieve(productId);
+
+    if (!product) {
+      throw new Error(`Product "${productId}" not found`);
+    }
+
+    if (product.status !== "published") {
+      throw new Error(`Product "${product.title}" is not available for purchase`);
+    }
+
+    if (salesChannelId) {
+      const { map: channelMap } = await this.deps.linkRegistry.findLinkedIds(
+        "product",
+        "sales_channel",
+        [product.id],
+      );
+      const linkedChannels = channelMap.get(product.id) ?? [];
+
+      if (linkedChannels.length > 0 && !linkedChannels.includes(salesChannelId)) {
+        throw new Error(`Product "${product.title}" is not available in this sales channel`);
+      }
+    }
+
+    return product;
+  }
+
+  private async resolveVariantUnitPrice(
+    variantId: string,
+    currencyCode: string,
+    quantity: number,
+  ): Promise<number> {
+    const { map } = await this.deps.linkRegistry.findLinkedIds("product_variant", "price_set", [
+      variantId,
+    ]);
+    const priceSetId = map.get(variantId)?.[0];
+
+    if (!priceSetId) {
+      throw new Error(`Variant "${variantId}" has no price configured for "${currencyCode}"`);
+    }
+
+    const calc = await this.deps.pricingService.calculatePrices([priceSetId], {
+      currencyCode,
+      quantity,
+    });
+    const calculatedAmount = calc.get(priceSetId)?.calculatedAmount;
+
+    if (calculatedAmount === null || calculatedAmount === undefined) {
+      throw new Error(`Variant "${variantId}" has no price configured for "${currencyCode}"`);
+    }
+
+    return calculatedAmount;
+  }
+
   async claimForCompletion(id: string): Promise<CartDTO | null> {
     const raw = await this.deps.repo.claimForCompletion(id);
     return raw ? this.calculateCart(raw) : null;
   }
 
+  /**
+   * Re-validates product availability and refreshes every line item's unit price
+   * from current DB pricing rules prior to checkout payment authorization.
+   */
+  async refreshPricesForCheckout(cartId: string): Promise<CartDTO> {
+    const raw = await this.deps.repo.findById(cartId);
+
+    if (!raw) {
+      throw new Error(`Cart "${cartId}" not found`);
+    }
+
+    for (const item of raw.items) {
+      await this.assertProductPurchasable(item.productId, raw.salesChannelId);
+      const currentPrice = await this.resolveVariantUnitPrice(
+        item.variantId,
+        raw.currencyCode,
+        item.quantity,
+      );
+
+      if (currentPrice !== item.unitPrice) {
+        await this.deps.repo.updateLineItem(cartId, item.id, item.quantity, currentPrice);
+      }
+    }
+
+    return (await this.retrieve(cartId))!;
+  }
+
   async update(id: string, rawInput: UpdateCartInput): Promise<CartDTO | null> {
     const parsed = updateCartSchema.parse(rawInput);
+    const existing = await this.deps.repo.findById(id);
+
+    if (!existing) {
+      return null;
+    }
+
+    if (existing.completedAt) {
+      throw new Error(`Cart "${id}" is already completed`);
+    }
+
     const raw = await this.deps.repo.update(id, parsed);
 
     if (!raw) {
@@ -138,25 +239,14 @@ export class CartService {
       throw new Error(`Variant "${parsed.variantId}" not found`);
     }
 
-    const product = await this.deps.productService.retrieve(variant.productId);
-
-    if (!product) {
-      throw new Error(`Product "${variant.productId}" not found`);
-    }
-
-    const { map } = await this.deps.linkRegistry.findLinkedIds("product_variant", "price_set", [
+    const product = await this.assertProductPurchasable(variant.productId, cart.salesChannelId);
+    const existingLine = cart.items.find((i) => i.variantId === variant.id);
+    const cumulativeQty = (existingLine?.quantity ?? 0) + parsed.quantity;
+    const unitPrice = await this.resolveVariantUnitPrice(
       variant.id,
-    ]);
-    const priceSetId = map.get(variant.id)?.[0];
-    let unitPrice = 0;
-
-    if (priceSetId) {
-      const calc = await this.deps.pricingService.calculatePrices([priceSetId], {
-        currencyCode: cart.currencyCode,
-        quantity: parsed.quantity,
-      });
-      unitPrice = calc.get(priceSetId)?.calculatedAmount ?? 0;
-    }
+      cart.currencyCode,
+      cumulativeQty,
+    );
 
     await this.deps.repo.addLineItem(cartId, {
       productId: product.id,
@@ -179,7 +269,28 @@ export class CartService {
     rawInput: { quantity: number },
   ): Promise<CartDTO | null> {
     const { quantity } = updateCartLineItemSchema.parse(rawInput);
-    const updated = await this.deps.repo.updateLineItem(cartId, lineId, quantity);
+    const cart = await this.deps.repo.findById(cartId);
+
+    if (!cart) {
+      return null;
+    }
+
+    if (cart.completedAt) {
+      throw new Error(`Cart "${cartId}" is already completed`);
+    }
+
+    const existingLine = cart.items.find((i) => i.id === lineId);
+
+    if (!existingLine) {
+      return null;
+    }
+
+    const unitPrice = await this.resolveVariantUnitPrice(
+      existingLine.variantId,
+      cart.currencyCode,
+      quantity,
+    );
+    const updated = await this.deps.repo.updateLineItem(cartId, lineId, quantity, unitPrice);
 
     if (!updated) {
       return null;
@@ -191,6 +302,16 @@ export class CartService {
   }
 
   async deleteLineItem(cartId: string, lineId: string): Promise<CartDTO | null> {
+    const cart = await this.deps.repo.findById(cartId);
+
+    if (!cart) {
+      return null;
+    }
+
+    if (cart.completedAt) {
+      throw new Error(`Cart "${cartId}" is already completed`);
+    }
+
     const deleted = await this.deps.repo.deleteLineItem(cartId, lineId);
 
     if (!deleted) {
@@ -213,7 +334,18 @@ export class CartService {
       throw new Error(`Cart "${cartId}" not found`);
     }
 
-    if (parsed.shippingOptionId && this.deps.shippingService) {
+    if (cart.completedAt) {
+      throw new Error(`Cart "${cartId}" is already completed`);
+    }
+
+    const region = await this.deps.regionService.retrieve(cart.regionId);
+    const allowedFulfillmentProviders = region?.fulfillmentProviderIds ?? [];
+
+    if (parsed.shippingOptionId) {
+      if (!this.deps.shippingService) {
+        throw new Error("Shipping options service is not configured");
+      }
+
       const configured = await this.deps.shippingService.listShippingOptions({
         currencyCode: cart.currencyCode,
         countryCode: cart.shippingAddress?.countryCode,
@@ -222,19 +354,42 @@ export class CartService {
       });
       const matched = configured.find((opt) => opt.id === parsed.shippingOptionId);
 
-      if (matched) {
-        await this.deps.repo.setShippingMethod(cartId, {
-          providerId: matched.providerId,
-          name: matched.name,
-          amount: matched.amount,
-        });
-        await this.deps.events?.emit("cart.updated", { cartId });
-
-        return (await this.retrieve(cartId))!;
+      if (!matched) {
+        throw new Error(
+          `Shipping option "${parsed.shippingOptionId}" is not eligible for this cart`,
+        );
       }
+
+      if (
+        allowedFulfillmentProviders.length > 0 &&
+        !allowedFulfillmentProviders.includes(matched.providerId)
+      ) {
+        throw new Error(
+          `Fulfillment provider "${matched.providerId}" is not enabled for this region`,
+        );
+      }
+
+      await this.deps.repo.setShippingMethod(cartId, {
+        providerId: matched.providerId,
+        name: matched.name,
+        amount: matched.amount,
+      });
+      await this.deps.events?.emit("cart.updated", { cartId });
+
+      return (await this.retrieve(cartId))!;
     }
 
     const fulfillmentProvider = this.deps.providers.get("fulfillment", parsed.providerId);
+
+    if (
+      allowedFulfillmentProviders.length > 0 &&
+      !allowedFulfillmentProviders.includes(fulfillmentProvider.id)
+    ) {
+      throw new Error(
+        `Fulfillment provider "${fulfillmentProvider.id}" is not enabled for this region`,
+      );
+    }
+
     const rate = await fulfillmentProvider.calculateRate({
       destinationCountry: cart.shippingAddress?.countryCode ?? "us",
       itemCount: cart.items.reduce((sum, i) => sum + i.quantity, 0),
@@ -261,6 +416,17 @@ export class CartService {
       throw new Error(`Cart "${cartId}" not found`);
     }
 
+    if (cart.completedAt) {
+      throw new Error(`Cart "${cartId}" is already completed`);
+    }
+
+    const normalized = code.trim().toUpperCase();
+    const alreadyApplied = cart.promoCodes.includes(normalized);
+
+    if (!alreadyApplied && cart.promoCodes.length >= 3) {
+      throw new Error("Maximum number of promotion codes (3) reached for this cart");
+    }
+
     const promo = await this.deps.promotionService.findByCode(code);
 
     if (!promo || !this.deps.promotionService.isEligible(promo, cart.currencyCode)) {
@@ -278,6 +444,10 @@ export class CartService {
 
     if (!cart) {
       return null;
+    }
+
+    if (cart.completedAt) {
+      throw new Error(`Cart "${cartId}" is already completed`);
     }
 
     const upper = code.trim().toUpperCase();

@@ -8,11 +8,11 @@ import { createCartStoreRouter, createShippingOptionsStoreRouter } from "#module
 import { createCustomerStoreRouter } from "#modules/customer/routes";
 import { createOrderStoreRouter } from "#modules/order/store-routes";
 import { createPaymentStoreRouter } from "#modules/payment/routes";
-import { createStoreConfigStoreRouter } from "#modules/platform/store-config.routes";
+import { createStoreConfigStoreRouter } from "#modules/platform/store-config-routes";
 import {
   createCategoriesStoreRouter,
   createCollectionsStoreRouter,
-} from "#modules/product/collections-categories.routes";
+} from "#modules/product/collections-categories-routes";
 import { createProductStoreRouter, createSearchStoreRouter } from "#modules/product/store-routes";
 import { createRegionStoreRouter } from "#modules/region/routes";
 import type { ZayHonoEnv } from "#rbac/middleware";
@@ -131,6 +131,7 @@ export function createStoreApp(opts: StoreAppOptions): Hono<ZayHonoEnv> {
       paymentService: modules.payment,
       orderService: modules.order,
       inventoryService: modules.inventory,
+      regionService: modules.region,
       linkRegistry,
       events: container.events,
     }),

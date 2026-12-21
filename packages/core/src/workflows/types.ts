@@ -10,7 +10,9 @@ import type { FulfillmentService } from "#modules/fulfillment/service";
 import type { InventoryService } from "#modules/inventory/service";
 import type { OrderService } from "#modules/order/service";
 import type { PaymentService } from "#modules/payment/service";
+import type { ProductService } from "#modules/product/service";
 import type { PromotionService } from "#modules/promotion/service";
+import type { RegionService } from "#modules/region/service";
 import type { StockLocationService } from "#modules/stock-location/service";
 
 export interface FulfillmentWorkflowDeps {
@@ -56,6 +58,8 @@ export interface CompleteCartWorkflowDeps {
   paymentService: PaymentService;
   orderService: OrderService;
   promotionService: PromotionService;
+  productService?: ProductService;
+  regionService?: RegionService;
   linkRegistry: LinkRegistry;
   providers: ProviderRegistryLike;
   events: EventBusLike;

@@ -38,6 +38,7 @@ function toDTO(row: typeof promotions.$inferSelect): PromotionDTO {
     usageCount: row.usageCount,
     startsAt: row.startsAt ? row.startsAt.toISOString() : null,
     endsAt: row.endsAt ? row.endsAt.toISOString() : null,
+    campaignId: row.campaignId ?? null,
     metadata: row.metadata ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
