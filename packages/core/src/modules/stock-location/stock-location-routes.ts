@@ -4,8 +4,8 @@ import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import { batchSalesChannelsSchema } from "./schemas.js";
-import type { StockLocationService } from "./service.js";
+import { batchSalesChannelsSchema } from "./stock-location-schemas.js";
+import type { StockLocationService } from "./stock-location-service.js";
 
 export function createStockLocationAdminRouter(
   stockLocationService: StockLocationService,

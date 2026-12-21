@@ -12,7 +12,7 @@ import {
   buildAtomicAllocationRequests,
   resolvePrioritizedLocationIds,
 } from "../modules/inventory/allocator.js";
-import { createAllocateAndReserveStep } from "../modules/inventory/service.js";
+import { createAllocateAndReserveStep } from "../modules/inventory/inventory-service.js";
 import {
   type ExchangeClaimWorkflowDeps,
   resolveAdditionalItems,

@@ -1,7 +1,7 @@
 import type { LinkRegistry } from "@zay/db/internal";
 import type { FulfillmentDTO, OrderDTO, PaymentCollectionDTO } from "@zay/types";
-import type { FulfillmentService } from "#modules/fulfillment/service";
-import type { PaymentService } from "#modules/payment/service";
+import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
+import type { PaymentService } from "#modules/payment/payment-service";
 
 export interface OrderHydrationDeps {
   linkRegistry: LinkRegistry;

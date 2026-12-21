@@ -1,8 +1,8 @@
 import { type LinkRegistry, productSalesChannelLink, variantPriceSetLink } from "@zay/db/internal";
 import type { CreateProductInput, EventBusLike, PriceSetDTO, ProductDTO } from "@zay/types";
-import type { PricingService } from "../modules/pricing/service.js";
-import type { ProductService } from "../modules/product/service.js";
-import type { SalesChannelService } from "../modules/sales-channel/service.js";
+import type { PricingService } from "../modules/pricing/pricing-service.js";
+import type { ProductService } from "../modules/product/product-service.js";
+import type { SalesChannelService } from "../modules/sales-channel/sales-channel-service.js";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 
 export interface CreateProductsWorkflowDeps {

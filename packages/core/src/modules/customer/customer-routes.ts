@@ -3,8 +3,8 @@ import { type RbacServiceLike, updateSelfCustomerSchema } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseDateRangeQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import { assignGroupCustomersSchema } from "./schemas.js";
-import type { CustomerService } from "./service.js";
+import { assignGroupCustomersSchema } from "./customer-schemas.js";
+import type { CustomerService } from "./customer-service.js";
 
 export function createCustomerAdminRouter(
   customerService: CustomerService,

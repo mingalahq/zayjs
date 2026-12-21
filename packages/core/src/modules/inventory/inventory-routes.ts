@@ -11,7 +11,7 @@ import {
   parsePagination,
 } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import type { InventoryService } from "./service.js";
+import type { InventoryService } from "./inventory-service.js";
 
 export function createInventoryAdminRouter(
   inventoryService: InventoryService,

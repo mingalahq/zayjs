@@ -2,7 +2,7 @@ import type { LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import type { PermissionString } from "@zay/types";
 import type { MiddlewareHandler } from "hono";
-import type { PlatformService } from "#modules/platform/service";
+import type { PlatformService } from "#modules/platform/platform-service";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 export interface PublishableKeyMiddlewareOptions {

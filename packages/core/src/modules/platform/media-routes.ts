@@ -3,7 +3,7 @@ import type { ProviderRegistryLike, RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import { base64UploadSchema } from "./schemas.js";
+import { base64UploadSchema } from "./platform-schemas.js";
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 

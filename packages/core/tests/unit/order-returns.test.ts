@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { handleKernelError } from "#http/utils";
 import { createOrderAdvancedRouter } from "#modules/order/returns-exchanges-routes";
-import { OrderService } from "#modules/order/service";
+import { OrderService } from "#modules/order/order-service";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 function makeOrder(overrides: Partial<OrderDTO> = {}): OrderDTO {

@@ -4,7 +4,7 @@ import {
   buildAtomicAllocationRequests,
   resolvePrioritizedLocationIds,
 } from "#modules/inventory/allocator";
-import type { StockLocationService } from "#modules/stock-location/service";
+import type { StockLocationService } from "#modules/stock-location/stock-location-service";
 
 describe("inventory allocator", () => {
   describe("resolvePrioritizedLocationIds", () => {

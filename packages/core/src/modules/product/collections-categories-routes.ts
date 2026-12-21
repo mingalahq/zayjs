@@ -3,7 +3,7 @@ import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { applyPagination, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import type { ProductService } from "./service.js";
+import type { ProductService } from "./product-service.js";
 
 export function createCollectionsAdminRouter(
   productService: ProductService,

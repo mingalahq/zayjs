@@ -7,7 +7,7 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { describe, expect, it } from "vitest";
-import { createReserveInventoryStep } from "../src/modules/inventory/service.js";
+import { createReserveInventoryStep } from "../src/modules/inventory/inventory-service.js";
 import { createStep, createWorkflow } from "#workflow/builders";
 import { createTestZayKernel } from "./helpers/test-db.js";
 

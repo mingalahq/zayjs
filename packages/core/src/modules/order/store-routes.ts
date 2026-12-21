@@ -2,12 +2,12 @@ import type { LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import { Hono } from "hono";
 import { parsePagination, ZayHttpError } from "#http/utils";
-import type { FulfillmentService } from "#modules/fulfillment/service";
-import type { PaymentService } from "#modules/payment/service";
+import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
+import type { PaymentService } from "#modules/payment/payment-service";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import { hydrateOrder, hydrateOrders } from "./admin-routes.js";
 import { verifyGuestOrderToken } from "./order-token.js";
-import type { OrderService } from "./service.js";
+import type { OrderService } from "./order-service.js";
 
 export interface OrderStoreRouteDeps {
   orderService: OrderService;

@@ -6,7 +6,7 @@ import {
   buildAtomicAllocationRequests,
   resolvePrioritizedLocationIds,
 } from "#modules/inventory/allocator";
-import { createAllocateAndReserveStep } from "#modules/inventory/service";
+import { createAllocateAndReserveStep } from "#modules/inventory/inventory-service";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 import type { CompleteCartInput, CompleteCartResult, CompleteCartWorkflowDeps } from "./types.js";
 

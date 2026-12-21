@@ -1,7 +1,7 @@
 import type { PromotionRepository } from "@zay/db/internal";
 import type { PromotionDTO } from "@zay/types";
 import { describe, expect, it, vi } from "vitest";
-import { PromotionService } from "#modules/promotion/service";
+import { PromotionService } from "#modules/promotion/promotion-service";
 
 function makePromo(overrides: Partial<PromotionDTO> = {}): PromotionDTO {
   return {

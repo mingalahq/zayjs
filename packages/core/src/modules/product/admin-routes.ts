@@ -8,15 +8,15 @@ import { type ProductStatus, replaceVariantPricesSchema } from "@zay/types";
 import { Hono } from "hono";
 import { projectFields } from "#http/cache";
 import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
-import { computeFieldDiff } from "#modules/platform/audit-log.service";
+import { computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { hydrateProducts, type ProductRouteDeps } from "./hydrator.js";
 import {
   createProductBodySchema,
   createVariantBodySchema,
   syncSalesChannelsSchema,
-} from "./schemas.js";
-import type { ProductService } from "./service.js";
+} from "./product-schemas.js";
+import type { ProductService } from "./product-service.js";
 
 export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();

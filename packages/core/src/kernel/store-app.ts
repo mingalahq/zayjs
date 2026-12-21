@@ -4,17 +4,17 @@ import { Hono, type MiddlewareHandler } from "hono";
 import type { ZayAuthInstance } from "#auth/types";
 import { createPublishableKeyMiddleware } from "#http/middleware/index";
 import { handleKernelError } from "#http/utils";
-import { createCartStoreRouter, createShippingOptionsStoreRouter } from "#modules/cart/routes";
-import { createCustomerStoreRouter } from "#modules/customer/routes";
+import { createCartStoreRouter, createShippingOptionsStoreRouter } from "#modules/cart/cart-routes";
+import { createCustomerStoreRouter } from "#modules/customer/customer-routes";
 import { createOrderStoreRouter } from "#modules/order/store-routes";
-import { createPaymentStoreRouter } from "#modules/payment/routes";
+import { createPaymentStoreRouter } from "#modules/payment/payment-routes";
 import { createStoreConfigStoreRouter } from "#modules/platform/store-config-routes";
 import {
   createCategoriesStoreRouter,
   createCollectionsStoreRouter,
 } from "#modules/product/collections-categories-routes";
 import { createProductStoreRouter, createSearchStoreRouter } from "#modules/product/store-routes";
-import { createRegionStoreRouter } from "#modules/region/routes";
+import { createRegionStoreRouter } from "#modules/region/region-routes";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { KernelRateLimiters } from "./rate-limiters.js";
 import type { KernelContainer } from "./types.js";

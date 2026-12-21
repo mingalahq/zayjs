@@ -1,13 +1,13 @@
 import type { LinkRegistry } from "@zay/db/internal";
 import type { ProductDTO, RbacServiceLike, WorkflowDefinition } from "@zay/types";
-import type { InventoryService } from "#modules/inventory/service";
-import type { AuditLogService } from "#modules/platform/audit-log.service";
-import type { PricingService } from "#modules/pricing/service";
-import type { RegionService } from "#modules/region/service";
-import type { SalesChannelService } from "#modules/sales-channel/service";
+import type { InventoryService } from "#modules/inventory/inventory-service";
+import type { AuditLogService } from "#modules/platform/audit-log-service";
+import type { PricingService } from "#modules/pricing/pricing-service";
+import type { RegionService } from "#modules/region/region-service";
+import type { SalesChannelService } from "#modules/sales-channel/sales-channel-service";
 import type { WorkflowEngine } from "#workflow/engine";
 import type { CreateProductWorkflowResult } from "#workflows/create-products.workflow";
-import type { ProductService } from "./service.js";
+import type { ProductService } from "./product-service.js";
 
 export interface ProductRouteDeps {
   productService: ProductService;

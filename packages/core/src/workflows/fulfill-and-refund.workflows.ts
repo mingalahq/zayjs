@@ -7,7 +7,7 @@ import type {
   PaymentRefundDTO,
 } from "@zay/types";
 import { logNonCriticalError } from "#kernel/logger";
-import type { FulfillmentService } from "#modules/fulfillment/service";
+import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
 import { resolvePrioritizedLocationIds } from "#modules/inventory/allocator";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 import type {

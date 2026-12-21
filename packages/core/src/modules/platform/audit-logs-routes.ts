@@ -8,7 +8,7 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 import type { ZayHonoEnv } from "#rbac/middleware";
-import type { AuditLogService } from "./audit-log.service.js";
+import type { AuditLogService } from "./audit-log-service.js";
 
 const AUDIT_RESOURCE_TYPES = [
   "price_list",

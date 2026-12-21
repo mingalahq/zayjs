@@ -3,8 +3,8 @@ import { type RbacServiceLike, updateStoreSchema } from "@zay/types";
 import { Hono } from "hono";
 import { parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import { type AuditLogService, computeFieldDiff } from "./audit-log.service.js";
-import type { PlatformService } from "./service.js";
+import { type AuditLogService, computeFieldDiff } from "./audit-log-service.js";
+import type { PlatformService } from "./platform-service.js";
 
 export function createStoreConfigStoreRouter(
   platformService: PlatformService,

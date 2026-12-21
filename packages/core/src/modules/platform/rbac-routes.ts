@@ -9,7 +9,7 @@ import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
-import { type AuditLogService, computeFieldDiff } from "./audit-log.service.js";
+import { type AuditLogService, computeFieldDiff } from "./audit-log-service.js";
 
 export function createRbacAdminRouter(
   rbac: RbacService,

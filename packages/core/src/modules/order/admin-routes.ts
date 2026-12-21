@@ -15,10 +15,10 @@ import {
 import { Hono } from "hono";
 import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
-import type { FulfillmentService } from "#modules/fulfillment/service";
-import type { InventoryService } from "#modules/inventory/service";
-import type { PaymentService } from "#modules/payment/service";
-import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log.service";
+import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
+import type { InventoryService } from "#modules/inventory/inventory-service";
+import type { PaymentService } from "#modules/payment/payment-service";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type {
@@ -31,8 +31,8 @@ import {
   syncFulfillmentAndCompletion,
 } from "./admin-fulfillment-routes.js";
 import { hydrateOrder, hydrateOrders, type OrderHydrationDeps } from "./order-hydration.js";
-import { cancelOrderSchema, capturePaymentSchema } from "./schemas.js";
-import { getOrderCancelRestriction, type OrderService } from "./service.js";
+import { cancelOrderSchema, capturePaymentSchema } from "./order-schemas.js";
+import { getOrderCancelRestriction, type OrderService } from "./order-service.js";
 
 export { hydrateOrder, hydrateOrders, type OrderHydrationDeps };
 

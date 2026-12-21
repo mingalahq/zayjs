@@ -5,15 +5,15 @@ import type {
   PaymentCollectionDTO,
   ProviderRegistryLike,
 } from "@zay/types";
-import type { CartService } from "#modules/cart/service";
-import type { FulfillmentService } from "#modules/fulfillment/service";
-import type { InventoryService } from "#modules/inventory/service";
-import type { OrderService } from "#modules/order/service";
-import type { PaymentService } from "#modules/payment/service";
-import type { ProductService } from "#modules/product/service";
-import type { PromotionService } from "#modules/promotion/service";
-import type { RegionService } from "#modules/region/service";
-import type { StockLocationService } from "#modules/stock-location/service";
+import type { CartService } from "#modules/cart/cart-service";
+import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
+import type { InventoryService } from "#modules/inventory/inventory-service";
+import type { OrderService } from "#modules/order/order-service";
+import type { PaymentService } from "#modules/payment/payment-service";
+import type { ProductService } from "#modules/product/product-service";
+import type { PromotionService } from "#modules/promotion/promotion-service";
+import type { RegionService } from "#modules/region/region-service";
+import type { StockLocationService } from "#modules/stock-location/stock-location-service";
 
 export interface FulfillmentWorkflowDeps {
   orderService: OrderService;

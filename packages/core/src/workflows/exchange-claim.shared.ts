@@ -5,14 +5,14 @@ import type {
   OrderDTO,
   OrderExchangeAdditionalItemDTO,
 } from "@zay/types";
-import type { FulfillmentService } from "../modules/fulfillment/service.js";
-import type { InventoryService } from "../modules/inventory/service.js";
-import type { OrderService } from "../modules/order/service.js";
-import type { PaymentService } from "../modules/payment/service.js";
-import type { PricingService } from "../modules/pricing/service.js";
-import type { ProductService } from "../modules/product/service.js";
-import type { RegionService } from "../modules/region/service.js";
-import type { StockLocationService } from "../modules/stock-location/service.js";
+import type { FulfillmentService } from "../modules/fulfillment/fulfillment-service.js";
+import type { InventoryService } from "../modules/inventory/inventory-service.js";
+import type { OrderService } from "../modules/order/order-service.js";
+import type { PaymentService } from "../modules/payment/payment-service.js";
+import type { PricingService } from "../modules/pricing/pricing-service.js";
+import type { ProductService } from "../modules/product/product-service.js";
+import type { RegionService } from "../modules/region/region-service.js";
+import type { StockLocationService } from "../modules/stock-location/stock-location-service.js";
 
 export interface ExchangeClaimWorkflowDeps {
   orderService: OrderService;

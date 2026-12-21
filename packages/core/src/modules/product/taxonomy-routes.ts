@@ -16,8 +16,8 @@ import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type { CreateProductWorkflowResult } from "#workflows/create-products.workflow";
-import { importCsvSchema, linkInventorySchema, setTagsSchema } from "./schemas.js";
-import type { ProductService } from "./service.js";
+import { importCsvSchema, linkInventorySchema, setTagsSchema } from "./product-schemas.js";
+import type { ProductService } from "./product-service.js";
 
 export const MAX_CSV_IMPORT_ROWS = 500;
 

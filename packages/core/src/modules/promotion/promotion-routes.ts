@@ -8,9 +8,9 @@ import {
   parseJsonBody,
   parsePagination,
 } from "#http/utils";
-import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log.service";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import type { PromotionService } from "./service.js";
+import type { PromotionService } from "./promotion-service.js";
 
 export function createPromotionAdminRouter(
   promotionService: PromotionService,

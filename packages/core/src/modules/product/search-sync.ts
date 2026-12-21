@@ -1,7 +1,7 @@
 import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
 import { getErrorMessage } from "@zay/utils";
 import { zayLogger } from "#kernel/logger";
-import type { ProductService } from "./service.js";
+import type { ProductService } from "./product-service.js";
 
 /**
  * Subscribes to product lifecycle events (`product.created`, `product.updated`,

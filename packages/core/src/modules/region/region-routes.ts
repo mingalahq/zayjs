@@ -3,7 +3,7 @@ import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import type { RegionService } from "./service.js";
+import type { RegionService } from "./region-service.js";
 
 export function createRegionAdminRouter(
   regionService: RegionService,

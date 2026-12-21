@@ -4,14 +4,14 @@ import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
 import { Hono } from "hono";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { logNonCriticalError, zayLogger } from "#kernel/logger";
-import { assertStoreCartAccess } from "#modules/cart/routes";
-import type { CartService } from "#modules/cart/service";
-import type { InventoryService } from "#modules/inventory/service";
-import type { OrderService } from "#modules/order/service";
-import type { RegionService } from "#modules/region/service";
+import { assertStoreCartAccess } from "#modules/cart/cart-routes";
+import type { CartService } from "#modules/cart/cart-service";
+import type { InventoryService } from "#modules/inventory/inventory-service";
+import type { OrderService } from "#modules/order/order-service";
+import type { RegionService } from "#modules/region/region-service";
 import type { ZayHonoEnv } from "#rbac/middleware";
-import { initiatePaymentSessionSchema } from "./schemas.js";
-import type { PaymentService } from "./service.js";
+import { initiatePaymentSessionSchema } from "./payment-schemas.js";
+import type { PaymentService } from "./payment-service.js";
 
 export interface PaymentStoreRouterDeps {
   providers: ProviderRegistryLike;

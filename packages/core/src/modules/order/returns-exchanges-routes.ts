@@ -14,11 +14,11 @@ import { Hono } from "hono";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { ZayCoreWorkflows } from "#kernel/types";
-import type { FulfillmentService } from "#modules/fulfillment/service";
-import type { InventoryService } from "#modules/inventory/service";
+import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
+import type { InventoryService } from "#modules/inventory/inventory-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
-import type { OrderService } from "./service.js";
+import type { OrderService } from "./order-service.js";
 
 export function createOrderAdvancedRouter(deps: {
   orderLifecycleRepo: OrderLifecycleRepository;

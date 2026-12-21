@@ -12,7 +12,7 @@ import type { CronScheduler } from "#cron/scheduler";
 import type { DurableEventBus } from "#events/durable-event-bus";
 import { assertSafeWebhookUrl } from "#events/webhook-url-guard";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
-import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log.service";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 
 function sanitizeWebhook(hook: WebhookEndpointDTO): Omit<WebhookEndpointDTO, "secret"> {

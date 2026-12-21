@@ -1,7 +1,7 @@
 import type { AllocateReservationItemInput, LinkRegistry } from "@zay/db/internal";
 import type { ProductVariantDTO } from "@zay/types";
-import type { ProductService } from "../product/service.js";
-import type { StockLocationService } from "../stock-location/service.js";
+import type { ProductService } from "../product/product-service.js";
+import type { StockLocationService } from "../stock-location/stock-location-service.js";
 
 export interface PrioritizedLocationsInput {
   salesChannelId?: string | null;

@@ -4,7 +4,7 @@ import type { ZayAuthInstance } from "#auth/types";
 import { resolveAdminRoles } from "#auth/routes";
 import { createSecretKeyAuthMiddleware } from "#http/middleware/index";
 import { handleKernelError } from "#http/utils";
-import { createCustomerAdminRouter } from "#modules/customer/routes";
+import { createCustomerAdminRouter } from "#modules/customer/customer-routes";
 import {
   createFulfillmentSetsAdminRouter,
   createShippingOptionsAdminRouter,
@@ -13,7 +13,7 @@ import {
 import {
   createInventoryAdminRouter,
   createReservationAdminRouter,
-} from "#modules/inventory/routes";
+} from "#modules/inventory/inventory-routes";
 import { createOrderAdminRouter } from "#modules/order/admin-routes";
 import { createDraftOrdersAdminRouter } from "#modules/order/draft-orders-routes";
 import {
@@ -27,7 +27,7 @@ import { createWorkflowExecutionsAdminRouter } from "#modules/platform/kernel-me
 import { createRbacAdminRouter } from "#modules/platform/rbac-routes";
 import { createStoreSettingsAdminRouter } from "#modules/platform/store-config-routes";
 import { createUploadsAdminRouter } from "#modules/platform/media-routes";
-import { createPriceListAdminRouter } from "#modules/pricing/routes";
+import { createPriceListAdminRouter } from "#modules/pricing/pricing-routes";
 import { createProductAdminRouter } from "#modules/product/admin-routes";
 import {
   createCategoriesAdminRouter,
@@ -42,17 +42,17 @@ import {
   createCampaignsAdminRouter,
   createPromotionRulesAdminRouter,
 } from "#modules/promotion/campaign-routes";
-import { createPromotionAdminRouter } from "#modules/promotion/routes";
-import { createRegionAdminRouter } from "#modules/region/routes";
-import { createSalesChannelAdminRouter } from "#modules/sales-channel/routes";
-import { createStockLocationAdminRouter } from "#modules/stock-location/routes";
-import { createTaxAdminRouter } from "#modules/tax/routes";
-import { createInvitesAdminRouter, createUsersAdminRouter } from "#modules/users/routes";
+import { createPromotionAdminRouter } from "#modules/promotion/promotion-routes";
+import { createRegionAdminRouter } from "#modules/region/region-routes";
+import { createSalesChannelAdminRouter } from "#modules/sales-channel/sales-channel-routes";
+import { createStockLocationAdminRouter } from "#modules/stock-location/stock-location-routes";
+import { createTaxAdminRouter } from "#modules/tax/tax-routes";
+import { createInvitesAdminRouter, createUsersAdminRouter } from "#modules/users/users-routes";
 import {
   createOutboxAdminRouter,
   createQueuesAdminRouter,
   createWebhooksAdminRouter,
-} from "#modules/webhooks/routes";
+} from "#modules/webhooks/webhooks-routes";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { KernelRateLimiters } from "./rate-limiters.js";
 import type { KernelContainer } from "./types.js";

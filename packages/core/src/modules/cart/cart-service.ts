@@ -13,10 +13,10 @@ import {
   updateCartSchema,
 } from "@zay/types";
 import type { ShippingService } from "../fulfillment/shipping-service.js";
-import type { PricingService } from "../pricing/service.js";
-import type { ProductService } from "../product/service.js";
-import type { PromotionService } from "../promotion/service.js";
-import type { RegionService } from "../region/service.js";
+import type { PricingService } from "../pricing/pricing-service.js";
+import type { ProductService } from "../product/product-service.js";
+import type { PromotionService } from "../promotion/promotion-service.js";
+import type { RegionService } from "../region/region-service.js";
 
 export interface CartServiceDeps {
   repo: CartRepository;

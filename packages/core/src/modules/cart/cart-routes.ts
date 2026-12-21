@@ -14,9 +14,9 @@ import type { WorkflowEngine } from "#workflow/engine";
 import type { CompleteCartInput, CompleteCartResult } from "#workflows/types";
 import type { ShippingService } from "../fulfillment/shipping-service.js";
 import { createGuestOrderToken } from "../order/order-token.js";
-import type { RegionService } from "../region/service.js";
-import { completeCartSchema } from "./schemas.js";
-import type { CartService } from "./service.js";
+import type { RegionService } from "../region/region-service.js";
+import { completeCartSchema } from "./cart-schemas.js";
+import type { CartService } from "./cart-service.js";
 
 export interface CartStoreRouteDeps {
   cartService: CartService;

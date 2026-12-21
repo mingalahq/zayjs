@@ -4,8 +4,8 @@ import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import { batchProductsSchema } from "./schemas.js";
-import type { SalesChannelService } from "./service.js";
+import { batchProductsSchema } from "./sales-channel-schemas.js";
+import type { SalesChannelService } from "./sales-channel-service.js";
 
 export function createSalesChannelAdminRouter(
   salesChannelService: SalesChannelService,

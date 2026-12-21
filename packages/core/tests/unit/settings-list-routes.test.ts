@@ -9,9 +9,9 @@ import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { DurableEventBus } from "#events/durable-event-bus";
 import { createWorkflowExecutionsAdminRouter } from "#modules/platform/kernel-meta-routes";
-import { createUsersAdminRouter } from "#modules/users/routes";
-import type { UserInviteService } from "#modules/users/service";
-import { createOutboxAdminRouter } from "#modules/webhooks/routes";
+import { createUsersAdminRouter } from "#modules/users/users-routes";
+import type { UserInviteService } from "#modules/users/users-service";
+import { createOutboxAdminRouter } from "#modules/webhooks/webhooks-routes";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 const rbac = { hasPermission: () => true } as unknown as RbacServiceLike;

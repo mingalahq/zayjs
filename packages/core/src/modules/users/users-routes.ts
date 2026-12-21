@@ -3,9 +3,9 @@ import { respond } from "@zay/module-sdk";
 import type { ProviderRegistryLike, RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
-import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log.service";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import type { UserInviteService } from "./service.js";
+import type { UserInviteService } from "./users-service.js";
 
 export function createUsersAdminRouter(
   service: UserInviteService,

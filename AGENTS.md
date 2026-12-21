@@ -146,7 +146,7 @@ Do not move responsibilities between packages without understanding the architec
 - **No Hardcoded `http://localhost` Literals**: Never hardcode `http://localhost:...` in runtime code or tests. Derive default dev origins from `@zay/config` (`buildOriginUrl(PORTS.*)` / `resolveClientApiUrl(...)`), or use `https://*.zay.test` in isolated unit tests that cannot depend on `@zay/config`.
 - **No Direct `process.env.*` Access**: Never read `process.env.*` directly in runtime application or package code (`packages/*/src`, `apps/*/src`, `apps/*/api`). Centralize all environment parsing and defaults in `@zay/config` (`loadEnv()` for server/core/db, `loadProxyEnv()` for Admin/Storefront BFF proxies and SSR clients).
 - **Hosting-Agnostic Code**: Never couple runtime code or tests to a specific hosting provider (no `VERCEL`, `x-vercel-*`, or `onrender.com` references). Configure reverse-proxy trust generically via `TRUST_PROXY` and `TRUST_PROXY_IP_HEADER` so deployments move cleanly to any VPS (Nginx, Caddy, Docker, or cloud edge).
-- **Consistent File Naming & Test Placement**: In `@zay/core` modules, name route files `routes.ts` or `<name>-routes.ts` (never `<name>.routes.ts`). Place all test files under `tests/` (`tests/unit/`, `tests/*.integration.test.ts`, `tests/workflows/`) — never colocate `*.test.ts` files inside `src/`.
+- **Consistent File Naming & Test Placement**: In `@zay/core` modules (`packages/core/src/modules/<module>/`), use kebab-case domain-prefixed filenames: `<module>-service.ts`, `<module>-routes.ts` (or `<sub-domain>-routes.ts`), and `<module>-schemas.ts` (never bare `service.ts`/`routes.ts`/`schemas.ts` or dot-separated `<name>.routes.ts`/`<name>.service.ts`). Place all test files under `tests/` (`tests/unit/`, `tests/*.integration.test.ts`, `tests/workflows/`) — never colocate `*.test.ts` files inside `src/`.
 - **Import Path Conventions** (enforced by `pnpm check:imports`, documented in `docs/CODING_STANDARDS.md`):
   - Cross-package imports must use workspace package exports (`@zay/module-sdk`, `@zay/utils`, etc.), never relative paths or re-export indirection.
   - Same-package cross-directory imports in `@zay/core` and `@zay/ui` use Node.js subpath imports (`#rbac/middleware`, `#http/utils`, `#utils`, etc.) declared in `package.json` `"imports"`; apps use `@/*`.
@@ -343,7 +343,7 @@ Follow the existing package architecture.
 
 Preferred organization:
 
-- Unit tests colocated with source modules (or under `packages/core/tests/unit/`).
+- Unit tests under `packages/core/tests/unit/` (never colocated inside `src/`).
 - Integration tests under package-level `tests/` directories.
 - Workflow tests under `packages/core/tests/workflows/`.
 - Shared fixtures and database helpers in reusable test helpers.
@@ -353,17 +353,22 @@ packages/core/
 ├── src/
 │   ├── modules/
 │   │   ├── pricing/
-│   │   │   ├── service.ts
-│   │   │   └── service.test.ts
+│   │   │   ├── pricing-routes.ts
+│   │   │   ├── pricing-schemas.ts
+│   │   │   └── pricing-service.ts
 │   │   └── inventory/
 │   │       ├── allocator.ts
-│   │       └── allocator.test.ts
+│   │       ├── inventory-routes.ts
+│   │       └── inventory-service.ts
 │   └── workflows/
+│       ├── engine/
 │       └── complete-cart.workflow.ts
 └── tests/
     ├── helpers/
     │   └── test-db.ts
     ├── unit/
+    │   ├── inventory-allocator.test.ts
+    │   ├── pricing-service.test.ts
     │   ├── providers.test.ts
     │   └── rbac.test.ts
     ├── auth-isolation.integration.test.ts

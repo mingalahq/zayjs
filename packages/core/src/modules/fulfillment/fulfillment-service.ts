@@ -5,7 +5,7 @@ import type {
 } from "@zay/db/internal";
 import type { EventBusLike, FulfillmentDTO, ProviderRegistryLike } from "@zay/types";
 import { logNonCriticalError } from "#kernel/logger";
-import type { InventoryService } from "../inventory/service.js";
+import type { InventoryService } from "../inventory/inventory-service.js";
 
 export interface ShipmentStockCommitmentRecord {
   inventoryItemId: string;

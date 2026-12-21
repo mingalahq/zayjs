@@ -3,7 +3,7 @@ import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import type { TaxService } from "./service.js";
+import type { TaxService } from "./tax-service.js";
 
 export function createTaxAdminRouter(
   taxService: TaxService,

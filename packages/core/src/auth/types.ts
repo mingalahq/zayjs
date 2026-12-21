@@ -1,7 +1,7 @@
 import type { ZayDbClient, ZayQueryExecutor } from "@zay/db";
 import type { RbacRepository } from "@zay/db/internal";
 import type { ZayLogger } from "#kernel/logger";
-import type { UserInviteService } from "#modules/users/service";
+import type { UserInviteService } from "#modules/users/users-service";
 import type { RbacService } from "#rbac/rbac-service";
 
 export type AuthAudience = "admin" | "storefront";

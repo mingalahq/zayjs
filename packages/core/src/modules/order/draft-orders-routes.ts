@@ -19,14 +19,14 @@ import {
   buildAtomicAllocationRequests,
   resolvePrioritizedLocationIds,
 } from "#modules/inventory/allocator";
-import type { InventoryService } from "#modules/inventory/service";
-import type { PaymentService } from "#modules/payment/service";
-import type { AuditLogService } from "#modules/platform/audit-log.service";
-import type { ProductService } from "#modules/product/service";
-import type { RegionService } from "#modules/region/service";
-import type { StockLocationService } from "#modules/stock-location/service";
+import type { InventoryService } from "#modules/inventory/inventory-service";
+import type { PaymentService } from "#modules/payment/payment-service";
+import type { AuditLogService } from "#modules/platform/audit-log-service";
+import type { ProductService } from "#modules/product/product-service";
+import type { RegionService } from "#modules/region/region-service";
+import type { StockLocationService } from "#modules/stock-location/stock-location-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import type { OrderService } from "./service.js";
+import type { OrderService } from "./order-service.js";
 
 export function createDraftOrdersAdminRouter(deps: {
   orderLifecycleRepo: OrderLifecycleRepository;

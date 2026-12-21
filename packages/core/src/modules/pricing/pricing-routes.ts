@@ -8,10 +8,10 @@ import {
   parseJsonBody,
   parsePagination,
 } from "#http/utils";
-import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log.service";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
-import { addPriceListPricesSchema } from "./schemas.js";
-import type { PricingService } from "./service.js";
+import { addPriceListPricesSchema } from "./pricing-schemas.js";
+import type { PricingService } from "./pricing-service.js";
 
 export function createPriceListAdminRouter(
   pricingService: PricingService,

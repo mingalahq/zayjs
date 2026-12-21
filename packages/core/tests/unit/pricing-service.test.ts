@@ -1,7 +1,7 @@
 import type { PricingRepository } from "@zay/db/internal";
 import type { PriceDTO, PriceListDTO, PriceSetDTO } from "@zay/types";
 import { describe, expect, it, vi } from "vitest";
-import { PricingService } from "#modules/pricing/service";
+import { PricingService } from "#modules/pricing/pricing-service";
 
 function makePrice(overrides: Partial<PriceDTO> = {}): PriceDTO {
   return {

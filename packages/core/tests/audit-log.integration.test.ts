@@ -2,7 +2,7 @@ import { buildOriginUrl, PORTS } from "@zay/config";
 import type { AuditLogDTO } from "@zay/types";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ZayKernel } from "#kernel/types";
-import { computeFieldDiff } from "#modules/platform/audit-log.service";
+import { computeFieldDiff } from "#modules/platform/audit-log-service";
 import { createTestZayKernel } from "./helpers/test-db.js";
 
 const TEST_ORIGIN = buildOriginUrl(PORTS.storefront);
