@@ -19,7 +19,7 @@
     "@zay/types": "workspace:*",
     "@zay/ui": "workspace:*",
     "@zay/utils": "workspace:*",
-    "next": "^15.1.7",
+    "next": "^15.5.31",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.2",
