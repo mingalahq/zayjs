@@ -4,8 +4,8 @@ How `mingalahq/zayjs-cli` runs from GitHub and scaffolds projects without publis
 
 ## Repository Layout
 
-- `mingalahq/zayjs` — Framework monorepo (packages, plugins, apps, docs).
-- `mingalahq/zayjs-cli` — Lightweight CLI repo with zero runtime npm dependencies and prebuilt `dist/cli.js`.
+- `mingalahq/zayjs` — Framework monorepo (`packages/`, `plugins/`, `apps/`, `docs/`), including the workspace scaffold CLIs (`create-zay-app`, `create-zay-module`, `create-zay-plugin`).
+- `mingalahq/zayjs-cli` — Lightweight standalone CLI repo with zero runtime npm dependencies and prebuilt `dist/cli.js`.
 
 ## Installation
 

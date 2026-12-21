@@ -5,8 +5,7 @@ Short checklist for releasing `mingalahq/zayjs` and `mingalahq/zayjs-cli`.
 ## Version Alignment
 
 Keep these in sync before tagging:
-- Root `package.json` version
-- `ZAY_KERNEL_VERSION` in `packages/core`
+- Root `package.json` and `packages/core/package.json` version (`ZAY_KERNEL_VERSION` resolves automatically from `packages/core/package.json`)
 - `compatibility` (`core` / `sdk`) ranges in plugins, modules, and scaffold templates
 - Default `--ref` tag in `zayjs-cli`
 
@@ -16,8 +15,10 @@ Run on a clean `main` branch (every command must exit `0`):
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm format:check
 pnpm lint
 pnpm check:imports
+pnpm check:tests
 pnpm typecheck
 pnpm build
 pnpm test:all

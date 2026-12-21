@@ -90,7 +90,7 @@ flowchart LR
 | `create-zay-plugin` | ZayCore CLI for scaffolding official infrastructure plugins | Node.js ESM |
 | `@zay/queue-bullmq` | Optional distributed queue and rate-limiting integration | BullMQ, ioredis |
 | `@zay/server` | HTTP server runtime and static upload serving | Hono Node Server |
-| `@zay/admin` | Merchant operations dashboard | Vite, React, React Router, TanStack Query |
+| `@zay/admin` | Merchant operations dashboard | Vite, React 19, React Router, TanStack Query |
 | `@zay/storefront` | Customer-facing storefront application | Next.js 15 App Router |
 | `@zay/docs` | Developer documentation site | Next.js 15, Fumadocs |
 
@@ -119,7 +119,7 @@ Multi-step operations such as checkout, refunds, and fulfillment are coordinated
 
 ### Security and API Reliability
 
-The platform includes authentication, role-based permissions, rate limiting, and `Idempotency-Key` handling. Webhook delivery is backed by a durable outbox and HMAC-SHA256 signatures. The optional BullMQ integration provides distributed queue capabilities.
+The platform isolates Admin and Storefront Better Auth sessions, enforces role-based permissions (with immutable system roles), isolates custom modules and plugins behind scoped security facades, and provides rate limiting plus `Idempotency-Key` handling. Webhook delivery uses SSRF guards, a durable outbox, and HMAC-SHA256 signatures, with optional BullMQ distributed queues.
 
 ### API Contract
 
@@ -173,16 +173,20 @@ ZayJS uses Vitest for automated tests. Tests are organized by the behavior and s
 
 | Test Type | Naming Convention | Purpose |
 |---|---|---|
-| **Unit** | `*.test.ts` | Verify isolated business logic and utilities |
+| **Unit** | `*.test.ts(x)` | Verify isolated business logic, utilities, and UI components |
 | **Integration** | `*.integration.test.ts` | Verify interactions with the database, repositories, and module boundaries |
 | **Workflow** | `*.workflow.test.ts` | Verify multi-step commerce flows, failure handling, and compensating actions |
 
 Run the repository verification commands from the workspace root:
 
 ```bash
-pnpm build      # Build packages, plugins, and applications
-pnpm typecheck  # Type-check workspace projects
-pnpm test:all   # Run unit, integration, and workflow tests
+pnpm format:check  # Biome formatting check
+pnpm lint          # Biome lint (0 errors, 0 warnings)
+pnpm check:imports # Package & /internal boundary checks
+pnpm check:tests   # Test suite structure checks
+pnpm build         # Build packages, plugins, and applications
+pnpm typecheck     # Type-check workspace projects
+pnpm test:all      # Run unit, integration, and workflow tests
 ```
 
 A bug fix should include a regression test where practical. Changes to workflows should cover both successful execution and relevant failure/compensation paths.

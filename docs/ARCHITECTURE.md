@@ -29,7 +29,7 @@ flowchart LR
 
 ## Package Layers
 
-- **Foundation** (`@zay/config`, `@zay/utils`, `@zay/types`) — Leaf packages with no internal dependencies.
+- **Foundation** (`@zay/config`, `@zay/utils`, `@zay/types`, `@zay/ui`) — Leaf packages with zero `@zay/*` dependencies.
 - **SDK** (`@zay/module-sdk`, `@zay/admin-sdk`, `@zay/js-sdk`) — Stable contracts for modules, admin extensions, and clients.
 - **Persistence** (`@zay/db`) — Drizzle schemas, repositories, migrations, link pivots, and `RemoteQueryEngine`.
 - **Kernel** (`@zay/core`) — Core commerce modules, Saga workflows, RBAC, and route factories.
@@ -44,10 +44,10 @@ flowchart LR
 
 ## Kernel Lifecycle
 
-1. `createZayKernel(config, options)` initializes the database, event bus, queue adapter, workflows, and RBAC.
-2. `ModuleLoader` reads `zay.config.ts`, validates manifests and `manifest.compatibility` (`core` / `sdk`), and registers module services, routes, workflows, and permissions.
-3. `@zay/server` mounts `/admin/*`, `/store/*`, `/auth/*`, `/health`, and module routes using `respond.*` envelopes.
-4. `kernel.shutdown()` drains workers, stops cron jobs, and runs module/plugin teardown hooks.
+1. `createZayKernel(config, options)` initializes the database, event bus, queue adapter, workflows, RBAC, and three isolated Hono apps (`app`, `adminApp`, `storeApp`).
+2. `PluginLoader` and `ModuleLoader` read `zay.config.ts`, validate manifests, workspace containment / npm specifiers, and `manifest.compatibility` (`core` / `sdk`), then pass scoped security facades (`extension-security.ts`) for RBAC, providers, events, cron, and public config.
+3. `@zay/server` pre-mounts `/kernel`, `/health`, `/openapi.json`, `/auth/*`, `/admin/*`, and `/store/*` using `respond.*` envelopes; core routes are reserved and extension admin routes fail closed (`401`).
+4. `kernel.shutdown()` drains workers, stops cron jobs, and runs module/plugin teardown hooks in reverse order.
 
 ## Boundary Enforcement
 

@@ -31,7 +31,7 @@ export default defineModule({
 
 `ModuleLoader` registers these permissions and roles with the core `RbacService` during boot. If module loading fails, it removes them again and restores any definitions they replaced.
 
-## 2. Enforce Permissions on the Server
+## 2. Server Enforcement
 
 Protect every `/admin/<slug>/*` route with `requireModulePermission(ctx.rbac, "<resource>:<action>")`:
 

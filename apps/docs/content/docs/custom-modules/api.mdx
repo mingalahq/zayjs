@@ -64,7 +64,7 @@ export function createLoyaltyAdminRouter(
 
 `requireModulePermission` returns `401` when no principal is present and `403` when the principal lacks the permission. You can also pass a `ZodError` directly to `respond.error(c, error)`; it is normalized to a `400` response with code `VALIDATION_ERROR`.
 
-## 2. Mount Routers in `register(ctx)`
+## 2. Mount Routers
 
 ```ts
 register(ctx) {
@@ -79,7 +79,7 @@ register(ctx) {
 
 Mounting a base path that another module already uses throws an error during loading.
 
-## 3. Call Module Routes from `@zay/js-sdk`
+## 3. Call via SDK
 
 Client apps call custom module endpoints through the SDK HTTP client instead of raw `fetch()`. Use `client.request(method, path, body?)` or its `get`, `post`, `put`, `patch` and `delete` helpers:
 

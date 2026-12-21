@@ -14,7 +14,7 @@ At build time, the Admin Vite plugin reads the `resolve` entries in `zay.config.
 
 The entry file must export the extension as `default`, or as a named `adminExtension` or `moduleAdminExtension` export.
 
-## 1. Export `"./admin"` in `package.json`
+## 1. Export Admin Entry
 
 Package modules need this export so Admin can import the extension:
 
@@ -33,7 +33,7 @@ Package modules need this export so Admin can import the extension:
 }
 ```
 
-## 2. Declare Pages and Widgets in `src/admin.tsx`
+## 2. Declare Pages & Widgets
 
 Use `defineModuleAdminExtension(...)` from `@zay/admin-sdk` and build the UI with `@zay/ui` primitives:
 

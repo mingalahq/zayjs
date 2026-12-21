@@ -62,11 +62,18 @@ export default defineModule<Hono>({
 
 ## Supported Capabilities
 
-- **Database** — SQL or Drizzle migrations inside the module `migrations/` folder (run explicitly via `zay db migrate`).
+- **Database** — SQL or Drizzle migrations inside the module `migrations/` folder (run explicitly via `zay db migrate` / `applyModuleMigrations`).
 - **Services** — Pure TypeScript classes registered on the module container.
 - **API Routes** — Admin and Store Hono routes returning `respond.ok`, `respond.created`, or `respond.error`.
 - **Workflows & Events** — Multi-step Saga workflows (`ctx.workflows`) and async subscribers (`ctx.events`).
 - **Admin UI** — Navigation items, pages, and widgets via `@zay/admin-sdk`.
+
+## Security & Guardrails
+
+- **Scoped facades**: `register(ctx)` receives scoped RBAC, provider, event bus, cron, and public-config facades — never raw kernel internals.
+- **Fail-closed admin routes**: Extension `/admin/*` routes require an authenticated admin session (`401` by default) and explicit `requireModulePermission(ctx.rbac, "...")` checks.
+- **Database scope**: Module `tablePrefix` must match `^mod_`; runtime SQL guards block CTEs, schema escapes, and dynamic SQL outside the module's prefix.
+- **Protected core boundaries**: Modules cannot overwrite core/kernel routes, modify immutable system RBAC roles, or resolve paths outside the workspace (remote packages must be valid npm specifiers).
 
 ## Project Registration
 

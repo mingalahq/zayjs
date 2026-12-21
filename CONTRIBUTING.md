@@ -42,10 +42,10 @@ pnpm db:seed
 5. Start the apps you are working on:
 
 ```bash
-pnpm dev:server      # @zay/server on http://localhost:9000
-pnpm dev:admin       # @zay/admin on http://localhost:5173
-pnpm dev:storefront  # @zay/storefront on http://localhost:3000
-pnpm dev:docs        # @zay/docs
+pnpm dev:server      # @zay/server (port 9000)
+pnpm dev:admin       # @zay/admin (port 5173)
+pnpm dev:storefront  # @zay/storefront (port 3000)
+pnpm dev:docs        # @zay/docs (port 3001)
 ```
 
 ## Architecture & Coding Standards
@@ -63,7 +63,8 @@ Key rules enforced by CI:
 - **Response envelopes:** Core routes and custom modules must use `respond.*` from `@zay/module-sdk`.
 - **Control flow & style:** Always use `{}` braces for control-flow blocks (`style/useBlockStatements`), avoid nested ternaries (`style/noNestedTernary`), and separate logically distinct operations with a single blank line.
 - **Database migrations:** Never modify released SQL files in `packages/db/drizzle/`. Always generate additive migrations with `pnpm db:generate`.
-- **No raw `fetch()` in apps:** Send HTTP traffic in `apps/admin` and `apps/storefront` through `@zay/js-sdk`.
+- **Environment & hosting neutrality:** Never access `process.env.*` directly in runtime `src/` (centralize in `@zay/config`), never hardcode `http://localhost:...` literals, and never couple code to a specific hosting provider.
+- **Naming, tests & UI layering:** Use domain-prefixed kebab-case in `@zay/core` (`<module>-service.ts`, `<module>-routes.ts`, `<module>-schemas.ts`), keep all tests under `tests/` (never inside `src/`), use `@zay/ui` primitives for visual styling in apps (Tailwind for layout), and send app HTTP traffic through `@zay/js-sdk` (no raw `fetch()`).
 
 ## Reporting Bugs
 

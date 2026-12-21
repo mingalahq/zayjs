@@ -21,7 +21,7 @@ CORS_ORIGINS=https://yourstore.com,https://admin.yourstore.com
 - Generate `AUTH_SECRET` with `openssl rand -hex 32`. In production, `loadEnv()` refuses to start unless `DATABASE_URL` is explicitly set and `AUTH_SECRET` is at least 32 characters and not the development default.
 - `ALLOW_LAN_ORIGINS` defaults to `false` and unset `CORS_ORIGINS` defaults to `[]` when `NODE_ENV=production`.
 
-## 2. Database Roles, Migrations, Backup and Restore
+## 2. Database & Backups
 
 ZayJS never runs migrations during server startup. Run `pnpm db:migrate` (or `zay db migrate`) and any custom module migrations as a pre-deploy job, before rolling out new web or worker containers. `pnpm db:migrate` acquires a PostgreSQL advisory lock and `lock_timeout=5s` so concurrent rollout jobs cannot race.
 
@@ -63,7 +63,7 @@ UPDATE customer SET email = 'redacted+' || id || '@staging.invalid', phone = NUL
 UPDATE "order" SET email = 'redacted+' || id || '@staging.invalid' WHERE email IS NOT NULL;
 ```
 
-## 3. Multiple Replicas with Redis Workers
+## 3. Replicas & Redis Workers
 
 For two or more API replicas, enable `@zay/queue-bullmq` in `zay.config.ts` and configure Redis with `maxmemory-policy noeviction`:
 
@@ -76,7 +76,7 @@ WORKER_MODE=web   # "web" on HTTP replicas, "worker" on background worker pods, 
 - Worker replicas (`WORKER_MODE=worker`) process the BullMQ `zay-webhooks` and `zay-cron` queues, so webhook retries never slow down checkout.
 - Media storage: the default `LocalDiskStorageProvider` writes to the container's local disk. With multiple replicas, register a `StorageProvider` backed by shared object storage (such as S3 or R2) so uploads survive restarts. ZayJS does not ship an official object-storage plugin yet.
 
-## 4. Logging, Monitoring and Health Checks
+## 4. Logging & Health Checks
 
 - Probes: point load balancer and Kubernetes probes at `GET /health` (liveness) and `GET /health/ready` (readiness). Readiness runs `SELECT 1` against PostgreSQL and returns `503` when it fails.
 - Logs: set `server.logRequests: true` in `zay.config.ts` to write one JSON line per request to stdout, including the `requestId` that is also returned in the `X-Request-Id` header. Forward stdout to your log aggregator.

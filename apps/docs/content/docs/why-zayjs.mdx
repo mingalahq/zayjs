@@ -1,6 +1,6 @@
 ---
 title: Why ZayJS
-description: "How ZayJS compares with hosted SaaS platforms and from-scratch builds, and when it is a good fit for your project."
+description: "How ZayJS compares with hosted SaaS platforms, from-scratch builds, and open-source commerce frameworks such as Medusa and Vendure."
 ---
 
 Hosted SaaS platforms are fast to launch, but they get in the way once you need custom pricing formulas, regional payment wallets, multi-warehouse stock rules, or a native mobile app.
@@ -24,6 +24,21 @@ ZayJS sits between the two: an open-source, modular TypeScript commerce framewor
 | Hosted SaaS | Fast | Limited by the platform | None (vendor lock-in) |
 | Build from scratch | Months | Full control | Full (high maintenance) |
 | ZayJS | Minutes to scaffold | Pluggable via `zay.config.ts` | Full (open-source TypeScript) |
+
+## Framework Comparison
+
+| Attribute | ZayJS | Medusa (v2) | Vendure (v3) |
+| --- | --- | --- | --- |
+| HTTP & API Style | REST + Live OpenAPI 3.1 (Hono) | REST + OpenAPI (Express-based) | GraphQL-first (Shop & Admin APIs) |
+| Framework & ORM | Hono + Drizzle ORM | Medusa Framework + MikroORM | NestJS + TypeORM |
+| Database | PostgreSQL | PostgreSQL | PostgreSQL, MySQL, MariaDB, SQLite |
+| Data & Modularity | Isolated schemas + `defineLink` pivots | Isolated modules + Link Modules | Unified NestJS app + plugin extensions |
+| Async / Workflows | Durable Saga workflows + optional BullMQ plugin | Durable workflows + Redis worker | NestJS events + separate job queue worker |
+| Auth & RBAC | Built-in Better Auth + RBAC + API keys | Core auth + Enterprise-gated RBAC/SSO | Built-in roles/permissions + custom auth strategies |
+| Admin & Storefront | React 19 Admin + Next.js 15 Storefront | Vite/React Admin + Next.js Starter | React 19/TanStack Dashboard (BYO Storefront) |
+| Maturity & Ecosystem | Early-stage / emerging | Mature, large plugin ecosystem | Mature, strong B2B & GraphQL ecosystem |
+
+Choose **ZayJS** when you want a lightweight Hono + Drizzle + Better Auth stack with built-in RBAC, live OpenAPI 3.1, and full control over custom modules. Choose **Medusa** or **Vendure** when you need a mature third-party plugin ecosystem or a GraphQL-first B2B architecture out of the box.
 
 ## Built for Any Market
 
