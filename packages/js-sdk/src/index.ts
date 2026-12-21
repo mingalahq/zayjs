@@ -4,10 +4,18 @@ import { type AuthNamespace, createAuthNamespace } from "./namespaces/auth.js";
 import { createStoreNamespace, type StoreNamespace } from "./namespaces/store.js";
 import type { ZaySDKConfig } from "./types.js";
 
+export type {
+  AdminAuthStatusDTO,
+  AdminAuthUser,
+  AdminSessionDTO,
+  InvitePreviewDTO,
+  StoreAuthUser,
+} from "@zay/types";
 export * from "./auth-strategy.js";
 export * from "./client.js";
 export * from "./idempotency.js";
 export * from "./namespaces/admin.js";
+export type * from "./namespaces/admin-types.js";
 export * from "./namespaces/auth.js";
 export * from "./namespaces/store.js";
 export type * from "./types.js";

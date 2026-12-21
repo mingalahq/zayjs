@@ -2,7 +2,7 @@ export {
   buildPaginationMetadata,
   extractRequestId,
   normalizeErrorResponse,
-} from "./response.helpers.js";
+} from "./response-helpers.js";
 export { respond } from "./response.js";
 export type {
   ApiErrorBody,
@@ -15,4 +15,4 @@ export type {
   ListMetadataInput,
   RespondErrorInput,
   ResponseContextLike,
-} from "./response.types.js";
+} from "./response-types.js";

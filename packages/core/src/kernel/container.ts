@@ -76,12 +76,12 @@ import { buildCreateProductsWorkflow } from "#workflows/create-products.workflow
 import {
   buildCreateOrderClaimWorkflow,
   buildCreateOrderExchangeWorkflow,
-} from "#workflows/exchange-and-claim.workflows";
+} from "#workflows/exchange-and-claim-workflows";
 import {
   buildCreateFulfillmentWorkflow,
   buildRefundPaymentWorkflow,
   buildShipFulfillmentWorkflow,
-} from "#workflows/fulfill-and-refund.workflows";
+} from "#workflows/fulfill-and-refund-workflows";
 import { ModuleServiceRegistry } from "./module-loader.js";
 import { ModuleRegistry } from "./module-registry.js";
 import type {

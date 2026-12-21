@@ -48,13 +48,13 @@ export class BasicSearchProvider implements SearchProvider {
           continue;
         }
 
-        const val = doc[key];
+        const fieldValue = doc[key];
 
-        if (Array.isArray(val)) {
-          if (!val.includes(expected)) {
+        if (Array.isArray(fieldValue)) {
+          if (!fieldValue.includes(expected)) {
             return false;
           }
-        } else if (val !== expected) {
+        } else if (fieldValue !== expected) {
           return false;
         }
       }

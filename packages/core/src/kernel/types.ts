@@ -55,12 +55,12 @@ import type { buildCreateProductsWorkflow } from "#workflows/create-products.wor
 import type {
   buildCreateOrderClaimWorkflow,
   buildCreateOrderExchangeWorkflow,
-} from "#workflows/exchange-and-claim.workflows";
+} from "#workflows/exchange-and-claim-workflows";
 import type {
   buildCreateFulfillmentWorkflow,
   buildRefundPaymentWorkflow,
   buildShipFulfillmentWorkflow,
-} from "#workflows/fulfill-and-refund.workflows";
+} from "#workflows/fulfill-and-refund-workflows";
 import type { ZayLogger } from "./logger.js";
 import type { ModuleServiceRegistry } from "./module-loader.js";
 import type { ModuleRegistry } from "./module-registry.js";

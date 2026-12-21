@@ -38,7 +38,7 @@ export interface ZayAuthInternalOptions extends ZayAuthOptions {
 }
 
 export function createZayAuth(options: ZayAuthInternalOptions): ZayAuthInstance {
-  const env = loadEnv(process.env);
+  const env = loadEnv();
   const baseUrl = options.baseUrl ?? env.authBaseUrl;
   const secret =
     options.secret ?? deriveSubkey(env.authSecret, `zay:auth:${options.basePath ?? "/auth/admin"}`);

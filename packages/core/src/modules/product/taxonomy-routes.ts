@@ -21,8 +21,8 @@ import type { ProductService } from "./product-service.js";
 
 export const MAX_CSV_IMPORT_ROWS = 500;
 
-export function escapeCsvCell(val: string | number | null | undefined): string {
-  const raw = val === null || val === undefined ? "" : String(val);
+export function escapeCsvCell(value: string | number | null | undefined): string {
+  const raw = value === null || value === undefined ? "" : String(value);
   const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
 
   if (

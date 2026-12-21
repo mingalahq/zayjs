@@ -19,7 +19,7 @@ import {
   type ExchangeClaimWorkflowDeps,
   resolveAdditionalItems,
   resolveRefundTargetPaymentId,
-} from "./exchange-claim.shared.js";
+} from "./exchange-claim-shared.js";
 
 /**
  * Hardened Saga Workflow (`createOrderExchange`):

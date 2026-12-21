@@ -5,15 +5,6 @@ import { createAdminOrdersNamespace } from "./admin-orders.js";
 import { createAdminPlatformNamespace } from "./admin-platform.js";
 import { createAdminSettingsNamespace } from "./admin-settings.js";
 
-export type {
-  ApiKeyWithChannelsDTO,
-  DeadLetterWebhookJobDTO,
-  KernelMetaDTO,
-  PublicWebhookDTO,
-  QueueStatsDTO,
-  UploadedFileDTO,
-} from "./admin-types.js";
-
 export function createAdminNamespace(client: ZayHttpClient) {
   return {
     ...createAdminCatalogNamespace(client),

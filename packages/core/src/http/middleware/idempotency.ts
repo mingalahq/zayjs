@@ -194,10 +194,10 @@ export function createIdempotencyMiddleware(
       const capturedHeaders: Record<string, string> = {};
 
       for (const name of PRESERVED_RESPONSE_HEADERS) {
-        const val = c.res.headers.get(name);
+        const headerValue = c.res.headers.get(name);
 
-        if (val) {
-          capturedHeaders[name] = val;
+        if (headerValue) {
+          capturedHeaders[name] = headerValue;
         }
       }
 

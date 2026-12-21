@@ -90,7 +90,7 @@ function stableEqual(a: unknown, b: unknown): boolean {
       return false;
     }
 
-    return a.every((val, index) => stableEqual(val, b[index]));
+    return a.every((value, index) => stableEqual(value, b[index]));
   }
 
   if (typeof a === "object" && typeof b === "object") {
@@ -117,8 +117,8 @@ function stableEqual(a: unknown, b: unknown): boolean {
  * are automatically redacted so credentials never leak into audit logs.
  */
 export function computeFieldDiff(
-  before: Record<string, unknown> | null | undefined,
-  after: Record<string, unknown> | null | undefined,
+  before: object | null | undefined,
+  after: object | null | undefined,
   options?: {
     ignoreKeys?: ReadonlyArray<string>;
     redactKeys?: ReadonlyArray<string>;
@@ -129,8 +129,8 @@ export function computeFieldDiff(
     options?.ignoreKeys ?? ["updatedAt", "updated_at", "createdAt", "created_at"],
   );
   const extraRedacted = options?.redactKeys ? new Set(options.redactKeys) : undefined;
-  const beforeObj = before ?? {};
-  const afterObj = after ?? {};
+  const beforeObj = (before ?? {}) as Record<string, unknown>;
+  const afterObj = (after ?? {}) as Record<string, unknown>;
   const keys = new Set([...Object.keys(beforeObj), ...Object.keys(afterObj)]);
   const changes: Record<string, AuditFieldChange> = {};
 

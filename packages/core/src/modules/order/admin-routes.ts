@@ -27,7 +27,7 @@ import type {
   ShipFulfillmentWorkflowInput,
 } from "#workflows/types";
 import {
-  registerOrderFulfillmentRoutes,
+  createOrderFulfillmentAdminRouter,
   syncFulfillmentAndCompletion,
 } from "./admin-fulfillment-routes.js";
 import { hydrateOrder, hydrateOrders, type OrderHydrationDeps } from "./order-hydration.js";
@@ -315,7 +315,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     }
   });
 
-  registerOrderFulfillmentRoutes(router, deps);
+  router.route("/", createOrderFulfillmentAdminRouter(deps));
 
   router.post("/:id/returns", requirePermission(deps.rbac, "orders:write"), async (c) => {
     const orderId = c.req.param("id");

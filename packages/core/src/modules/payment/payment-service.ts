@@ -8,7 +8,8 @@ import type {
   PaymentWebhookEvent,
   ProviderRegistryLike,
 } from "@zay/types";
-import { logNonCriticalError } from "#kernel/logger";
+import { getErrorMessage } from "@zay/utils";
+import { logNonCriticalError, zayLogger } from "#kernel/logger";
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["canceled", "error", "refunded", "partially_refunded"]);
 
@@ -306,7 +307,12 @@ export class PaymentService {
       }
     } catch (err) {
       if (this.idempotencyRepo && webhookIdemKey) {
-        await this.idempotencyRepo.release(webhookIdemKey).catch(() => undefined);
+        await this.idempotencyRepo.release(webhookIdemKey).catch((releaseErr) => {
+          zayLogger.error("[zay:payment] Failed to release webhook idempotency lock", {
+            key: webhookIdemKey,
+            error: getErrorMessage(releaseErr),
+          });
+        });
       }
 
       throw err;

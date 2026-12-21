@@ -105,7 +105,7 @@ export class PromotionService {
     return this.repo.softDelete(id);
   }
 
-  async getCampaign(campaignId: string): Promise<CampaignDTO | null> {
+  async retrieveCampaign(campaignId: string): Promise<CampaignDTO | null> {
     if (!this.campaignRepo) {
       return null;
     }

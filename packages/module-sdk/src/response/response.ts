@@ -2,7 +2,7 @@ import {
   buildPaginationMetadata,
   extractRequestId,
   normalizeErrorResponse,
-} from "./response.helpers.js";
+} from "./response-helpers.js";
 import type {
   ApiErrorResponse,
   ApiListResponse,
@@ -11,7 +11,7 @@ import type {
   ListMetadataInput,
   RespondErrorInput,
   ResponseContextLike,
-} from "./response.types.js";
+} from "./response-types.js";
 
 function sendJson(c: ResponseContextLike, payload: unknown, status: number): Response {
   return (c.json as (data: unknown, status?: number) => Response)(payload, status);

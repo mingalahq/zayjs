@@ -312,13 +312,13 @@ function isWithinMetadataDepth(value: unknown, depth: number): boolean {
  */
 export const boundedMetadataSchema = z
   .record(z.unknown())
-  .refine((val) => Object.keys(val).length <= MAX_METADATA_KEYS, {
+  .refine((value) => Object.keys(value).length <= MAX_METADATA_KEYS, {
     message: `Metadata must contain at most ${MAX_METADATA_KEYS} keys`,
   })
-  .refine((val) => isWithinMetadataDepth(val, 1), {
+  .refine((value) => isWithinMetadataDepth(value, 1), {
     message: `Metadata exceeds maximum nesting depth of ${MAX_METADATA_DEPTH}`,
   })
-  .refine((val) => JSON.stringify(val).length <= MAX_METADATA_BYTES, {
+  .refine((value) => JSON.stringify(value).length <= MAX_METADATA_BYTES, {
     message: `Metadata exceeds maximum size of ${MAX_METADATA_BYTES} bytes`,
   });
 

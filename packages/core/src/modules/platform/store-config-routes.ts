@@ -50,10 +50,7 @@ export function createStoreSettingsAdminRouter(
     const store = await platformService.updateStore(body);
 
     if (auditLogService) {
-      const diff = computeFieldDiff(
-        before as unknown as Record<string, unknown>,
-        store as unknown as Record<string, unknown>,
-      );
+      const diff = computeFieldDiff(before, store);
 
       if (Object.keys(diff.changes).length > 0) {
         await auditLogService.recordFromContext(c, {

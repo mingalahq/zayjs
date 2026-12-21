@@ -107,13 +107,13 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
         )}
       >
         <BaseSelect.Value className="truncate">
-          {(val) => {
+          {(currentValue) => {
             if (selectedOption) {
               return selectedOption.label;
             }
 
-            if (val !== null && val !== undefined) {
-              const key = String(val);
+            if (currentValue !== null && currentValue !== undefined) {
+              const key = String(currentValue);
               const matched = options.find((o) => o.value === key);
 
               if (matched) {

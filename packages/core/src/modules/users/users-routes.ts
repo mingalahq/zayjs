@@ -1,8 +1,10 @@
 import { buildOriginUrl, PORTS } from "@zay/config";
 import { respond } from "@zay/module-sdk";
 import type { ProviderRegistryLike, RbacServiceLike } from "@zay/types";
+import { getErrorMessage } from "@zay/utils";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { zayLogger } from "#kernel/logger";
 import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { UserInviteService } from "./users-service.js";
@@ -136,8 +138,11 @@ export function createInvitesAdminRouter(
             expiresAt: invite.expiresAt,
           },
         });
-      } catch {
-        // Non-blocking notification
+      } catch (err) {
+        zayLogger.warn("[zay:users] Failed to send staff invite notification", {
+          inviteId: invite.id,
+          error: getErrorMessage(err),
+        });
       }
     }
 

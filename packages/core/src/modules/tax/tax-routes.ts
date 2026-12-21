@@ -67,17 +67,8 @@ export function createTaxAdminRouter(
 
   router.post("/:id/rates", requirePermission(rbac, "settings:manage"), async (c) => {
     const body = await parseJsonBody<Parameters<TaxService["createRate"]>[1]>(c);
-
-    try {
-      const tax_rate = await taxService.createRate(c.req.param("id"), body);
-      return respond.created(c, { tax_rate });
-    } catch (err) {
-      if (err instanceof Error && err.name === "ZodError") {
-        throw err;
-      }
-
-      throw new ZayHttpError(404, "NOT_FOUND", err instanceof Error ? err.message : String(err));
-    }
+    const tax_rate = await taxService.createRate(c.req.param("id"), body);
+    return respond.created(c, { tax_rate });
   });
 
   router.patch("/:id/rates/:rateId", requirePermission(rbac, "settings:manage"), async (c) => {

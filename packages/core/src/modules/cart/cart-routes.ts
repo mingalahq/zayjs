@@ -8,6 +8,7 @@ import {
   ZAY_ERROR_CODES,
 } from "@zay/types";
 import { type Context, Hono } from "hono";
+import { ZodError } from "zod";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
@@ -57,11 +58,7 @@ export function assertStoreCartAccess(c: Context<ZayHonoEnv>, cart: CartDTO): vo
 }
 
 function handleCartMutationError(err: unknown): never {
-  if (err instanceof ZayHttpError || err instanceof PersistenceError) {
-    throw err;
-  }
-
-  if (err instanceof Error && err.name === "ZodError") {
+  if (err instanceof ZayHttpError || err instanceof PersistenceError || err instanceof ZodError) {
     throw err;
   }
 

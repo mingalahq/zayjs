@@ -5,8 +5,6 @@ import type { Context, MiddlewareHandler } from "hono";
 import { type ZayLogger, zayLogger } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
-export type { RateLimitConsumeResult, RateLimitStore };
-
 export interface RateLimitOptions {
   windowMs?: number;
   maxRequests?: number;

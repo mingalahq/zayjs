@@ -1,7 +1,7 @@
 import { cartPaymentCollectionLink, orderPaymentCollectionLink } from "@zay/db/internal";
 import type { CartDTO, OrderDTO, PaymentCollectionDTO, PaymentRecordDTO } from "@zay/types";
-import { formatOrderNumber } from "@zay/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { formatOrderNumber, getErrorMessage } from "@zay/utils";
+import { logNonCriticalError, zayLogger } from "#kernel/logger";
 import {
   buildAtomicAllocationRequests,
   resolvePrioritizedLocationIds,
@@ -61,7 +61,12 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         const repriced = await deps.cartService.refreshPricesForCheckout(input.cartId);
         return stepResponse(repriced, { cartId: repriced.id });
       } catch (err) {
-        await deps.cartService.markCompleted(input.cartId, null).catch(() => undefined);
+        await deps.cartService.markCompleted(input.cartId, null).catch((unclaimErr) => {
+          zayLogger.error(
+            "[zay:workflow] Failed to unclaim cart after checkout repricing failure",
+            { cartId: input.cartId, error: getErrorMessage(unclaimErr) },
+          );
+        });
         throw err;
       }
     },
@@ -101,7 +106,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
           reservedPromoIds.push(promo.id);
 
           if (promo.campaignId) {
-            const campaign = await deps.promotionService.getCampaign(promo.campaignId);
+            const campaign = await deps.promotionService.retrieveCampaign(promo.campaignId);
 
             if (campaign) {
               const delta =
@@ -363,7 +368,11 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         reservationLineBindings,
       });
 
-      const authResult =
+      const authResult: {
+        collection: PaymentCollectionDTO;
+        payment?: PaymentRecordDTO;
+        order: OrderDTO;
+      } =
         cart.total === 0
           ? {
               collection: {
@@ -378,7 +387,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
                 createdAt: pendingOrder.createdAt,
                 updatedAt: pendingOrder.updatedAt,
               },
-              payment: undefined as unknown as PaymentRecordDTO,
+              payment: undefined,
               order: pendingOrder,
             }
           : ((await helper.runStep(authorizePaymentStep, {

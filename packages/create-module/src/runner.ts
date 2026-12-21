@@ -12,7 +12,6 @@ import {
 } from "@zay/utils";
 import { renderModuleFiles } from "./templates.js";
 
-export type { ModuleDistribution };
 export { NonEmptyTargetDirectoryError };
 export type ModuleCliLogger = CliLogger;
 

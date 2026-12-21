@@ -94,9 +94,9 @@ export function buildQueryString(params?: QueryParams): string {
     qs.set(key, String(value));
   }
 
-  const str = qs.toString();
+  const queryString = qs.toString();
 
-  return str ? `?${str}` : "";
+  return queryString ? `?${queryString}` : "";
 }
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH"]);

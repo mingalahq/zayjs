@@ -6,35 +6,9 @@ import {
   ZAY_ERROR_CODES,
 } from "@zay/types";
 import { Hono } from "hono";
-import { z } from "zod";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { AuditLogService } from "./audit-log-service.js";
-
-const AUDIT_RESOURCE_TYPES = [
-  "price_list",
-  "product",
-  "role",
-  "api_key",
-  "order",
-  "store",
-  "user",
-  "invite",
-  "webhook",
-  "promotion",
-  "draft_order",
-] as const;
-
-const listAuditLogsQuerySchema = z.object({
-  resource_type: z.enum(AUDIT_RESOURCE_TYPES).optional(),
-  resource_id: z.string().min(1).optional(),
-  actor_id: z.string().min(1).optional(),
-  action: z.string().min(1).optional(),
-  q: z.string().optional(),
-  created_after: z.string().optional(),
-  created_before: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
-  offset: z.coerce.number().int().min(0).optional().default(0),
-});
+import { listAuditLogsQuerySchema } from "./platform-schemas.js";
 
 function requiredPermissionForResource(resourceType?: AuditResourceType): PermissionString {
   switch (resourceType) {

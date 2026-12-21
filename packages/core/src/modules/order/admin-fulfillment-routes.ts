@@ -7,7 +7,7 @@ import {
   shipFulfillmentSchema,
   WorkflowExecutionError,
 } from "@zay/types";
-import type { Hono } from "hono";
+import { Hono } from "hono";
 import { parseJsonBody, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -123,10 +123,8 @@ export async function syncFulfillmentAndCompletion(
   return completed ? await hydrateOrder(completed, deps) : { ...current, status: "completed" };
 }
 
-export function registerOrderFulfillmentRoutes(
-  router: Hono<ZayHonoEnv>,
-  deps: OrderAdminRouteDeps,
-): void {
+export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoEnv> {
+  const router = new Hono<ZayHonoEnv>();
   router.post("/:id/fulfillments", requirePermission(deps.rbac, "fulfillment:write"), async (c) => {
     const orderId = c.req.param("id");
     const body = await parseJsonBody(c, createOrderFulfillmentSchema, {
@@ -319,4 +317,6 @@ export function registerOrderFulfillmentRoutes(
       });
     },
   );
+
+  return router;
 }

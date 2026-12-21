@@ -1,7 +1,5 @@
 import type { CacheStore } from "@zay/types";
 
-export type { CacheStore };
-
 interface CacheEntry {
   value: unknown;
   expiresAt: number;

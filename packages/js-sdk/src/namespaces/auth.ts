@@ -1,14 +1,11 @@
 import type {
   AdminAuthStatusDTO,
-  AdminAuthUser,
   AdminSessionDTO,
   InvitePreviewDTO,
   StoreAuthUser,
 } from "@zay/types";
 import type { ZayHttpClient } from "../client.js";
 import type { ZayRequestOptions } from "../types.js";
-
-export type { AdminAuthStatusDTO, AdminAuthUser, AdminSessionDTO, InvitePreviewDTO, StoreAuthUser };
 
 export function createAuthNamespace(client: ZayHttpClient) {
   return {
