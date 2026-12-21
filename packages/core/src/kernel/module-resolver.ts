@@ -1,4 +1,4 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, realpathSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -78,19 +78,36 @@ function isLocalPathSpecifier(specifier: string): boolean {
     specifier.startsWith("./") ||
     specifier.startsWith("../") ||
     specifier.startsWith("file://") ||
+    specifier.startsWith("data:") ||
     isAbsolute(specifier)
   );
+}
+
+function assertPathWithinBaseDir(candidatePath: string, baseDir: string, specifier: string): void {
+  const realBase = existsSync(baseDir) ? realpathSync(baseDir) : resolve(baseDir);
+  const realCandidate = existsSync(candidatePath)
+    ? realpathSync(candidatePath)
+    : resolve(candidatePath);
+
+  if (realCandidate !== realBase && !realCandidate.startsWith(`${realBase}/`)) {
+    throw new Error(
+      `Local module specifier "${specifier}" resolves outside the allowed workspace baseDir`,
+    );
+  }
 }
 
 async function importLocalModule(
   specifier: string,
   baseDir: string,
 ): Promise<Record<string, unknown>> {
-  if (specifier.startsWith("file://")) {
-    return (await import(/* @vite-ignore */ specifier)) as Record<string, unknown>;
+  if (specifier.startsWith("file://") || specifier.startsWith("data:")) {
+    throw new Error(
+      `Unsupported module specifier protocol in "${specifier}". Use a workspace-relative path or npm package name.`,
+    );
   }
 
-  const absBase = isAbsolute(specifier) ? specifier : resolve(baseDir, specifier);
+  const absBase = isAbsolute(specifier) ? resolve(specifier) : resolve(baseDir, specifier);
+  assertPathWithinBaseDir(absBase, baseDir, specifier);
   const isProd = loadProxyEnv().isProduction;
   const jsCandidates = [
     absBase,
@@ -113,6 +130,7 @@ async function importLocalModule(
 
   for (const candidatePath of candidates) {
     if (existsSync(candidatePath) && statSync(candidatePath).isFile()) {
+      assertPathWithinBaseDir(candidatePath, baseDir, specifier);
       try {
         return (await import(/* @vite-ignore */ candidatePath)) as Record<string, unknown>;
       } catch (err) {

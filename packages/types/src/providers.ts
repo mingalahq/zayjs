@@ -74,6 +74,10 @@ export interface PaymentProvider extends ZayProviderBase {
   refund(transactionId: string, amount: number, reason?: string): Promise<PaymentOperationResult>;
   cancel(transactionId: string): Promise<PaymentOperationResult>;
   getStatus(transactionId: string): Promise<PaymentStatus>;
+  verifyWebhookSignature?(
+    rawBody: string,
+    headers: Record<string, string | undefined>,
+  ): boolean | Promise<boolean>;
   handleWebhook?(
     rawBody: string,
     headers: Record<string, string | undefined>,

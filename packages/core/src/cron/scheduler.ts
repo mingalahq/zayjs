@@ -131,18 +131,38 @@ export class LocalCronAdapter implements CronQueueAdapter {
     this.timers.set(jobName, timer);
   }
 
+  private readonly runningJobs = new Set<string>();
+  private readonly jobTimeoutMs = 60_000;
+
   private async runTick(jobName: string): Promise<void> {
-    if (!this.processor) {
+    if (!this.processor || this.runningJobs.has(jobName)) {
       return;
     }
 
+    this.runningJobs.add(jobName);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
     try {
-      await this.processor(jobName);
+      await Promise.race([
+        this.processor(jobName),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error(`Scheduled job "${jobName}" timed out after ${this.jobTimeoutMs}ms`));
+          }, this.jobTimeoutMs);
+          timer.unref?.();
+        }),
+      ]);
       this.completed += 1;
     } catch (err) {
       this.failed += 1;
       const errorMessage = getErrorMessage(err);
       zayLogger.error(`[zay:cron] Scheduled job "${jobName}" failed:`, errorMessage);
+    } finally {
+      if (timer) {
+        clearTimeout(timer);
+      }
+
+      this.runningJobs.delete(jobName);
     }
   }
 

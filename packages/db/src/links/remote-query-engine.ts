@@ -42,6 +42,12 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
   }
 
   registerAdapter(adapter: RemoteQueryAdapter): void {
+    if (this.adapters.has(adapter.entity)) {
+      throw new Error(
+        `RemoteQueryAdapter for entity "${adapter.entity}" is already registered and cannot be overwritten`,
+      );
+    }
+
     this.adapters.set(adapter.entity, adapter);
   }
 

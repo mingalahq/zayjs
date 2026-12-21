@@ -26,6 +26,10 @@ import { WorkflowEngine } from "#workflow/engine";
 function createTestLoaderDeps(baseDir?: string) {
   const storeApp = new Hono<ZayHonoEnv>();
   const adminApp = new Hono<ZayHonoEnv>();
+  adminApp.use("*", async (c, next) => {
+    c.set("principal", { id: "admin_test", email: "admin@zay.test", roles: ["super_admin"] });
+    await next();
+  });
   const rbac = new RbacService({} as unknown as ConstructorParameters<typeof RbacService>[0]);
   const events = {} as DurableEventBus;
   const cron = {} as CronScheduler;

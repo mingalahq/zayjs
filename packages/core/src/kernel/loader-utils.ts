@@ -34,14 +34,21 @@ export function normalizeDependencies(dependencies?: DependencySpec): Record<str
   return { ...dependencies };
 }
 
+const VALID_PACKAGE_SPECIFIER_REGEX =
+  /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*(?:\/[a-z0-9-._~]+)*$/;
+
 /**
  * Resolves and dynamically imports an npm/workspace package by checking candidate
- * `package.json` roots before falling back to Node's native module resolution.
+ * `package.json` roots. Rejects non-package specifiers (`file:`, `data:`, `node:`).
  */
 export async function importPackageFromWorkspace(
   specifier: string,
   baseDir?: string,
 ): Promise<Record<string, unknown>> {
+  if (!VALID_PACKAGE_SPECIFIER_REGEX.test(specifier)) {
+    throw new Error(`Invalid package specifier "${specifier}". Expected a valid npm package name.`);
+  }
+
   const pkgCandidates = Array.from(
     new Set([
       ...(baseDir ? [resolve(baseDir, "package.json")] : []),
@@ -68,7 +75,9 @@ export async function importPackageFromWorkspace(
     }
   }
 
-  return (await import(specifier)) as Record<string, unknown>;
+  throw new Error(
+    `Could not resolve package "${specifier}" from workspace package roots. Ensure it is installed in node_modules.`,
+  );
 }
 
 /**

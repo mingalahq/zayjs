@@ -1,6 +1,4 @@
 import type {
-  CronSchedulerLike,
-  EventBusLike,
   LoadedModuleSummary,
   ModuleAdminMetadata,
   ModuleContext,
@@ -9,6 +7,15 @@ import type {
 } from "@zay/module-sdk";
 import type { Hono } from "hono";
 import type { ZayHonoEnv } from "#rbac/middleware";
+import {
+  assertSafeExtensionPermission,
+  assertSafeExtensionRole,
+  createScopedCronFacade,
+  createScopedEventBusFacade,
+  createScopedProviderFacade,
+  createScopedRbacFacade,
+  registerSafePublicConfig,
+} from "../extension-security.js";
 import { ExtensionResourceLedger } from "../lifecycle.js";
 import { normalizeDependencies, normalizeRoutePath } from "../loader-utils.js";
 import type { ZayLogger } from "../logger.js";
@@ -32,6 +39,15 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
   const { manifest } = mod;
 
   const migrationPlan = prepareModuleMigrationPlan(mod);
+
+  for (const existingRecord of loaded.values()) {
+    if (existingRecord.ctx.db.tablePrefix === migrationPlan.tablePrefix) {
+      throw new Error(
+        `Module "${manifest.name}" tablePrefix "${migrationPlan.tablePrefix}" collides with already loaded module "${existingRecord.summary.name}"`,
+      );
+    }
+  }
+
   const ledger = new ExtensionResourceLedger(manifest.name);
 
   const summary: LoadedModuleSummary = {
@@ -103,32 +119,10 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
     list: () => deps.moduleServices.list(),
   };
 
-  const scopedEvents: EventBusLike = {
-    subscribe: (event, handler) => {
-      const unsub = deps.events.subscribe(event, handler);
-
-      ledger.track(`event:${event}`, () => {
-        unsub();
-      });
-
-      return unsub;
-    },
-    emit: (event, payload) => deps.events.emit(event, payload),
-  };
-
-  const scopedCron: CronSchedulerLike = {
-    schedule: (name, expression, handler) => {
-      deps.cron.schedule(name, expression, handler);
-      ledger.track(`cron:${name}`, () => {
-        deps.cron.unschedule?.(name);
-      });
-    },
-    unschedule: (name) => deps.cron.unschedule?.(name) ?? false,
-    trigger: (name) => deps.cron.trigger(name),
-    list: () => deps.cron.list(),
-    start: () => deps.cron.start(),
-    stopAll: () => deps.cron.stopAll(),
-  };
+  const scopedEvents = createScopedEventBusFacade(deps.events, manifest.name, ledger);
+  const scopedCron = createScopedCronFacade(deps.cron, manifest.name, ledger);
+  const scopedRbac = createScopedRbacFacade(deps.rbac, manifest.name, ledger);
+  const scopedProviders = createScopedProviderFacade(deps.providers, manifest.name, ledger);
 
   const registerAdminExtension = (ext: ModuleAdminMetadata): void => {
     deps.adminExtensions.push(ext);
@@ -169,6 +163,7 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
     });
   };
 
+  const effectiveTrustLevel = manifest.trustLevel ?? "scoped";
   const dbAccess = createModuleDatabaseAccess({
     dbClient: deps.dbClient,
     logger,
@@ -176,8 +171,17 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
     tablePrefix: migrationPlan.tablePrefix,
     ownedTables: migrationPlan.ownedTables,
     readAccess: manifest.readAccess ?? [],
-    trustLevel: manifest.trustLevel ?? "scoped",
+    trustLevel: effectiveTrustLevel,
   });
+
+  const exposedCoreServices =
+    effectiveTrustLevel === "trusted"
+      ? deps.coreServices
+      : Object.fromEntries(
+          Object.entries(deps.coreServices).filter(
+            ([key]) => key !== "platform" && key !== "users" && key !== "auditLog",
+          ),
+        );
 
   const ctx: ModuleContext<Hono<ZayHonoEnv>, Record<string, unknown>> = {
     moduleName: manifest.name,
@@ -186,39 +190,19 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
     config: validatedConfig,
     db: dbAccess,
     services: scopedServices,
-    coreServices: deps.coreServices,
-    providers: deps.providers,
+    coreServices: exposedCoreServices,
+    providers: scopedProviders,
     workflows: deps.workflows,
     events: scopedEvents,
     cron: scopedCron,
-    rbac: deps.rbac,
+    rbac: scopedRbac,
     remoteQuery: deps.remoteQuery,
     mountStoreRouter: (basePath, router) => mountScopedRouter("store", basePath, router),
     mountAdminRouter: (basePath, router) => mountScopedRouter("admin", basePath, router),
     registerTables,
     registerLinks,
     registerPublicConfig: (namespace, data) => {
-      const key = namespace.trim();
-
-      if (!key) {
-        return;
-      }
-
-      const previous = deps.publicPluginConfig[key]
-        ? { ...deps.publicPluginConfig[key] }
-        : undefined;
-
-      deps.publicPluginConfig[key] = {
-        ...(deps.publicPluginConfig[key] ?? {}),
-        ...data,
-      };
-      ledger.track(`publicConfig:${key}`, () => {
-        if (previous !== undefined) {
-          deps.publicPluginConfig[key] = previous;
-        } else {
-          delete deps.publicPluginConfig[key];
-        }
-      });
+      registerSafePublicConfig(deps.publicPluginConfig, manifest.name, namespace, data, ledger);
     },
     registerAdminExtension,
   };
@@ -245,6 +229,10 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
     }
 
     if (mod.permissions) {
+      for (const perm of mod.permissions) {
+        assertSafeExtensionPermission(manifest.name, perm.key);
+      }
+
       const existingPerms = new Map(deps.rbac.listPermissions().map((p) => [p.key, p]));
 
       for (const perm of mod.permissions) {
@@ -266,6 +254,7 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
       const existingRoles = new Map(deps.rbac.listRoles().map((r) => [r.id, r]));
 
       for (const role of mod.roles) {
+        assertSafeExtensionRole(manifest.name, role);
         const previous = existingRoles.get(role.id);
 
         deps.rbac.registerRole(role);

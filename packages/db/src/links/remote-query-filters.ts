@@ -66,12 +66,18 @@ function compareScalars(a: unknown, b: unknown): number {
   return String(a).localeCompare(String(b));
 }
 
+const FORBIDDEN_PATH_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
+
 function getValueAtPath(record: Record<string, unknown>, path: string): unknown {
   const parts = path.split(".").filter(Boolean);
   let current: unknown = record;
 
   for (const part of parts) {
-    if (!isPlainObject(current)) {
+    if (
+      FORBIDDEN_PATH_SEGMENTS.has(part) ||
+      !isPlainObject(current) ||
+      !Object.hasOwn(current, part)
+    ) {
       return undefined;
     }
 

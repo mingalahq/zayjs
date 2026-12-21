@@ -40,13 +40,33 @@ export function validateModuleTableOwnership(
   }
 }
 
+const VALID_MODULE_TABLE_PREFIX = /^mod_[a-z][a-z0-9_]*_$/;
+
 export function prepareModuleMigrationPlan(
   moduleDefinition: Pick<ZayModule, "manifest" | "database">,
 ): ModuleMigrationPlan {
+  const manifestPrefix = moduleDefinition.manifest.tablePrefix;
+  const databasePrefix = moduleDefinition.database?.tablePrefix;
+
+  if (
+    manifestPrefix !== undefined &&
+    databasePrefix !== undefined &&
+    manifestPrefix !== databasePrefix
+  ) {
+    throw new Error(
+      `Module "${moduleDefinition.manifest.name}" database.tablePrefix ("${databasePrefix}") must match manifest.tablePrefix ("${manifestPrefix}")`,
+    );
+  }
+
   const tablePrefix =
-    moduleDefinition.database?.tablePrefix ??
-    moduleDefinition.manifest.tablePrefix ??
-    deriveModuleTablePrefix(moduleDefinition.manifest.name);
+    manifestPrefix ?? databasePrefix ?? deriveModuleTablePrefix(moduleDefinition.manifest.name);
+
+  if (!VALID_MODULE_TABLE_PREFIX.test(tablePrefix)) {
+    throw new Error(
+      `Module "${moduleDefinition.manifest.name}" has invalid tablePrefix "${tablePrefix}" (must match ^mod_[a-z][a-z0-9_]*_$)`,
+    );
+  }
+
   const ownedTables = Object.keys(moduleDefinition.database?.tables ?? {});
 
   validateModuleTableOwnership(moduleDefinition.manifest.name, tablePrefix, ownedTables);

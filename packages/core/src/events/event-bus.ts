@@ -1,12 +1,48 @@
 import type { EventBusLike, EventSubscriber, ZayEventMap } from "@zay/types";
 import { type ZayLogger, zayLogger } from "#kernel/logger";
 
+const DEFAULT_SUBSCRIBER_TIMEOUT_MS = 10_000;
+
+function cloneEventPayload<T>(payload: T): T {
+  if (payload === null || payload === undefined || typeof payload !== "object") {
+    return payload;
+  }
+
+  try {
+    return structuredClone(payload);
+  } catch {
+    return payload;
+  }
+}
+
+async function runWithTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Event subscriber timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
+        timer.unref?.();
+      }),
+    ]);
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+  }
+}
+
 export class InMemoryEventBus implements EventBusLike {
   private readonly listeners = new Map<string, Set<EventSubscriber<unknown>>>();
   protected readonly logger: ZayLogger;
+  private readonly subscriberTimeoutMs: number;
 
-  constructor(logger: ZayLogger = zayLogger) {
+  constructor(logger: ZayLogger = zayLogger, subscriberTimeoutMs = DEFAULT_SUBSCRIBER_TIMEOUT_MS) {
     this.logger = logger;
+    this.subscriberTimeoutMs = subscriberTimeoutMs;
   }
 
   subscribe<K extends keyof ZayEventMap>(
@@ -36,7 +72,12 @@ export class InMemoryEventBus implements EventBusLike {
     };
 
     const settled = await Promise.allSettled(
-      all.map((listener) => Promise.resolve(listener(payload, meta))),
+      all.map((listener) =>
+        runWithTimeout(
+          Promise.resolve().then(() => listener(cloneEventPayload(payload), { ...meta })),
+          this.subscriberTimeoutMs,
+        ),
+      ),
     );
 
     for (const result of settled) {

@@ -56,6 +56,7 @@ export function createStoreApp(opts: StoreAppOptions): Hono<ZayHonoEnv> {
   storeApp.use("/carts/:id/complete", rateLimiters.checkout);
   storeApp.on("POST", "/carts/:id/promotions", rateLimiters.promoApply);
   storeApp.on("POST", "/carts/:id/payment-sessions", rateLimiters.paymentSession);
+  storeApp.on("POST", "/webhooks/payments/:providerId", rateLimiters.paymentWebhook);
   storeApp.on("GET", "/orders/:id", rateLimiters.orderLookup);
   storeApp.use("*", csrfMiddleware);
 

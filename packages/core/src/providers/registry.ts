@@ -14,6 +14,39 @@ export class DuplicateProviderRegistrationError extends Error {
   }
 }
 
+const VALID_PROVIDER_ID_REGEX = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+
+const REQUIRED_PROVIDER_METHODS: Record<ProviderKind, readonly string[]> = {
+  payment: ["authorize", "capture", "refund", "cancel", "getStatus"],
+  fulfillment: ["calculateRate", "createShipment", "cancelShipment"],
+  tax: ["calculateTaxLines"],
+  storage: ["upload", "delete"],
+  notification: ["send"],
+  search: ["indexDocuments", "deleteDocuments", "search"],
+};
+
+function validateProviderContract<K extends ProviderKind>(kind: K, provider: ProviderMap[K]): void {
+  if (!provider || typeof provider !== "object") {
+    throw new Error(`Invalid "${kind}" provider: expected an object`);
+  }
+
+  if (typeof provider.id !== "string" || !VALID_PROVIDER_ID_REGEX.test(provider.id)) {
+    throw new Error(
+      `Invalid "${kind}" provider ID "${String(provider.id)}": must match ${VALID_PROVIDER_ID_REGEX.source}`,
+    );
+  }
+
+  const record = provider as unknown as Record<string, unknown>;
+
+  for (const methodName of REQUIRED_PROVIDER_METHODS[kind]) {
+    if (typeof record[methodName] !== "function") {
+      throw new Error(
+        `Invalid "${kind}" provider "${provider.id}": missing required method "${methodName}()"`,
+      );
+    }
+  }
+}
+
 export class ProviderRegistry implements ProviderRegistryLike {
   private readonly registries: {
     [K in ProviderKind]: Map<string, ProviderMap[K]>;
@@ -29,6 +62,8 @@ export class ProviderRegistry implements ProviderRegistryLike {
   private readonly defaults: Partial<Record<ProviderKind, string>> = {};
 
   register<K extends ProviderKind>(kind: K, provider: ProviderMap[K]): void {
+    validateProviderContract(kind, provider);
+
     if (this.registries[kind].has(provider.id)) {
       throw new DuplicateProviderRegistrationError(kind, provider.id);
     }
@@ -41,6 +76,8 @@ export class ProviderRegistry implements ProviderRegistryLike {
   }
 
   replace<K extends ProviderKind>(kind: K, provider: ProviderMap[K]): ProviderMap[K] | undefined {
+    validateProviderContract(kind, provider);
+
     const previous = this.registries[kind].get(provider.id);
     this.registries[kind].set(provider.id, provider);
 

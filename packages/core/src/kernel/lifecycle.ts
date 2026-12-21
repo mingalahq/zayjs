@@ -72,6 +72,56 @@ export class ExtensionResourceLedger {
   }
 }
 
+const RESERVED_ADMIN_PREFIXES = new Set([
+  "/kernel",
+  "/products",
+  "/collections",
+  "/categories",
+  "/orders",
+  "/draft-orders",
+  "/customers",
+  "/inventory-items",
+  "/stock-locations",
+  "/regions",
+  "/shipping-options",
+  "/tax-regions",
+  "/promotions",
+  "/campaigns",
+  "/price-lists",
+  "/sales-channels",
+  "/api-keys",
+  "/store",
+  "/rbac",
+  "/users",
+  "/invites",
+  "/webhooks",
+  "/queues",
+  "/audit-logs",
+  "/uploads",
+  "/workflows",
+  "/return-reasons",
+  "/refund-reasons",
+]);
+
+const RESERVED_STORE_PREFIXES = new Set([
+  "/products",
+  "/collections",
+  "/categories",
+  "/search",
+  "/carts",
+  "/orders",
+  "/customers",
+  "/regions",
+  "/shipping-options",
+  "/payment-providers",
+  "/webhooks",
+  "/store",
+]);
+
+function pathsOverlap(a: string, b: string): boolean {
+  return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+}
+
 /**
  * Unified lifecycle tracker and collision guard shared across `ModuleLoader`
  * and `PluginLoader`.
@@ -98,19 +148,48 @@ export class ExtensionLifecycleTracker {
   }
 
   claimRoute(scope: "store" | "admin", normalizedPrefix: string, owner: string): void {
-    const key = `${scope}:${normalizedPrefix}`;
-    const existing = this.claimedRoutes.get(key);
-
-    if (existing && existing !== owner) {
+    if (normalizedPrefix === "/") {
       throw new ExtensionCollisionError({
         resourceKind: "route",
-        resourceKey: key,
-        existingOwner: existing,
+        resourceKey: `${scope}:/`,
+        existingOwner: "@zay/core",
         attemptedOwner: owner,
       });
     }
 
-    this.claimedRoutes.set(key, owner);
+    const reserved = scope === "admin" ? RESERVED_ADMIN_PREFIXES : RESERVED_STORE_PREFIXES;
+
+    for (const corePrefix of reserved) {
+      if (pathsOverlap(normalizedPrefix, corePrefix)) {
+        throw new ExtensionCollisionError({
+          resourceKind: "route",
+          resourceKey: `${scope}:${normalizedPrefix}`,
+          existingOwner: "@zay/core",
+          attemptedOwner: owner,
+        });
+      }
+    }
+
+    const prefixScope = `${scope}:`;
+
+    for (const [claimedKey, existingOwner] of this.claimedRoutes.entries()) {
+      if (!claimedKey.startsWith(prefixScope)) {
+        continue;
+      }
+
+      const claimedPath = claimedKey.slice(prefixScope.length);
+
+      if (pathsOverlap(normalizedPrefix, claimedPath) && existingOwner !== owner) {
+        throw new ExtensionCollisionError({
+          resourceKind: "route",
+          resourceKey: `${scope}:${normalizedPrefix}`,
+          existingOwner,
+          attemptedOwner: owner,
+        });
+      }
+    }
+
+    this.claimedRoutes.set(`${scope}:${normalizedPrefix}`, owner);
   }
 
   releaseRoute(scope: "store" | "admin", normalizedPrefix: string, owner: string): void {

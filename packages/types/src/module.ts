@@ -90,7 +90,7 @@ export const moduleManifestSchema = z.object({
   tablePrefix: z
     .string()
     .trim()
-    .regex(/^[a-z][a-z0-9_]*_$/, "tablePrefix must match ^[a-z][a-z0-9_]*_$")
+    .regex(/^mod_[a-z][a-z0-9_]*_$/, "tablePrefix must match ^mod_[a-z][a-z0-9_]*_$")
     .optional(),
   trustLevel: z.enum(["scoped", "trusted"]).optional().default("scoped"),
   readAccess: z

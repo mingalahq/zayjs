@@ -36,6 +36,7 @@ export interface KernelRateLimiters {
   checkout: MiddlewareHandler<ZayHonoEnv>;
   promoApply: MiddlewareHandler<ZayHonoEnv>;
   paymentSession: MiddlewareHandler<ZayHonoEnv>;
+  paymentWebhook: MiddlewareHandler<ZayHonoEnv>;
   orderLookup: MiddlewareHandler<ZayHonoEnv>;
   adminMutation: MiddlewareHandler<ZayHonoEnv>;
   adminUpload: MiddlewareHandler<ZayHonoEnv>;
@@ -100,6 +101,13 @@ export function createKernelRateLimiters(
       windowMs,
       maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 30, isTestEnv),
       keyPrefix: "store-cart-create",
+      trustProxy,
+      store,
+    }),
+    paymentWebhook: createRateLimitMiddleware({
+      windowMs,
+      maxRequests: resolveRateLimitMax(undefined, rateLimitCfg?.maxRequests, 120, isTestEnv),
+      keyPrefix: "payment-webhook",
       trustProxy,
       store,
     }),

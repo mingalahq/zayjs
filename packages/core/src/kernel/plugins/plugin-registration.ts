@@ -1,18 +1,21 @@
 import type {
-  CronSchedulerLike,
-  EventSubscriber,
   ModuleLinkDefinition,
-  ProviderKind,
-  ProviderMap,
-  ProviderRegistryLike,
   WorkflowEngineLike,
-  ZayEventMap,
   ZayPlugin,
   ZayPluginContext,
 } from "@zay/types";
 import { satisfiesSemverRange } from "@zay/utils";
 import type { Hono } from "hono";
 import type { ZayHonoEnv } from "#rbac/middleware";
+import {
+  assertSafeExtensionPermission,
+  assertSafeExtensionRole,
+  createScopedCronFacade,
+  createScopedEventBusFacade,
+  createScopedProviderFacade,
+  createScopedRbacFacade,
+  registerSafePublicConfig,
+} from "../extension-security.js";
 import { ExtensionResourceLedger } from "../lifecycle.js";
 import { normalizeDependencies, normalizeRoutePath } from "../loader-utils.js";
 import type { ZayLogger } from "../logger.js";
@@ -78,17 +81,16 @@ export async function registerPlugin(params: RegisterPluginParams): Promise<Load
 
   const registerTables = (tables: Record<string, unknown>): void => {
     for (const [key, table] of Object.entries(tables)) {
-      const existed = Object.hasOwn(deps.mergedTables, key);
-      const previous = deps.mergedTables[key];
+      if (Object.hasOwn(deps.mergedTables, key)) {
+        throw new Error(
+          `Plugin "${plugin.name}" cannot overwrite already registered table "${key}"`,
+        );
+      }
 
       deps.mergedTables[key] = table;
       summary.tableNames.push(key);
       ledger.track(`table:${key}`, () => {
-        if (existed) {
-          deps.mergedTables[key] = previous;
-        } else {
-          delete deps.mergedTables[key];
-        }
+        delete deps.mergedTables[key];
       });
     }
   };
@@ -113,49 +115,12 @@ export async function registerPlugin(params: RegisterPluginParams): Promise<Load
     }
   };
 
-  const trackedProviders: ProviderRegistryLike = {
-    register: <K extends ProviderKind>(kind: K, provider: ProviderMap[K]) => {
-      const previousDefault = deps.providers.getDefaultId(kind);
-
-      deps.providers.register(kind, provider);
-      ledger.track(`provider:${kind}:${provider.id}`, () => {
-        deps.providers.unregister(kind, provider.id);
-
-        if (previousDefault && deps.providers.has(kind, previousDefault)) {
-          deps.providers.setDefault(kind, previousDefault);
-        }
-      });
-    },
-    replace: <K extends ProviderKind>(kind: K, provider: ProviderMap[K]) => {
-      const existed = deps.providers.has(kind, provider.id);
-      const previousDefault = deps.providers.getDefaultId(kind);
-      const previous = deps.providers.replace(kind, provider);
-
-      ledger.track(`provider:${kind}:${provider.id}`, () => {
-        if (existed && previous) {
-          deps.providers.replace(kind, previous);
-        } else {
-          deps.providers.unregister(kind, provider.id);
-        }
-
-        if (previousDefault && deps.providers.has(kind, previousDefault)) {
-          deps.providers.setDefault(kind, previousDefault);
-        }
-      });
-
-      return previous;
-    },
-    unregister: <K extends ProviderKind>(kind: K, id: string) =>
-      deps.providers.unregister(kind, id),
-    get: <K extends ProviderKind>(kind: K, id?: string) => deps.providers.get(kind, id),
-    getNotificationByChannel: (channel: string) => deps.providers.getNotificationByChannel(channel),
-    setDefault: <K extends ProviderKind>(kind: K, id: string) =>
-      deps.providers.setDefault(kind, id),
-    list: () => deps.providers.list(),
-    listWithDefaults: <K extends ProviderKind>(kind: K) => deps.providers.listWithDefaults(kind),
-    healthCheckAll: () => deps.providers.healthCheckAll(),
-    shutdownAll: () => deps.providers.shutdownAll(),
-  };
+  const trackedProviders = createScopedProviderFacade(deps.providers, plugin.name, ledger, {
+    allowReplace: true,
+  });
+  const trackedRbac = createScopedRbacFacade(deps.rbac, plugin.name, ledger);
+  const trackedEvents = createScopedEventBusFacade(deps.events, plugin.name, ledger);
+  const trackedCron = createScopedCronFacade(deps.cron, plugin.name, ledger);
 
   const trackedWorkflows: WorkflowEngineLike = {
     registerWorkflow: (workflow) => deps.workflows.registerWorkflow(workflow),
@@ -171,36 +136,6 @@ export async function registerPlugin(params: RegisterPluginParams): Promise<Load
     execute: (workflow, input, metadata, options) =>
       deps.workflows.execute(workflow, input, metadata, options),
     recoverStaleRuns: (staleThresholdMs) => deps.workflows.recoverStaleRuns(staleThresholdMs),
-  };
-
-  const trackedEvents = {
-    emit: deps.events.emit.bind(deps.events),
-    subscribe: <K extends keyof ZayEventMap>(
-      event: K,
-      subscriber: EventSubscriber<ZayEventMap[K]>,
-    ) => {
-      const unsub = deps.events.subscribe(event, subscriber);
-
-      ledger.track(`event:${String(event)}`, () => {
-        unsub();
-      });
-
-      return unsub;
-    },
-  };
-
-  const trackedCron: CronSchedulerLike = {
-    schedule: (name, pattern, handler) => {
-      deps.cron.schedule(name, pattern, handler);
-      ledger.track(`cron:${name}`, () => {
-        deps.cron.unschedule?.(name);
-      });
-    },
-    unschedule: (name) => deps.cron.unschedule?.(name) ?? false,
-    trigger: (name) => deps.cron.trigger(name),
-    list: () => deps.cron.list(),
-    start: () => deps.cron.start(),
-    stopAll: () => deps.cron.stopAll(),
   };
 
   const mountScopedRouter = (
@@ -245,6 +180,10 @@ export async function registerPlugin(params: RegisterPluginParams): Promise<Load
     }
 
     if (plugin.permissions) {
+      for (const perm of plugin.permissions) {
+        assertSafeExtensionPermission(plugin.name, perm.key);
+      }
+
       const existingPerms = new Map(deps.rbac.listPermissions().map((p) => [p.key, p]));
 
       for (const perm of plugin.permissions) {
@@ -266,6 +205,7 @@ export async function registerPlugin(params: RegisterPluginParams): Promise<Load
       const existingRoles = new Map(deps.rbac.listRoles().map((r) => [r.id, r]));
 
       for (const role of plugin.roles) {
+        assertSafeExtensionRole(plugin.name, role);
         const previous = existingRoles.get(role.id);
 
         deps.rbac.registerRole(role);
@@ -285,33 +225,14 @@ export async function registerPlugin(params: RegisterPluginParams): Promise<Load
       workflows: trackedWorkflows,
       events: trackedEvents,
       cron: trackedCron,
-      rbac: deps.rbac,
+      rbac: trackedRbac,
       remoteQuery: deps.remoteQuery,
       mountStoreRouter: (basePath, router) => mountScopedRouter("store", basePath, router),
       mountAdminRouter: (basePath, router) => mountScopedRouter("admin", basePath, router),
       registerTables,
       registerLinks,
       registerPublicConfig: (namespace, data) => {
-        const key = namespace.trim();
-
-        if (!key) {
-          return;
-        }
-
-        const existed = Object.hasOwn(deps.publicPluginConfig, key);
-        const previous = existed ? { ...deps.publicPluginConfig[key] } : undefined;
-
-        deps.publicPluginConfig[key] = {
-          ...(deps.publicPluginConfig[key] ?? {}),
-          ...data,
-        };
-        ledger.track(`publicConfig:${key}`, () => {
-          if (existed && previous !== undefined) {
-            deps.publicPluginConfig[key] = previous;
-          } else {
-            delete deps.publicPluginConfig[key];
-          }
-        });
+        registerSafePublicConfig(deps.publicPluginConfig, plugin.name, namespace, data, ledger);
       },
       registerRuntimeAdapters: (adapters) => {
         deps.registerRuntimeAdapters?.(adapters);

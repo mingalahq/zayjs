@@ -187,12 +187,16 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
       }
     }
 
+    if (!result.handled && result.reason) {
+      zayLogger.warn("[zay:payment] Payment webhook not handled", {
+        providerId,
+        reason: result.reason,
+      });
+    }
+
     return respond.ok(c, {
       received: true,
       handled: result.handled,
-      event: result.event ?? null,
-      paymentId: result.paymentId ?? null,
-      reason: result.reason ?? null,
     });
   });
 

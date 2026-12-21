@@ -27,7 +27,9 @@ export function parseRedisConnectionOptions(redisUrl: string): RedisOptions {
   try {
     parsed = new URL(trimmed);
   } catch {
-    throw new Error(`[@zay/queue-bullmq] Invalid Redis URL "${redisUrl}".`);
+    throw new Error(
+      '[@zay/queue-bullmq] Invalid Redis URL (value redacted; expected "redis://" or "rediss://").',
+    );
   }
 
   if (!SUPPORTED_PROTOCOLS.has(parsed.protocol)) {

@@ -190,18 +190,21 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
     );
   }
 
-  // 2. Reject privileged session / system / server-side file commands
+  // 2. Reject privileged session / system / dynamic SQL / server-side file commands
   if (
-    /\b(?:SET\s+(?:LOCAL\s+|SESSION\s+)?ROLE|RESET\s+ROLE|COPY\s+|CREATE\s+EXTENSION|ALTER\s+(?:SYSTEM|ROLE|USER|DATABASE|SCHEMA)|DO(?:\s|$|')|CREATE\s+(?:OR\s+REPLACE\s+)?(?:FUNCTION|PROCEDURE|TRIGGER)\b|CALL\s+|GRANT\s+|REVOKE\s+|LOCK\s+TABLE\b)/i.test(
+    /^SET\s+(?:LOCAL\s+|SESSION\s+|TRANSACTION\s+)?(?:ROLE|SEARCH_PATH|CONSTRAINTS|SESSION|CONFIG|[a-zA-Z_][a-zA-Z0-9_.]*\s*(?:=|TO\b))/i.test(
       withoutTrailingSemi,
     ) ||
-    /\b(?:pg_read_file|pg_read_binary_file|pg_ls_dir|pg_stat_file|lo_import|lo_export|dblink(?:_exec|_connect|_send_query)?)\s*\(/i.test(
+    /\b(?:SET\s+(?:LOCAL\s+|SESSION\s+)?ROLE|RESET\s+(?:ROLE|ALL|[a-zA-Z_])|PREPARE\s+|EXECUTE\s+|DEALLOCATE\s+|LISTEN\s+|NOTIFY\s+|COPY\s+|CREATE\s+EXTENSION|ALTER\s+(?:SYSTEM|ROLE|USER|DATABASE|SCHEMA)|DO(?:\s|$|')|CREATE\s+(?:OR\s+REPLACE\s+)?(?:FUNCTION|PROCEDURE|TRIGGER)\b|CALL\s+|GRANT\s+|REVOKE\s+|LOCK\s+TABLE\b)/i.test(
+      withoutTrailingSemi,
+    ) ||
+    /\b(?:pg_read_file|pg_read_binary_file|pg_ls_dir|pg_stat_file|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|current_setting|query_to_xml|table_to_xml|cursor_to_xml|query_to_xmlschema|lo_import|lo_export|dblink(?:_exec|_connect|_send_query)?)\s*\(/i.test(
       withoutTrailingSemi,
     )
   ) {
     throw new ModuleDatabaseIsolationError(
       scope.moduleName,
-      "Privileged PostgreSQL session, routine, permission, or file commands are forbidden in module queries",
+      "Privileged PostgreSQL session, dynamic SQL, routine, permission, or file commands are forbidden in module queries",
     );
   }
 
@@ -246,13 +249,25 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
   // 4. Enforce read targets in "scoped" mode (including comma-separated FROM table lists)
   if (scope.trustLevel === "scoped") {
     const checkReadTarget = (rawTarget: string, afterToken: string) => {
-      const tableName = normalizeTableToken(rawTarget);
+      const cleaned = rawTarget.replace(/"/g, "").trim().toLowerCase();
+      const parts = cleaned.split(".");
+      const isSchemaQualified = parts.length > 1;
+      const schemaName = isSchemaQualified ? parts[0] : undefined;
+      const tableName = parts[parts.length - 1] ?? cleaned;
       const isFunctionCall = /^\s*\(/.test(afterToken);
+
+      if (isSchemaQualified && schemaName && schemaName !== "public") {
+        throw new ModuleDatabaseIsolationError(
+          scope.moduleName,
+          `Read access to non-public schema "${schemaName}" is denied for scoped module`,
+          cleaned,
+        );
+      }
 
       if (
         tableName &&
         !isFunctionCall &&
-        !cteAliases.has(tableName) &&
+        (isSchemaQualified || !cteAliases.has(tableName)) &&
         !isOwnedTable(tableName, scope) &&
         !readAllowed.has(tableName)
       ) {

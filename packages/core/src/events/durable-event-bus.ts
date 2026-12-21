@@ -29,48 +29,65 @@ export function signWebhookPayload(secret: string, timestamp: string, rawBody: s
   return `t=${timestamp},v1=${digest}`;
 }
 
+const DEFAULT_WEBHOOK_TOLERANCE_SECONDS = 300;
+
 export function verifyWebhookSignature(
   secret: string,
   signatureHeader: string,
   rawBody: string,
   options?: VerifyWebhookSignatureOptions,
 ): boolean {
-  const parts = Object.fromEntries(
-    signatureHeader
-      .split(",")
-      .map((pair) => pair.trim().split("="))
-      .filter((entry): entry is [string, string] => entry.length === 2),
-  );
-  const timestamp = parts.t;
-  const provided = parts.v1;
+  let timestamp: string | undefined;
+  const signatures: string[] = [];
 
-  if (!timestamp || !provided) {
+  for (const rawPair of signatureHeader.split(",")) {
+    const trimmed = rawPair.trim();
+    const eqIndex = trimmed.indexOf("=");
+
+    if (eqIndex <= 0) {
+      continue;
+    }
+
+    const key = trimmed.slice(0, eqIndex).trim();
+    const val = trimmed.slice(eqIndex + 1).trim();
+
+    if (key === "t" && timestamp === undefined) {
+      timestamp = val;
+    } else if (key === "v1" && val.length > 0) {
+      signatures.push(val);
+    }
+  }
+
+  if (!timestamp || signatures.length === 0 || !/^\d+$/.test(timestamp)) {
     return false;
   }
 
-  if (options?.toleranceSeconds !== undefined) {
-    if (!/^\d+$/.test(timestamp)) {
-      return false;
-    }
+  const toleranceSeconds =
+    options?.toleranceSeconds === undefined
+      ? DEFAULT_WEBHOOK_TOLERANCE_SECONDS
+      : options.toleranceSeconds;
 
+  if (toleranceSeconds !== null) {
     const parsedTs = Number(timestamp);
-    const nowSec = Math.floor((options.nowMs ?? Date.now()) / 1000);
+    const nowSec = Math.floor((options?.nowMs ?? Date.now()) / 1000);
 
-    if (Math.abs(nowSec - parsedTs) > Math.max(0, options.toleranceSeconds)) {
+    if (Math.abs(nowSec - parsedTs) > Math.max(0, toleranceSeconds)) {
       return false;
     }
   }
 
   const expected = createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
+  const expectedBuf = Buffer.from(expected, "utf8");
 
-  const a = Buffer.from(provided, "utf8");
-  const b = Buffer.from(expected, "utf8");
+  for (const provided of signatures) {
+    const providedBuf = Buffer.from(provided, "utf8");
 
-  if (a.length !== b.length) {
-    return false;
+    if (providedBuf.length === expectedBuf.length && timingSafeEqual(providedBuf, expectedBuf)) {
+      return true;
+    }
   }
 
-  return timingSafeEqual(a, b);
+  return false;
 }
 
 const MAX_TRACKED_DELIVERED_EVENTS = 5_000;

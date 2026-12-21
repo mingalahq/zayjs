@@ -63,6 +63,34 @@ export function collectZoneWidgets(
   return widgets.sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }
 
+const RESERVED_CORE_ADMIN_PATHS = new Set([
+  "/",
+  "/login",
+  "/setup",
+  "/invite",
+  "/orders",
+  "/draft-orders",
+  "/products",
+  "/inventory",
+  "/customers",
+  "/promotions",
+  "/price-lists",
+  "/settings",
+]);
+
+function isReservedCoreAdminPath(normalizedPath: string): boolean {
+  for (const reserved of RESERVED_CORE_ADMIN_PATHS) {
+    if (
+      normalizedPath === reserved ||
+      (reserved !== "/" && normalizedPath.startsWith(`${reserved}/`))
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function collectAdminRoutes(
   extensions: readonly ReactAdminExtension[],
   grantedPermissions: readonly PermissionString[] = [],
@@ -74,7 +102,7 @@ export function collectAdminRoutes(
     for (const route of extension.routes ?? []) {
       const normalizedPath = normalizeAdminRoutePath(route.path);
 
-      if (seenPaths.has(normalizedPath)) {
+      if (seenPaths.has(normalizedPath) || isReservedCoreAdminPath(normalizedPath)) {
         continue;
       }
 

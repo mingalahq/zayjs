@@ -8,7 +8,9 @@ import type {
   PaymentWebhookEvent,
   ProviderRegistryLike,
 } from "@zay/types";
+import { ZAY_ERROR_CODES } from "@zay/types";
 import { getErrorMessage } from "@zay/utils";
+import { ZayHttpError } from "#http/utils";
 import { logNonCriticalError, zayLogger } from "#kernel/logger";
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["canceled", "error", "refunded", "partially_refunded"]);
@@ -179,6 +181,18 @@ export class PaymentService {
 
     if (!provider.handleWebhook) {
       return { handled: false, reason: `Provider "${providerId}" has no handleWebhook handler` };
+    }
+
+    if (provider.verifyWebhookSignature) {
+      const valid = await provider.verifyWebhookSignature(rawBody, headers);
+
+      if (!valid) {
+        throw new ZayHttpError(
+          401,
+          ZAY_ERROR_CODES.UNAUTHORIZED,
+          "Invalid payment webhook signature.",
+        );
+      }
     }
 
     const event = await provider.handleWebhook(rawBody, headers);

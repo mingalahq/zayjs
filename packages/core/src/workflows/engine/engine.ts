@@ -49,6 +49,18 @@ export class WorkflowEngine implements WorkflowEngineLike {
   constructor(private readonly executionRepo?: WorkflowExecutionRepository) {}
 
   registerWorkflow<TInput, TOutput>(workflow: WorkflowDefinition<TInput, TOutput>): void {
+    const existing = this.definitions.get(workflow.name);
+
+    if (existing) {
+      if (existing === (workflow as WorkflowDefinition<unknown, unknown>)) {
+        return;
+      }
+
+      throw new Error(
+        `Workflow "${workflow.name}" is already registered and cannot be overwritten`,
+      );
+    }
+
     this.definitions.set(workflow.name, workflow as WorkflowDefinition<unknown, unknown>);
 
     if (workflow.steps) {
@@ -91,8 +103,43 @@ export class WorkflowEngine implements WorkflowEngineLike {
       return;
     }
 
+    const isAfterHook = hookName.endsWith(":after");
+    const hookTimeoutMs = 10_000;
+
     for (const handler of handlers) {
-      await handler(payload, ctx);
+      let clonedPayload = payload;
+
+      if (payload !== null && payload !== undefined && typeof payload === "object") {
+        try {
+          clonedPayload = structuredClone(payload);
+        } catch {
+          clonedPayload = payload;
+        }
+      }
+
+      let timer: ReturnType<typeof setTimeout> | undefined;
+
+      try {
+        await Promise.race([
+          Promise.resolve().then(() => handler(clonedPayload, { ...ctx })),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+              reject(new Error(`Workflow hook "${hookName}" timed out after ${hookTimeoutMs}ms`));
+            }, hookTimeoutMs);
+            timer.unref?.();
+          }),
+        ]);
+      } catch (err) {
+        if (isAfterHook) {
+          zayLogger.error(`[zay:workflow] Post-commit hook "${hookName}" failed:`, err);
+        } else {
+          throw err;
+        }
+      } finally {
+        if (timer) {
+          clearTimeout(timer);
+        }
+      }
     }
   }
 

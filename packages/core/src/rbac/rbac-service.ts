@@ -130,6 +130,12 @@ export class RbacService implements RbacServiceLike {
   }
 
   async saveRole(role: RoleDefinition): Promise<RoleDefinition> {
+    const existing = this.roles.get(role.id);
+
+    if (existing?.isSystem) {
+      throw new Error(`System role "${role.id}" cannot be modified`);
+    }
+
     const saved = this.repo ? await this.repo.upsertRole(role) : role;
     this.roles.set(saved.id, saved);
 
@@ -137,6 +143,12 @@ export class RbacService implements RbacServiceLike {
   }
 
   async removeRole(id: string): Promise<boolean> {
+    const existing = this.roles.get(id);
+
+    if (existing?.isSystem) {
+      throw new Error(`System role "${id}" cannot be deleted`);
+    }
+
     if (this.repo) {
       await this.repo.deleteRole(id);
     }
@@ -155,10 +167,22 @@ export class RbacService implements RbacServiceLike {
   }
 
   registerRole(role: RoleDefinition): void {
+    const existing = this.roles.get(role.id);
+
+    if (existing?.isSystem) {
+      throw new Error(`System role "${role.id}" cannot be overwritten`);
+    }
+
     this.roles.set(role.id, role);
   }
 
   deleteRole(id: string): boolean {
+    const existing = this.roles.get(id);
+
+    if (existing?.isSystem) {
+      throw new Error(`System role "${id}" cannot be deleted`);
+    }
+
     return this.roles.delete(id);
   }
 

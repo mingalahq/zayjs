@@ -1,3 +1,5 @@
+import { respond } from "@zay/module-sdk";
+import { ZAY_ERROR_CODES } from "@zay/types";
 import { Hono } from "hono";
 import { handleKernelError } from "#http/utils";
 import type { ZayHonoEnv, ZayHonoVariables } from "#rbac/middleware";
@@ -89,6 +91,14 @@ export class ModuleRouteDispatcher {
 
       for (const [basePath, bridge] of routerMap.entries()) {
         if (reqPath === basePath || reqPath.startsWith(`${basePath}/`)) {
+          if (mountPrefix === "/admin" && !c.get("principal")) {
+            return respond.error(c, {
+              status: 401,
+              code: ZAY_ERROR_CODES.UNAUTHORIZED,
+              message: "Authentication required for admin extension routes.",
+            });
+          }
+
           const subPath = reqPath.slice(basePath.length) || "/";
           const url = new URL(c.req.url);
 

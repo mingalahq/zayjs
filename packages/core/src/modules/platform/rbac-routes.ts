@@ -81,6 +81,10 @@ export function createRbacAdminRouter(
       throw new ZayHttpError(404, "NOT_FOUND", "Role not found");
     }
 
+    if (existing.isSystem) {
+      throw new ZayHttpError(403, "FORBIDDEN", "Built-in system roles cannot be modified");
+    }
+
     const parsed = await parseJsonBody(c, updateRoleSchema);
     const updated = await rbac.saveRole({
       ...existing,

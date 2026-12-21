@@ -222,6 +222,23 @@ export async function createZayKernel(
     logger,
   });
 
+  adminApp.route(
+    "/kernel",
+    createKernelMetaAdminRouter({
+      version: ZAY_KERNEL_VERSION,
+      getQueueMode: () => container.queueMode,
+      workerMode: container.workerMode,
+      getPlugins: () => loadedPlugins,
+      getCustomModules: () => loadedModules,
+      getMigrationPlans: () => container.moduleRegistry.getMigrationPlans(),
+      adminExtensions: container.adminExtensions,
+      providers: container.providers,
+      rbac: container.rbac,
+      linkRegistry: container.linkRegistry,
+      cron: container.cron,
+    }),
+  );
+
   try {
     loadedPlugins = await loader.loadAll(config.plugins ?? []);
     loadedModules = await moduleLoader.loadAll(config.modules ?? []);
@@ -240,23 +257,6 @@ export async function createZayKernel(
     await cleanupPartialBoot();
     throw err;
   }
-
-  adminApp.route(
-    "/kernel",
-    createKernelMetaAdminRouter({
-      version: ZAY_KERNEL_VERSION,
-      getQueueMode: () => container.queueMode,
-      workerMode: container.workerMode,
-      getPlugins: () => loadedPlugins,
-      getCustomModules: () => loadedModules,
-      getMigrationPlans: () => container.moduleRegistry.getMigrationPlans(),
-      adminExtensions: container.adminExtensions,
-      providers: container.providers,
-      rbac: container.rbac,
-      linkRegistry: container.linkRegistry,
-      cron: container.cron,
-    }),
-  );
 
   app.route("/store", storeApp);
   app.route("/admin", adminApp);

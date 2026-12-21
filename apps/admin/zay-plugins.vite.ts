@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import type { Plugin } from "vite";
@@ -37,7 +37,16 @@ function isLocalSpecifier(specifier: string): boolean {
 }
 
 function resolveLocalAdminEntry(specifier: string, repoRoot: string): string | null {
-  const absDir = path.isAbsolute(specifier) ? specifier : path.resolve(repoRoot, specifier);
+  const realRoot = existsSync(repoRoot) ? realpathSync(repoRoot) : path.resolve(repoRoot);
+  const absDir = path.isAbsolute(specifier)
+    ? path.resolve(specifier)
+    : path.resolve(repoRoot, specifier);
+
+  const realDir = existsSync(absDir) ? realpathSync(absDir) : absDir;
+
+  if (realDir !== realRoot && !realDir.startsWith(`${realRoot}${path.sep}`)) {
+    return null;
+  }
 
   const candidates = [
     path.join(absDir, "src/admin.tsx"),
@@ -49,7 +58,11 @@ function resolveLocalAdminEntry(specifier: string, repoRoot: string): string | n
 
   for (const candidate of candidates) {
     if (existsSync(candidate) && statSync(candidate).isFile()) {
-      return candidate;
+      const realCandidate = realpathSync(candidate);
+
+      if (realCandidate.startsWith(`${realRoot}${path.sep}`)) {
+        return candidate;
+      }
     }
   }
 

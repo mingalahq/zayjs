@@ -37,8 +37,11 @@ export interface DurableEventBusOptions {
 }
 
 export interface VerifyWebhookSignatureOptions {
-  /** Reject signatures whose `t=` Unix timestamp differs from now by more than this many seconds. */
-  toleranceSeconds?: number;
+  /**
+   * Reject signatures whose `t=` Unix timestamp differs from now by more than this many seconds.
+   * Defaults to `300` (5 minutes). Pass `null` explicitly to disable replay timestamp validation.
+   */
+  toleranceSeconds?: number | null;
   /** Current wall-clock timestamp in milliseconds (primarily for deterministic testing). */
   nowMs?: number;
 }
