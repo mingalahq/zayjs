@@ -2,6 +2,7 @@ import type { LinkRegistry, WorkflowExecutionRepository } from "@zay/db/internal
 import { respond } from "@zay/module-sdk";
 import type {
   CronSchedulerLike,
+  KernelMetaDTO,
   LoadedModuleSummary,
   ModuleAdminMetadata,
   ModuleMigrationPlan,
@@ -65,7 +66,7 @@ export function createKernelMetaAdminRouter(deps: KernelMetaRouterDeps): Hono<Za
       },
     );
 
-    return respond.ok(c, {
+    const meta: KernelMetaDTO = {
       framework: "zay",
       version: deps.version,
       persistence: "postgres",
@@ -83,7 +84,9 @@ export function createKernelMetaAdminRouter(deps: KernelMetaRouterDeps): Hono<Za
       roles: deps.rbac.listRoles(),
       links,
       cronJobs: deps.cron.list(),
-    });
+    };
+
+    return respond.ok(c, meta);
   });
 
   return router;

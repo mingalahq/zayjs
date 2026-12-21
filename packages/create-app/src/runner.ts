@@ -1,6 +1,16 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import {
+  assertDirectoryWritable,
+  type CliLogger,
+  NonEmptyTargetDirectoryError,
+  toPackageSlug,
+  VALID_NPM_PACKAGE_NAME_REGEX,
+} from "@zay/utils";
 import { renderAppFiles } from "./templates.js";
+
+export { NonEmptyTargetDirectoryError };
+export type AppCliLogger = CliLogger;
 
 export interface CreateAppOptions {
   /** Store application package name, e.g. `my-store` or `@acme/store`. */
@@ -29,25 +39,8 @@ export class InvalidAppArgumentsError extends Error {
   }
 }
 
-export class NonEmptyTargetDirectoryError extends Error {
-  readonly targetDir: string;
-
-  constructor(targetDir: string) {
-    super(
-      `Target directory "${targetDir}" already exists and is not empty. ` +
-        "Choose an empty directory or re-run with --force to overwrite generated files.",
-    );
-    this.name = "NonEmptyTargetDirectoryError";
-    this.targetDir = targetDir;
-  }
-}
-
 export function toSlug(name: string): string {
-  const unscoped = name.includes("/") ? (name.split("/")[1] ?? name) : name;
-  return unscoped
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase();
+  return toPackageSlug(name);
 }
 
 export function toDisplayName(slug: string): string {
@@ -58,7 +51,6 @@ export function toDisplayName(slug: string): string {
     .join(" ");
 }
 
-const VALID_PACKAGE_NAME_REGEX = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 const VALID_CURRENCY_REGEX = /^[a-z]{3}$/;
 
 const USAGE = [
@@ -159,31 +151,12 @@ export function parseAppArgs(argv: readonly string[]): ParsedAppArgs {
 }
 
 async function assertTargetDirectoryWritable(targetDir: string, force: boolean): Promise<void> {
-  try {
-    const entries = await readdir(targetDir);
-
-    if (!force && entries.length > 0) {
-      throw new NonEmptyTargetDirectoryError(targetDir);
-    }
-  } catch (error) {
-    if (error instanceof NonEmptyTargetDirectoryError) {
-      throw error;
-    }
-
-    const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
-
-    if (code === "ENOENT") {
-      return;
-    }
-
-    if (code === "ENOTDIR") {
-      throw new InvalidAppArgumentsError(
-        `Target path "${targetDir}" exists and is not a directory.`,
-      );
-    }
-
-    throw error;
-  }
+  return assertDirectoryWritable(
+    targetDir,
+    force,
+    readdir,
+    (dir) => new InvalidAppArgumentsError(`Target path "${dir}" exists and is not a directory.`),
+  );
 }
 
 /** Scaffolds a standalone ZayJS store application on disk. */
@@ -191,7 +164,7 @@ export async function createApp(options: CreateAppOptions): Promise<CreateAppRes
   const trimmedName = options.name.trim();
   const slug = toSlug(trimmedName);
 
-  if (!trimmedName || !VALID_PACKAGE_NAME_REGEX.test(trimmedName) || !slug) {
+  if (!trimmedName || !VALID_NPM_PACKAGE_NAME_REGEX.test(trimmedName) || !slug) {
     throw new InvalidAppArgumentsError(
       `Invalid app name "${options.name}". Provide a valid lowercase npm package name (e.g. "my-store").`,
     );
@@ -233,11 +206,6 @@ export async function createApp(options: CreateAppOptions): Promise<CreateAppRes
   }
 
   return { targetDir, files: Object.keys(files).sort() };
-}
-
-export interface AppCliLogger {
-  log: (message: string) => void;
-  error: (message: string, ...args: unknown[]) => void;
 }
 
 /** Executes the `create-zay-app` CLI and returns its process exit code. */

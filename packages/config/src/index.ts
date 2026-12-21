@@ -22,9 +22,11 @@ export {
 } from "./env.js";
 export {
   createTrustedOriginsResolver,
+  isPrivateIpv4,
   isPrivateLanHostname,
   isPrivateLanOrigin,
   normalizeOrigin,
+  parseIpv4Octets,
   parseOriginList,
   resolveCorsOrigin,
 } from "./origins.js";

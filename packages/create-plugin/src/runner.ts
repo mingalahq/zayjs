@@ -1,6 +1,18 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import {
+  assertDirectoryWritable,
+  type CliLogger,
+  NonEmptyTargetDirectoryError,
+  toCamelIdentifier,
+  toPackageSlug,
+  toPascalIdentifier,
+  VALID_NPM_PACKAGE_NAME_REGEX,
+} from "@zay/utils";
 import { renderPluginFiles } from "./templates.js";
+
+export { NonEmptyTargetDirectoryError };
+export type PluginCliLogger = CliLogger;
 
 export interface CreatePluginOptions {
   /** Plugin package name, e.g. `zay-plugin-s3` or `@acme/zay-plugin-stripe`. */
@@ -23,49 +35,19 @@ export class InvalidPluginArgumentsError extends Error {
   }
 }
 
-export class NonEmptyTargetDirectoryError extends Error {
-  readonly targetDir: string;
-
-  constructor(targetDir: string) {
-    super(
-      `Target directory "${targetDir}" already exists and is not empty. ` +
-        "Choose an empty directory or re-run with --force to overwrite generated files.",
-    );
-    this.name = "NonEmptyTargetDirectoryError";
-    this.targetDir = targetDir;
-  }
-}
-
 export function toSlug(name: string): string {
-  const unscoped = name.includes("/") ? (name.split("/")[1] ?? name) : name;
-  return unscoped
-    .replace(/^zay-plugin-/, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase();
+  return toPackageSlug(name, /^zay-plugin-/);
 }
 
 export function toPascal(slug: string): string {
-  const joined = slug
-    .split("-")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("");
-
-  if (!joined) {
-    return "Custom";
-  }
-
-  return /^[0-9]/.test(joined) ? `Plugin${joined}` : joined;
+  return toPascalIdentifier(slug, "Plugin");
 }
 
 export function toCamel(slug: string): string {
-  const pascal = toPascal(slug);
-  return pascal.charAt(0).toLowerCase() + pascal.slice(1);
+  return toCamelIdentifier(slug, "Plugin");
 }
 
 const KNOWN_FLAGS = new Set(["--force", "--help", "-h"]);
-const VALID_PACKAGE_NAME_REGEX = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 
 const USAGE = [
   "Usage: create-zay-plugin <plugin-name> [target-directory] [--force]",
@@ -112,31 +94,12 @@ export function parsePluginArgs(argv: readonly string[]): ParsedPluginArgs {
 }
 
 async function assertTargetDirectoryWritable(targetDir: string, force: boolean): Promise<void> {
-  try {
-    const entries = await readdir(targetDir);
-
-    if (!force && entries.length > 0) {
-      throw new NonEmptyTargetDirectoryError(targetDir);
-    }
-  } catch (error) {
-    if (error instanceof NonEmptyTargetDirectoryError) {
-      throw error;
-    }
-
-    const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
-
-    if (code === "ENOENT") {
-      return;
-    }
-
-    if (code === "ENOTDIR") {
-      throw new InvalidPluginArgumentsError(
-        `Target path "${targetDir}" exists and is not a directory.`,
-      );
-    }
-
-    throw error;
-  }
+  return assertDirectoryWritable(
+    targetDir,
+    force,
+    readdir,
+    (dir) => new InvalidPluginArgumentsError(`Target path "${dir}" exists and is not a directory.`),
+  );
 }
 
 /** Scaffolds a ZayJS infrastructure plugin package on disk. */
@@ -144,7 +107,7 @@ export async function createPlugin(options: CreatePluginOptions): Promise<Create
   const trimmedName = options.name.trim();
   const slug = toSlug(trimmedName);
 
-  if (!trimmedName || !VALID_PACKAGE_NAME_REGEX.test(trimmedName) || !slug) {
+  if (!trimmedName || !VALID_NPM_PACKAGE_NAME_REGEX.test(trimmedName) || !slug) {
     throw new InvalidPluginArgumentsError(
       `Invalid plugin name "${options.name}". Provide a valid lowercase npm package name (e.g. "zay-plugin-s3" or "@acme/zay-plugin-stripe").`,
     );
@@ -168,11 +131,6 @@ export async function createPlugin(options: CreatePluginOptions): Promise<Create
   }
 
   return { targetDir, files: Object.keys(files).sort() };
-}
-
-export interface PluginCliLogger {
-  log: (message: string) => void;
-  error: (message: string, ...args: unknown[]) => void;
 }
 
 /** Executes the `create-zay-plugin` CLI and returns its process exit code. */

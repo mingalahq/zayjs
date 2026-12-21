@@ -12,6 +12,7 @@ import type { ZayHonoEnv } from "#rbac/middleware";
 import { sortByManifestDependencies } from "../loader-utils.js";
 import { type ZayLogger, zayLogger } from "../logger.js";
 import { isModuleDeclaration, resolveModuleDeclaration } from "../module-resolver.js";
+import { ZAY_KERNEL_VERSION } from "../version.js";
 import {
   healthCheckModules,
   startAllModules,
@@ -27,8 +28,6 @@ import type {
   ResolvedModuleEntry,
 } from "./types.js";
 
-const DEFAULT_CORE_VERSION = "0.1.0";
-
 export class ModuleLoader {
   private readonly loaded = new Map<string, ActiveModuleRecord>();
   private readonly dispatcher: ModuleRouteDispatcher;
@@ -41,7 +40,7 @@ export class ModuleLoader {
   }
 
   private validateCompatibility(mod: ZayModule<Hono<ZayHonoEnv>, Record<string, unknown>>): void {
-    const coreVersion = this.deps.coreVersion ?? DEFAULT_CORE_VERSION;
+    const coreVersion = this.deps.coreVersion ?? ZAY_KERNEL_VERSION;
 
     if (
       mod.manifest.compatibility?.core &&

@@ -10,6 +10,7 @@ import type { ZayHonoEnv } from "#rbac/middleware";
 import { importPackageFromWorkspace, sortByManifestDependencies } from "../loader-utils.js";
 import { type ZayLogger, zayLogger } from "../logger.js";
 import { ModuleRouteDispatcher } from "../modules/module-route-dispatcher.js";
+import { ZAY_KERNEL_VERSION } from "../version.js";
 import { teardownAllPlugins, teardownPluginRecord } from "./plugin-lifecycle.js";
 import { registerPlugin } from "./plugin-registration.js";
 import type {
@@ -18,8 +19,6 @@ import type {
   PluginLoaderDeps,
   ResolvedPluginEntry,
 } from "./types.js";
-
-const DEFAULT_CORE_VERSION = "0.1.0";
 
 function isPluginDeclaration(entry: ZayPluginEntry): entry is ZayPluginDeclaration {
   return (
@@ -99,7 +98,7 @@ export class PluginLoader {
       capabilities: plugin.capabilities,
     });
 
-    const coreVersion = this.deps.coreVersion ?? DEFAULT_CORE_VERSION;
+    const coreVersion = this.deps.coreVersion ?? ZAY_KERNEL_VERSION;
 
     if (
       plugin.compatibility?.core &&

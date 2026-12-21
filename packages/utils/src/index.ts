@@ -34,6 +34,15 @@ export {
 export { formatOrderNumber } from "./order.js";
 export { hasPermissionMatch, matchPermission } from "./permissions.js";
 export {
+  assertDirectoryWritable,
+  type CliLogger,
+  NonEmptyTargetDirectoryError,
+  toCamelIdentifier,
+  toPackageSlug,
+  toPascalIdentifier,
+  VALID_NPM_PACKAGE_NAME_REGEX,
+} from "./scaffold.js";
+export {
   compareSemver,
   type ParsedSemver,
   parseSemver,

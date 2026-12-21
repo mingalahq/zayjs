@@ -166,8 +166,7 @@ export function createQueuesAdminRouter(
   });
 
   router.get("/webhooks/failed", requirePermission(rbac, "settings:read"), async (c) => {
-    const rawLimit = Number(c.req.query("limit") ?? "50");
-    const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, rawLimit)) : 50;
+    const { limit } = parsePagination(c, { defaultLimit: 50, maxLimit: 200 });
     const [jobs, stats] = await Promise.all([
       eventBus.queue.listFailed(limit),
       eventBus.queue.getStats(),

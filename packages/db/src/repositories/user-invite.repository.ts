@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { CreateInviteInput, StaffInviteDTO, StaffUserDTO } from "@zay/types";
 import { and, desc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -7,6 +7,7 @@ import { generateEntityId } from "../id.js";
 import { authSessions, authUsers } from "../schemas/auth.js";
 import { staffInvites } from "../schemas/platform.js";
 import { zayUserRoles } from "../schemas/rbac.js";
+import { hashSecretToken, safeTokenEquals } from "../token-utils.js";
 
 export interface UserInviteRepository {
   listStaffUsers(): Promise<StaffUserDTO[]>;
@@ -30,21 +31,6 @@ export interface UserInviteRepository {
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const REVOKED_ROLE = "revoked";
 const NON_ADMIN_ROLES = new Set(["customer", "none", REVOKED_ROLE]);
-
-function hashInviteToken(token: string): string {
-  return `sha256:${createHash("sha256").update(token).digest("hex")}`;
-}
-
-function safeTokenEquals(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-
-  if (bufA.length !== bufB.length) {
-    return false;
-  }
-
-  return timingSafeEqual(bufA, bufB);
-}
 
 function resolveFallbackRoles(role: string): string[] {
   return NON_ADMIN_ROLES.has(role) ? [] : [role];
@@ -258,7 +244,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
       return null;
     }
 
-    const hashed = hashInviteToken(token);
+    const hashed = hashSecretToken(token);
     const [row] = await this.db
       .select()
       .from(staffInvites)
@@ -290,7 +276,7 @@ export class PostgresUserInviteRepository implements UserInviteRepository {
           id: generateEntityId("inv"),
           email: input.email.toLowerCase(),
           roleId: input.roleId,
-          token: hashInviteToken(rawToken),
+          token: hashSecretToken(rawToken),
           invitedBy: invitedBy ?? null,
           expiresAt: new Date(now.getTime() + INVITE_TTL_MS),
           createdAt: now,

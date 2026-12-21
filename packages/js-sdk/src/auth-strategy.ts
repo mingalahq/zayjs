@@ -1,7 +1,8 @@
+import { HTTP_HEADERS } from "@zay/types";
 import type { AuthMode, AuthStrategyConfig, ResolvedAuthRuntime, TokenStorage } from "./types.js";
 
-export const PUBLISHABLE_KEY_HEADER = "x-publishable-api-key";
-export const SET_AUTH_TOKEN_HEADER = "set-auth-token";
+export const PUBLISHABLE_KEY_HEADER = HTTP_HEADERS.PUBLISHABLE_API_KEY;
+export const SET_AUTH_TOKEN_HEADER = HTTP_HEADERS.SET_AUTH_TOKEN;
 
 export function createMemoryTokenStorage(initialToken: string | null = null): TokenStorage {
   let token: string | null = initialToken;

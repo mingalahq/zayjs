@@ -5,6 +5,7 @@ import { desc, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { generateEntityId } from "../id.js";
 import { webhookEndpoints } from "../schemas/platform.js";
+import { generatePrefixedToken } from "../token-utils.js";
 
 export interface WebhookRepository {
   list(): Promise<WebhookEndpointDTO[]>;
@@ -51,11 +52,8 @@ function decryptWebhookSecret(stored: string, key: Buffer): string {
 }
 
 function generateWebhookSecret(): { secret: string; redactedSecret: string } {
-  const raw = randomBytes(24).toString("hex");
-  const secret = `whsec_${raw}`;
-  const redactedSecret = `whsec_${raw.slice(0, 4)}***${raw.slice(-4)}`;
-
-  return { secret, redactedSecret };
+  const { token, redacted } = generatePrefixedToken("whsec_", 24);
+  return { secret: token, redactedSecret: redacted };
 }
 
 function matchesEventPattern(patterns: string[], eventName: string): boolean {

@@ -2,6 +2,7 @@ import { lookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
+import { isPrivateIpv4, parseIpv4Octets } from "@zay/config";
 import { ZayHttpError } from "#http/utils";
 
 const BLOCKED_HOSTNAMES = new Set(["localhost", "metadata.google.internal"]);
@@ -9,41 +10,19 @@ const BLOCKED_HOSTNAMES = new Set(["localhost", "metadata.google.internal"]);
 const BLOCKED_SUFFIXES = [".localhost", ".local", ".internal"];
 
 function isPrivateOrReservedIpv4(ip: string): boolean {
-  const parts = ip.split(".");
+  const octets = parseIpv4Octets(ip);
 
-  if (parts.length !== 4) {
+  if (!octets) {
     return true;
   }
 
-  const octets = parts.map((part) => Number(part));
-
-  if (octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) {
+  if (isPrivateIpv4(ip)) {
     return true;
   }
 
-  const [a, b] = octets as [number, number, number, number];
+  const [a, b] = octets;
 
-  if (a === 0 || a === 10 || a === 127) {
-    return true;
-  }
-
-  if (a === 100 && b >= 64 && b <= 127) {
-    return true;
-  }
-
-  if (a === 169 && b === 254) {
-    return true;
-  }
-
-  if (a === 172 && b >= 16 && b <= 31) {
-    return true;
-  }
-
-  if (a === 192 && b === 168) {
-    return true;
-  }
-
-  if (a >= 224) {
+  if (a === 0 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || a >= 224) {
     return true;
   }
 

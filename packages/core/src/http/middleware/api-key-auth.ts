@@ -1,6 +1,6 @@
 import type { LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
-import type { PermissionString } from "@zay/types";
+import { HTTP_HEADERS, type PermissionString, ZAY_ERROR_CODES } from "@zay/types";
 import type { MiddlewareHandler } from "hono";
 import type { PlatformService } from "#modules/platform/platform-service";
 import type { ZayHonoEnv } from "#rbac/middleware";
@@ -23,14 +23,14 @@ export function createPublishableKeyMiddleware(
   const required = options.required ?? false;
 
   return async (c, next) => {
-    const token = c.req.header("x-publishable-api-key")?.trim();
+    const token = c.req.header(HTTP_HEADERS.PUBLISHABLE_API_KEY)?.trim();
 
     if (!token) {
       if (required && c.req.path !== "/health" && !c.req.path.endsWith("/health")) {
         return respond.error(c, {
           status: 401,
-          code: "PUBLISHABLE_KEY_REQUIRED",
-          message: "A valid x-publishable-api-key header is required.",
+          code: ZAY_ERROR_CODES.PUBLISHABLE_KEY_REQUIRED,
+          message: `A valid ${HTTP_HEADERS.PUBLISHABLE_API_KEY} header is required.`,
         });
       }
 
@@ -44,7 +44,7 @@ export function createPublishableKeyMiddleware(
     if (apiKey?.type !== "publishable" || apiKey.revokedAt) {
       return respond.error(c, {
         status: 401,
-        code: "INVALID_API_KEY",
+        code: ZAY_ERROR_CODES.INVALID_API_KEY,
         message: "Publishable API key is invalid or revoked.",
       });
     }
@@ -81,7 +81,7 @@ export function createSecretKeyAuthMiddleware(
           if (apiKey?.type !== "secret" || apiKey.revokedAt) {
             return respond.error(c, {
               status: 401,
-              code: "INVALID_API_KEY",
+              code: ZAY_ERROR_CODES.INVALID_API_KEY,
               message: "Secret API key is invalid or revoked.",
             });
           }

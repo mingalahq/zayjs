@@ -1,9 +1,8 @@
 import { resolveCorsOrigin } from "@zay/config";
 import { respond } from "@zay/module-sdk";
 import type { MiddlewareHandler } from "hono";
+import { MUTATING_METHODS } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
-
-const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export interface CsrfOriginOptions {
   allowedOrigins: string[];

@@ -1,6 +1,8 @@
-export const IDEMPOTENCY_HEADER = "Idempotency-Key";
-export const IDEMPOTENCY_REPLAYED_HEADER = "X-Idempotency-Replayed";
-export const MAX_IDEMPOTENCY_KEY_LENGTH = 255;
+import { HTTP_HEADERS, MAX_IDEMPOTENCY_KEY_LENGTH } from "@zay/types";
+
+export const IDEMPOTENCY_HEADER = HTTP_HEADERS.IDEMPOTENCY_KEY;
+export const IDEMPOTENCY_REPLAYED_HEADER = HTTP_HEADERS.IDEMPOTENCY_REPLAYED;
+export { MAX_IDEMPOTENCY_KEY_LENGTH };
 
 function generateUuidV4(): string {
   const cryptoApi = globalThis.crypto;

@@ -53,6 +53,57 @@ export function parseOriginList(raw?: string): string[] {
 }
 
 /**
+ * Parses a dotted-quad IPv4 string into its 4 numeric octets (`0–255`), or returns `null`
+ * when the input is not a valid IPv4 address.
+ */
+export function parseIpv4Octets(ip: string): [number, number, number, number] | null {
+  const match = IPV4_PATTERN.exec(ip);
+
+  if (!match) {
+    return null;
+  }
+
+  const a = Number(match[1]);
+  const b = Number(match[2]);
+  const c = Number(match[3]);
+  const d = Number(match[4]);
+
+  if (a > 255 || b > 255 || c > 255 || d > 255) {
+    return null;
+  }
+
+  return [a, b, c, d];
+}
+
+/**
+ * Returns true if the dotted-quad IPv4 address belongs to loopback (`127.0.0.0/8`)
+ * or RFC-1918 private LAN ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`).
+ */
+export function isPrivateIpv4(ip: string): boolean {
+  const octets = parseIpv4Octets(ip);
+
+  if (!octets) {
+    return false;
+  }
+
+  const [a, b] = octets;
+
+  if (a === 127 || a === 10) {
+    return true;
+  }
+
+  if (a === 192 && b === 168) {
+    return true;
+  }
+
+  if (a === 172 && b >= 16 && b <= 31) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
  * Returns true if the hostname belongs to localhost, mDNS `.local`, or an
  * RFC-1918 private LAN range (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16).
  */
@@ -69,37 +120,7 @@ export function isPrivateLanHostname(hostname: string): boolean {
     return true;
   }
 
-  const match = IPV4_PATTERN.exec(lower);
-
-  if (!match) {
-    return false;
-  }
-
-  const octets = match.slice(1).map(Number);
-
-  if (octets.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
-    return false;
-  }
-
-  const [a, b] = octets;
-
-  if (a === 127) {
-    return true;
-  }
-
-  if (a === 10) {
-    return true;
-  }
-
-  if (a === 192 && b === 168) {
-    return true;
-  }
-
-  if (a === 172 && b !== undefined && b >= 16 && b <= 31) {
-    return true;
-  }
-
-  return false;
+  return isPrivateIpv4(lower);
 }
 
 /**

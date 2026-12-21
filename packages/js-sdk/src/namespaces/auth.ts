@@ -1,40 +1,14 @@
-import type { PermissionString } from "@zay/types";
+import type {
+  AdminAuthStatusDTO,
+  AdminAuthUser,
+  AdminSessionDTO,
+  InvitePreviewDTO,
+  StoreAuthUser,
+} from "@zay/types";
 import type { ZayHttpClient } from "../client.js";
 import type { ZayRequestOptions } from "../types.js";
 
-export interface AdminAuthUser {
-  id: string;
-  email: string;
-  name?: string;
-  role?: string;
-  roles?: string[];
-}
-
-export interface AdminSessionDTO {
-  user: AdminAuthUser;
-  roles: string[];
-  roleLabel: string;
-  permissions: PermissionString[];
-}
-
-export interface AdminAuthStatusDTO {
-  hasAdmin: boolean;
-  authEnabled: boolean;
-}
-
-export interface InvitePreviewDTO {
-  email: string;
-  roleId: string;
-  roleName: string;
-  expiresAt: string;
-}
-
-export interface StoreAuthUser {
-  id: string;
-  email: string;
-  name?: string;
-  role?: string;
-}
+export type { AdminAuthStatusDTO, AdminAuthUser, AdminSessionDTO, InvitePreviewDTO, StoreAuthUser };
 
 export function createAuthNamespace(client: ZayHttpClient) {
   return {

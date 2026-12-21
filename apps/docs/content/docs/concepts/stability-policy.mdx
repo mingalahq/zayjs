@@ -50,7 +50,7 @@ Application-facing entry points for `@zay/server`, `@zay/admin`, `@zay/storefron
 
 - Environment: `loadEnv`, `loadProxyEnv`, `ConfigValidationError`, `NodeEnv`, `WorkerMode`, `EnvConfig`, `ProxyEnvConfig`
 - Defaults: `PORTS`, `DEFAULTS`, `ADMIN_DEFAULTS`, `STOREFRONT_DEFAULTS`
-- Origins and CORS: `buildOriginUrl`, `getDefaultCorsOrigins`, `getDefaultTrustedOrigins`, `normalizeOrigin`, `parseOriginList`, `isPrivateLanHostname`, `isPrivateLanOrigin`, `resolveCorsOrigin`, `createTrustedOriginsResolver`
+- Origins and CORS: `buildOriginUrl`, `getDefaultCorsOrigins`, `getDefaultTrustedOrigins`, `normalizeOrigin`, `parseOriginList`, `parseIpv4Octets`, `isPrivateIpv4`, `isPrivateLanHostname`, `isPrivateLanOrigin`, `resolveCorsOrigin`, `createTrustedOriginsResolver`
 - Client URLs: `resolveClientApiUrl`
 
 The browser-safe `./client` subpath exposes only `resolveClientApiUrl`, `loadProxyEnv`, `ProxyEnvConfig`, `PORTS`, `STOREFRONT_DEFAULTS`, and `ADMIN_DEFAULTS`.
@@ -64,6 +64,7 @@ The browser-safe `./client` subpath exposes only `resolveClientApiUrl`, `loadPro
 - SemVer: `parseSemver`, `compareSemver`, `satisfiesSemverRange`, `ParsedSemver`
 - Permissions: `matchPermission`, `hasPermissionMatch`
 - Countries and currencies: `COUNTRY_PRESETS`, `COUNTRY_OPTIONS`, `CURRENCY_OPTIONS`, `DEFAULT_COUNTRY_CODE`, `DEFAULT_CURRENCY_CODE`, `DEFAULT_SUPPORTED_CURRENCY_CODES`, `getCountryPreset`, `getSuggestedCurrencyForCountry`, `toRegionCountryInput`, `CountryPreset`, `CountryPresetCode`, `CountryOption`, `CurrencyOption`, `RegionCountryInput`
+- CLI scaffolding: `VALID_NPM_PACKAGE_NAME_REGEX`, `NonEmptyTargetDirectoryError`, `CliLogger`, `toPackageSlug`, `toPascalIdentifier`, `toCamelIdentifier`, `assertDirectoryWritable`
 
 ### `@zay/ui`
 
@@ -80,7 +81,7 @@ Base UI and Tailwind v4 components, exported from the root entry and grouped bel
 
 ### `@zay/types`
 
-- Errors and validation: `ZAY_ERROR_CODES`, `ZayErrorCode`, `UNICODE_HANDLE_REGEX`
+- Errors and validation: `ZAY_ERROR_CODES`, `ZayErrorCode`, `HTTP_HEADERS`, `MAX_IDEMPOTENCY_KEY_LENGTH`, `UNICODE_HANDLE_REGEX`
 - Configuration: `defineConfig`, `ZayConfig`, `PaginationParams`
 - Commerce DTO interfaces
 - Zod input schemas, such as `createProductSchema`, `createCartSchema`, and `createOrderFulfillmentSchema`

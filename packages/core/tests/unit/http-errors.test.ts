@@ -7,6 +7,8 @@ import {
   SerializationFailureError,
   UniqueConstraintViolationError,
 } from "@zay/db";
+import { ZAY_ERROR_CODES } from "@zay/types";
+import { getUserErrorMessage } from "@zay/utils";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { handleKernelError, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
@@ -402,5 +404,26 @@ describe("parseJsonBody and order capture input validation", () => {
     expect(response.status).toBe(200);
     expect(receivedCustomerId).toBe("cus_123");
     expect(receivedPagination).toEqual({ limit: 1, offset: 2 });
+  });
+});
+
+describe("ZAY_ERROR_CODES parity with @zay/utils", () => {
+  it("resolves every canonical error code to a safe user-facing message", () => {
+    for (const code of Object.values(ZAY_ERROR_CODES)) {
+      const msg = getUserErrorMessage({ code }, "FALLBACK_SENTINEL");
+      expect(typeof msg).toBe("string");
+      expect(msg.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("supports custom defaultLimit and maxLimit in parsePagination", async () => {
+    const app = new Hono();
+    app.get("/custom", (c) => c.json(parsePagination(c, { defaultLimit: 50, maxLimit: 200 })));
+
+    const defaultRes = await app.request("/custom");
+    expect(await defaultRes.json()).toMatchObject({ limit: 50, offset: 0 });
+
+    const clampedRes = await app.request("/custom?limit=999.7&offset=4.9");
+    expect(await clampedRes.json()).toMatchObject({ limit: 200, offset: 4 });
   });
 });

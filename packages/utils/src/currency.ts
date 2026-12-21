@@ -142,6 +142,8 @@ function getCachedDecimalFormatter(decimals: number, locale: string): Intl.Numbe
 }
 
 export interface FormatCurrencyOptions {
+  /** Overrides the currency-derived minor-unit precision. */
+  decimalDigits?: number;
   locale?: string;
 }
 
@@ -159,14 +161,14 @@ export function formatCurrencyAmount(
     return "—";
   }
 
-  const upper = (currencyCode || "usd").trim().toUpperCase();
+  const upper = (currencyCode || "usd").trim().toUpperCase() || "USD";
   const locale = options.locale ?? "en-US";
-  const decimals = getCurrencyDecimals(upper);
+  const decimals = options.decimalDigits ?? getCurrencyDecimals(upper);
   const rawMajor = amount / 10 ** decimals;
   const major = rawMajor === 0 ? 0 : rawMajor;
 
   // Keep familiar Myanmar e-commerce formatting ("45,000 MMK", "-5,000 MMK")
-  if (upper === "MMK") {
+  if (upper === "MMK" && decimals === 0) {
     const formatted = getCachedDecimalFormatter(0, locale).format(major);
     return `${formatted} MMK`;
   }

@@ -359,6 +359,9 @@ importers:
       '@types/node':
         specifier: ^22.10.5
         version: 22.20.7
+      '@zay/utils':
+        specifier: workspace:*
+        version: link:../utils
       tsup:
         specifier: ^8.3.5
         version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
@@ -374,6 +377,12 @@ importers:
       '@types/node':
         specifier: ^22.10.5
         version: 22.20.7
+      '@zay/types':
+        specifier: workspace:*
+        version: link:../types
+      '@zay/utils':
+        specifier: workspace:*
+        version: link:../utils
       tsup:
         specifier: ^8.3.5
         version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)
@@ -389,6 +398,9 @@ importers:
       '@types/node':
         specifier: ^22.10.5
         version: 22.20.7
+      '@zay/utils':
+        specifier: workspace:*
+        version: link:../utils
       tsup:
         specifier: ^8.3.5
         version: 8.5.1(tsx@4.23.15)(typescript@5.9.3)

@@ -1,8 +1,20 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import type { ModuleDistribution } from "@zay/types";
+import {
+  assertDirectoryWritable,
+  type CliLogger,
+  NonEmptyTargetDirectoryError,
+  toCamelIdentifier,
+  toPackageSlug,
+  toPascalIdentifier,
+  VALID_NPM_PACKAGE_NAME_REGEX,
+} from "@zay/utils";
 import { renderModuleFiles } from "./templates.js";
 
-export type ModuleDistribution = "private" | "public";
+export type { ModuleDistribution };
+export { NonEmptyTargetDirectoryError };
+export type ModuleCliLogger = CliLogger;
 
 export interface CreateModuleOptions {
   /** Module name, e.g. `restaurant` or `@acme/zay-module-loyalty`. */
@@ -27,49 +39,19 @@ export class InvalidModuleArgumentsError extends Error {
   }
 }
 
-export class NonEmptyTargetDirectoryError extends Error {
-  readonly targetDir: string;
-
-  constructor(targetDir: string) {
-    super(
-      `Target directory "${targetDir}" already exists and is not empty. ` +
-        "Choose an empty directory or re-run with --force to overwrite generated files.",
-    );
-    this.name = "NonEmptyTargetDirectoryError";
-    this.targetDir = targetDir;
-  }
-}
-
 export function toSlug(name: string): string {
-  const unscoped = name.includes("/") ? (name.split("/")[1] ?? name) : name;
-  return unscoped
-    .replace(/^zay-module-/, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase();
+  return toPackageSlug(name, /^zay-module-/);
 }
 
 export function toPascal(slug: string): string {
-  const joined = slug
-    .split("-")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("");
-
-  if (!joined) {
-    return "Custom";
-  }
-
-  return /^[0-9]/.test(joined) ? `Mod${joined}` : joined;
+  return toPascalIdentifier(slug, "Mod");
 }
 
 export function toCamel(slug: string): string {
-  const pascal = toPascal(slug);
-  return pascal.charAt(0).toLowerCase() + pascal.slice(1);
+  return toCamelIdentifier(slug, "Mod");
 }
 
 const KNOWN_FLAGS = new Set(["--public", "--private", "--force", "--help", "-h"]);
-const VALID_PACKAGE_NAME_REGEX = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 
 const USAGE = [
   "Usage: create-zay-module <module-name> [target-directory] [--public|--private] [--force]",
@@ -123,31 +105,12 @@ export function parseModuleArgs(argv: readonly string[]): ParsedModuleArgs {
 }
 
 async function assertTargetDirectoryWritable(targetDir: string, force: boolean): Promise<void> {
-  try {
-    const entries = await readdir(targetDir);
-
-    if (!force && entries.length > 0) {
-      throw new NonEmptyTargetDirectoryError(targetDir);
-    }
-  } catch (error) {
-    if (error instanceof NonEmptyTargetDirectoryError) {
-      throw error;
-    }
-
-    const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
-
-    if (code === "ENOENT") {
-      return;
-    }
-
-    if (code === "ENOTDIR") {
-      throw new InvalidModuleArgumentsError(
-        `Target path "${targetDir}" exists and is not a directory.`,
-      );
-    }
-
-    throw error;
-  }
+  return assertDirectoryWritable(
+    targetDir,
+    force,
+    readdir,
+    (dir) => new InvalidModuleArgumentsError(`Target path "${dir}" exists and is not a directory.`),
+  );
 }
 
 /** Scaffolds a ZayJS custom business module on disk. */
@@ -155,7 +118,7 @@ export async function createModule(options: CreateModuleOptions): Promise<Create
   const trimmedName = options.name.trim();
   const slug = toSlug(trimmedName);
 
-  if (!trimmedName || !VALID_PACKAGE_NAME_REGEX.test(trimmedName) || !slug) {
+  if (!trimmedName || !VALID_NPM_PACKAGE_NAME_REGEX.test(trimmedName) || !slug) {
     throw new InvalidModuleArgumentsError(
       `Invalid module name "${options.name}". Provide a valid lowercase npm package name (e.g. "restaurant" or "@acme/zay-module-loyalty").`,
     );
@@ -182,11 +145,6 @@ export async function createModule(options: CreateModuleOptions): Promise<Create
   }
 
   return { targetDir, distribution, files: Object.keys(files).sort() };
-}
-
-export interface ModuleCliLogger {
-  log: (message: string) => void;
-  error: (message: string, ...args: unknown[]) => void;
 }
 
 /** Executes the `create-zay-module` CLI and returns its process exit code. */

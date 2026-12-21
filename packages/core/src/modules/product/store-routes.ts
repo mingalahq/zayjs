@@ -144,10 +144,7 @@ export function createSearchStoreRouter(providers: ProviderRegistryLike): Hono<Z
     const q = c.req.query("q")?.trim() ?? "";
     const categoryId = c.req.query("category_id")?.trim() || undefined;
     const collectionId = c.req.query("collection_id")?.trim() || undefined;
-    const rawLimit = Number(c.req.query("limit") ?? "20");
-    const rawOffset = Number(c.req.query("offset") ?? "0");
-    const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 20;
-    const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0;
+    const { limit, offset } = parsePagination(c);
 
     const searchProvider = providers.get("search");
     const filters: Record<string, unknown> = {};

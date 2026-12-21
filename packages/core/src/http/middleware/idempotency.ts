@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import type { IdempotencyRepository } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
+import { HTTP_HEADERS, MAX_IDEMPOTENCY_KEY_LENGTH, ZAY_ERROR_CODES } from "@zay/types";
 import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode, StatusCode } from "hono/utils/http-status";
 import { resolveClientIp } from "#http/middleware/rate-limit";
+import { MUTATING_METHODS } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
-const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);
 const PRESERVED_RESPONSE_HEADERS = ["content-type", "location", "etag", "cache-control"] as const;
 
@@ -101,18 +102,18 @@ export function createIdempotencyMiddleware(
       return;
     }
 
-    const rawKey = c.req.header("idempotency-key")?.trim();
+    const rawKey = c.req.header(HTTP_HEADERS.IDEMPOTENCY_KEY)?.trim();
 
     if (!rawKey) {
       await next();
       return;
     }
 
-    if (rawKey.length > 255) {
+    if (rawKey.length > MAX_IDEMPOTENCY_KEY_LENGTH) {
       return respond.error(c, {
         status: 400,
-        code: "INVALID_IDEMPOTENCY_KEY",
-        message: "Idempotency-Key header must be 255 characters or fewer.",
+        code: ZAY_ERROR_CODES.INVALID_IDEMPOTENCY_KEY,
+        message: `${HTTP_HEADERS.IDEMPOTENCY_KEY} header must be ${MAX_IDEMPOTENCY_KEY_LENGTH} characters or fewer.`,
       });
     }
 
@@ -142,7 +143,7 @@ export function createIdempotencyMiddleware(
     if (acquired.state === "mismatch") {
       return respond.error(c, {
         status: 409,
-        code: "IDEMPOTENCY_KEY_MISMATCH",
+        code: ZAY_ERROR_CODES.IDEMPOTENCY_KEY_MISMATCH,
         message: "Idempotency-Key was already used with a different request payload.",
       });
     }
@@ -150,13 +151,13 @@ export function createIdempotencyMiddleware(
     if (acquired.state === "in_progress") {
       return respond.error(c, {
         status: 409,
-        code: "IDEMPOTENCY_IN_PROGRESS",
+        code: ZAY_ERROR_CODES.IDEMPOTENCY_IN_PROGRESS,
         message: "A request with this Idempotency-Key is currently being processed.",
       });
     }
 
     if (acquired.state === "replay") {
-      c.header("X-Idempotency-Replayed", "true");
+      c.header(HTTP_HEADERS.IDEMPOTENCY_REPLAYED, "true");
       const status = (acquired.record.responseStatus ?? 200) as StatusCode;
       const rawStored = acquired.record.responseBody;
 

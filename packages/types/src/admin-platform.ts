@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { priceInputSchema, UNICODE_HANDLE_REGEX } from "./commerce.js";
+import type { CronJobInfo } from "./events.js";
+import type { LoadedModuleSummary, ModuleAdminMetadata, ModuleMigrationPlan } from "./module.js";
+import type { PermissionString } from "./rbac.js";
+import type { WebhookEndpointDTO } from "./server-enterprise.js";
 
 // ============================================================================
 // Pagination & List Filtering
@@ -230,4 +234,73 @@ export interface ListAuditLogsParams {
   createdBefore?: string;
   limit?: number;
   offset?: number;
+}
+
+// ============================================================================
+// Admin Platform, Kernel Meta & Auth Session DTOs
+// ============================================================================
+
+export interface ApiKeyWithChannelsDTO extends ApiKeyDTO {
+  salesChannelIds?: string[];
+}
+
+export type PublicWebhookDTO = Omit<WebhookEndpointDTO, "secret">;
+
+export interface KernelMetaDTO {
+  framework: string;
+  version: string;
+  persistence: string;
+  authEnabled?: boolean;
+  distributed?: {
+    queueMode: string;
+    workerMode: string;
+  };
+  plugins: Array<{ name: string; version: string }>;
+  customModules?: LoadedModuleSummary[];
+  moduleMigrationPlans?: ModuleMigrationPlan[];
+  providers: Record<string, string[]>;
+  permissions: Array<{ key: string; description: string }>;
+  roles?: Array<{ id: string; name: string; permissions: string[] }>;
+  cronJobs?: CronJobInfo[];
+  adminExtensions?: ModuleAdminMetadata[];
+  links: Array<{
+    name?: string;
+    tableName: string;
+    left?: { module: string; entity: string };
+    right?: { module: string; entity: string };
+  }>;
+}
+
+export interface AdminAuthUser {
+  id: string;
+  email: string;
+  name?: string;
+  role?: string;
+  roles?: string[];
+}
+
+export interface AdminSessionDTO {
+  user: AdminAuthUser;
+  roles: string[];
+  roleLabel: string;
+  permissions: PermissionString[];
+}
+
+export interface AdminAuthStatusDTO {
+  hasAdmin: boolean;
+  authEnabled: boolean;
+}
+
+export interface InvitePreviewDTO {
+  email: string;
+  roleId: string;
+  roleName: string;
+  expiresAt: string;
+}
+
+export interface StoreAuthUser {
+  id: string;
+  email: string;
+  name?: string;
+  role?: string;
 }

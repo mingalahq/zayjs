@@ -1,4 +1,3 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type {
   ApiKeyDTO,
   ApiKeyType,
@@ -11,29 +10,11 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
 import { apiKeys, stores } from "../schemas/platform.js";
-
-function hashSecretToken(token: string): string {
-  return `sha256:${createHash("sha256").update(token).digest("hex")}`;
-}
-
-function safeTokenEquals(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-
-  if (bufA.length !== bufB.length) {
-    return false;
-  }
-
-  return timingSafeEqual(bufA, bufB);
-}
+import { generatePrefixedToken, hashSecretToken, safeTokenEquals } from "../token-utils.js";
 
 function generateApiToken(type: ApiKeyType): { token: string; redacted: string } {
   const prefix = type === "publishable" ? "pk_zay_" : "sk_zay_";
-  const raw = randomBytes(20).toString("hex");
-  const token = `${prefix}${raw}`;
-  const redacted = `${prefix}${raw.slice(0, 4)}***${raw.slice(-4)}`;
-
-  return { token, redacted };
+  return generatePrefixedToken(prefix, 20);
 }
 
 export interface PlatformRepository {

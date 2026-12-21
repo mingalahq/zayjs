@@ -7,11 +7,14 @@ import {
   SerializationFailureError,
   UniqueConstraintViolationError,
 } from "@zay/db";
+import { extractRequestId } from "@zay/module-sdk";
 import { type PaginationParams, WorkflowExecutionError, ZAY_ERROR_CODES } from "@zay/types";
 import type { Context } from "hono";
 import { ZodError, type ZodType, type ZodTypeDef } from "zod";
 import { zayLogger } from "#kernel/logger";
 import { respond } from "./response/index.js";
+
+export const MUTATING_METHODS: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export type ZayHttpStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 500 | 503;
 
@@ -41,7 +44,7 @@ export async function parseJsonBody<T = Record<string, unknown>>(
       if (options?.allowEmpty) {
         raw = {};
       } else {
-        throw new ZayHttpError(400, "INVALID_JSON", "Request body is empty");
+        throw new ZayHttpError(400, ZAY_ERROR_CODES.INVALID_JSON, "Request body is empty");
       }
     } else {
       const contentType = c.req.header("content-type")?.toLowerCase() ?? "";
@@ -51,7 +54,7 @@ export async function parseJsonBody<T = Record<string, unknown>>(
       if (!isJsonContentType) {
         throw new ZayHttpError(
           415,
-          "UNSUPPORTED_MEDIA_TYPE",
+          ZAY_ERROR_CODES.UNSUPPORTED_MEDIA_TYPE,
           "Content-Type must be application/json",
         );
       }
@@ -63,20 +66,32 @@ export async function parseJsonBody<T = Record<string, unknown>>(
       throw err;
     }
 
-    throw new ZayHttpError(400, "INVALID_JSON", "Malformed JSON request body");
+    throw new ZayHttpError(400, ZAY_ERROR_CODES.INVALID_JSON, "Malformed JSON request body");
   }
 
   return schema ? schema.parse(raw) : (raw as T);
 }
 
-export function parsePagination(c: Context): PaginationParams {
+export interface ParsePaginationOptions {
+  defaultLimit?: number;
+  maxLimit?: number;
+}
+
+export function parsePagination(
+  c: Context,
+  options: ParsePaginationOptions = {},
+): PaginationParams {
+  const defaultLimit = options.defaultLimit ?? 20;
+  const maxLimit = options.maxLimit ?? 100;
   const q = c.req.query("q")?.trim() || undefined;
   const status = c.req.query("status")?.trim() || undefined;
   const sort = c.req.query("sort")?.trim() || undefined;
   const direction = c.req.query("direction") === "desc" ? "desc" : "asc";
-  const rawLimit = Number(c.req.query("limit") ?? "20");
+  const rawLimit = Number(c.req.query("limit") ?? String(defaultLimit));
   const rawOffset = Number(c.req.query("offset") ?? "0");
-  const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.floor(rawLimit))) : 20;
+  const limit = Number.isFinite(rawLimit)
+    ? Math.min(maxLimit, Math.max(1, Math.floor(rawLimit)))
+    : defaultLimit;
   const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.floor(rawOffset)) : 0;
 
   return { q, status, sort, direction, limit, offset };
@@ -237,18 +252,8 @@ export function applyPagination<T>(
   };
 }
 
-function getRequestId(c: Context): string | undefined {
-  if (typeof c.get !== "function") {
-    return undefined;
-  }
-
-  const val: unknown = c.get("requestId");
-
-  return typeof val === "string" ? val : undefined;
-}
-
 export function handleKernelError(err: Error, c: Context): Response {
-  const requestId = getRequestId(c);
+  const requestId = extractRequestId(c);
 
   if (err instanceof ZayHttpError) {
     return respond.error(c, {
@@ -274,7 +279,7 @@ export function handleKernelError(err: Error, c: Context): Response {
   if (err instanceof ForeignKeyViolationError) {
     return respond.error(c, {
       status: 422,
-      code: "INVALID_REFERENCE",
+      code: ZAY_ERROR_CODES.INVALID_REFERENCE,
       message: "A referenced record does not exist or is still in use.",
     });
   }
@@ -290,7 +295,7 @@ export function handleKernelError(err: Error, c: Context): Response {
   if (err instanceof SerializationFailureError) {
     return respond.error(c, {
       status: 409,
-      code: "SERIALIZATION_CONFLICT",
+      code: ZAY_ERROR_CODES.SERIALIZATION_CONFLICT,
       message: "The operation conflicted with a concurrent transaction. Please retry.",
     });
   }
@@ -306,7 +311,7 @@ export function handleKernelError(err: Error, c: Context): Response {
   if (err instanceof InsufficientInventoryError) {
     return respond.error(c, {
       status: 409,
-      code: "INSUFFICIENT_INVENTORY",
+      code: ZAY_ERROR_CODES.INSUFFICIENT_INVENTORY,
       message: err.message,
       details: {
         available: err.available,
@@ -337,7 +342,7 @@ export function handleKernelError(err: Error, c: Context): Response {
     if (err.causeError instanceof InsufficientInventoryError) {
       return respond.error(c, {
         status: 409,
-        code: "INSUFFICIENT_INVENTORY",
+        code: ZAY_ERROR_CODES.INSUFFICIENT_INVENTORY,
         message: err.causeError.message,
         details: { compensations: err.compensations },
       });
@@ -345,7 +350,7 @@ export function handleKernelError(err: Error, c: Context): Response {
 
     return respond.error(c, {
       status: 400,
-      code: "WORKFLOW_ERROR",
+      code: ZAY_ERROR_CODES.WORKFLOW_ERROR,
       message: err.message,
       details: {
         failedStep: err.failedStep,
