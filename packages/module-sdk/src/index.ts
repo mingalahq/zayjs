@@ -10,6 +10,7 @@ import {
 import type { z } from "zod";
 import { type ResponseContextLike, respond } from "./response/index.js";
 
+/** Must match `version` in `package.json` (enforced by `tests/version.test.ts`). */
 export const ZAY_MODULE_SDK_VERSION = "0.1.0";
 
 export class ModuleConfigValidationError extends Error {
@@ -34,6 +35,10 @@ export * from "@zay/types";
  * Derive a deterministic SQL table prefix for a custom business module.
  * Example: `"restaurant"` -> `"mod_restaurant_"`,
  * `"@acme/zay-module-loyalty"` -> `"mod_acme_zay_module_loyalty_"`.
+ *
+ * Different names can derive the same prefix (`"@acme/foo-bar"` and `"@acme-foo/bar"`). The result
+ * names physical tables, so it must stay stable for published modules. Core rejects colliding
+ * modules; resolve a collision by setting an explicit `tablePrefix`.
  */
 export function deriveModuleTablePrefix(moduleName: string): string {
   const sanitized = moduleName
@@ -43,7 +48,16 @@ export function deriveModuleTablePrefix(moduleName: string): string {
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
 
-  return `mod_${sanitized || "custom"}_`;
+  if (!sanitized) {
+    return "mod_custom_";
+  }
+
+  // `tablePrefix` requires a letter after `mod_`; `create-zay-module` adds the same "m".
+  if (/^[0-9]/.test(sanitized)) {
+    return `mod_m${sanitized}_`;
+  }
+
+  return `mod_${sanitized}_`;
 }
 
 /**
@@ -82,11 +96,16 @@ export function validateModuleConfig<TConfig>(
 
 /**
  * Define a custom ZayJS business module (private or public) using the unified SDK contract.
+ * The table prefix comes from `manifest.tablePrefix`, then `database.tablePrefix`, then the name.
  */
 export function defineModule<TRouter = unknown, TConfig = Record<string, unknown>>(
   moduleDef: ZayModule<TRouter, TConfig>,
 ): ZayModule<TRouter, TConfig> {
-  const normalizedManifest = validateModuleManifest(moduleDef.manifest);
+  const normalizedManifest = validateModuleManifest({
+    ...moduleDef.manifest,
+    tablePrefix: moduleDef.manifest.tablePrefix ?? moduleDef.database?.tablePrefix,
+  });
+
   return {
     ...moduleDef,
     manifest: normalizedManifest,

@@ -1,7 +1,7 @@
 import {
+  defineModule,
   type LoadedModuleSummary,
   validateModuleConfig,
-  validateModuleManifest,
   ZAY_MODULE_SDK_VERSION,
   type ZayModule,
   type ZayModuleEntry,
@@ -72,11 +72,7 @@ export class ModuleLoader {
         ? await resolveModuleDeclaration(entry, baseDir)
         : (entry as ZayModule<Hono<ZayHonoEnv>, Record<string, unknown>>);
 
-      const normalizedManifest = validateModuleManifest(moduleDefinition.manifest);
-      const normalizedModule: ZayModule<Hono<ZayHonoEnv>, Record<string, unknown>> = {
-        ...moduleDefinition,
-        manifest: normalizedManifest,
-      };
+      const normalizedModule = defineModule(moduleDefinition);
 
       this.validateCompatibility(normalizedModule);
 
@@ -84,7 +80,7 @@ export class ModuleLoader {
       const validatedConfig = validateModuleConfig(
         normalizedModule.configSchema,
         rawOptions,
-        normalizedManifest.name,
+        normalizedModule.manifest.name,
       );
 
       resolvedList.push({

@@ -32,16 +32,15 @@ export function extractRequestId(c: ResponseContextLike): string | undefined {
     return undefined;
   }
 
-  try {
-    const value = (c.get as (key: string) => unknown)("requestId");
-    return typeof value === "string" && value.length > 0 ? value : undefined;
-  } catch {
-    return undefined;
-  }
+  const value = (c.get as (key: string) => unknown)("requestId");
+
+  return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
 /**
  * Normalizes pagination metadata (`count`, `limit`, `offset`) for list envelopes.
+ * Fractions round down, but a positive `limit` is never reported as less than 1. A zero, negative,
+ * or non-finite `limit` falls back to the item count (at least 20).
  */
 export function buildPaginationMetadata(
   itemCount: number,
@@ -53,7 +52,7 @@ export function buildPaginationMetadata(
       : itemCount;
   const limit =
     typeof input?.limit === "number" && Number.isFinite(input.limit) && input.limit > 0
-      ? Math.floor(input.limit)
+      ? Math.max(1, Math.floor(input.limit))
       : Math.max(itemCount, 20);
   const offset =
     typeof input?.offset === "number" && Number.isFinite(input.offset) && input.offset >= 0

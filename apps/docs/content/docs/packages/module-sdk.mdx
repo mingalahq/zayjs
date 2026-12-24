@@ -33,10 +33,10 @@ All exports come from the `@zay/module-sdk` root entry point.
 
 | Symbol | Purpose |
 | --- | --- |
-| `defineModule(moduleDef)` | Validates `manifest` with `moduleManifestSchema`, defaults `distribution` (`"private"`) and `tablePrefix` (`mod_<slug>_`), and returns a typed `ZayModule`. |
+| `defineModule(moduleDef)` | Validates `manifest` with `moduleManifestSchema`, defaults `distribution` (`"private"`) and `tablePrefix` (`database.tablePrefix`, or `mod_<slug>_`), and returns a typed `ZayModule`. |
 | `validateModuleManifest(manifest)` | Parses and normalizes `ModuleManifest` fields and derives deterministic `tablePrefix` values. |
 | `validateModuleConfig(schema, rawConfig, moduleName)` | Validates module `options` against an optional Zod schema; throws `ModuleConfigValidationError` on invalid input. |
-| `deriveModuleTablePrefix(moduleName)` | Maps `"loyalty"` to `"mod_loyalty_"` and `"@acme/zay-module-loyalty"` to `"mod_acme_zay_module_loyalty_"`. |
+| `deriveModuleTablePrefix(moduleName)` | Maps `"loyalty"` to `"mod_loyalty_"` and `"@acme/zay-module-loyalty"` to `"mod_acme_zay_module_loyalty_"`. Different names can derive the same prefix; see [Prefix Collisions](/docs/custom-modules/database#prefix-collisions). |
 | `requireModulePermission(rbac, permission)` | Hono middleware returning `401 UNAUTHORIZED` when `principal` is missing or `403 FORBIDDEN` when lacking `permission`. |
 | `respond` | Response builders (`ok`, `created`, `accepted`, `noContent`, `list`, `error`) returning `{ data }`, `{ data, metadata }`, or `{ error }`. |
 

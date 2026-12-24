@@ -20,7 +20,11 @@ import {
 import { ExtensionResourceLedger } from "../lifecycle.js";
 import { normalizeDependencies, normalizeRoutePath } from "../loader-utils.js";
 import type { ZayLogger } from "../logger.js";
-import { prepareModuleMigrationPlan, validateModuleTableOwnership } from "../module-migrations.js";
+import {
+  createTablePrefixCollisionError,
+  prepareModuleMigrationPlan,
+  validateModuleTableOwnership,
+} from "../module-migrations.js";
 import { createModuleDatabaseAccess } from "./module-database-access.js";
 import { teardownModuleRecord } from "./module-lifecycle.js";
 import type { ModuleRouteDispatcher } from "./module-route-dispatcher.js";
@@ -43,8 +47,10 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
 
   for (const existingRecord of loaded.values()) {
     if (existingRecord.ctx.db.tablePrefix === migrationPlan.tablePrefix) {
-      throw new Error(
-        `Module "${manifest.name}" tablePrefix "${migrationPlan.tablePrefix}" collides with already loaded module "${existingRecord.summary.name}"`,
+      throw createTablePrefixCollisionError(
+        manifest.name,
+        migrationPlan.tablePrefix,
+        existingRecord.summary.name,
       );
     }
   }

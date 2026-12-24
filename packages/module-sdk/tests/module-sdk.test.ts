@@ -20,6 +20,55 @@ describe("@zay/module-sdk", () => {
     );
   });
 
+  it.each([
+    ["restaurant", "mod_restaurant_"],
+    ["zay-module-loyalty", "mod_zay_module_loyalty_"],
+    ["@acme/loyalty", "mod_acme_loyalty_"],
+    ["loyalty2", "mod_loyalty2_"],
+    ["foo.bar", "mod_foo_bar_"],
+    ["foo--bar", "mod_foo_bar_"],
+    ["custom", "mod_custom_"],
+    ["~", "mod_custom_"],
+  ])("keeps the published prefix for %s", (moduleName, tablePrefix) => {
+    expect(deriveModuleTablePrefix(moduleName)).toBe(tablePrefix);
+  });
+
+  it("keeps colliding names on their published prefix and lets either set its own", () => {
+    expect(deriveModuleTablePrefix("@acme/foo-bar")).toBe("mod_acme_foo_bar_");
+    expect(deriveModuleTablePrefix("@acme-foo/bar")).toBe("mod_acme_foo_bar_");
+
+    const mod = defineModule({
+      manifest: { name: "@acme-foo/bar", version: "1.0.0", tablePrefix: "mod_acmefoo_bar_" },
+    });
+    expect(mod.manifest.tablePrefix).toBe("mod_acmefoo_bar_");
+  });
+
+  it("derives a valid prefix for names that start with a digit", () => {
+    expect(deriveModuleTablePrefix("2fa")).toBe("mod_m2fa_");
+    expect(deriveModuleTablePrefix("@2fa/login")).toBe("mod_m2fa_login_");
+
+    const { manifest } = defineModule({ manifest: { name: "2fa", version: "1.0.0" } });
+    expect(validateModuleManifest(manifest).tablePrefix).toBe("mod_m2fa_");
+  });
+
+  it("uses database.tablePrefix when the manifest has none, and validates it", () => {
+    const manifest = { name: "booking", version: "1.0.0" };
+
+    expect(
+      defineModule({ manifest, database: { tablePrefix: "mod_reservations_" } }).manifest
+        .tablePrefix,
+    ).toBe("mod_reservations_");
+    expect(() => defineModule({ manifest, database: { tablePrefix: "order_" } })).toThrow(
+      /tablePrefix must match/,
+    );
+    expect(
+      defineModule({
+        manifest: { ...manifest, tablePrefix: "mod_booking_" },
+        database: { tablePrefix: "mod_other_" },
+      }).manifest.tablePrefix,
+    ).toBe("mod_booking_");
+  });
+
   it("validates manifest and defaults distribution to private", () => {
     const mod = defineModule({
       manifest: {

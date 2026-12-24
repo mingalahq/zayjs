@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { type ResponseContextLike, respond } from "../src/response/index.js";
+import {
+  buildPaginationMetadata,
+  extractRequestId,
+  type ResponseContextLike,
+  respond,
+} from "../src/response/index.js";
 
 function createMockContext(requestId?: string): {
   context: ResponseContextLike;
@@ -156,5 +161,66 @@ describe("respond HTTP helpers", () => {
         request_id: "req_val",
       },
     });
+  });
+});
+
+describe("buildPaginationMetadata", () => {
+  it.each([
+    { limit: 0.5, expected: 1 },
+    { limit: 0.999, expected: 1 },
+    { limit: 1, expected: 1 },
+    { limit: 1.5, expected: 1 },
+    { limit: 20, expected: 20 },
+    { limit: 250, expected: 250 },
+  ])("reports a positive limit of $limit as $expected", ({ limit, expected }) => {
+    expect(buildPaginationMetadata(3, { limit }).limit).toBe(expected);
+  });
+
+  it.each([0, -1, -0.5, Number.NaN, Number.POSITIVE_INFINITY, undefined])(
+    "falls back to the item count, at least 20, for a limit of %s",
+    (limit) => {
+      expect(buildPaginationMetadata(3, { limit }).limit).toBe(20);
+      expect(buildPaginationMetadata(30, { limit }).limit).toBe(30);
+    },
+  );
+
+  it("rounds count and offset down and replaces negative values", () => {
+    expect(buildPaginationMetadata(3, { count: 41.9, limit: 10, offset: 20.7 })).toEqual({
+      count: 41,
+      limit: 10,
+      offset: 20,
+    });
+    expect(buildPaginationMetadata(3, { count: -1, limit: 10, offset: -1 })).toEqual({
+      count: 3,
+      limit: 10,
+      offset: 0,
+    });
+  });
+});
+
+describe("extractRequestId", () => {
+  it("returns the request ID set on the context", () => {
+    expect(extractRequestId(createMockContext("req_1").context)).toBe("req_1");
+  });
+
+  it("returns undefined when the ID is missing, empty, or not a string", () => {
+    const { context } = createMockContext();
+
+    expect(extractRequestId(context)).toBeUndefined();
+    expect(extractRequestId(createMockContext("").context)).toBeUndefined();
+    expect(extractRequestId({ ...context, get: () => 42 })).toBeUndefined();
+    expect(extractRequestId({ json: context.json, body: context.body })).toBeUndefined();
+  });
+
+  it("surfaces an error thrown by a custom context instead of hiding it", () => {
+    const { context } = createMockContext();
+    const brokenContext: ResponseContextLike = {
+      ...context,
+      get: () => {
+        throw new Error("context store unavailable");
+      },
+    };
+
+    expect(() => extractRequestId(brokenContext)).toThrow("context store unavailable");
   });
 });

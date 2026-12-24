@@ -40,6 +40,16 @@ export function validateModuleTableOwnership(
   }
 }
 
+export function createTablePrefixCollisionError(
+  moduleName: string,
+  tablePrefix: string,
+  existingModuleName: string,
+): Error {
+  return new Error(
+    `Module "${moduleName}" tablePrefix "${tablePrefix}" collides with module "${existingModuleName}". Set a unique manifest.tablePrefix on the module that has no tables yet; changing a prefix does not rename existing tables.`,
+  );
+}
+
 const VALID_MODULE_TABLE_PREFIX = /^mod_[a-z][a-z0-9_]*_$/;
 
 export function prepareModuleMigrationPlan(
@@ -130,10 +140,18 @@ export async function withDedicatedConnection<T>(
   return fn(pool);
 }
 
+function getMigrationTablePrefix(moduleEntry: {
+  moduleName: string;
+  scope?: ModuleDatabaseScope;
+}): string {
+  return moduleEntry.scope?.tablePrefix ?? deriveModuleTablePrefix(moduleEntry.moduleName);
+}
+
 /**
  * Explicit, auditable module migration runner.
  * - Never invoked automatically during normal server startup.
  * - Uses a single dedicated database connection for advisory locking and execution.
+ * - Rejects different modules that share a `tablePrefix` before running any SQL.
  * - Fails closed if the advisory lock cannot be acquired.
  * - Wraps each migration + tracking insert in a transaction (`BEGIN`/`COMMIT`/`ROLLBACK`).
  * - Verifies SHA-256 checksums on already-applied migrations to detect tampering.
@@ -157,7 +175,22 @@ export async function applyModuleMigrations(
   const applied: AppliedModuleMigrationRecord[] = [];
   const skipped: Array<{ moduleName: string; migrationId: string; checksum: string }> = [];
 
+  const moduleNamesByPrefix = new Map<string, string>();
+
   for (const moduleEntry of modules) {
+    const tablePrefix = getMigrationTablePrefix(moduleEntry);
+    const existingModuleName = moduleNamesByPrefix.get(tablePrefix);
+
+    if (existingModuleName !== undefined && existingModuleName !== moduleEntry.moduleName) {
+      throw createTablePrefixCollisionError(
+        moduleEntry.moduleName,
+        tablePrefix,
+        existingModuleName,
+      );
+    }
+
+    moduleNamesByPrefix.set(tablePrefix, moduleEntry.moduleName);
+
     const seen = new Set<string>();
 
     for (const migration of moduleEntry.migrations) {
@@ -247,7 +280,7 @@ export async function applyModuleMigrations(
       for (const moduleEntry of modules) {
         const effectiveScope: ModuleDatabaseScope = moduleEntry.scope ?? {
           moduleName: moduleEntry.moduleName,
-          tablePrefix: deriveModuleTablePrefix(moduleEntry.moduleName),
+          tablePrefix: getMigrationTablePrefix(moduleEntry),
           ownedTables: [],
           readAccess: [],
           trustLevel: "scoped",

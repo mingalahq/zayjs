@@ -21,7 +21,17 @@ export const loyaltyAccountsTable = pgTable("mod_loyalty_accounts", {
 });
 ```
 
-The prefix must match `^[a-z][a-z0-9_]*_$`. If you omit it, it defaults to `mod_<slug>_`, derived from the module name. Registering a table outside the prefix, or one that already exists, fails module loading.
+The prefix must match `^mod_[a-z][a-z0-9_]*_$`. ZayJS uses `manifest.tablePrefix`, then `database.tablePrefix`. If you omit both, it defaults to `mod_<slug>_`, derived from the module name. Registering a table outside the prefix, or one that already exists, fails module loading.
+
+### Prefix Collisions
+
+Different names can derive the same prefix. For example, `@acme/foo-bar` and `@acme-foo/bar` both become `mod_acme_foo_bar_`. ZayJS refuses to load two such modules together, or to migrate them in one `applyModuleMigrations` call. To fix a collision, set a unique `tablePrefix` on the module that has no tables yet.
+
+<Callout type="warn" title="Changing a prefix does not rename tables">
+  Set `tablePrefix` before the first release and keep it stable. If a module already has tables, changing its prefix requires your own rename migration.
+</Callout>
+
+Also avoid a prefix that begins with another module's prefix, such as `mod_acme_` and `mod_acme_foo_`. ZayJS checks ownership by prefix, so the module with the shorter prefix can also write to the other module's tables.
 
 ## 2. Declare SQL Migrations
 
