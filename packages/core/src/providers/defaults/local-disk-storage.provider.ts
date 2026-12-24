@@ -20,7 +20,7 @@ export class LocalDiskStorageProvider implements StorageProvider {
   private resolveSafePath(key: string): string {
     const normalized = resolve(this.rootDir, key);
 
-    if (!normalized.startsWith(`${this.rootDir}/`) && normalized !== this.rootDir) {
+    if (!normalized.startsWith(`${this.rootDir}/`)) {
       throw new Error(`Invalid storage key outside root directory: "${key}"`);
     }
 

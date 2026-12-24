@@ -123,6 +123,13 @@ export class RbacService implements RbacServiceLike {
     }
 
     const hydrated = await this.repo.listRoles();
+    const hydratedIds = new Set(hydrated.map((r) => r.id));
+
+    for (const [id, existing] of this.roles.entries()) {
+      if (!existing.isSystem && !hydratedIds.has(id)) {
+        this.roles.delete(id);
+      }
+    }
 
     for (const role of hydrated) {
       this.roles.set(role.id, role);

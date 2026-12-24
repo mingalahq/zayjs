@@ -1,0 +1,70 @@
+import { randomUUID } from "node:crypto";
+import type { ModuleDatabaseAccess } from "@zay/module-sdk";
+
+export interface {{pascalName}}Record {
+  id: string;
+  name: string;
+  status: string;
+  createdAt: string;
+}
+
+export class {{pascalName}}Service {
+  constructor(
+    private readonly db: ModuleDatabaseAccess,
+    private readonly defaultStatus: "active" | "archived" = "active",
+  ) {}
+
+  async list(): Promise<{{pascalName}}Record[]> {
+    const res = await this.db.query<{
+      id: string;
+      name: string;
+      status: string;
+      created_at: Date | string;
+    }>(
+      `SELECT id, name, status, created_at FROM {{tableName}} ORDER BY created_at DESC`,
+    );
+
+    return res.rows.map((row) => this.mapRecord(row));
+  }
+
+  async create(input: { name: string }): Promise<{{pascalName}}Record> {
+    const trimmedName = input.name.trim();
+
+    if (!trimmedName) {
+      throw new Error("Record name is required");
+    }
+
+    const id = `{{sqlSnake}}_${randomUUID()}`;
+
+    return this.db.transaction(async (tx) => {
+      const res = await tx.query<{
+        id: string;
+        name: string;
+        status: string;
+        created_at: Date | string;
+      }>(
+        `INSERT INTO {{tableName}} (id, name, status) VALUES ($1, $2, $3) RETURNING id, name, status, created_at`,
+        [id, trimmedName, this.defaultStatus],
+      );
+
+      return this.mapRecord(res.rows[0]!);
+    });
+  }
+
+  private mapRecord(row: {
+    id: string;
+    name: string;
+    status: string;
+    created_at: Date | string;
+  }): {{pascalName}}Record {
+    return {
+      id: row.id,
+      name: row.name,
+      status: row.status,
+      createdAt:
+        row.created_at instanceof Date
+          ? row.created_at.toISOString()
+          : String(row.created_at),
+    };
+  }
+}

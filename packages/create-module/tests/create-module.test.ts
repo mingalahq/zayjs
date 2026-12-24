@@ -1,6 +1,10 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { moduleManifestSchema } from "@zay/types";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   createModule,
@@ -12,7 +16,10 @@ import {
   toPascal,
   toSlug,
 } from "../src/runner.js";
-import { renderModuleFiles } from "../src/templates.js";
+import { FRAMEWORK_VERSION_RANGE, renderModuleFiles } from "../src/templates.js";
+
+const execFileAsync = promisify(execFile);
+const WORKSPACE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 const tempDirs: string[] = [];
 
@@ -23,12 +30,21 @@ async function makeTempDir(): Promise<string> {
   return dir;
 }
 
+async function pathExists(p: string): Promise<boolean> {
+  try {
+    await access(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
 describe("create-zay-module", () => {
-  it("renders a complete private custom business module", () => {
+  it("renders a complete private custom business module matching ZayJS contracts", () => {
     const files = renderModuleFiles({
       packageName: "restaurant",
       slug: "restaurant",
@@ -46,13 +62,15 @@ describe("create-zay-module", () => {
     expect(Object.keys(files)).toContain("tests/restaurant.test.ts");
     expect(files["src/index.ts"]).toContain('distribution: "private"');
     expect(files["src/index.ts"]).toContain("defineModule");
-    expect(files["src/index.ts"]).toContain("ctx.config.defaultStatus ?? options.defaultStatus");
+    expect(files["src/index.ts"]).toContain("ctx.config.defaultStatus");
     expect(files["src/admin.tsx"].startsWith('"use client";')).toBe(true);
     expect(files["src/service.ts"]).toContain('import { randomUUID } from "node:crypto"');
-    expect(files["src/service.ts"]).not.toContain("Math.random");
+    expect(files["src/service.ts"]).toContain("Record name is required");
+    expect(files["README.md"]).toContain('import type { ZayConfig } from "@zay/types"');
+    expect(files["README.md"]).not.toContain("defineConfig");
   });
 
-  it("renders a public publishable module package when distribution is public", () => {
+  it("renders a public publishable module package with synced framework version ranges", () => {
     const files = renderModuleFiles({
       packageName: "@acme/zay-module-loyalty",
       slug: "loyalty",
@@ -65,7 +83,69 @@ describe("create-zay-module", () => {
     const pkg = JSON.parse(files["package.json"]);
     expect(pkg.private).toBe(false);
     expect(pkg.name).toBe("@acme/zay-module-loyalty");
+    expect(pkg.dependencies["@zay/module-sdk"]).toBe(FRAMEWORK_VERSION_RANGE);
+    expect(pkg.peerDependencies["@zay/admin-sdk"]).toBe(FRAMEWORK_VERSION_RANGE);
     expect(files["src/index.ts"]).toContain('distribution: "public"');
+  });
+
+  it("prevents collisions between differently scoped public modules sharing the same slug", () => {
+    const acmeFiles = renderModuleFiles({
+      packageName: "@acme/zay-module-loyalty",
+      slug: "loyalty",
+      snake: "loyalty",
+      pascalName: "Loyalty",
+      camelName: "loyalty",
+      distribution: "public",
+    });
+    const betaFiles = renderModuleFiles({
+      packageName: "@beta/zay-module-loyalty",
+      slug: "loyalty",
+      snake: "loyalty",
+      pascalName: "Loyalty",
+      camelName: "loyalty",
+      distribution: "public",
+    });
+
+    expect(acmeFiles["src/index.ts"]).toContain('tablePrefix: "mod_acme_loyalty_"');
+    expect(betaFiles["src/index.ts"]).toContain('tablePrefix: "mod_beta_loyalty_"');
+    expect(acmeFiles["src/routes.ts"]).toContain('"acme-loyalty:read"');
+    expect(betaFiles["src/routes.ts"]).toContain('"beta-loyalty:read"');
+    expect(acmeFiles["src/admin.tsx"]).toContain('id: "acme-loyalty.dashboard-card"');
+    expect(betaFiles["src/admin.tsx"]).toContain('id: "beta-loyalty.dashboard-card"');
+    expect(acmeFiles["src/schema.ts"]).toContain("mod_acme_loyalty_records");
+    expect(betaFiles["src/schema.ts"]).toContain("mod_beta_loyalty_records");
+  });
+
+  it("produces valid moduleManifestSchema tablePrefix and SQL identifiers for numeric-leading names", () => {
+    expect(toPascal("2fa")).toBe("Mod2fa");
+    expect(toCamel("2fa")).toBe("mod2fa");
+
+    const files = renderModuleFiles({
+      packageName: "2fa",
+      slug: "2fa",
+      snake: "2fa",
+      pascalName: toPascal("2fa"),
+      camelName: toCamel("2fa"),
+      distribution: "private",
+    });
+
+    expect(files["src/schema.ts"]).toContain("export const mod2faRecords");
+    expect(files["src/schema.ts"]).toContain('pgTable("mod_m2fa_records"');
+    expect(files["src/schema.ts"]).toContain("CREATE TABLE IF NOT EXISTS mod_m2fa_records");
+    expect(files["src/schema.ts"]).toContain("DROP TABLE IF EXISTS mod_m2fa_records;");
+    expect(files["src/service.ts"]).toContain("export class Mod2faService");
+    expect(files["src/index.ts"]).toContain("export function createMod2faModule");
+    expect(files["src/index.ts"]).toContain('tablePrefix: "mod_m2fa_"');
+
+    const parsed = moduleManifestSchema.parse({
+      name: "2fa",
+      version: "0.1.0",
+      distribution: "private",
+      compatibility: { core: ">=0.1.0 <1.0.0", sdk: FRAMEWORK_VERSION_RANGE },
+      capabilities: ["2fa"],
+      tablePrefix: "mod_m2fa_",
+    });
+    expect(parsed.tablePrefix).toBe("mod_m2fa_");
   });
 });
 
@@ -153,23 +233,133 @@ describe("createModule", () => {
     expect(await readFile(join(targetDir, "keep.txt"), "utf8")).toBe("user content");
   });
 
-  it("prefixes numeric-leading identifiers so generated TypeScript compiles cleanly", () => {
-    expect(toPascal("2fa")).toBe("Mod2fa");
-    expect(toCamel("2fa")).toBe("mod2fa");
+  it("rolls back newly created files on partial write failure without deleting unrelated user files", async () => {
+    const root = await makeTempDir();
+    const freshDir = join(root, "fresh-fail");
+    let calls = 0;
 
-    const files = renderModuleFiles({
-      packageName: "2fa",
-      slug: "2fa",
-      snake: "2fa",
-      pascalName: toPascal("2fa"),
-      camelName: toCamel("2fa"),
-      distribution: "private",
+    await expect(
+      createModule({
+        name: "fresh-fail",
+        targetDir: freshDir,
+        writeFileFn: async (filePath, content, encoding) => {
+          calls += 1;
+          if (calls === 3) {
+            throw new Error("Simulated write failure");
+          }
+          await writeFile(filePath, content, encoding);
+        },
+      }),
+    ).rejects.toThrow("Simulated write failure");
+
+    expect(await pathExists(freshDir)).toBe(false);
+
+    const existingDir = await makeTempDir();
+    await writeFile(join(existingDir, "keep.txt"), "preserve", "utf8");
+    let forcedCalls = 0;
+
+    await expect(
+      createModule({
+        name: "forced-fail",
+        targetDir: existingDir,
+        force: true,
+        writeFileFn: async (filePath, content, encoding) => {
+          forcedCalls += 1;
+          if (forcedCalls === 3) {
+            throw new Error("Simulated forced write failure");
+          }
+          await writeFile(filePath, content, encoding);
+        },
+      }),
+    ).rejects.toThrow("Simulated forced write failure");
+
+    expect(await readFile(join(existingDir, "keep.txt"), "utf8")).toBe("preserve");
+    expect(await pathExists(join(existingDir, "package.json"))).toBe(false);
+  });
+
+  it("generates a module that passes real tsc --noEmit and tsup build against workspace SDKs", async () => {
+    const root = await makeTempDir();
+    const targetDir = join(root, "loyalty-mod");
+
+    await createModule({
+      name: "@acme/zay-module-2fa",
+      targetDir,
+      distribution: "public",
     });
 
-    expect(files["src/schema.ts"]).toContain("export const mod2faRecords");
-    expect(files["src/service.ts"]).toContain("export class Mod2faService");
-    expect(files["src/index.ts"]).toContain("export function createMod2faModule");
-  });
+    const modNodeModules = join(targetDir, "node_modules");
+    const zayScope = join(modNodeModules, "@zay");
+    const typesScope = join(modNodeModules, "@types");
+    await mkdir(zayScope, { recursive: true });
+    await mkdir(typesScope, { recursive: true });
+
+    await symlink(join(WORKSPACE_ROOT, "packages/module-sdk"), join(zayScope, "module-sdk"), "dir");
+    await symlink(join(WORKSPACE_ROOT, "packages/admin-sdk"), join(zayScope, "admin-sdk"), "dir");
+    await symlink(join(WORKSPACE_ROOT, "packages/types"), join(zayScope, "types"), "dir");
+    await symlink(
+      join(WORKSPACE_ROOT, "packages/core/node_modules/hono"),
+      join(modNodeModules, "hono"),
+      "dir",
+    );
+    await symlink(
+      join(WORKSPACE_ROOT, "packages/types/node_modules/zod"),
+      join(modNodeModules, "zod"),
+      "dir",
+    );
+    await symlink(
+      join(WORKSPACE_ROOT, "packages/db/node_modules/drizzle-orm"),
+      join(modNodeModules, "drizzle-orm"),
+      "dir",
+    );
+    await symlink(
+      join(WORKSPACE_ROOT, "packages/admin-sdk/node_modules/react"),
+      join(modNodeModules, "react"),
+      "dir",
+    );
+    await symlink(
+      join(WORKSPACE_ROOT, "packages/admin-sdk/node_modules/@types/react"),
+      join(typesScope, "react"),
+      "dir",
+    );
+    await symlink(
+      join(WORKSPACE_ROOT, "packages/create-module/node_modules/tsup"),
+      join(modNodeModules, "tsup"),
+      "dir",
+    );
+    await symlink(
+      join(WORKSPACE_ROOT, "packages/create-module/node_modules/@types/node"),
+      join(typesScope, "node"),
+      "dir",
+    );
+
+    const tscBin = join(WORKSPACE_ROOT, "node_modules/.bin/tsc");
+    const tsupBin = join(WORKSPACE_ROOT, "node_modules/.bin/tsup");
+
+    try {
+      await execFileAsync(tscBin, ["--noEmit", "-p", join(targetDir, "tsconfig.json")], {
+        cwd: targetDir,
+      });
+    } catch (err) {
+      const execErr = err as { stdout?: string; stderr?: string };
+      throw new Error(
+        `Generated module tsc failed:\n${execErr.stdout ?? ""}\n${execErr.stderr ?? ""}`,
+      );
+    }
+
+    try {
+      await execFileAsync(tsupBin, [], { cwd: targetDir });
+    } catch (err) {
+      const execErr = err as { stdout?: string; stderr?: string };
+      throw new Error(
+        `Generated module tsup failed:\n${execErr.stdout ?? ""}\n${execErr.stderr ?? ""}`,
+      );
+    }
+
+    expect(await pathExists(join(targetDir, "dist/index.js"))).toBe(true);
+    expect(await pathExists(join(targetDir, "dist/index.d.ts"))).toBe(true);
+    expect(await pathExists(join(targetDir, "dist/admin.js"))).toBe(true);
+    expect(await pathExists(join(targetDir, "dist/admin.d.ts"))).toBe(true);
+  }, 30_000);
 
   it("rejects conflicting distribution flags, unknown flags, and invalid module names", async () => {
     expect(() => parseModuleArgs(["loyalty", "--public", "--private"])).toThrow(

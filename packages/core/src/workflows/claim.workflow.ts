@@ -132,6 +132,10 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
         input.reason,
       );
 
+      await deps.orderService
+        .updateStatuses(input.orderId, { paymentStatus: refunded.collection.status })
+        .catch((err) => logNonCriticalError("workflow:claim:payment-status", err));
+
       const updated = await deps.orderLifecycleRepo.updateClaim(input.claimId, {
         status: "resolved",
         refundId: refunded.refund.id,
@@ -222,6 +226,10 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
       let reservationIds: string[] = [];
 
       if (input.type === "refund") {
+        if (input.refundAmount !== undefined && input.refundAmount < 0) {
+          throw new Error("Claim refund amount cannot be negative");
+        }
+
         refundAmount =
           input.refundAmount !== undefined
             ? Math.min(input.refundAmount, order.total)
@@ -246,6 +254,7 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
           })),
           orderedLocationIds: orderedLocations,
           linkRegistry: deps.linkRegistry,
+          productService: deps.productService,
           explicitLocationId: input.locationId,
           description: `Claim replacement for Order ${order.id}`,
         });
@@ -318,12 +327,14 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
         })
         .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
 
-      await deps.events.emit("order.claim_created", {
-        orderId: order.id,
-        claimId: claim.id,
-        type: input.type,
-        refundAmount,
-      });
+      await deps.events
+        .emit("order.claim_created", {
+          orderId: order.id,
+          claimId: claim.id,
+          type: input.type,
+          refundAmount,
+        })
+        .catch((err) => logNonCriticalError("workflow:claim:emit", err));
 
       return claim;
     },

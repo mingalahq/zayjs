@@ -252,75 +252,80 @@ export class WorkflowEngine implements WorkflowEngineLike {
       ...(workflow.version ? { __workflowVersion: workflow.version } : {}),
     };
 
-    const priorSteps = new Map<
-      number,
-      { stepName: string; outputSnapshot: unknown; compensateInput: unknown }
-    >();
-
-    if (isResume && this.executionRepo) {
-      const priorRun = await this.executionRepo.findById(runId);
-
-      if (!priorRun) {
-        throw new Error(
-          `Cannot resume workflow "${workflow.name}" (${runId}): execution not found`,
-        );
-      }
-
-      if (
-        priorRun.status === "completed" ||
-        priorRun.status === "compensated" ||
-        priorRun.status === "compensating"
-      ) {
-        throw new Error(
-          `Cannot resume workflow "${workflow.name}" (${runId}): execution is already in "${priorRun.status}" status`,
-        );
-      }
-
-      if (
-        workflow.version &&
-        priorRun.metadata &&
-        typeof priorRun.metadata.__workflowVersion === "string" &&
-        priorRun.metadata.__workflowVersion !== workflow.version
-      ) {
-        throw new Error(
-          `Cannot resume workflow "${workflow.name}" (${runId}): persisted version "${priorRun.metadata.__workflowVersion}" does not match current version "${workflow.version}"`,
-        );
-      }
-
-      const existing = await this.executionRepo.listSteps(runId);
-
-      for (const s of existing) {
-        if (s.status === "completed") {
-          priorSteps.set(s.stepIndex, {
-            stepName: s.stepName,
-            outputSnapshot: s.outputSnapshot,
-            compensateInput: s.compensateInput,
-          });
-        }
-      }
-
-      try {
-        await this.executionRepo.markExecutionStatus(runId, "running");
-      } catch (err) {
-        throw new WorkflowPersistenceError("markExecutionStatus:resume", err);
-      }
-    } else if (this.executionRepo) {
-      try {
-        await this.executionRepo.recordStart({
-          id: runId,
-          workflowName: workflow.name,
-          metadata: persistedMetadata,
-        });
-      } catch (err) {
-        throw new WorkflowPersistenceError("recordStart", err);
-      }
-    }
-
     if (this.activeExecutions.has(runId)) {
       throw new Error(`Workflow execution "${runId}" is already running in this process`);
     }
 
     this.activeExecutions.add(runId);
+
+    const priorSteps = new Map<
+      number,
+      { stepName: string; outputSnapshot: unknown; compensateInput: unknown }
+    >();
+
+    try {
+      if (isResume && this.executionRepo) {
+        const priorRun = await this.executionRepo.findById(runId);
+
+        if (!priorRun) {
+          throw new Error(
+            `Cannot resume workflow "${workflow.name}" (${runId}): execution not found`,
+          );
+        }
+
+        if (
+          priorRun.status === "completed" ||
+          priorRun.status === "compensated" ||
+          priorRun.status === "compensating"
+        ) {
+          throw new Error(
+            `Cannot resume workflow "${workflow.name}" (${runId}): execution is already in "${priorRun.status}" status`,
+          );
+        }
+
+        if (
+          workflow.version &&
+          priorRun.metadata &&
+          typeof priorRun.metadata.__workflowVersion === "string" &&
+          priorRun.metadata.__workflowVersion !== workflow.version
+        ) {
+          throw new Error(
+            `Cannot resume workflow "${workflow.name}" (${runId}): persisted version "${priorRun.metadata.__workflowVersion}" does not match current version "${workflow.version}"`,
+          );
+        }
+
+        const existing = await this.executionRepo.listSteps(runId);
+
+        for (const s of existing) {
+          if (s.status === "completed") {
+            priorSteps.set(s.stepIndex, {
+              stepName: s.stepName,
+              outputSnapshot: s.outputSnapshot,
+              compensateInput: s.compensateInput,
+            });
+          }
+        }
+
+        try {
+          await this.executionRepo.markExecutionStatus(runId, "running");
+        } catch (err) {
+          throw new WorkflowPersistenceError("markExecutionStatus:resume", err);
+        }
+      } else if (this.executionRepo) {
+        try {
+          await this.executionRepo.recordStart({
+            id: runId,
+            workflowName: workflow.name,
+            metadata: persistedMetadata,
+          });
+        } catch (err) {
+          throw new WorkflowPersistenceError("recordStart", err);
+        }
+      }
+    } catch (initErr) {
+      this.activeExecutions.delete(runId);
+      throw initErr;
+    }
 
     const stepCtx = this.buildContext(workflow.name, runId, metadata);
 
@@ -339,7 +344,13 @@ export class WorkflowEngine implements WorkflowEngineLike {
 
         const completedPrior = priorSteps.get(currentIndex);
 
-        if (completedPrior && completedPrior.stepName === step.name) {
+        if (completedPrior) {
+          if (completedPrior.stepName !== step.name) {
+            throw new Error(
+              `Cannot resume workflow "${workflow.name}" (${runId}): step index ${currentIndex} expected "${completedPrior.stepName}" but encountered "${step.name}"`,
+            );
+          }
+
           executedSteps.push(step.name);
           completedStack.push({
             stepId,
@@ -385,31 +396,11 @@ export class WorkflowEngine implements WorkflowEngineLike {
       },
     };
 
+    let output: TOutput;
+
     try {
       await stepCtx.emitHook(`${workflow.name}:before`, input);
-      const output = await workflow.handler(input, helper);
-      await stepCtx.emitHook(`${workflow.name}:after`, { input, output });
-
-      if (this.executionRepo) {
-        try {
-          await this.executionRepo.recordFinish(runId, {
-            status: "completed",
-            executedSteps,
-            compensations: [],
-            errorMessage: null,
-            durationMs: Date.now() - startedAt,
-          });
-        } catch (err) {
-          throw new WorkflowPersistenceError("recordFinish:completed", err);
-        }
-      }
-
-      return {
-        runId,
-        workflowName: workflow.name,
-        output,
-        executedSteps,
-      };
+      output = await workflow.handler(input, helper);
     } catch (causeError) {
       await this.executionRepo
         ?.markExecutionStatus(runId, "compensating")
@@ -439,6 +430,8 @@ export class WorkflowEngine implements WorkflowEngineLike {
           zayLogger.error("[zay:workflow] Failed to record workflow failure:", err);
         });
 
+      this.activeExecutions.delete(runId);
+
       throw new WorkflowExecutionError({
         workflowName: workflow.name,
         runId,
@@ -446,6 +439,33 @@ export class WorkflowEngine implements WorkflowEngineLike {
         causeError,
         compensations,
       });
+    }
+
+    // Workflow business steps committed; never roll back committed work on post-commit ledger failure,
+    // but still surface WorkflowPersistenceError so callers do not assume durable ledger completion.
+    try {
+      if (this.executionRepo) {
+        try {
+          await this.executionRepo.recordFinish(runId, {
+            status: "completed",
+            executedSteps,
+            compensations: [],
+            errorMessage: null,
+            durationMs: Date.now() - startedAt,
+          });
+        } catch (err) {
+          throw new WorkflowPersistenceError("recordFinish:completed", err);
+        }
+      }
+
+      await stepCtx.emitHook(`${workflow.name}:after`, { input, output });
+
+      return {
+        runId,
+        workflowName: workflow.name,
+        output,
+        executedSteps,
+      };
     } finally {
       this.activeExecutions.delete(runId);
     }
@@ -508,19 +528,19 @@ export class WorkflowEngine implements WorkflowEngineLike {
       return await this.executionRepo.findById(executionId);
     }
 
-    const run = await this.executionRepo.findById(executionId);
-
-    if (!run) {
-      return null;
-    }
-
-    if (run.status === "completed" || run.status === "compensated") {
-      return run;
-    }
-
     this.activeCompensations.add(executionId);
 
     try {
+      const run = await this.executionRepo.findById(executionId);
+
+      if (!run) {
+        return null;
+      }
+
+      if (run.status === "completed" || run.status === "compensated") {
+        return run;
+      }
+
       if (this.executionRepo.claimForCompensation) {
         const claimed = await this.executionRepo.claimForCompensation(executionId, options);
 
@@ -576,8 +596,21 @@ export class WorkflowEngine implements WorkflowEngineLike {
       );
       const compensations = await this.runCompensations(stack, ctx);
 
+      const mergedCompensations = new Map(
+        (run.compensations ?? []).map((entry) => [entry.stepName, entry]),
+      );
+
+      for (const outcome of compensations) {
+        mergedCompensations.set(outcome.stepName, {
+          stepName: outcome.stepName,
+          status: outcome.status,
+          error: outcome.error !== undefined ? formatError(outcome.error) : undefined,
+        });
+      }
+
+      const finalCompensations = Array.from(mergedCompensations.values());
       const allOk =
-        missingSteps.length === 0 && compensations.every((c) => c.status === "compensated");
+        missingSteps.length === 0 && finalCompensations.every((c) => c.status === "compensated");
       const errorMessage =
         missingSteps.length > 0
           ? `Missing step definitions for compensation: ${missingSteps.join(", ")}`
@@ -586,11 +619,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
       await this.executionRepo.recordFinish(run.id, {
         status: allOk ? "compensated" : "failed",
         executedSteps: run.executedSteps.length > 0 ? run.executedSteps : executedSteps,
-        compensations: compensations.map((c) => ({
-          stepName: c.stepName,
-          status: c.status,
-          error: c.error !== undefined ? formatError(c.error) : undefined,
-        })),
+        compensations: finalCompensations,
         errorMessage,
         durationMs: Math.max(0, Date.now() - startedAt),
       });

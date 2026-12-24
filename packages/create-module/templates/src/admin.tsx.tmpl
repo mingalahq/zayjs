@@ -1,0 +1,46 @@
+"use client";
+
+import { defineModuleAdminExtension } from "@zay/admin-sdk";
+
+/**
+ * Tip: Use `useToast()` from `@zay/ui` and `getUserErrorMessage()` from `@zay/utils`
+ * for standardized notifications inside custom module actions:
+ *   toast.success("{{pascalName}} saved successfully.");
+ *   toast.error("Unable to save {{runtimeNamespace}}.", { description: getUserErrorMessage(err) });
+ */
+function {{pascalName}}OverviewWidget() {
+  return (
+    <div
+      style={{
+        padding: "0.75rem 1rem",
+        borderRadius: "0.5rem",
+        background: "var(--zay-bg-subtle, #f8fafc)",
+        color: "var(--zay-fg, #0f172a)",
+      }}
+    >
+      <strong>{{pascalName}}</strong> module active.
+    </div>
+  );
+}
+
+export const {{camelName}}AdminExtension = defineModuleAdminExtension({
+  moduleName: "{{packageName}}",
+  widgets: [
+    {
+      id: "{{runtimeNamespace}}.dashboard-card",
+      zone: "dashboard.after",
+      order: 50,
+      requiredPermission: "{{runtimeNamespace}}:read",
+      component: {{pascalName}}OverviewWidget,
+    },
+  ],
+  routes: [
+    {
+      id: "{{runtimeNamespace}}.home",
+      path: "/{{runtimeNamespace}}",
+      label: "{{pascalName}}",
+      requiredPermission: "{{runtimeNamespace}}:read",
+      component: {{pascalName}}OverviewWidget,
+    },
+  ],
+});

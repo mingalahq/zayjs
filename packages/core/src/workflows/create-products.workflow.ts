@@ -3,6 +3,7 @@ import type { CreateProductInput, EventBusLike, PriceSetDTO, ProductDTO } from "
 import type { PricingService } from "../modules/pricing/pricing-service.js";
 import type { ProductService } from "../modules/product/product-service.js";
 import type { SalesChannelService } from "../modules/sales-channel/sales-channel-service.js";
+import { logNonCriticalError } from "#kernel/logger";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 
 export interface CreateProductsWorkflowDeps {
@@ -137,10 +138,12 @@ export function buildCreateProductsWorkflow(deps: CreateProductsWorkflowDeps) {
         salesChannelIds,
       });
 
-      await deps.events.emit("product.created", {
-        productId: product.id,
-        handle: product.handle,
-      });
+      await deps.events
+        .emit("product.created", {
+          productId: product.id,
+          handle: product.handle,
+        })
+        .catch((err) => logNonCriticalError("workflow:create-products:emit", err));
 
       return {
         product,

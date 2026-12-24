@@ -70,7 +70,10 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
     allowedOrigins,
     allowLanOrigins: env.allowLanOrigins,
   });
-  const idempotencyMiddleware = createIdempotencyMiddleware(container.idempotencyRepo);
+  const trustProxy = config.server?.rateLimit?.trustProxy ?? env.trustProxy;
+  const idempotencyMiddleware = createIdempotencyMiddleware(container.idempotencyRepo, {
+    trustProxy,
+  });
   const orderTokenSecret = opts.orderTokenSecret ?? deriveSubkey(env.authSecret, "zay:guest-order");
 
   // Mount isolated Auth, Invite, and First-Admin Setup router
@@ -100,9 +103,11 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
 
   app.get("/health/ready", async (c) => {
     const started = Date.now();
+    let dbOk = false;
 
     try {
       await dbClient.pool.query("SELECT 1");
+      dbOk = true;
 
       for (const check of container.runtimeHealthChecks) {
         await check();
@@ -123,7 +128,7 @@ export function createKernelApps(opts: RouterBootstrapOptions): {
         message: "Service readiness check failed",
         details: {
           status: "not_ready",
-          db: { ok: false, latencyMs: Date.now() - started },
+          db: { ok: dbOk, latencyMs: Date.now() - started },
         },
       });
     }

@@ -149,16 +149,29 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
       });
     },
     async (comp) => {
+      const errors: unknown[] = [];
+
       for (const entry of [...comp.campaignDeltas].reverse()) {
-        await deps.promotionService
-          .releaseCampaignBudget(entry.campaignId, entry.delta)
-          .catch((err) => logNonCriticalError("workflow:complete-cart", err));
+        try {
+          await deps.promotionService.releaseCampaignBudget(entry.campaignId, entry.delta);
+        } catch (err) {
+          errors.push(err);
+        }
       }
 
       for (const id of [...comp.promoIds].reverse()) {
-        await deps.promotionService
-          .decrementUsage(id)
-          .catch((err) => logNonCriticalError("workflow:complete-cart", err));
+        try {
+          await deps.promotionService.decrementUsage(id);
+        } catch (err) {
+          errors.push(err);
+        }
+      }
+
+      if (errors.length > 0) {
+        throw new AggregateError(
+          errors,
+          "Failed to release promotion reservations during rollback",
+        );
       }
     },
   );
@@ -218,10 +231,9 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         const orderItemId = binding.cartLineItemId
           ? cartLineToOrderItem.get(binding.cartLineItemId)
           : undefined;
+
         if (orderItemId) {
-          await deps.inventoryService
-            .rebindReservationLineItem(binding.reservationId, orderItemId)
-            .catch((err) => logNonCriticalError("workflow:complete-cart:rebind", err));
+          await deps.inventoryService.rebindReservationLineItem(binding.reservationId, orderItemId);
         }
       }
 
@@ -404,11 +416,13 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         order: authResult.order,
         paymentCollection: authResult.collection,
       });
-      await deps.events.emit("order.placed", {
-        orderId: authResult.order.id,
-        total: authResult.order.total,
-        currencyCode: authResult.order.currencyCode,
-      });
+      await deps.events
+        .emit("order.placed", {
+          orderId: authResult.order.id,
+          total: authResult.order.total,
+          currencyCode: authResult.order.currencyCode,
+        })
+        .catch((err) => logNonCriticalError("workflow:complete-cart:emit", err));
 
       if (authResult.order.email) {
         const notifier = deps.providers.getNotificationByChannel("email");

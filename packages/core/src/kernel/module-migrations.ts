@@ -274,11 +274,11 @@ export async function applyModuleMigrations(
             continue;
           }
 
-          if (!dryRun) {
-            for (const stmt of splitModuleSqlStatements(migration.upSql)) {
-              validateModuleSqlScope(stmt, effectiveScope);
-            }
+          for (const stmt of splitModuleSqlStatements(migration.upSql)) {
+            validateModuleSqlScope(stmt, effectiveScope);
+          }
 
+          if (!dryRun) {
             await conn.query("BEGIN");
 
             try {

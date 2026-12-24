@@ -9,6 +9,9 @@ import { normalizeOrigin, parseOriginList } from "./origins.js";
 export type NodeEnv = "development" | "production" | "test";
 export type WorkerMode = "all" | "web" | "worker";
 
+const POSTGRES_PROTOCOLS = ["postgres:", "postgresql:"] as const;
+const REDIS_PROTOCOLS = ["redis:", "rediss:"] as const;
+
 export class ConfigValidationError extends Error {
   readonly code = "CONFIG_VALIDATION_ERROR" as const;
   readonly variable?: string;
@@ -21,28 +24,28 @@ export class ConfigValidationError extends Error {
 }
 
 export interface EnvConfig {
-  nodeEnv: NodeEnv;
-  isProduction: boolean;
-  isDevelopment: boolean;
-  isTest: boolean;
-  port: number;
-  adminPort: number;
-  storefrontPort: number;
-  databaseUrl: string;
-  migrationDatabaseUrl?: string;
-  dbPoolMax?: number;
-  redisUrl?: string;
-  workerMode: WorkerMode;
-  persistence: "postgres";
-  storageDir: string;
-  authBaseUrl: string;
-  hasExplicitAuthUrl: boolean;
-  authSecret: string;
-  corsOrigins: string[];
-  trustedOrigins: string[];
-  allowLanOrigins: boolean;
-  allowProdSeed: boolean;
-  trustProxy: boolean | number;
+  readonly nodeEnv: NodeEnv;
+  readonly isProduction: boolean;
+  readonly isDevelopment: boolean;
+  readonly isTest: boolean;
+  readonly port: number;
+  readonly adminPort: number;
+  readonly storefrontPort: number;
+  readonly databaseUrl: string;
+  readonly migrationDatabaseUrl?: string;
+  readonly dbPoolMax?: number;
+  readonly redisUrl?: string;
+  readonly workerMode: WorkerMode;
+  readonly persistence: "postgres";
+  readonly storageDir: string;
+  readonly authBaseUrl: string;
+  readonly hasExplicitAuthUrl: boolean;
+  readonly authSecret: string;
+  readonly corsOrigins: readonly string[];
+  readonly trustedOrigins: readonly string[];
+  readonly allowLanOrigins: boolean;
+  readonly allowProdSeed: boolean;
+  readonly trustProxy: boolean | number;
 }
 
 function parsePort(value: string | undefined, fallback: number): number {
@@ -55,8 +58,8 @@ function parsePort(value: string | undefined, fallback: number): number {
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 65535 ? parsed : fallback;
 }
 
-function parseBoolean(value: string | undefined, fallback: boolean): boolean {
-  if (value === undefined || value === "") {
+function parseBoolean(value: string | undefined, fallback: boolean, variable: string): boolean {
+  if (value === undefined || value.trim() === "") {
     return fallback;
   }
 
@@ -70,11 +73,14 @@ function parseBoolean(value: string | undefined, fallback: boolean): boolean {
     return false;
   }
 
-  return fallback;
+  throw new ConfigValidationError(
+    `[zay:config] Invalid boolean value for ${variable}. Expected "true", "false", "1", "0", "yes", or "no".`,
+    variable,
+  );
 }
 
-function parseTrustProxy(value: string | undefined): boolean | number {
-  if (value === undefined || value === "") {
+function parseTrustProxy(value: string | undefined, isProduction: boolean): boolean | number {
+  if (value === undefined || value.trim() === "") {
     return false;
   }
 
@@ -94,7 +100,59 @@ function parseTrustProxy(value: string | undefined): boolean | number {
     return hops;
   }
 
+  if (isProduction) {
+    throw new ConfigValidationError(
+      '[zay:config] Invalid TRUST_PROXY value in production. Expected "true", "false", or a positive integer hop count.',
+      "TRUST_PROXY",
+    );
+  }
+
   return false;
+}
+
+function parsePositiveInt(value: string | undefined, variable: string): number | undefined {
+  const trimmed = value?.trim();
+
+  if (!trimmed) {
+    return undefined;
+  }
+
+  const parsed = Number(trimmed);
+
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new ConfigValidationError(
+      `[zay:config] Invalid ${variable}. Expected a positive integer.`,
+      variable,
+    );
+  }
+
+  return parsed;
+}
+
+function assertValidUrlProtocol(
+  rawValue: string,
+  variable: string,
+  allowedProtocols: readonly string[],
+): string {
+  let parsed: URL;
+
+  try {
+    parsed = new URL(rawValue);
+  } catch {
+    throw new ConfigValidationError(
+      `[zay:config] ${variable} must be a valid URL (${allowedProtocols.join(" or ")}).`,
+      variable,
+    );
+  }
+
+  if (!allowedProtocols.includes(parsed.protocol)) {
+    throw new ConfigValidationError(
+      `[zay:config] ${variable} must use ${allowedProtocols.join(" or ")} protocol.`,
+      variable,
+    );
+  }
+
+  return rawValue;
 }
 
 function parseNodeEnv(value: string | undefined): NodeEnv {
@@ -124,8 +182,33 @@ function parseWorkerMode(value: string | undefined): WorkerMode {
   return "all";
 }
 
+function parseConfiguredCorsOrigins(
+  rawCorsOrigins: string | undefined,
+  isProduction: boolean,
+): string[] {
+  if (!rawCorsOrigins?.trim()) {
+    return [];
+  }
+
+  if (isProduction) {
+    for (const part of rawCorsOrigins.split(",")) {
+      const trimmed = part.trim();
+
+      if (trimmed && !normalizeOrigin(trimmed)) {
+        throw new ConfigValidationError(
+          "[zay:config] CORS_ORIGINS contains an invalid origin in production. Expected comma-separated http(s) origins without paths, queries, or credentials.",
+          "CORS_ORIGINS",
+        );
+      }
+    }
+  }
+
+  return parseOriginList(rawCorsOrigins);
+}
+
 /**
- * Parses and normalizes server/CLI environment variables with centralized defaults.
+ * Parses and normalizes server/CLI environment variables with centralized defaults
+ * and production security validation.
  */
 export function loadEnv(
   rawEnv: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
@@ -139,34 +222,56 @@ export function loadEnv(
   const adminPort = parsePort(rawEnv.ADMIN_PORT, DEFAULTS.adminPort);
   const storefrontPort = parsePort(rawEnv.STOREFRONT_PORT, DEFAULTS.storefrontPort);
 
-  const databaseUrl = rawEnv.DATABASE_URL?.trim() || DEFAULTS.databaseUrl;
-  const migrationDatabaseUrl = rawEnv.MIGRATION_DATABASE_URL?.trim() || undefined;
-  const rawPoolMax = rawEnv.DB_POOL_MAX?.trim();
-  const parsedPoolMax = rawPoolMax ? Number(rawPoolMax) : undefined;
-  const dbPoolMax =
-    parsedPoolMax !== undefined && Number.isInteger(parsedPoolMax) && parsedPoolMax > 0
-      ? parsedPoolMax
-      : undefined;
+  const explicitDatabaseUrl = rawEnv.DATABASE_URL?.trim();
 
-  if (isProduction && !rawEnv.DATABASE_URL?.trim()) {
+  if (isProduction && !explicitDatabaseUrl) {
     throw new ConfigValidationError(
       "[zay:config] DATABASE_URL must be explicitly set in production.",
       "DATABASE_URL",
     );
   }
 
-  const redisUrl = rawEnv.REDIS_URL?.trim() || undefined;
+  const databaseUrl = explicitDatabaseUrl
+    ? assertValidUrlProtocol(explicitDatabaseUrl, "DATABASE_URL", POSTGRES_PROTOCOLS)
+    : DEFAULTS.databaseUrl;
+
+  const explicitMigrationUrl = rawEnv.MIGRATION_DATABASE_URL?.trim();
+  const migrationDatabaseUrl = explicitMigrationUrl
+    ? assertValidUrlProtocol(explicitMigrationUrl, "MIGRATION_DATABASE_URL", POSTGRES_PROTOCOLS)
+    : undefined;
+
+  const dbPoolMax = parsePositiveInt(rawEnv.DB_POOL_MAX, "DB_POOL_MAX");
+
+  const explicitRedisUrl = rawEnv.REDIS_URL?.trim();
+  const redisUrl = explicitRedisUrl
+    ? assertValidUrlProtocol(explicitRedisUrl, "REDIS_URL", REDIS_PROTOCOLS)
+    : undefined;
+
   const workerMode = parseWorkerMode(rawEnv.WORKER_MODE);
   const persistence = "postgres" as const;
   const storageDir = rawEnv.STORAGE_DIR?.trim() || DEFAULTS.storageDir;
 
-  const normalizedAuthUrl = rawEnv.AUTH_URL ? normalizeOrigin(rawEnv.AUTH_URL) : "";
+  const explicitAuthUrl = rawEnv.AUTH_URL?.trim();
+  let normalizedAuthUrl = "";
+
+  if (explicitAuthUrl) {
+    normalizedAuthUrl = normalizeOrigin(explicitAuthUrl);
+
+    if (!normalizedAuthUrl) {
+      throw new ConfigValidationError(
+        "[zay:config] AUTH_URL must be a valid http(s) origin without path, query, or credentials.",
+        "AUTH_URL",
+      );
+    }
+  }
+
   const authBaseUrl = normalizedAuthUrl || buildOriginUrl(port);
-  const authSecret = rawEnv.AUTH_SECRET?.trim() || DEFAULTS.authSecret;
+  const explicitAuthSecret = rawEnv.AUTH_SECRET?.trim();
+  const authSecret = explicitAuthSecret || DEFAULTS.authSecret;
 
   if (
     isProduction &&
-    (!rawEnv.AUTH_SECRET?.trim() || authSecret === DEFAULTS.authSecret || authSecret.length < 32)
+    (!explicitAuthSecret || authSecret === DEFAULTS.authSecret || authSecret.length < 32)
   ) {
     throw new ConfigValidationError(
       "[zay:config] AUTH_SECRET must be set to a strong secret (>= 32 chars) in production.",
@@ -174,7 +279,7 @@ export function loadEnv(
     );
   }
 
-  const extraOrigins = parseOriginList(rawEnv.CORS_ORIGINS);
+  const extraOrigins = parseConfiguredCorsOrigins(rawEnv.CORS_ORIGINS, isProduction);
   let corsOrigins: string[];
 
   if (extraOrigins.length > 0) {
@@ -195,9 +300,13 @@ export function loadEnv(
       : [];
   const trustedOrigins = Array.from(new Set([...corsOrigins, authBaseUrl, ...defaultTrusted]));
 
-  const allowLanOrigins = parseBoolean(rawEnv.ALLOW_LAN_ORIGINS, !isProduction);
-  const allowProdSeed = parseBoolean(rawEnv.ZAY_ALLOW_PROD_SEED, false);
-  const trustProxy = parseTrustProxy(rawEnv.TRUST_PROXY);
+  const allowLanOrigins = parseBoolean(
+    rawEnv.ALLOW_LAN_ORIGINS,
+    !isProduction,
+    "ALLOW_LAN_ORIGINS",
+  );
+  const allowProdSeed = parseBoolean(rawEnv.ZAY_ALLOW_PROD_SEED, false, "ZAY_ALLOW_PROD_SEED");
+  const trustProxy = parseTrustProxy(rawEnv.TRUST_PROXY, isProduction);
 
   return {
     nodeEnv,

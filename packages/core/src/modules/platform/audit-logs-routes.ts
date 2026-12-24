@@ -14,12 +14,11 @@ function requiredPermissionForResource(resourceType?: AuditResourceType): Permis
   switch (resourceType) {
     case "price_list":
     case "product":
+    case "promotion":
       return "products:read";
     case "order":
     case "draft_order":
       return "orders:read";
-    case "promotion":
-      return "promotions:read";
     default:
       return "settings:read";
   }

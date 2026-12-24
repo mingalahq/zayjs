@@ -1,0 +1,29 @@
+import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import type { ModuleMigrationEntry } from "@zay/module-sdk";
+
+export const {{camelName}}Records = pgTable("{{tableName}}", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  status: text("status").notNull().default("active"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const {{camelName}}Tables = {
+  {{tableName}}: {{camelName}}Records,
+};
+
+export const {{camelName}}Migrations: ModuleMigrationEntry[] = [
+  {
+    id: "0001_create_{{sqlSnake}}_records",
+    description: "Create {{tableName}} table owned by {{packageName}}",
+    upSql: `
+      CREATE TABLE IF NOT EXISTS {{tableName}} (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `,
+    downSql: `DROP TABLE IF EXISTS {{tableName}};`,
+  },
+];

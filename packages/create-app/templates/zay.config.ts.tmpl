@@ -1,0 +1,28 @@
+import { loadEnv } from "@zay/config";
+{{pluginImports}}import type { ZayConfig } from "@zay/types";
+
+const env = loadEnv();
+
+const config: ZayConfig = {
+  server: {
+    port: env.port ?? {{port}},
+    corsOrigins: env.corsOrigins,
+    rateLimit: {
+      windowMs: 60_000,
+      maxRequests: 120,
+      authMax: 30,
+      trustProxy: env.trustProxy,
+    },
+    logRequests: env.isProduction,
+  },
+  database: {
+    url: env.databaseUrl,
+  },
+  plugins: {{pluginsBlock}},
+  modules: [
+    // Register custom business modules scaffolded with `npx create-zay-module`:
+    // { resolve: "./src/modules/my-module" },
+  ],
+};
+
+export default config;

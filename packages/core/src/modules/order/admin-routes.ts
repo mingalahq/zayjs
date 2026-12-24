@@ -396,19 +396,38 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     }
 
     // Void any uncaptured authorized payment collections so card holds are released
+    let voidedAnyCollection = false;
+
     for (const col of hydratedExisting.paymentCollections ?? []) {
       if (col.capturedAmount === 0 && col.status !== "canceled") {
         const primaryPayment = col.payments[0];
 
         if (primaryPayment) {
-          await deps.paymentService
+          const voided = await deps.paymentService
             .cancelCollection(
               col.id,
               primaryPayment.providerId,
               primaryPayment.externalTransactionId,
             )
-            .catch((err) => logNonCriticalError("order:cancel-void-payment", err));
+            .catch((err) => {
+              logNonCriticalError("order:cancel-void-payment", err);
+              return null;
+            });
+
+          if (voided) {
+            voidedAnyCollection = true;
+          }
         }
+      }
+    }
+
+    if (voidedAnyCollection && order.paymentStatus !== "canceled") {
+      const updatedPaymentStatus = await deps.orderService.updateStatuses(orderId, {
+        paymentStatus: "canceled",
+      });
+
+      if (updatedPaymentStatus) {
+        order.paymentStatus = updatedPaymentStatus.paymentStatus;
       }
     }
 

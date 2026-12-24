@@ -64,11 +64,23 @@ export async function resolveAdditionalItems(
 
   return items.map((req) => {
     const variant = variantById.get(req.variantId);
+
+    if (!variant && req.unitPrice === undefined) {
+      throw new Error(`Replacement variant "${req.variantId}" not found`);
+    }
+
     const priceSetId = priceSetMap.get(req.variantId)?.[0];
-    const resolvedPrice =
-      req.unitPrice ??
-      (priceSetId ? calculatedPrices.get(priceSetId)?.calculatedAmount : undefined) ??
-      0;
+    const calculatedAmount = priceSetId
+      ? calculatedPrices.get(priceSetId)?.calculatedAmount
+      : undefined;
+
+    if (req.unitPrice === undefined && calculatedAmount === undefined) {
+      throw new Error(
+        `No price configured for variant "${req.variantId}" in currency "${order.currencyCode}"`,
+      );
+    }
+
+    const resolvedPrice = req.unitPrice ?? calculatedAmount ?? 0;
 
     return {
       variantId: req.variantId,

@@ -1,0 +1,74 @@
+import { loadEnv } from "@zay/config";
+import { createDbClient, generateEntityId } from "@zay/db";
+import { toRegionCountryInput } from "@zay/utils";
+import config from "../../zay.config.js";
+
+const DEFAULT_CURRENCY = "{{currency}}";
+const DEFAULT_COUNTRY = toRegionCountryInput("{{countryIso2}}", "{{countryName}}");
+
+async function main() {
+  const env = loadEnv();
+  const databaseUrl = config.database?.url ?? env.databaseUrl;
+
+  if (!databaseUrl) {
+    throw new Error("DATABASE_URL is required to seed the database.");
+  }
+
+  if (env.isProduction && !env.allowProdSeed) {
+    throw new Error("Refusing to seed in production without ZAY_ALLOW_PROD_SEED=true.");
+  }
+
+  const dbClient = createDbClient(databaseUrl);
+
+  try {
+    const existingRegions = await dbClient.pool.query("SELECT id FROM regions LIMIT 1");
+
+    if (existingRegions.rows.length === 0) {
+      const regionId = generateEntityId("reg");
+      const countryId = generateEntityId("cty");
+
+      await dbClient.pool.query(
+        `INSERT INTO regions (id, name, currency_code, automatic_taxes, tax_inclusive)
+         VALUES ($1, $2, $3, true, false)
+         ON CONFLICT DO NOTHING`,
+        [regionId, "Default Region", DEFAULT_CURRENCY],
+      );
+
+      await dbClient.pool.query(
+        `INSERT INTO countries (id, iso_2, iso_3, name, display_name, region_id)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT DO NOTHING`,
+        [
+          countryId,
+          DEFAULT_COUNTRY.iso2,
+          DEFAULT_COUNTRY.iso3 ?? DEFAULT_COUNTRY.iso2,
+          DEFAULT_COUNTRY.name,
+          DEFAULT_COUNTRY.displayName,
+          regionId,
+        ],
+      );
+    }
+
+    const existingChannels = await dbClient.pool.query("SELECT id FROM sales_channels LIMIT 1");
+
+    if (existingChannels.rows.length === 0) {
+      await dbClient.pool.query(
+        `INSERT INTO sales_channels (id, name, description, is_disabled)
+         VALUES ($1, $2, $3, false)
+         ON CONFLICT DO NOTHING`,
+        [generateEntityId("sc"), "Default Storefront", "Primary web storefront channel"],
+      );
+    }
+
+    console.log(
+      `[{{slug}}] Initial region (${DEFAULT_COUNTRY.iso2.toUpperCase()} / ${DEFAULT_CURRENCY.toUpperCase()}) and sales channel ready.`,
+    );
+  } finally {
+    await dbClient.close();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error("[{{slug}}] Seed failed:", error);
+  process.exit(1);
+});

@@ -29,8 +29,27 @@ function isPrivateOrReservedIpv4(ip: string): boolean {
   return false;
 }
 
+const IPV6_HEX_GROUP = /^[0-9a-f]{1,4}$/i;
+
 function expandIpv6Groups(ip: string): number[] | null {
-  const doubleColonParts = ip.split("::");
+  let normalizedIp = ip;
+  const lastColon = normalizedIp.lastIndexOf(":");
+
+  // Convert embedded dotted-quad IPv4 tail (e.g. ::ffff:127.0.0.1, 64:ff9b::127.0.0.1) to two hex groups
+  if (lastColon !== -1 && normalizedIp.slice(lastColon + 1).includes(".")) {
+    const ipv4Tail = normalizedIp.slice(lastColon + 1);
+    const octets = parseIpv4Octets(ipv4Tail);
+
+    if (!octets) {
+      return null;
+    }
+
+    const high = ((octets[0] << 8) | octets[1]).toString(16);
+    const low = ((octets[2] << 8) | octets[3]).toString(16);
+    normalizedIp = `${normalizedIp.slice(0, lastColon + 1)}${high}:${low}`;
+  }
+
+  const doubleColonParts = normalizedIp.split("::");
 
   if (doubleColonParts.length > 2) {
     return null;
@@ -64,6 +83,10 @@ function expandIpv6Groups(ip: string): number[] | null {
   const groups: number[] = [];
 
   for (const part of fullParts) {
+    if (!IPV6_HEX_GROUP.test(part)) {
+      return null;
+    }
+
     const value = Number.parseInt(part, 16);
 
     if (!Number.isInteger(value) || value < 0 || value > 0xffff) {
@@ -77,16 +100,6 @@ function expandIpv6Groups(ip: string): number[] | null {
 }
 
 function isPrivateOrReservedIpv6(ip: string): boolean {
-  const mappedPrefix = "::ffff:";
-
-  if (ip.startsWith(mappedPrefix)) {
-    const tail = ip.slice(mappedPrefix.length);
-
-    if (isIP(tail) === 4) {
-      return isPrivateOrReservedIpv4(tail);
-    }
-  }
-
   const groups = expandIpv6Groups(ip);
 
   if (!groups) {
@@ -105,9 +118,11 @@ function isPrivateOrReservedIpv6(ip: string): boolean {
     return true;
   }
 
+  // ::ffff:0:0/96 (IPv4-mapped) and ::/96 (deprecated IPv4-compatible)
   const isIpv4Mapped = groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff;
+  const isIpv4Compatible = groups.slice(0, 6).every((group) => group === 0);
 
-  if (isIpv4Mapped) {
+  if (isIpv4Mapped || isIpv4Compatible) {
     const high = groups[6]!;
     const low = groups[7]!;
     const ipv4 = `${(high >> 8) & 0xff}.${high & 0xff}.${(low >> 8) & 0xff}.${low & 0xff}`;
@@ -116,14 +131,35 @@ function isPrivateOrReservedIpv6(ip: string): boolean {
   }
 
   const firstGroup = groups[0]!;
+  const secondGroup = groups[1]!;
+
+  // 64:ff9b::/96 and 64:ff9b:1::/48 (NAT64 well-known / local-use)
+  if (firstGroup === 0x0064 && secondGroup === 0xff9b) {
+    return true;
+  }
+
+  // 100::/64 (discard-only)
+  if (firstGroup === 0x0100 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0) {
+    return true;
+  }
+
+  // 2001::/32 (Teredo tunneling)
+  if (firstGroup === 0x2001 && secondGroup === 0x0000) {
+    return true;
+  }
+
+  // 2002::/16 (6to4 tunneling)
+  if (firstGroup === 0x2002) {
+    return true;
+  }
 
   // fc00::/7 (unique local)
   if ((firstGroup & 0xfe00) === 0xfc00) {
     return true;
   }
 
-  // fe80::/10 (link-local)
-  if ((firstGroup & 0xffc0) === 0xfe80) {
+  // fe80::/10 (link-local) and fec0::/10 (deprecated site-local)
+  if ((firstGroup & 0xffc0) === 0xfe80 || (firstGroup & 0xffc0) === 0xfec0) {
     return true;
   }
 
@@ -299,7 +335,12 @@ export async function pinnedWebhookPost(
           "Content-Length": String(Buffer.byteLength(init.body, "utf8")),
         },
         servername: isHttps ? url.hostname : undefined,
-        lookup: (_host, _opts, cb) => {
+        lookup: (_host, opts, cb) => {
+          if (opts && typeof opts === "object" && "all" in opts && opts.all) {
+            cb(null, [{ address, family }]);
+            return;
+          }
+
           cb(null, address, family);
         },
         signal: init.signal,

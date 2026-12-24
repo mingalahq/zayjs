@@ -147,7 +147,10 @@ export function createSearchStoreRouter(providers: ProviderRegistryLike): Hono<Z
     const { limit, offset } = parsePagination(c);
 
     const searchProvider = providers.get("search");
-    const filters: Record<string, unknown> = {};
+    const scopedChannelIds = c.get("scopedSalesChannelIds");
+    const filters: Record<string, unknown> = {
+      status: "published",
+    };
 
     if (collectionId) {
       filters.collectionId = collectionId;
@@ -155,6 +158,10 @@ export function createSearchStoreRouter(providers: ProviderRegistryLike): Hono<Z
 
     if (categoryId) {
       filters.categoryIds = categoryId;
+    }
+
+    if (scopedChannelIds && scopedChannelIds.length > 0) {
+      filters.salesChannelIds = scopedChannelIds;
     }
 
     const result = await searchProvider.search("products", {

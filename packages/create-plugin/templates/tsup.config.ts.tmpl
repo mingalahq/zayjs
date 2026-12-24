@@ -1,0 +1,9 @@
+import { defineConfig } from "tsup";
+
+export default defineConfig({
+  entry: ["src/index.ts", "src/admin.tsx"],
+  format: ["esm"],
+  dts: true,
+  clean: true,
+  external: ["@zay/module-sdk", "@zay/types", "@zay/admin-sdk", "hono", "react"],
+});

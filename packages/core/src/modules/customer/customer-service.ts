@@ -14,7 +14,9 @@ import {
   type UpdateCustomerInput,
   updateCustomerAddressSchema,
   updateCustomerSchema,
+  ZAY_ERROR_CODES,
 } from "@zay/types";
+import { ZayHttpError } from "#http/utils";
 
 export class CustomerService {
   constructor(
@@ -53,6 +55,7 @@ export class CustomerService {
     id: string;
     email: string;
     name?: string;
+    emailVerified?: boolean;
   }): Promise<CustomerDTO> {
     const existingByAuth = await this.repo.findByAuthUserId(authUser.id);
 
@@ -63,11 +66,20 @@ export class CustomerService {
     const existingByEmail = await this.repo.findByEmail(authUser.email);
 
     if (existingByEmail) {
-      return (
-        (await this.repo.update(existingByEmail.id, {
-          authUserId: authUser.id,
-          hasAccount: true,
-        })) ?? existingByEmail
+      // Only link an unowned guest customer record when the email is verified
+      if (authUser.emailVerified !== false && !existingByEmail.authUserId) {
+        return (
+          (await this.repo.update(existingByEmail.id, {
+            authUserId: authUser.id,
+            hasAccount: true,
+          })) ?? existingByEmail
+        );
+      }
+
+      throw new ZayHttpError(
+        409,
+        ZAY_ERROR_CODES.CONFLICT,
+        "A customer profile with this email already exists. Verify your email or sign in with the linked account.",
       );
     }
 

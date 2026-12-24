@@ -145,6 +145,15 @@ export class ProviderRegistry implements ProviderRegistryLike {
    */
   getNotificationByChannel(channel: string): ProviderMap["notification"] {
     const normalized = channel.trim().toLowerCase();
+    const defaultId = this.defaults.notification;
+
+    if (defaultId) {
+      const defaultProvider = this.registries.notification.get(defaultId);
+
+      if (defaultProvider?.channels?.some((ch) => ch.trim().toLowerCase() === normalized)) {
+        return defaultProvider;
+      }
+    }
 
     for (const provider of this.registries.notification.values()) {
       if (provider.channels?.some((ch) => ch.trim().toLowerCase() === normalized)) {

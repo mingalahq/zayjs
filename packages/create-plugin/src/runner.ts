@@ -1,5 +1,5 @@
-import { mkdir, readdir, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { access, mkdir, readdir, rm, unlink, writeFile } from "node:fs/promises";
+import { dirname, resolve, sep } from "node:path";
 import {
   assertDirectoryWritable,
   type CliLogger,
@@ -19,8 +19,10 @@ export interface CreatePluginOptions {
   name: string;
   /** Output directory; defaults to the derived slug relative to the cwd. */
   targetDir?: string;
-  /** Allow writing into an existing non-empty directory. */
+  /** Allow writing into an existing non-empty directory without deleting unrelated files. */
   force?: boolean;
+  /** Optional file writer override for deterministic partial-failure rollback testing. */
+  writeFileFn?: (path: string, content: string, encoding: "utf8") => Promise<void>;
 }
 
 export interface CreatePluginResult {
@@ -51,8 +53,9 @@ const KNOWN_FLAGS = new Set(["--force", "--help", "-h"]);
 
 const USAGE = [
   "Usage: create-zay-plugin <plugin-name> [target-directory] [--force]",
-  "Example: npx create-zay-plugin zay-plugin-loyalty",
-  "Example (overwrite): npx create-zay-plugin zay-plugin-loyalty --force",
+  "Example: npx create-zay-plugin zay-plugin-s3",
+  "Example (scoped): npx create-zay-plugin @acme/zay-plugin-stripe ./plugins/stripe",
+  "Example (overwrite): npx create-zay-plugin zay-plugin-s3 --force",
 ].join("\n");
 
 export interface ParsedPluginArgs {
@@ -93,6 +96,51 @@ export function parsePluginArgs(argv: readonly string[]): ParsedPluginArgs {
   };
 }
 
+async function pathExists(targetPath: string): Promise<boolean> {
+  try {
+    await access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveSafeOutputPath(targetDir: string, relativePath: string): string {
+  const absolutePath = resolve(targetDir, relativePath);
+
+  if (!absolutePath.startsWith(`${targetDir}${sep}`)) {
+    throw new InvalidPluginArgumentsError(
+      `Generated file path "${relativePath}" escapes target directory "${targetDir}".`,
+    );
+  }
+
+  return absolutePath;
+}
+
+async function rollbackGeneratedOutput(
+  targetDir: string,
+  targetDirExisted: boolean,
+  newlyCreatedFiles: readonly string[],
+): Promise<void> {
+  if (!targetDirExisted) {
+    try {
+      await rm(targetDir, { recursive: true, force: true });
+    } catch {
+      // Ignore cleanup failure so the original write error is preserved
+    }
+
+    return;
+  }
+
+  for (const filePath of [...newlyCreatedFiles].reverse()) {
+    try {
+      await unlink(filePath);
+    } catch {
+      // Ignore individual unlink failures so all newly created files are attempted
+    }
+  }
+}
+
 async function assertTargetDirectoryWritable(targetDir: string, force: boolean): Promise<void> {
   return assertDirectoryWritable(
     targetDir,
@@ -102,7 +150,7 @@ async function assertTargetDirectoryWritable(targetDir: string, force: boolean):
   );
 }
 
-/** Scaffolds a ZayJS infrastructure plugin package on disk. */
+/** Scaffolds a ZayJS infrastructure plugin package on disk with partial-failure rollback. */
 export async function createPlugin(options: CreatePluginOptions): Promise<CreatePluginResult> {
   const trimmedName = options.name.trim();
   const slug = toSlug(trimmedName);
@@ -117,6 +165,7 @@ export async function createPlugin(options: CreatePluginOptions): Promise<Create
 
   await assertTargetDirectoryWritable(targetDir, Boolean(options.force));
 
+  const targetDirExisted = await pathExists(targetDir);
   const files = renderPluginFiles({
     packageName: trimmedName,
     slug,
@@ -124,10 +173,24 @@ export async function createPlugin(options: CreatePluginOptions): Promise<Create
     camelName: toCamel(slug),
   });
 
-  for (const [relativePath, content] of Object.entries(files)) {
-    const absolutePath = join(targetDir, relativePath);
-    await mkdir(dirname(absolutePath), { recursive: true });
-    await writeFile(absolutePath, content, "utf8");
+  const writer = options.writeFileFn ?? writeFile;
+  const newlyCreatedFiles: string[] = [];
+
+  try {
+    for (const [relativePath, content] of Object.entries(files)) {
+      const absolutePath = resolveSafeOutputPath(targetDir, relativePath);
+      const existedBefore = await pathExists(absolutePath);
+
+      await mkdir(dirname(absolutePath), { recursive: true });
+      await writer(absolutePath, content, "utf8");
+
+      if (!existedBefore) {
+        newlyCreatedFiles.push(absolutePath);
+      }
+    }
+  } catch (error) {
+    await rollbackGeneratedOutput(targetDir, targetDirExisted, newlyCreatedFiles);
+    throw error;
   }
 
   return { targetDir, files: Object.keys(files).sort() };
@@ -160,7 +223,7 @@ export async function runPluginCli(
     io.log(`Created Zay plugin "${args.name}" at ${result.targetDir}`);
     io.log("Next steps:");
     io.log(`  cd ${result.targetDir}`);
-    io.log("  pnpm install && pnpm build");
+    io.log("  pnpm install && pnpm test && pnpm build");
 
     return 0;
   } catch (error) {

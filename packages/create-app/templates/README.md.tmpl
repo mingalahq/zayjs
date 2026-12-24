@@ -1,0 +1,26 @@
+# {{displayName}}
+
+Headless commerce store powered by **ZayJS**.
+
+## Quick Start
+
+```bash
+cp .env.example .env
+pnpm install
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+Default configuration:
+- **Port**: `{{port}}`
+- **Currency**: `{{currencyUpper}}`
+- **Country**: `{{countryName}} ({{countryIso2Upper}})`
+
+## Adding Custom Modules
+
+```bash
+npx create-zay-module loyalty ./src/modules/loyalty
+```
+
+Register the module inside `zay.config.ts` under `modules`.

@@ -174,16 +174,22 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
         snapshots,
       });
 
+      const aggregatedUpdates = Array.from(aggregatedByItem.entries()).map(
+        ([orderItemId, quantity]) => ({ orderItemId, quantity }),
+      );
+
       const updatedOrder =
         (await helper.runStep(incrementFulfilledQuantitiesStep, {
           orderId: order.id,
-          updates: requested,
+          updates: aggregatedUpdates,
         })) ?? order;
 
-      await deps.events.emit("fulfillment.created", {
-        shipmentId: fulfillment.id,
-        orderId: order.id,
-      });
+      await deps.events
+        .emit("fulfillment.created", {
+          shipmentId: fulfillment.id,
+          orderId: order.id,
+        })
+        .catch((err) => logNonCriticalError("workflow:create-fulfillment:emit", err));
 
       return { order: updatedOrder, fulfillment };
     },
@@ -258,6 +264,19 @@ export function buildRefundPaymentWorkflow(deps: RefundWorkflowDeps) {
     },
   );
 
+  const updateOrderPaymentStatusStep = createStep(
+    "update-order-payment-status-step",
+    async (input: { orderId: string; paymentStatus: PaymentCollectionDTO["status"] }) => {
+      const updated = await deps.orderService.updateStatuses(input.orderId, {
+        paymentStatus: input.paymentStatus,
+      });
+
+      return stepResponse(updated);
+    },
+    undefined,
+    { maxRetries: 2, retryDelayMs: 50 },
+  );
+
   return createWorkflow(
     "refundPayment",
     async (
@@ -292,7 +311,9 @@ export function buildRefundPaymentWorkflow(deps: RefundWorkflowDeps) {
 
         targetPaymentId = matched.id;
       } else {
-        targetPaymentId = orderPayments[0]?.id;
+        targetPaymentId =
+          orderPayments.find((p) => p.capturedAmount > p.refundedAmount)?.id ??
+          orderPayments[0]?.id;
       }
 
       if (!targetPaymentId) {
@@ -306,18 +327,21 @@ export function buildRefundPaymentWorkflow(deps: RefundWorkflowDeps) {
       });
 
       const updatedOrder =
-        (await deps.orderService.updateStatuses(order.id, {
+        (await helper.runStep(updateOrderPaymentStatusStep, {
+          orderId: order.id,
           paymentStatus: collection.status,
         })) ?? order;
 
-      await deps.events.emit("order.refunded", {
-        orderId: order.id,
-        paymentId: targetPaymentId,
-        amount: input.amount,
-      });
+      await deps.events
+        .emit("order.refunded", {
+          orderId: order.id,
+          paymentId: targetPaymentId,
+          amount: input.amount,
+        })
+        .catch((err) => logNonCriticalError("workflow:refund-payment:emit", err));
 
       return { order: updatedOrder, collection, refund };
     },
-    [executeRefundStep],
+    [executeRefundStep, updateOrderPaymentStatusStep],
   );
 }

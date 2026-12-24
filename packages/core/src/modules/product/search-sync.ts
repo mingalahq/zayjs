@@ -21,6 +21,12 @@ export function registerProductSearchSubscribers(
       }
 
       const searchProvider = providers.get("search");
+
+      if (product.status !== "published") {
+        await searchProvider.deleteDocuments("products", [product.id]);
+        return;
+      }
+
       await searchProvider.indexDocuments("products", [
         {
           id: product.id,
@@ -31,6 +37,7 @@ export function registerProductSearchSubscribers(
           status: product.status,
           collectionId: product.collectionId ?? null,
           thumbnail: product.thumbnail ?? null,
+          salesChannelIds: (product.salesChannels ?? []).map((sc) => sc.id),
         },
       ]);
     } catch (err) {

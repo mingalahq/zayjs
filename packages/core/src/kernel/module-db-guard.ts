@@ -31,10 +31,11 @@ function assertValidIdentifier(moduleName: string, ident: string, kind: string):
 }
 
 /**
- * Strips SQL comments and single-quoted string literals so table-name scanning
- * inspects only actual SQL structure, not data values.
+ * Strips SQL comments and string literals while preserving double-quoted identifiers
+ * so table-name scanning inspects only actual SQL structure, not data values.
+ * Fails closed on unterminated comments, quotes, or dollar-quoted strings.
  */
-function stripSqlCommentsAndLiterals(rawSql: string): string {
+function stripSqlCommentsAndLiterals(rawSql: string, moduleName = "unknown"): string {
   let out = "";
   let i = 0;
   const len = rawSql.length;
@@ -55,16 +56,60 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
       continue;
     }
 
-    // Block comment /* ... */
+    // PostgreSQL supports nested block comments /* /* ... */ */
     if (ch === "/" && next === "*") {
+      let depth = 1;
       i += 2;
 
-      while (i < len && !(rawSql[i] === "*" && rawSql[i + 1] === "/")) {
-        i++;
+      while (i < len && depth > 0) {
+        if (rawSql[i] === "/" && rawSql[i + 1] === "*") {
+          depth++;
+          i += 2;
+        } else if (rawSql[i] === "*" && rawSql[i + 1] === "/") {
+          depth--;
+          i += 2;
+        } else {
+          i++;
+        }
       }
 
-      i += 2;
+      if (depth > 0) {
+        throw new ModuleDatabaseIsolationError(moduleName, "Unterminated SQL block comment");
+      }
+
       out += " ";
+      continue;
+    }
+
+    // Double-quoted SQL identifier "..." (handles "" escapes; preserves verbatim)
+    if (ch === '"') {
+      let ident = '"';
+      let closed = false;
+      i++;
+
+      while (i < len) {
+        if (rawSql[i] === '"' && rawSql[i + 1] === '"') {
+          ident += '""';
+          i += 2;
+        } else if (rawSql[i] === '"') {
+          ident += '"';
+          i++;
+          closed = true;
+          break;
+        } else {
+          ident += rawSql[i];
+          i++;
+        }
+      }
+
+      if (!closed) {
+        throw new ModuleDatabaseIsolationError(
+          moduleName,
+          "Unterminated double-quoted SQL identifier",
+        );
+      }
+
+      out += ident;
       continue;
     }
 
@@ -75,7 +120,15 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
       if (tagMatch) {
         const tag = tagMatch[0];
         const endIdx = rawSql.indexOf(tag, i + tag.length);
-        i = endIdx === -1 ? len : endIdx + tag.length;
+
+        if (endIdx === -1) {
+          throw new ModuleDatabaseIsolationError(
+            moduleName,
+            "Unterminated dollar-quoted SQL string literal",
+          );
+        }
+
+        i = endIdx + tag.length;
         out += " '' ";
         continue;
       }
@@ -83,6 +136,7 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
 
     // PostgreSQL escape string literal E'...' (handles \' and '' escapes)
     if ((ch === "E" || ch === "e") && next === "'") {
+      let closed = false;
       i += 2;
 
       while (i < len) {
@@ -92,10 +146,18 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
           i += 2;
         } else if (rawSql[i] === "'") {
           i++;
+          closed = true;
           break;
         } else {
           i++;
         }
+      }
+
+      if (!closed) {
+        throw new ModuleDatabaseIsolationError(
+          moduleName,
+          "Unterminated escape-quoted SQL string literal",
+        );
       }
 
       out += " '' ";
@@ -104,6 +166,7 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
 
     // Single-quoted string literal '...' (handles '' escapes)
     if (ch === "'") {
+      let closed = false;
       i++;
 
       while (i < len) {
@@ -111,10 +174,18 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
           i += 2;
         } else if (rawSql[i] === "'") {
           i++;
+          closed = true;
           break;
         } else {
           i++;
         }
+      }
+
+      if (!closed) {
+        throw new ModuleDatabaseIsolationError(
+          moduleName,
+          "Unterminated single-quoted SQL string literal",
+        );
       }
 
       out += " '' ";
@@ -128,24 +199,68 @@ function stripSqlCommentsAndLiterals(rawSql: string): string {
   return out;
 }
 
-function normalizeTableToken(rawToken: string): string {
+function parseTableToken(rawToken: string): {
+  schemaName?: string;
+  tableName: string;
+  isSchemaQualified: boolean;
+} {
   const cleaned = rawToken.replace(/"/g, "").trim().toLowerCase();
   const parts = cleaned.split(".");
+  const isSchemaQualified = parts.length > 1;
+  const schemaName = isSchemaQualified ? parts[0] : undefined;
+  const tableName = parts[parts.length - 1] ?? cleaned;
 
-  return parts[parts.length - 1] ?? cleaned;
+  return { schemaName, tableName, isSchemaQualified };
 }
 
-function extractCteAliases(sanitizedSql: string): Set<string> {
+function normalizeTableToken(rawToken: string): string {
+  return parseTableToken(rawToken).tableName;
+}
+
+/**
+ * Extracts top-level CTE aliases only when the query starts with `WITH`.
+ * Nested subquery CTEs are intentionally NOT exempted globally so a subquery
+ * `WITH users AS (...)` cannot shadow and unlock an outer `FROM users`.
+ */
+function extractTopLevelCteAliases(sanitizedSql: string): Set<string> {
   const aliases = new Set<string>();
+
+  if (!/^\s*WITH\b/i.test(sanitizedSql)) {
+    return aliases;
+  }
+
+  let depth = 0;
+  let topLevelPrefix = "";
+
+  for (let i = 0; i < sanitizedSql.length; i++) {
+    const ch = sanitizedSql[i]!;
+
+    if (ch === "(") {
+      if (depth === 0) {
+        topLevelPrefix += "(";
+      }
+
+      depth++;
+    } else if (ch === ")") {
+      depth = Math.max(0, depth - 1);
+
+      if (depth === 0) {
+        topLevelPrefix += ")";
+      }
+    } else if (depth === 0) {
+      topLevelPrefix += ch;
+    }
+  }
+
   const cteRegex = /\b(?:WITH(?:\s+RECURSIVE)?|,)\s+("?[a-zA-Z_][a-zA-Z0-9_]*"?)\s+AS\s*\(/gi;
-  let match: RegExpExecArray | null = cteRegex.exec(sanitizedSql);
+  let match: RegExpExecArray | null = cteRegex.exec(topLevelPrefix);
 
   while (match !== null) {
     if (match[1]) {
       aliases.add(normalizeTableToken(match[1]));
     }
 
-    match = cteRegex.exec(sanitizedSql);
+    match = cteRegex.exec(topLevelPrefix);
   }
 
   return aliases;
@@ -174,7 +289,7 @@ export function splitModuleSqlStatements(rawSql: string): string[] {
  * `tablePrefix`, `ownedTables`, `readAccess`, and `trustLevel` boundaries.
  */
 export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScope): void {
-  const sanitized = stripSqlCommentsAndLiterals(rawSql).trim();
+  const sanitized = stripSqlCommentsAndLiterals(rawSql, scope.moduleName).trim();
 
   if (!sanitized) {
     return;
@@ -198,7 +313,7 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
     /\b(?:SET\s+(?:LOCAL\s+|SESSION\s+)?ROLE|RESET\s+(?:ROLE|ALL|[a-zA-Z_])|PREPARE\s+|EXECUTE\s+|DEALLOCATE\s+|LISTEN\s+|NOTIFY\s+|COPY\s+|CREATE\s+EXTENSION|ALTER\s+(?:SYSTEM|ROLE|USER|DATABASE|SCHEMA)|DO(?:\s|$|')|CREATE\s+(?:OR\s+REPLACE\s+)?(?:FUNCTION|PROCEDURE|TRIGGER)\b|CALL\s+|GRANT\s+|REVOKE\s+|LOCK\s+TABLE\b)/i.test(
       withoutTrailingSemi,
     ) ||
-    /\b(?:pg_read_file|pg_read_binary_file|pg_ls_dir|pg_stat_file|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|current_setting|query_to_xml|table_to_xml|cursor_to_xml|query_to_xmlschema|lo_import|lo_export|dblink(?:_exec|_connect|_send_query)?)\s*\(/i.test(
+    /\b(?:pg_read_file|pg_read_binary_file|pg_ls_dir|pg_stat_file|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|current_setting|set_config|query_to_xml|table_to_xml|cursor_to_xml|query_to_xmlschema|table_to_xml_and_xmlschema|query_to_xml_and_xmlschema|database_to_xml|schema_to_xml|lo_import|lo_export|lo_get|lo_put|dblink(?:_exec|_connect|_send_query)?)\s*\(/i.test(
       withoutTrailingSemi,
     )
   ) {
@@ -208,23 +323,39 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
     );
   }
 
-  const cteAliases = extractCteAliases(withoutTrailingSemi);
+  const cteAliases = extractTopLevelCteAliases(withoutTrailingSemi);
   const readAllowed = new Set(scope.readAccess.map((t) => t.toLowerCase()));
 
-  // 3. Enforce write / DDL targets (always restricted to owned tables)
+  const assertOwnedWriteTarget = (rawTarget: string) => {
+    const { schemaName, tableName, isSchemaQualified } = parseTableToken(rawTarget);
+
+    if (isSchemaQualified && schemaName && schemaName !== "public") {
+      throw new ModuleDatabaseIsolationError(
+        scope.moduleName,
+        `Write/DDL operation in non-public schema "${schemaName}" is denied`,
+        `${schemaName}.${tableName}`,
+      );
+    }
+
+    if (tableName && !isOwnedTable(tableName, scope)) {
+      throw new ModuleDatabaseIsolationError(
+        scope.moduleName,
+        `Write/DDL operation on table "${tableName}" is outside module ownership (prefix "${scope.tablePrefix}")`,
+        tableName,
+      );
+    }
+  };
+
+  // 3. Enforce write / DDL targets (always restricted to owned public tables)
   const writePatterns = [
     /\bINSERT\s+INTO\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bUPDATE\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bDELETE\s+FROM\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bMERGE\s+INTO\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bTRUNCATE\s+(?:TABLE\s+)?(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\s+)?ON\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bDROP\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:MATERIALIZED\s+)?VIEW\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bDROP\s+(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
     /\bSELECT\b[\s\S]*?\bINTO\s+(?:TEMP(?:ORARY)?\s+|UNLOGGED\s+)?(?:TABLE\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
   ];
 
@@ -232,14 +363,31 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
     let match: RegExpExecArray | null = pattern.exec(withoutTrailingSemi);
 
     while (match !== null) {
-      const tableName = normalizeTableToken(match[1] ?? "");
+      assertOwnedWriteTarget(match[1] ?? "");
+      match = pattern.exec(withoutTrailingSemi);
+    }
+  }
 
-      if (tableName && !isOwnedTable(tableName, scope)) {
-        throw new ModuleDatabaseIsolationError(
-          scope.moduleName,
-          `Write/DDL operation on table "${tableName}" is outside module ownership (prefix "${scope.tablePrefix}")`,
-          tableName,
-        );
+  // Multi-table DDL targets (comma-separated lists in TRUNCATE / DROP TABLE / DROP VIEW / DROP INDEX)
+  const multiTargetWritePatterns = [
+    /\bTRUNCATE\s+(?:TABLE\s+)?(?:ONLY\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:ONLY\s+)?(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
+    /\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
+    /\bDROP\s+(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+EXISTS\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
+    /\bDROP\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+EXISTS\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
+  ];
+
+  for (const pattern of multiTargetWritePatterns) {
+    let match: RegExpExecArray | null = pattern.exec(withoutTrailingSemi);
+
+    while (match !== null) {
+      const listRaw = match[1] ?? "";
+
+      for (const item of listRaw.split(",")) {
+        const cleanedTarget = item.trim().replace(/^ONLY\s+/i, "");
+
+        if (cleanedTarget) {
+          assertOwnedWriteTarget(cleanedTarget);
+        }
       }
 
       match = pattern.exec(withoutTrailingSemi);

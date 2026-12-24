@@ -17,6 +17,8 @@ const TERMINAL_PAYMENT_STATUSES = new Set(["canceled", "error", "refunded", "par
 
 export interface WebhookReconcileResult {
   handled: boolean;
+  applied?: boolean;
+  duplicate?: boolean;
   event?: PaymentWebhookEvent;
   paymentId?: string;
   paymentCollectionId?: string;
@@ -241,6 +243,8 @@ export class PaymentService {
         const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
         return {
           handled: true,
+          applied: false,
+          duplicate: true,
           event: event.event,
           paymentId: payment.id,
           paymentCollectionId: payment.paymentCollectionId,
@@ -251,6 +255,7 @@ export class PaymentService {
     }
 
     let collection: PaymentCollectionDTO | null = null;
+    let applied = false;
 
     try {
       if (event.event === "captured") {
@@ -263,6 +268,7 @@ export class PaymentService {
 
           if (amount > 0) {
             collection = await this.repo.recordCapture(payment.id, amount);
+            applied = true;
             await this.events?.emit("payment.captured", { paymentId: payment.id, amount });
           } else {
             const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
@@ -276,6 +282,7 @@ export class PaymentService {
           payment.status !== "authorized"
         ) {
           collection = await this.repo.markPaymentStatus(payment.id, "authorized");
+          applied = true;
         } else {
           const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
           collection = existing ?? null;
@@ -292,6 +299,7 @@ export class PaymentService {
             payment.id,
             event.event === "failed" ? "error" : "canceled",
           );
+          applied = true;
         } else {
           const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
           collection = existing ?? null;
@@ -307,6 +315,7 @@ export class PaymentService {
             "Provider webhook refund",
           );
           collection = refunded?.collection ?? null;
+          applied = Boolean(refunded);
         } else {
           const [existing] = await this.repo.findCollectionsByIds([payment.paymentCollectionId]);
           collection = existing ?? null;
@@ -334,6 +343,8 @@ export class PaymentService {
 
     return {
       handled: true,
+      applied,
+      duplicate: false,
       event: event.event,
       paymentId: payment.id,
       paymentCollectionId: payment.paymentCollectionId,

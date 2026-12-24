@@ -14,7 +14,7 @@ import type {
   VerifyWebhookSignatureOptions,
   WebhookFetchFn,
 } from "./types.js";
-import { pinnedWebhookPost } from "./webhook-url-guard.js";
+import { assertSafeWebhookUrl, pinnedWebhookPost } from "./webhook-url-guard.js";
 
 export const DEFAULT_CRITICAL_EVENT_PREFIXES = [
   "order.",
@@ -307,19 +307,24 @@ export class DurableEventBus extends InMemoryEventBus {
           "X-Zay-Signature": signature,
         };
 
-        const res = this.hasCustomFetcher
-          ? await this.fetcher(hook.url, {
-              method: "POST",
-              headers: deliveryHeaders,
-              body: rawBody,
-              signal: controller.signal,
-              redirect: "error",
-            })
-          : await pinnedWebhookPost(hook.url, {
-              headers: deliveryHeaders,
-              body: rawBody,
-              signal: controller.signal,
-            });
+        let res: { ok: boolean; status: number };
+
+        if (this.hasCustomFetcher) {
+          assertSafeWebhookUrl(hook.url);
+          res = await this.fetcher(hook.url, {
+            method: "POST",
+            headers: deliveryHeaders,
+            body: rawBody,
+            signal: controller.signal,
+            redirect: "error",
+          });
+        } else {
+          res = await pinnedWebhookPost(hook.url, {
+            headers: deliveryHeaders,
+            body: rawBody,
+            signal: controller.signal,
+          });
+        }
 
         if (!res.ok) {
           errors.push(`Webhook ${hook.id} returned HTTP ${res.status}`);

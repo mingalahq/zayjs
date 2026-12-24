@@ -35,5 +35,10 @@ export {
   DuplicateLinkRegistrationError,
   type LinkStore,
 } from "./links/link-registry.js";
+export {
+  type CoreMigrationOptions,
+  getCoreMigrationsFolder,
+  runCoreMigrations,
+} from "./migrate.js";
 export { RemoteQueryLimitError } from "./links/remote-query.js";
 export { InsufficientInventoryError } from "./repositories/inventory.repository.js";

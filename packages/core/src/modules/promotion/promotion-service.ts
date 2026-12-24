@@ -235,15 +235,23 @@ export class PromotionService {
       ...context,
     };
 
+    const seenPromoIds = new Set<string>();
+
     for (const code of promoCodes) {
       const normalized = code.trim().toUpperCase();
       const promo = this.repo.findByCodes
         ? (promoByCode.get(normalized) ?? null)
         : await this.repo.findByCode(code);
 
-      if (!promo || !(await this.isEligibleWithContext(promo, evalCtx))) {
+      if (!promo || seenPromoIds.has(promo.id)) {
         continue;
       }
+
+      if (!(await this.isEligibleWithContext(promo, evalCtx))) {
+        continue;
+      }
+
+      seenPromoIds.add(promo.id);
 
       const discount =
         promo.valueType === "percentage"

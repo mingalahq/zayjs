@@ -1,0 +1,71 @@
+import type { Hono } from "hono";
+import { z } from "zod";
+import { defineModule, type ZayModule } from "@zay/module-sdk";
+import {
+  create{{pascalName}}AdminRouter,
+  create{{pascalName}}StoreRouter,
+  type {{pascalName}}AdminEnv,
+} from "./routes.js";
+import { {{camelName}}Migrations, {{camelName}}Tables } from "./schema.js";
+import { {{pascalName}}Service } from "./service.js";
+
+export const {{camelName}}ConfigSchema = z.object({
+  defaultStatus: z.enum(["active", "archived"]).default("active"),
+});
+
+export type {{pascalName}}Config = z.infer<typeof {{camelName}}ConfigSchema>;
+
+export function create{{pascalName}}Module(
+  rawOptions: Partial<{{pascalName}}Config> = {},
+): ZayModule<Hono<{{pascalName}}AdminEnv>, {{pascalName}}Config> {
+  const defaults = {{camelName}}ConfigSchema.parse(rawOptions);
+  const configSchema = z.object({
+    defaultStatus: z.enum(["active", "archived"]).default(defaults.defaultStatus),
+  });
+
+  return defineModule<Hono<{{pascalName}}AdminEnv>, {{pascalName}}Config>({
+    manifest: {
+      name: "{{packageName}}",
+      version: "0.1.0",
+      description: "{{pascalName}} custom business module for ZayJS",
+      distribution: "{{distribution}}",
+      compatibility: {
+        core: ">=0.1.0 <1.0.0",
+        sdk: "{{frameworkVersionRange}}",
+      },
+      capabilities: ["{{runtimeNamespace}}"],
+      tablePrefix: "{{tablePrefix}}",
+    },
+    configSchema,
+    database: {
+      tablePrefix: "{{tablePrefix}}",
+      tables: {{camelName}}Tables,
+      migrations: {{camelName}}Migrations,
+    },
+    permissions: [
+      { key: "{{runtimeNamespace}}:read", description: "Read {{runtimeNamespace}} records", module: "{{packageName}}" },
+      { key: "{{runtimeNamespace}}:write", description: "Write {{runtimeNamespace}} records", module: "{{packageName}}" },
+    ],
+    admin: {
+      navigation: [
+        {
+          id: "{{runtimeNamespace}}.nav",
+          label: "{{pascalName}}",
+          path: "/{{runtimeNamespace}}",
+          requiredPermission: "{{runtimeNamespace}}:read",
+        },
+      ],
+    },
+    register(ctx) {
+      const service = new {{pascalName}}Service(ctx.db, ctx.config.defaultStatus);
+
+      ctx.services.register("{{runtimeNamespace}}.service", service);
+      ctx.mountStoreRouter("{{runtimeNamespace}}", create{{pascalName}}StoreRouter(service));
+      ctx.mountAdminRouter("{{runtimeNamespace}}", create{{pascalName}}AdminRouter(service, ctx.rbac));
+    },
+  });
+}
+
+export default create{{pascalName}}Module;
+export { {{pascalName}}Service } from "./service.js";
+export { {{camelName}}Tables, {{camelName}}Migrations } from "./schema.js";

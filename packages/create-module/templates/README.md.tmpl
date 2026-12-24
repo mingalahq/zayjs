@@ -1,0 +1,37 @@
+# {{packageName}}
+
+{{pascalName}} custom business module for ZayJS ({{distribution}} distribution).
+
+## Register in `zay.config.ts`
+
+```ts
+import type { ZayConfig } from "@zay/types";
+
+const config: ZayConfig = {
+  modules: [
+    {
+      resolve: "{{resolveTarget}}",
+      options: {
+        defaultStatus: "active",
+      },
+    },
+  ],
+};
+
+export default config;
+```
+
+## Development
+
+```bash
+pnpm install
+pnpm test
+pnpm typecheck
+pnpm build
+```
+
+## Import Conventions
+
+- Import ZayJS SDK APIs from workspace package exports (`@zay/module-sdk`, `@zay/admin-sdk`).
+- Use short relative imports (`./service.js`, `./schema.js`) for sibling files inside `src/`.
+- Use `import type` for type-only imports and avoid deep `../../` relative paths.

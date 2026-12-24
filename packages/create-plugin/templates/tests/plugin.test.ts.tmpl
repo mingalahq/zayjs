@@ -1,0 +1,11 @@
+import { describe, expect, it } from "vitest";
+import {{camelName}}Plugin from "../src/index.js";
+
+describe("{{packageName}}", () => {
+  it("defines valid plugin metadata and permissions", () => {
+    const plugin = {{camelName}}Plugin();
+    expect(plugin.name).toBe("{{packageName}}");
+    expect(plugin.compatibility?.core).toBe("{{frameworkVersionRange}}");
+    expect(plugin.permissions?.map((p) => p.key)).toContain("{{runtimeNamespace}}:read");
+  });
+});

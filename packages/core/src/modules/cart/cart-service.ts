@@ -423,17 +423,21 @@ export class CartService {
     const normalized = code.trim().toUpperCase();
     const alreadyApplied = cart.promoCodes.includes(normalized);
 
-    if (!alreadyApplied && cart.promoCodes.length >= 3) {
+    if (alreadyApplied) {
+      return (await this.retrieve(cartId))!;
+    }
+
+    if (cart.promoCodes.length >= 3) {
       throw new Error("Maximum number of promotion codes (3) reached for this cart");
     }
 
-    const promo = await this.deps.promotionService.findByCode(code);
+    const promo = await this.deps.promotionService.findByCode(normalized);
 
     if (!promo || !this.deps.promotionService.isEligible(promo, cart.currencyCode)) {
       throw new Error(`Promotion code "${code}" is invalid or not eligible`);
     }
 
-    await this.deps.repo.setPromoCodes(cartId, [...cart.promoCodes, code]);
+    await this.deps.repo.setPromoCodes(cartId, [...cart.promoCodes, normalized]);
     await this.deps.events?.emit("cart.updated", { cartId });
 
     return (await this.retrieve(cartId))!;

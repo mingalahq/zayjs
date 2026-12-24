@@ -25,27 +25,35 @@ export interface PermissionGateProps {
   children?: ReactNode;
 }
 
-export type ReactAdminWidget = AdminWidgetDefinition<ComponentType<AdminWidgetProps>>;
+export type ReactAdminWidget<TContext = Record<string, unknown>> = AdminWidgetDefinition<
+  ComponentType<AdminWidgetProps<TContext>>
+>;
+
 export type ReactAdminRoute = AdminRouteDefinition<ComponentType>;
+
 export type ReactAdminExtension = Omit<
   AdminExtension<ComponentType<AdminWidgetProps>>,
-  "routes"
+  "widgets" | "routes"
 > & {
-  routes?: ReactAdminRoute[];
+  widgets?: readonly ReactAdminWidget[];
+  routes?: readonly ReactAdminRoute[];
 };
+
 export type ReactModuleAdminExtension = ReactAdminExtension;
 
 export interface PluginRegistryContextValue {
-  extensions: ReactAdminExtension[];
+  extensions: readonly ReactAdminExtension[];
 }
 
 export interface PluginRegistryProviderProps {
-  extensions: ReactAdminExtension[];
+  extensions: readonly ReactAdminExtension[];
   children?: ReactNode;
 }
 
-export interface PluginSlotProps {
+export interface PluginSlotProps<TContext = Record<string, unknown>> {
   name: AdminZoneName;
-  context?: Record<string, unknown>;
+  context?: TContext;
+  /** Optional explicit reset key for widget error boundaries (defaults to `context` when omitted). */
+  resetKey?: unknown;
   className?: string;
 }

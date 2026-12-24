@@ -14,10 +14,8 @@ export async function resolveAdminRoles(
   userId: string,
   fallbackRole?: string | null,
 ): Promise<string[]> {
-  const assigned = await rbacRepo.getUserRoleIds(userId).catch((err) => {
-    logNonCriticalError("auth:rbac", err);
-    return [];
-  });
+  // Propagate DB/infrastructure failures instead of silently falling back to stale session roles
+  const assigned = await rbacRepo.getUserRoleIds(userId);
 
   if (assigned.length > 0) {
     return assigned;

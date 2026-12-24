@@ -1,5 +1,5 @@
-import { mkdir, readdir, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { access, mkdir, readdir, rm, unlink, writeFile } from "node:fs/promises";
+import { dirname, resolve, sep } from "node:path";
 import type { ModuleDistribution } from "@zay/types";
 import {
   assertDirectoryWritable,
@@ -21,8 +21,10 @@ export interface CreateModuleOptions {
   /** Output directory; defaults to the derived slug relative to the cwd. */
   targetDir?: string;
   distribution?: ModuleDistribution;
-  /** Allow writing into an existing non-empty directory. */
+  /** Allow writing into an existing non-empty directory without deleting unrelated files. */
   force?: boolean;
+  /** Optional file writer override for deterministic partial-failure rollback testing. */
+  writeFileFn?: (path: string, content: string, encoding: "utf8") => Promise<void>;
 }
 
 export interface CreateModuleResult {
@@ -103,6 +105,27 @@ export function parseModuleArgs(argv: readonly string[]): ParsedModuleArgs {
   };
 }
 
+async function pathExists(targetPath: string): Promise<boolean> {
+  try {
+    await access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveSafeOutputPath(targetDir: string, relativePath: string): string {
+  const absolutePath = resolve(targetDir, relativePath);
+
+  if (!absolutePath.startsWith(`${targetDir}${sep}`)) {
+    throw new InvalidModuleArgumentsError(
+      `Generated file path "${relativePath}" escapes target directory "${targetDir}".`,
+    );
+  }
+
+  return absolutePath;
+}
+
 async function assertTargetDirectoryWritable(targetDir: string, force: boolean): Promise<void> {
   return assertDirectoryWritable(
     targetDir,
@@ -112,7 +135,7 @@ async function assertTargetDirectoryWritable(targetDir: string, force: boolean):
   );
 }
 
-/** Scaffolds a ZayJS custom business module on disk. */
+/** Scaffolds a ZayJS custom business module on disk with partial-failure cleanup. */
 export async function createModule(options: CreateModuleOptions): Promise<CreateModuleResult> {
   const trimmedName = options.name.trim();
   const slug = toSlug(trimmedName);
@@ -128,6 +151,7 @@ export async function createModule(options: CreateModuleOptions): Promise<Create
 
   await assertTargetDirectoryWritable(targetDir, Boolean(options.force));
 
+  const targetDirExisted = await pathExists(targetDir);
   const files = renderModuleFiles({
     packageName: trimmedName,
     slug,
@@ -137,10 +161,32 @@ export async function createModule(options: CreateModuleOptions): Promise<Create
     distribution,
   });
 
-  for (const [relativePath, content] of Object.entries(files)) {
-    const absolutePath = join(targetDir, relativePath);
-    await mkdir(dirname(absolutePath), { recursive: true });
-    await writeFile(absolutePath, content, "utf8");
+  const writer = options.writeFileFn ?? writeFile;
+  const newlyCreatedFiles: string[] = [];
+
+  try {
+    for (const [relativePath, content] of Object.entries(files)) {
+      const absolutePath = resolveSafeOutputPath(targetDir, relativePath);
+      const existedBefore = await pathExists(absolutePath);
+
+      await mkdir(dirname(absolutePath), { recursive: true });
+      await writer(absolutePath, content, "utf8");
+
+      if (!existedBefore) {
+        newlyCreatedFiles.push(absolutePath);
+      }
+    }
+  } catch (error) {
+    // Roll back only newly created files/dirs; never delete pre-existing user files
+    if (!targetDirExisted) {
+      await rm(targetDir, { recursive: true, force: true }).catch(() => {});
+    } else {
+      for (const filePath of [...newlyCreatedFiles].reverse()) {
+        await unlink(filePath).catch(() => {});
+      }
+    }
+
+    throw error;
   }
 
   return { targetDir, distribution, files: Object.keys(files).sort() };

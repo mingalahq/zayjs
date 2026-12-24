@@ -101,7 +101,7 @@ export type ZayPluginEntry<TRouter = unknown> = ZayPlugin<TRouter> | ZayPluginDe
 export interface ZayConfig {
   server?: {
     port?: number;
-    corsOrigins?: string[];
+    corsOrigins?: readonly string[];
     requirePublishableKey?: boolean;
     rateLimit?: {
       windowMs?: number;

@@ -20,6 +20,8 @@ function resolveHttpLogLevel(status: number): "error" | "warn" | "info" {
   return "info";
 }
 
+const SAFE_REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
+
 export function createRequestContextMiddleware(
   options: RequestContextOptions = {},
 ): MiddlewareHandler<ZayHonoEnv> {
@@ -29,7 +31,7 @@ export function createRequestContextMiddleware(
   return async (c, next) => {
     const incomingId = c.req.header("x-request-id")?.trim();
     const requestId =
-      incomingId && incomingId.length <= 128
+      incomingId && SAFE_REQUEST_ID_PATTERN.test(incomingId)
         ? incomingId
         : `req_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
 

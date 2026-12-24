@@ -1,3 +1,4 @@
+import { RESERVED_ADMIN_ROUTE_PREFIXES, RESERVED_STORE_ROUTE_PREFIXES } from "@zay/utils";
 import type {
   ExtensionKind,
   ExtensionLifecyclePhase,
@@ -72,51 +73,12 @@ export class ExtensionResourceLedger {
   }
 }
 
-const RESERVED_ADMIN_PREFIXES = new Set([
-  "/kernel",
-  "/products",
-  "/collections",
-  "/categories",
-  "/orders",
-  "/draft-orders",
-  "/customers",
-  "/inventory-items",
-  "/stock-locations",
-  "/regions",
-  "/shipping-options",
-  "/tax-regions",
-  "/promotions",
-  "/campaigns",
-  "/price-lists",
-  "/sales-channels",
-  "/api-keys",
-  "/store",
-  "/rbac",
-  "/users",
-  "/invites",
-  "/webhooks",
-  "/queues",
-  "/audit-logs",
-  "/uploads",
-  "/workflows",
-  "/return-reasons",
-  "/refund-reasons",
-]);
+function toRoutePrefixSet(prefixes: readonly string[]): ReadonlySet<string> {
+  return new Set(prefixes.map((prefix) => `/${prefix}`));
+}
 
-const RESERVED_STORE_PREFIXES = new Set([
-  "/products",
-  "/collections",
-  "/categories",
-  "/search",
-  "/carts",
-  "/orders",
-  "/customers",
-  "/regions",
-  "/shipping-options",
-  "/payment-providers",
-  "/webhooks",
-  "/store",
-]);
+const RESERVED_ADMIN_PREFIXES = toRoutePrefixSet(RESERVED_ADMIN_ROUTE_PREFIXES);
+const RESERVED_STORE_PREFIXES = toRoutePrefixSet(RESERVED_STORE_ROUTE_PREFIXES);
 
 function pathsOverlap(a: string, b: string): boolean {
   return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);

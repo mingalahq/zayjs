@@ -345,8 +345,8 @@ export async function createZayKernel(
         let moduleStartupEntered = false;
 
         try {
-          await container.cron.start();
           cronStarted = true;
+          await container.cron.start();
           assertNotShuttingDown();
 
           container.events.startWorker();
@@ -375,12 +375,12 @@ export async function createZayKernel(
             await rollbackStep("modules", () => moduleLoader.teardownAll());
           }
 
-          if (workerStarted) {
-            await rollbackStep("events", () => container.events.stopWorker());
-          }
-
           if (cronStarted) {
             await rollbackStep("cron", () => container.cron.stopAll());
+          }
+
+          if (workerStarted) {
+            await rollbackStep("events", () => container.events.stopWorker());
           }
 
           state = shutdownRequested ? "stopping" : "failed";
@@ -428,8 +428,8 @@ export async function createZayKernel(
           state = "stopping";
 
           await runStep("modules", () => moduleLoader.teardownAll());
-          await runStep("events", () => container.events.stopWorker());
           await runStep("cron", () => container.cron.stopAll());
+          await runStep("events", () => container.events.stopWorker());
 
           for (const hook of [...container.runtimeShutdownHooks].reverse()) {
             await runStep("runtimeHook", () => hook());

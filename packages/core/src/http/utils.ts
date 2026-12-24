@@ -348,14 +348,24 @@ export function handleKernelError(err: Error, c: Context): Response {
       });
     }
 
+    if (err.causeError instanceof ConnectionError) {
+      return respond.error(c, {
+        status: 503,
+        code: ZAY_ERROR_CODES.SERVICE_UNAVAILABLE,
+        message: "Service temporarily unavailable. Please retry.",
+      });
+    }
+
+    zayLogger.error("[zay:http] Unhandled workflow error:", {
+      requestId,
+      failedStep: err.failedStep,
+      cause: err.causeError,
+    });
+
     return respond.error(c, {
-      status: 400,
-      code: ZAY_ERROR_CODES.WORKFLOW_ERROR,
-      message: err.message,
-      details: {
-        failedStep: err.failedStep,
-        compensations: err.compensations,
-      },
+      status: 500,
+      code: ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR,
+      message: "Workflow execution failed due to an internal error.",
     });
   }
 

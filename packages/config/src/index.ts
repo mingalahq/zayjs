@@ -21,6 +21,7 @@ export {
   type WorkerMode,
 } from "./env.js";
 export {
+  createCorsOriginResolver,
   createTrustedOriginsResolver,
   isPrivateIpv4,
   isPrivateLanHostname,

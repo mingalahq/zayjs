@@ -3,7 +3,9 @@ import { PORTS } from "./client.js";
 export { PORTS };
 
 /**
- * Single source of truth for default runtime ports, hosts, URLs, and dev fallbacks.
+ * Single source of truth for default runtime ports, hosts, URLs, and server-side
+ * development fallbacks. Never import this module from browser bundles; use
+ * `@zay/config/client` for browser-safe constants.
  */
 export const DEFAULTS = {
   host: "localhost",
@@ -21,7 +23,15 @@ export function buildOriginUrl(
   host: string = DEFAULTS.host,
   protocol: "http" | "https" = "http",
 ): string {
-  return `${protocol}://${host}:${port}`;
+  const formattedHost = host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
+  const isDefaultPort =
+    (protocol === "http" && port === 80) || (protocol === "https" && port === 443);
+
+  if (isDefaultPort) {
+    return `${protocol}://${formattedHost}`;
+  }
+
+  return `${protocol}://${formattedHost}:${port}`;
 }
 
 export function getDefaultCorsOrigins(ports?: {

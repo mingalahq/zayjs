@@ -30,7 +30,7 @@ Application-facing entry points for `@zay/server`, `@zay/admin`, `@zay/storefron
 
 ### `@zay/db`
 
-- Client: `createDbClient`, `ZayDbClient`, `ZayDbPoolOptions`, `ZayQueryClient`, `ZayQueryExecutor`, `generateEntityId`
+- Client: `createDbClient`, `ZayDbClient`, `ZayDbPoolOptions`, `ZayQueryClient`, `ZayQueryExecutor`, `generateEntityId`, `runCoreMigrations`, `getCoreMigrationsFolder`, `CoreMigrationOptions`
 - Links and Remote Query: `defineLink`, `getLinkTableName`, `AmbiguousLinkError`, `DuplicateLinkRegistrationError`, `LinkStore`, `RemoteQueryLimitError`
 - Domain errors: `InsufficientInventoryError`
 - Persistence errors: `PersistenceError`, `PersistenceErrorOptions`, `UniqueConstraintViolationError`, `ForeignKeyViolationError`, `NotNullViolationError`, `CheckConstraintViolationError`, `SerializationFailureError`, `ConnectionError`
@@ -50,7 +50,7 @@ Application-facing entry points for `@zay/server`, `@zay/admin`, `@zay/storefron
 
 - Environment: `loadEnv`, `loadProxyEnv`, `ConfigValidationError`, `NodeEnv`, `WorkerMode`, `EnvConfig`, `ProxyEnvConfig`
 - Defaults: `PORTS`, `DEFAULTS`, `ADMIN_DEFAULTS`, `STOREFRONT_DEFAULTS`
-- Origins and CORS: `buildOriginUrl`, `getDefaultCorsOrigins`, `getDefaultTrustedOrigins`, `normalizeOrigin`, `parseOriginList`, `parseIpv4Octets`, `isPrivateIpv4`, `isPrivateLanHostname`, `isPrivateLanOrigin`, `resolveCorsOrigin`, `createTrustedOriginsResolver`
+- Origins and CORS: `buildOriginUrl`, `getDefaultCorsOrigins`, `getDefaultTrustedOrigins`, `normalizeOrigin`, `parseOriginList`, `parseIpv4Octets`, `isPrivateIpv4`, `isPrivateLanHostname`, `isPrivateLanOrigin`, `createCorsOriginResolver`, `resolveCorsOrigin`, `createTrustedOriginsResolver`
 - Client URLs: `resolveClientApiUrl`
 
 The browser-safe `./client` subpath exposes only `resolveClientApiUrl`, `loadProxyEnv`, `ProxyEnvConfig`, `PORTS`, `STOREFRONT_DEFAULTS`, and `ADMIN_DEFAULTS`.
@@ -63,8 +63,9 @@ The browser-safe `./client` subpath exposes only `resolveClientApiUrl`, `loadPro
 - Handles: `HANDLE_PATTERN`, `isValidHandle`, `slugifyHandle`
 - SemVer: `parseSemver`, `compareSemver`, `satisfiesSemverRange`, `ParsedSemver`
 - Permissions: `matchPermission`, `hasPermissionMatch`
+- Reserved extension names: `RESERVED_PERMISSION_PREFIXES`, `RESERVED_EVENT_PREFIXES`, `RESERVED_ADMIN_ROUTE_PREFIXES`, `RESERVED_STORE_ROUTE_PREFIXES`, `isReservedExtensionNamespace`
 - Countries and currencies: `COUNTRY_PRESETS`, `COUNTRY_OPTIONS`, `CURRENCY_OPTIONS`, `DEFAULT_COUNTRY_CODE`, `DEFAULT_CURRENCY_CODE`, `DEFAULT_CURRENCY_CODES`, `getCountryPreset`, `getSuggestedCurrencyForCountry`, `toRegionCountryInput`, `CountryPreset`, `CountryPresetCode`, `CountryOption`, `CurrencyOption`, `RegionCountryInput`
-- CLI scaffolding: `VALID_NPM_PACKAGE_NAME_REGEX`, `NonEmptyTargetDirectoryError`, `CliLogger`, `toPackageSlug`, `toPascalIdentifier`, `toCamelIdentifier`, `assertDirectoryWritable`
+- CLI scaffolding: `VALID_NPM_PACKAGE_NAME_REGEX`, `NonEmptyTargetDirectoryError`, `CliLogger`, `toPackageSlug`, `toPascalIdentifier`, `toCamelIdentifier`, `assertDirectoryWritable`, `renderTemplateString`
 
 ### `@zay/ui`
 

@@ -148,9 +148,17 @@ export function createOrderAdvancedRouter(deps: {
           const invItemId = variantInventoryMap.get(line.variantId)?.[0];
 
           if (invItemId) {
-            await deps.inventoryService.adjustLevel(invItemId, body.locationId, {
+            const adjusted = await deps.inventoryService.adjustLevel(invItemId, body.locationId, {
               delta: retItem.quantity,
             });
+
+            if (!adjusted) {
+              await deps.inventoryService.upsertLevel(invItemId, {
+                locationId: body.locationId,
+                stockedQuantity: retItem.quantity,
+              });
+            }
+
             restockedItems.push({
               orderItemId: retItem.orderItemId,
               inventoryItemId: invItemId,
@@ -319,6 +327,14 @@ export function createOrderAdvancedRouter(deps: {
 
       if (existing.status === "canceled") {
         return respond.ok(c, { exchange: existing });
+      }
+
+      if (existing.status === "completed") {
+        throw new ZayHttpError(
+          409,
+          "EXCHANGE_ALREADY_COMPLETED",
+          "Completed exchanges cannot be canceled.",
+        );
       }
 
       const reservationIds = Array.isArray(existing.metadata?.reservationIds)

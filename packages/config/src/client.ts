@@ -44,15 +44,28 @@ interface GlobalWithWindow {
 }
 
 export interface ProxyEnvConfig {
-  isProduction: boolean;
-  serverUrl?: string;
-  publishableKey?: string;
+  readonly isProduction: boolean;
+  readonly serverUrl?: string;
+  readonly publishableKey?: string;
   /**
    * Optional lowercase HTTP header name injected by a trusted reverse proxy
    * (e.g. `"x-real-ip"` behind Nginx/Caddy, or `"cf-connecting-ip"` behind Cloudflare).
    * When unset, proxies fall back to the direct socket peer address.
    */
-  trustProxyIpHeader?: string;
+  readonly trustProxyIpHeader?: string;
+}
+
+function formatHostWithPort(protocol: "http:" | "https:", hostname: string, port: number): string {
+  const formattedHost =
+    hostname.includes(":") && !hostname.startsWith("[") ? `[${hostname}]` : hostname;
+  const isDefaultPort =
+    (protocol === "http:" && port === 80) || (protocol === "https:" && port === 443);
+
+  if (isDefaultPort) {
+    return `${protocol}//${formattedHost}`;
+  }
+
+  return `${protocol}//${formattedHost}:${port}`;
 }
 
 /**
@@ -94,15 +107,13 @@ export function resolveClientApiUrl(
   }
 
   const win = (globalThis as GlobalWithWindow).window;
-  const hostname = win?.location?.hostname;
+  const hostname = win?.location?.hostname?.trim();
 
   if (hostname) {
-    const protocol = win.location?.protocol === "https:" ? "https:" : "http:";
-    const formattedHost =
-      hostname.includes(":") && !hostname.startsWith("[") ? `[${hostname}]` : hostname;
+    const protocol = win?.location?.protocol === "https:" ? "https:" : "http:";
 
-    return `${protocol}//${formattedHost}:${defaultPort}`;
+    return formatHostWithPort(protocol, hostname, defaultPort);
   }
 
-  return `http://localhost:${defaultPort}`;
+  return formatHostWithPort("http:", "localhost", defaultPort);
 }

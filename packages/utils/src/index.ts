@@ -34,9 +34,17 @@ export {
 export { formatOrderNumber } from "./order.js";
 export { hasPermissionMatch, matchPermission } from "./permissions.js";
 export {
+  isReservedExtensionNamespace,
+  RESERVED_ADMIN_ROUTE_PREFIXES,
+  RESERVED_EVENT_PREFIXES,
+  RESERVED_PERMISSION_PREFIXES,
+  RESERVED_STORE_ROUTE_PREFIXES,
+} from "./reserved-namespaces.js";
+export {
   assertDirectoryWritable,
   type CliLogger,
   NonEmptyTargetDirectoryError,
+  renderTemplateString,
   toCamelIdentifier,
   toPackageSlug,
   toPascalIdentifier,

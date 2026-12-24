@@ -1,9 +1,4 @@
-import type {
-  ModuleLinkDefinition,
-  WorkflowEngineLike,
-  ZayPlugin,
-  ZayPluginContext,
-} from "@zay/types";
+import type { ModuleLinkDefinition, ZayPlugin, ZayPluginContext } from "@zay/types";
 import { satisfiesSemverRange } from "@zay/utils";
 import type { Hono } from "hono";
 import type { ZayHonoEnv } from "#rbac/middleware";
@@ -14,6 +9,7 @@ import {
   createScopedEventBusFacade,
   createScopedProviderFacade,
   createScopedRbacFacade,
+  createScopedWorkflowFacade,
   registerSafePublicConfig,
 } from "../extension-security.js";
 import { ExtensionResourceLedger } from "../lifecycle.js";
@@ -97,19 +93,17 @@ export async function registerPlugin(params: RegisterPluginParams): Promise<Load
 
   const registerLinks = (links: ModuleLinkDefinition[]): void => {
     for (const link of links) {
-      const existed = Object.hasOwn(deps.mergedTables, link.tableName);
-      const previous = deps.mergedTables[link.tableName];
+      if (Object.hasOwn(deps.mergedTables, link.tableName)) {
+        throw new Error(
+          `Plugin "${plugin.name}" cannot register link "${link.tableName}" because a table with that name already exists`,
+        );
+      }
 
       deps.linkRegistry.register(link);
       deps.mergedTables[link.tableName] = link.table;
       summary.linkNames.push(link.tableName);
       ledger.track(`link:${link.tableName}`, () => {
-        if (existed) {
-          deps.mergedTables[link.tableName] = previous;
-        } else {
-          delete deps.mergedTables[link.tableName];
-        }
-
+        delete deps.mergedTables[link.tableName];
         deps.linkRegistry.unregister(link.tableName);
       });
     }
@@ -121,22 +115,7 @@ export async function registerPlugin(params: RegisterPluginParams): Promise<Load
   const trackedRbac = createScopedRbacFacade(deps.rbac, plugin.name, ledger);
   const trackedEvents = createScopedEventBusFacade(deps.events, plugin.name, ledger);
   const trackedCron = createScopedCronFacade(deps.cron, plugin.name, ledger);
-
-  const trackedWorkflows: WorkflowEngineLike = {
-    registerWorkflow: (workflow) => deps.workflows.registerWorkflow(workflow),
-    onHook: (hookName, handler) => {
-      const unsub = deps.workflows.onHook(hookName, handler);
-
-      ledger.track(`workflowHook:${hookName}`, () => {
-        unsub();
-      });
-
-      return unsub;
-    },
-    execute: (workflow, input, metadata, options) =>
-      deps.workflows.execute(workflow, input, metadata, options),
-    recoverStaleRuns: (staleThresholdMs) => deps.workflows.recoverStaleRuns(staleThresholdMs),
-  };
+  const trackedWorkflows = createScopedWorkflowFacade(deps.workflows, ledger);
 
   const mountScopedRouter = (
     scope: "store" | "admin",

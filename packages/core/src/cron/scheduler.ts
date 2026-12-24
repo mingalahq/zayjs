@@ -141,10 +141,16 @@ export class LocalCronAdapter implements CronQueueAdapter {
 
     this.runningJobs.add(jobName);
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const jobPromise = Promise.resolve().then(() => this.processor?.(jobName));
+
+    // Keep jobName locked in runningJobs until the underlying handler settles even after timeout
+    void jobPromise.finally(() => {
+      this.runningJobs.delete(jobName);
+    });
 
     try {
       await Promise.race([
-        this.processor(jobName),
+        jobPromise,
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
             reject(new Error(`Scheduled job "${jobName}" timed out after ${this.jobTimeoutMs}ms`));
@@ -161,8 +167,6 @@ export class LocalCronAdapter implements CronQueueAdapter {
       if (timer) {
         clearTimeout(timer);
       }
-
-      this.runningJobs.delete(jobName);
     }
   }
 
@@ -171,7 +175,7 @@ export class LocalCronAdapter implements CronQueueAdapter {
       mode: "local",
       queueName: this.queueName,
       waiting: 0,
-      active: 0,
+      active: this.runningJobs.size,
       completed: this.completed,
       failed: this.failed,
       delayed: this.timers.size,
@@ -283,14 +287,20 @@ export class CronScheduler implements CronSchedulerLike {
 
     this.started = true;
 
-    for (const job of this.jobs.values()) {
-      await this.adapter.upsertScheduler(job.name, job.pattern);
-    }
+    try {
+      for (const job of this.jobs.values()) {
+        await this.adapter.upsertScheduler(job.name, job.pattern);
+      }
 
-    if (this.runWorker) {
-      this.adapter.startWorker(async (jobName) => {
-        await this.trigger(jobName);
-      });
+      if (this.runWorker) {
+        this.adapter.startWorker(async (jobName) => {
+          await this.trigger(jobName);
+        });
+      }
+    } catch (err) {
+      this.started = false;
+      await this.adapter.close().catch(() => {});
+      throw err;
     }
   }
 

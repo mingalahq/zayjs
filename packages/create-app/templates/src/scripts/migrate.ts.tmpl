@@ -1,0 +1,25 @@
+import { loadEnv } from "@zay/config";
+import { createDbClient, runCoreMigrations } from "@zay/db";
+
+async function main() {
+  const env = loadEnv();
+  const databaseUrl = env.migrationDatabaseUrl ?? env.databaseUrl;
+
+  if (!databaseUrl) {
+    throw new Error("DATABASE_URL is required to run database migrations.");
+  }
+
+  const dbClient = createDbClient(databaseUrl);
+
+  try {
+    await runCoreMigrations(dbClient);
+    console.log("[{{slug}}] Core database migrations applied.");
+  } finally {
+    await dbClient.close();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error("[{{slug}}] Migration failed:", error);
+  process.exit(1);
+});

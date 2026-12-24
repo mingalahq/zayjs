@@ -2,7 +2,7 @@ import { networkInterfaces } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import { buildOriginUrl, type EnvConfig, loadEnv, resolveCorsOrigin } from "@zay/config";
+import { buildOriginUrl, createCorsOriginResolver, type EnvConfig, loadEnv } from "@zay/config";
 import { createZayKernel, respond, zayLogger } from "@zay/core";
 import { createDbClient } from "@zay/db";
 import { ZAY_ERROR_CODES } from "@zay/types";
@@ -65,11 +65,15 @@ function createRootApp(options: {
     });
   });
 
+  const resolveAllowedOrigin = createCorsOriginResolver(
+    options.allowedOrigins,
+    options.allowLanOrigins,
+  );
+
   rootApp.use(
     "*",
     cors({
-      origin: (origin) =>
-        resolveCorsOrigin(origin, options.allowedOrigins, options.allowLanOrigins),
+      origin: (origin) => resolveAllowedOrigin(origin),
       credentials: true,
       maxAge: CORS_PREFLIGHT_MAX_AGE_SECONDS,
       allowHeaders: [

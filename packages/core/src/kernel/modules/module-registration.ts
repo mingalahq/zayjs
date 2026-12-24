@@ -14,6 +14,7 @@ import {
   createScopedEventBusFacade,
   createScopedProviderFacade,
   createScopedRbacFacade,
+  createScopedWorkflowFacade,
   registerSafePublicConfig,
 } from "../extension-security.js";
 import { ExtensionResourceLedger } from "../lifecycle.js";
@@ -183,6 +184,8 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
           ),
         );
 
+  const scopedWorkflows = createScopedWorkflowFacade(deps.workflows, ledger);
+
   const ctx: ModuleContext<Hono<ZayHonoEnv>, Record<string, unknown>> = {
     moduleName: manifest.name,
     moduleVersion: manifest.version,
@@ -192,7 +195,7 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
     services: scopedServices,
     coreServices: exposedCoreServices,
     providers: scopedProviders,
-    workflows: deps.workflows,
+    workflows: scopedWorkflows,
     events: scopedEvents,
     cron: scopedCron,
     rbac: scopedRbac,

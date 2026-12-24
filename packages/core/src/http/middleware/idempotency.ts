@@ -6,6 +6,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode, StatusCode } from "hono/utils/http-status";
 import { resolveClientIp } from "#http/middleware/rate-limit";
 import { MUTATING_METHODS } from "#http/utils";
+import { logNonCriticalError } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);
@@ -39,7 +40,11 @@ function normalizeQueryString(rawUrl: string): string {
   }
 }
 
-function resolveScopedIdempotencyKey(c: Context<ZayHonoEnv>, rawKey: string): string {
+function resolveScopedIdempotencyKey(
+  c: Context<ZayHonoEnv>,
+  rawKey: string,
+  trustProxy: boolean | number = false,
+): string {
   const principal = c.get("principal") as { id?: string } | null | undefined;
   const authUser = c.get("authUser") as { id?: string } | null | undefined;
   const apiKey = c.get("apiKey") as { id?: string } | null | undefined;
@@ -53,7 +58,7 @@ function resolveScopedIdempotencyKey(c: Context<ZayHonoEnv>, rawKey: string): st
   } else if (apiKey?.id) {
     actorPrefix = `apikey:${apiKey.id}`;
   } else {
-    const clientIp = resolveClientIp(c, false);
+    const clientIp = resolveClientIp(c, trustProxy);
     const anonScope = createHash("sha256")
       .update(`${c.req.path}:${clientIp}`)
       .digest("hex")
@@ -75,6 +80,8 @@ function resolveScopedIdempotencyKey(c: Context<ZayHonoEnv>, rawKey: string): st
 export interface IdempotencyMiddlewareOptions {
   /** Reclaim abandoned `in_progress` locks older than this threshold (default: 60s). */
   inProgressTimeoutMs?: number;
+  /** Reverse-proxy hop trust configuration for anonymous client IP scoping. */
+  trustProxy?: boolean | number;
 }
 
 /**
@@ -97,7 +104,9 @@ export function createIdempotencyMiddleware(
       return;
     }
 
-    if (NON_CACHEABLE_CREDENTIAL_PATHS.has(c.req.path)) {
+    const normalizedPath = c.req.path.replace(/\/+$/, "") || "/";
+
+    if (NON_CACHEABLE_CREDENTIAL_PATHS.has(normalizedPath)) {
       await next();
       return;
     }
@@ -130,7 +139,7 @@ export function createIdempotencyMiddleware(
       .update(`${c.req.method}:${c.req.path}?${normalizedQuery}:${bodyText}`)
       .digest("hex");
 
-    const storageKey = resolveScopedIdempotencyKey(c, rawKey);
+    const storageKey = resolveScopedIdempotencyKey(c, rawKey, options.trustProxy ?? false);
 
     const acquired = await repo.acquire({
       key: storageKey,
@@ -182,8 +191,11 @@ export function createIdempotencyMiddleware(
       return c.json(replayBody, status as ContentfulStatusCode);
     }
 
+    let handlerCompleted = false;
+
     try {
       await next();
+      handlerCompleted = true;
       const status = c.res.status;
 
       if (status >= 500) {
@@ -216,9 +228,18 @@ export function createIdempotencyMiddleware(
         body: responseBody,
         headers: capturedHeaders,
       };
-      await repo.complete(storageKey, status, envelope);
+
+      // Do not release the lock if persisting the completed response fails after the handler committed
+      try {
+        await repo.complete(storageKey, status, envelope);
+      } catch (completeErr) {
+        logNonCriticalError("idempotency:complete", completeErr);
+      }
     } catch (err) {
-      await repo.release(storageKey);
+      if (!handlerCompleted) {
+        await repo.release(storageKey);
+      }
+
       throw err;
     }
   };

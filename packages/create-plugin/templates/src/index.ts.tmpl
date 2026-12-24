@@ -1,0 +1,65 @@
+import { Hono } from "hono";
+import { requireModulePermission, respond, type RbacPrincipal } from "@zay/module-sdk";
+import { definePlugin, type ZayPlugin } from "@zay/types";
+
+type PluginHonoEnv = {
+  Variables: {
+    principal: RbacPrincipal | null;
+    requestId?: string;
+  };
+};
+
+export interface {{pascalName}}Options {
+  enabled?: boolean;
+}
+
+export function {{camelName}}Plugin(
+  options: {{pascalName}}Options = {},
+): ZayPlugin<Hono<PluginHonoEnv>> {
+  let unsubscribeOrderPlaced: (() => void) | null = null;
+
+  return definePlugin<Hono<PluginHonoEnv>>({
+    name: "{{packageName}}",
+    version: "0.1.0",
+    description: "Custom Zay commerce plugin",
+    compatibility: { core: "{{frameworkVersionRange}}" },
+    capabilities: ["{{runtimeNamespace}}"],
+    permissions: [
+      {
+        key: "{{runtimeNamespace}}:read",
+        description: "Read {{runtimeNamespace}} data in Admin",
+        module: "{{packageName}}",
+      },
+    ],
+    setup(ctx) {
+      if (options.enabled === false) {
+        return;
+      }
+
+      // Expose safe, non-secret settings to storefronts via GET /store/store.
+      ctx.registerPublicConfig("{{runtimeNamespace}}", { enabled: options.enabled ?? true });
+
+      const storeRouter = new Hono<PluginHonoEnv>();
+      storeRouter.get("/ping", (c) => respond.ok(c, { plugin: "{{packageName}}", ok: true }));
+      ctx.mountStoreRouter("/{{runtimeNamespace}}", storeRouter);
+
+      const adminRouter = new Hono<PluginHonoEnv>();
+      adminRouter.get(
+        "/status",
+        requireModulePermission(ctx.rbac, "{{runtimeNamespace}}:read"),
+        (c) => respond.ok(c, { plugin: "{{packageName}}", status: "active" }),
+      );
+      ctx.mountAdminRouter("/{{runtimeNamespace}}", adminRouter);
+
+      unsubscribeOrderPlaced = ctx.events.subscribe("order.placed", (payload) => {
+        console.info("[{{packageName}}] order.placed:", payload.orderId);
+      });
+    },
+    teardown() {
+      unsubscribeOrderPlaced?.();
+      unsubscribeOrderPlaced = null;
+    },
+  });
+}
+
+export default {{camelName}}Plugin;

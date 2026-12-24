@@ -50,7 +50,15 @@ export class BasicSearchProvider implements SearchProvider {
 
         const fieldValue = doc[key];
 
-        if (Array.isArray(fieldValue)) {
+        if (Array.isArray(expected)) {
+          if (Array.isArray(fieldValue)) {
+            if (!expected.some((item) => fieldValue.includes(item))) {
+              return false;
+            }
+          } else if (!expected.includes(fieldValue)) {
+            return false;
+          }
+        } else if (Array.isArray(fieldValue)) {
           if (!fieldValue.includes(expected)) {
             return false;
           }

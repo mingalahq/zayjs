@@ -50,7 +50,20 @@ export function toPascalIdentifier(slug: string, numericPrefix = "Mod"): string 
 
 export function toCamelIdentifier(slug: string, numericPrefix = "Mod"): string {
   const pascal = toPascalIdentifier(slug, numericPrefix);
-  return pascal.charAt(0).toLowerCase() + pascal.slice(1);
+  return `${pascal.charAt(0).toLowerCase()}${pascal.slice(1)}`;
+}
+
+/**
+ * Replaces `{{token}}` placeholders in a `.tmpl` template string with exact values.
+ */
+export function renderTemplateString(raw: string, vars: Record<string, string>): string {
+  return raw.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (match, key: string) => {
+    if (Object.hasOwn(vars, key)) {
+      return vars[key] ?? "";
+    }
+
+    return match;
+  });
 }
 
 /**

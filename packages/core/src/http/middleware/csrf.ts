@@ -1,11 +1,11 @@
-import { resolveCorsOrigin } from "@zay/config";
+import { createCorsOriginResolver } from "@zay/config";
 import { respond } from "@zay/module-sdk";
 import type { MiddlewareHandler } from "hono";
 import { MUTATING_METHODS } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 export interface CsrfOriginOptions {
-  allowedOrigins: string[];
+  allowedOrigins: readonly string[];
   allowLanOrigins: boolean;
 }
 
@@ -20,7 +20,10 @@ export interface CsrfOriginOptions {
 export function createCsrfOriginMiddleware(
   options: CsrfOriginOptions,
 ): MiddlewareHandler<ZayHonoEnv> {
-  const { allowedOrigins, allowLanOrigins } = options;
+  const resolveAllowedOrigin = createCorsOriginResolver(
+    options.allowedOrigins,
+    options.allowLanOrigins,
+  );
 
   return async (c, next) => {
     if (!MUTATING_METHODS.has(c.req.method)) {
@@ -41,8 +44,7 @@ export function createCsrfOriginMiddleware(
     const requestOrigin = new URL(c.req.url).origin;
 
     const isAllowedOrigin = (candidate: string): boolean =>
-      candidate === requestOrigin ||
-      Boolean(resolveCorsOrigin(candidate, allowedOrigins, allowLanOrigins));
+      candidate === requestOrigin || Boolean(resolveAllowedOrigin(candidate));
 
     if (origin && !isAllowedOrigin(origin)) {
       return respond.error(c, {

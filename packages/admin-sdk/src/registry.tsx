@@ -17,20 +17,78 @@ import type {
   ReactAdminWidget,
 } from "./types.js";
 
+const DEFAULT_WIDGET_ORDER = 100;
+
+const DEFAULT_REGISTRY_CONTEXT: PluginRegistryContextValue = {
+  extensions: [],
+};
+
+const RESERVED_CORE_ADMIN_PATHS = new Set<string>([
+  "/",
+  "/login",
+  "/setup",
+  "/invite",
+  "/forgot-password",
+  "/reset-password",
+  "/onboarding",
+  "/orders",
+  "/draft-orders",
+  "/products",
+  "/inventory",
+  "/customers",
+  "/promotions",
+  "/price-lists",
+  "/settings",
+]);
+
 export function defineAdminExtension(extension: ReactAdminExtension): ReactAdminExtension {
   return extension;
 }
 
-function normalizeAdminRoutePath(path: string): string {
-  const trimmed = path.trim().replace(/\/+$/, "");
+function normalizeAdminRoutePath(rawPath: string): string | null {
+  const trimmed = rawPath.trim();
 
-  if (trimmed.length === 0) {
-    return "/";
+  if (
+    trimmed.length === 0 ||
+    trimmed.includes("?") ||
+    trimmed.includes("#") ||
+    /\s/.test(trimmed)
+  ) {
+    return null;
   }
 
   const withLeadingSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  const collapsed = withLeadingSlash.replace(/\/{2,}/g, "/");
+  const withoutTrailingSlash = collapsed.length > 1 ? collapsed.replace(/\/+$/, "") : collapsed;
+  const segments = withoutTrailingSlash.split("/").slice(1);
 
-  return withLeadingSlash.toLowerCase();
+  if (segments.some((segment) => segment === "." || segment === "..")) {
+    return null;
+  }
+
+  return withoutTrailingSlash.toLowerCase();
+}
+
+function isReservedCoreAdminPath(normalizedPath: string): boolean {
+  for (const reserved of RESERVED_CORE_ADMIN_PATHS) {
+    if (normalizedPath === reserved) {
+      return true;
+    }
+
+    if (reserved !== "/" && normalizedPath.startsWith(`${reserved}/`)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function resolveWidgetOrder(order?: number): number {
+  if (typeof order === "number" && Number.isFinite(order)) {
+    return order;
+  }
+
+  return DEFAULT_WIDGET_ORDER;
 }
 
 export function collectZoneWidgets(
@@ -43,11 +101,9 @@ export function collectZoneWidgets(
 
   for (const extension of extensions) {
     for (const widget of extension.widgets ?? []) {
-      if (widget.zone !== zone || seenIds.has(widget.id)) {
+      if (widget.zone !== zone) {
         continue;
       }
-
-      seenIds.add(widget.id);
 
       if (
         widget.requiredPermission &&
@@ -56,39 +112,23 @@ export function collectZoneWidgets(
         continue;
       }
 
+      if (seenIds.has(widget.id)) {
+        continue;
+      }
+
+      seenIds.add(widget.id);
       widgets.push(widget);
     }
   }
 
-  return widgets.sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
+  return widgets.sort((a, b) => resolveWidgetOrder(a.order) - resolveWidgetOrder(b.order));
 }
 
-const RESERVED_CORE_ADMIN_PATHS = new Set([
-  "/",
-  "/login",
-  "/setup",
-  "/invite",
-  "/orders",
-  "/draft-orders",
-  "/products",
-  "/inventory",
-  "/customers",
-  "/promotions",
-  "/price-lists",
-  "/settings",
-]);
-
-function isReservedCoreAdminPath(normalizedPath: string): boolean {
-  for (const reserved of RESERVED_CORE_ADMIN_PATHS) {
-    if (
-      normalizedPath === reserved ||
-      (reserved !== "/" && normalizedPath.startsWith(`${reserved}/`))
-    ) {
-      return true;
-    }
-  }
-
-  return false;
+function toRouteCollisionKey(normalizedPath: string): string {
+  return normalizedPath
+    .split("/")
+    .map((segment) => (segment.startsWith(":") ? ":*" : segment))
+    .join("/");
 }
 
 export function collectAdminRoutes(
@@ -96,17 +136,15 @@ export function collectAdminRoutes(
   grantedPermissions: readonly PermissionString[] = [],
 ): ReactAdminRoute[] {
   const routes: ReactAdminRoute[] = [];
-  const seenPaths = new Set<string>();
+  const seenRouteKeys = new Set<string>();
 
   for (const extension of extensions) {
     for (const route of extension.routes ?? []) {
       const normalizedPath = normalizeAdminRoutePath(route.path);
 
-      if (seenPaths.has(normalizedPath) || isReservedCoreAdminPath(normalizedPath)) {
+      if (normalizedPath === null || isReservedCoreAdminPath(normalizedPath)) {
         continue;
       }
-
-      seenPaths.add(normalizedPath);
 
       if (
         route.requiredPermission &&
@@ -115,6 +153,13 @@ export function collectAdminRoutes(
         continue;
       }
 
+      const collisionKey = toRouteCollisionKey(normalizedPath);
+
+      if (seenRouteKeys.has(collisionKey)) {
+        continue;
+      }
+
+      seenRouteKeys.add(collisionKey);
       routes.push(route);
     }
   }
@@ -122,12 +167,11 @@ export function collectAdminRoutes(
   return routes;
 }
 
-const PluginRegistryContext = createContext<PluginRegistryContextValue>({
-  extensions: [],
-});
+const PluginRegistryContext = createContext<PluginRegistryContextValue>(DEFAULT_REGISTRY_CONTEXT);
 
 export function PluginRegistryProvider({ extensions, children }: PluginRegistryProviderProps) {
-  const value = useMemo(() => ({ extensions }), [extensions]);
+  const value = useMemo<PluginRegistryContextValue>(() => ({ extensions }), [extensions]);
+
   return <PluginRegistryContext.Provider value={value}>{children}</PluginRegistryContext.Provider>;
 }
 
@@ -138,25 +182,34 @@ export function useAdminRoutes(): ReactAdminRoute[] {
   return useMemo(() => collectAdminRoutes(extensions, permissions), [extensions, permissions]);
 }
 
-class WidgetBoundary extends Component<
-  { widgetId: string; resetKey?: unknown; children: ReactNode },
-  { hasError: boolean }
-> {
-  constructor(props: { widgetId: string; resetKey?: unknown; children: ReactNode }) {
+interface WidgetBoundaryProps {
+  widgetId: string;
+  zone: AdminZoneName;
+  resetKey?: unknown;
+  children: ReactNode;
+}
+
+interface WidgetBoundaryState {
+  hasError: boolean;
+}
+
+class WidgetBoundary extends Component<WidgetBoundaryProps, WidgetBoundaryState> {
+  constructor(props: WidgetBoundaryProps) {
     super(props);
     this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(): { hasError: boolean } {
+  static getDerivedStateFromError(): WidgetBoundaryState {
     return { hasError: true };
   }
 
-  componentDidUpdate(prevProps: {
-    widgetId: string;
-    resetKey?: unknown;
-    children: ReactNode;
-  }): void {
-    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+  componentDidUpdate(prevProps: WidgetBoundaryProps): void {
+    const hasResetTriggerChanged =
+      prevProps.widgetId !== this.props.widgetId ||
+      prevProps.zone !== this.props.zone ||
+      prevProps.resetKey !== this.props.resetKey;
+
+    if (this.state.hasError && hasResetTriggerChanged) {
       this.setState({ hasError: false });
     }
   }
@@ -169,11 +222,12 @@ class WidgetBoundary extends Component<
     this.setState({ hasError: false });
   };
 
-  render() {
+  render(): ReactNode {
     if (this.state.hasError) {
       return (
         <div
           role="alert"
+          aria-live="polite"
           style={{
             display: "flex",
             alignItems: "center",
@@ -190,6 +244,7 @@ class WidgetBoundary extends Component<
           <button
             type="button"
             onClick={this.handleReset}
+            aria-label={`Retry widget ${this.props.widgetId}`}
             style={{
               padding: "0.25rem 0.625rem",
               borderRadius: "0.375rem",
@@ -210,7 +265,12 @@ class WidgetBoundary extends Component<
   }
 }
 
-export function PluginSlot({ name, context, className }: PluginSlotProps) {
+export function PluginSlot<TContext = Record<string, unknown>>({
+  name,
+  context,
+  resetKey,
+  className,
+}: PluginSlotProps<TContext>) {
   const { extensions } = useContext(PluginRegistryContext);
   const { permissions } = useRbac();
 
@@ -223,13 +283,22 @@ export function PluginSlot({ name, context, className }: PluginSlotProps) {
     return null;
   }
 
+  const widgetContext = context as Record<string, unknown> | undefined;
+  const effectiveResetKey = resetKey !== undefined ? resetKey : context;
+
   return (
     <div data-zay-slot={name} className={className}>
       {widgets.map((widget) => {
         const WidgetComponent = widget.component;
+
         return (
-          <WidgetBoundary key={widget.id} widgetId={widget.id} resetKey={context}>
-            <WidgetComponent zone={name} context={context} />
+          <WidgetBoundary
+            key={widget.id}
+            widgetId={widget.id}
+            zone={name}
+            resetKey={effectiveResetKey}
+          >
+            <WidgetComponent zone={name} context={widgetContext} />
           </WidgetBoundary>
         );
       })}

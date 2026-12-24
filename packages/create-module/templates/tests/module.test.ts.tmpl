@@ -1,0 +1,70 @@
+import { Hono } from "hono";
+import { describe, expect, it } from "vitest";
+import type { RbacPrincipal, RbacServiceLike } from "@zay/module-sdk";
+import { create{{pascalName}}Module } from "../src/index.js";
+import {
+  create{{pascalName}}AdminRouter,
+  create{{pascalName}}StoreRouter,
+  type {{pascalName}}AdminEnv,
+} from "../src/routes.js";
+import type { {{pascalName}}Record } from "../src/service.js";
+
+describe("{{packageName}}", () => {
+  it("defines valid module manifest and database ownership", () => {
+    const moduleDefinition = create{{pascalName}}Module();
+    expect(moduleDefinition.manifest.name).toBe("{{packageName}}");
+    expect(moduleDefinition.manifest.distribution).toBe("{{distribution}}");
+    expect(moduleDefinition.manifest.tablePrefix).toBe("{{tablePrefix}}");
+    expect(moduleDefinition.database?.tablePrefix).toBe("{{tablePrefix}}");
+    expect(moduleDefinition.database?.migrations).toHaveLength(1);
+  });
+
+  it("serves Store routes and enforces RBAC on Admin routes (401, 403, 200, 201, 400)", async () => {
+    const fakeService = {
+      list: async (): Promise<{{pascalName}}Record[]> => [],
+      create: async (input: { name: string }): Promise<{{pascalName}}Record> => ({
+        id: "{{sqlSnake}}_test",
+        name: input.name,
+        status: "active",
+        createdAt: new Date().toISOString(),
+      }),
+    };
+
+    const storeApp = create{{pascalName}}StoreRouter(fakeService);
+    expect((await storeApp.request("/")).status).toBe(200);
+
+    const adminApp = new Hono<{{pascalName}}AdminEnv>();
+    adminApp.use("*", async (c, next) => {
+      const role = c.req.header("x-role");
+      c.set("principal", role ? { id: "u1", roles: [role] } : null);
+      await next();
+    });
+    const fakeRbac: Pick<RbacServiceLike, "hasPermission"> = {
+      hasPermission: (principal: RbacPrincipal, _requiredPermission: string) =>
+        Boolean(principal.roles?.includes("admin")),
+    };
+    adminApp.route("/", create{{pascalName}}AdminRouter(fakeService, fakeRbac));
+
+    expect((await adminApp.request("/")).status).toBe(401);
+    expect((await adminApp.request("/", { headers: { "x-role": "viewer" } })).status).toBe(403);
+    expect((await adminApp.request("/", { headers: { "x-role": "admin" } })).status).toBe(200);
+    expect(
+      (
+        await adminApp.request("/", {
+          method: "POST",
+          headers: { "x-role": "admin", "content-type": "application/json" },
+          body: JSON.stringify({ name: "Sample" }),
+        })
+      ).status,
+    ).toBe(201);
+    expect(
+      (
+        await adminApp.request("/", {
+          method: "POST",
+          headers: { "x-role": "admin", "content-type": "application/json" },
+          body: JSON.stringify({ name: "   " }),
+        })
+      ).status,
+    ).toBe(400);
+  });
+});

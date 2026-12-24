@@ -1,7 +1,7 @@
 import { loadEnv } from "@zay/config";
 import type { ZayConfig } from "@zay/types";
 import type { MiddlewareHandler } from "hono";
-import { createRateLimitMiddleware } from "#http/middleware/rate-limit";
+import { createRateLimitMiddleware, resolveClientIp } from "#http/middleware/rate-limit";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { KernelContainer } from "./types.js";
 
@@ -88,7 +88,9 @@ export function createKernelRateLimiters(
           const body = (await cloned.json()) as { email?: unknown };
 
           if (typeof body?.email === "string" && body.email.trim().length > 0) {
-            return body.email.trim().toLowerCase();
+            const clientIp = resolveClientIp(c, trustProxy);
+
+            return `${clientIp}:${body.email.trim().toLowerCase()}`;
           }
         } catch {
           // Non-JSON or unreadable body falls through to IP rate limiter

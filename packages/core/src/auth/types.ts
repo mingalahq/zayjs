@@ -31,7 +31,7 @@ export interface ZayAuthOptions {
   defaultRole?: string;
   baseUrl?: string;
   secret?: string;
-  trustedOrigins?: string[];
+  trustedOrigins?: readonly string[];
   allowLanOrigins?: boolean;
   onSendResetPassword?: (payload: ResetPasswordCallbackPayload) => Promise<void> | void;
 }

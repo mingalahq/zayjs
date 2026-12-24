@@ -32,19 +32,33 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
         : DEFAULT_MAX_FAILED_JOBS;
   }
 
-  async enqueue(job: OutboxWebhookJobData): Promise<void> {
+  private readonly inFlight = new Set<Promise<void>>();
+  private readonly maxPendingJobs = 10_000;
+
+  async enqueue(job: OutboxWebhookJobData, attempt = 1): Promise<void> {
     if (this.closed) {
       return;
     }
 
     if (!this.processor) {
+      if (this.pending.length >= this.maxPendingJobs) {
+        this.pending.shift();
+      }
+
       this.pending.push(job);
       return;
     }
 
     queueMicrotask(() => {
-      void this.runJob(job, 1);
+      this.scheduleJob(job, attempt);
     });
+  }
+
+  private scheduleJob(job: OutboxWebhookJobData, attempt: number): void {
+    const task = this.runJob(job, attempt).finally(() => {
+      this.inFlight.delete(task);
+    });
+    this.inFlight.add(task);
   }
 
   startWorker(processor: (job: OutboxWebhookJobData, attempt: number) => Promise<void>): void {
@@ -54,7 +68,7 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
     while (this.pending.length > 0) {
       const next = this.pending.shift()!;
       queueMicrotask(() => {
-        void this.runJob(next, 1);
+        this.scheduleJob(next, 1);
       });
     }
   }
@@ -123,7 +137,7 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
     }
 
     this.failedJobs.delete(jobId);
-    await this.enqueue(entry.data);
+    await this.enqueue(entry.data, entry.attemptsMade + 1);
 
     return true;
   }
@@ -136,5 +150,9 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
     this.closed = true;
     this.processor = null;
     this.pending.length = 0;
+
+    if (this.inFlight.size > 0) {
+      await Promise.allSettled(Array.from(this.inFlight));
+    }
   }
 }

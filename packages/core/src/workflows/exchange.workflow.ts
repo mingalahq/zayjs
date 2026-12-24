@@ -222,6 +222,10 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         "Order exchange price difference refund",
       );
 
+      await deps.orderService
+        .updateStatuses(input.orderId, { paymentStatus: refundRes.collection.status })
+        .catch((err) => logNonCriticalError("workflow:exchange:payment-status", err));
+
       await deps.orderLifecycleRepo.updateExchange(input.exchangeId, {
         refundId: refundRes.refund.id,
       });
@@ -246,24 +250,39 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         throw new Error(`Cannot create exchange for ${order.status} order "${order.id}"`);
       }
 
-      let returnTotal = 0;
+      const aggregatedReturnQty = new Map<string, number>();
 
       for (const reqRet of input.returnItems) {
-        const line = order.items.find((i) => i.id === reqRet.orderItemId);
+        if (reqRet.quantity <= 0) {
+          throw new Error(
+            `Return quantity must be positive for order item "${reqRet.orderItemId}"`,
+          );
+        }
+
+        aggregatedReturnQty.set(
+          reqRet.orderItemId,
+          (aggregatedReturnQty.get(reqRet.orderItemId) ?? 0) + reqRet.quantity,
+        );
+      }
+
+      let returnTotal = 0;
+
+      for (const [orderItemId, totalQty] of aggregatedReturnQty.entries()) {
+        const line = order.items.find((i) => i.id === orderItemId);
 
         if (!line) {
-          throw new Error(`Order item "${reqRet.orderItemId}" not found`);
+          throw new Error(`Order item "${orderItemId}" not found`);
         }
 
         const remainingReturnable = line.quantity - line.returnedQuantity;
 
-        if (reqRet.quantity > remainingReturnable) {
+        if (totalQty > remainingReturnable) {
           throw new Error(
-            `Cannot return ${reqRet.quantity} of "${line.title}" (${remainingReturnable} returnable remaining)`,
+            `Cannot return ${totalQty} of "${line.title}" (${remainingReturnable} returnable remaining)`,
           );
         }
 
-        returnTotal += line.unitPrice * reqRet.quantity;
+        returnTotal += line.unitPrice * totalQty;
       }
 
       const resolvedNewItems = await resolveAdditionalItems(input.additionalItems, order, deps);
@@ -287,6 +306,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         })),
         orderedLocationIds: orderedLocations,
         linkRegistry: deps.linkRegistry,
+        productService: deps.productService,
         explicitLocationId: input.locationId,
         description: `Exchange for Order ${order.id}`,
       });
@@ -366,11 +386,13 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         })
         .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
 
-      await deps.events.emit("order.exchange_created", {
-        orderId: order.id,
-        exchangeId: exchange.id,
-        differenceAmount,
-      });
+      await deps.events
+        .emit("order.exchange_created", {
+          orderId: order.id,
+          exchangeId: exchange.id,
+          differenceAmount,
+        })
+        .catch((err) => logNonCriticalError("workflow:exchange:emit", err));
 
       return exchange;
     },

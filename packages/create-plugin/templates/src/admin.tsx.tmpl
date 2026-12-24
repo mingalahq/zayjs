@@ -1,0 +1,41 @@
+"use client";
+
+import { defineAdminExtension } from "@zay/admin-sdk";
+import type { AdminWidgetProps } from "@zay/types";
+
+function SampleOrderWidget({ context }: AdminWidgetProps) {
+  return (
+    <div
+      style={{
+        padding: "1rem",
+        borderRadius: "0.75rem",
+        background: "var(--zay-bg-subtle, #f8fafc)",
+        color: "var(--zay-fg, #0f172a)",
+      }}
+    >
+      <strong>{{packageName}}</strong>
+      <p
+        style={{
+          margin: "0.25rem 0 0",
+          fontSize: "0.875rem",
+          color: "var(--zay-fg-muted, #475569)",
+        }}
+      >
+        Order context: {String(context?.orderId ?? "preview")}
+      </p>
+    </div>
+  );
+}
+
+export const adminExtension = defineAdminExtension({
+  pluginName: "{{packageName}}",
+  widgets: [
+    {
+      id: "{{runtimeNamespace}}-order-widget",
+      zone: "order.details.after",
+      order: 50,
+      requiredPermission: "{{runtimeNamespace}}:read",
+      component: SampleOrderWidget,
+    },
+  ],
+});

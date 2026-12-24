@@ -89,7 +89,10 @@ export class ModuleRouteDispatcher {
           ? rawPath.slice(mountPrefix.length) || "/"
           : rawPath;
 
-      for (const [basePath, bridge] of routerMap.entries()) {
+      // Match longest basePath first so nested routes (e.g. /loyalty/rewards) are never shadowed by /loyalty
+      const sortedEntries = Array.from(routerMap.entries()).sort(([a], [b]) => b.length - a.length);
+
+      for (const [basePath, bridge] of sortedEntries) {
         if (reqPath === basePath || reqPath.startsWith(`${basePath}/`)) {
           if (mountPrefix === "/admin" && !c.get("principal")) {
             return respond.error(c, {

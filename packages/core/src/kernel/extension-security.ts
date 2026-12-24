@@ -13,43 +13,13 @@ import type {
   RoleDefinition,
   ZayEventMap,
 } from "@zay/types";
+import { RESERVED_EVENT_PREFIXES, RESERVED_PERMISSION_PREFIXES } from "@zay/utils";
 import type { ExtensionResourceLedger } from "./lifecycle.js";
 
-const RESERVED_CORE_PERMISSION_PREFIXES = new Set([
-  "orders",
-  "products",
-  "customers",
-  "inventory",
-  "fulfillment",
-  "settings",
-  "promotions",
-  "pricing",
-  "carts",
-  "payments",
-  "rbac",
-  "users",
-  "webhooks",
-  "audit",
-  "kernel",
-]);
-
-const RESERVED_CORE_EVENT_PREFIXES = new Set([
-  "order",
-  "payment",
-  "refund",
-  "fulfillment",
-  "cart",
-  "product",
-  "customer",
-  "inventory",
-  "promotion",
-  "user",
-  "invite",
-  "auth",
-  "store",
-  "webhook",
-  "zay",
-]);
+const RESERVED_CORE_PERMISSION_PREFIXES: ReadonlySet<string> = new Set(
+  RESERVED_PERMISSION_PREFIXES,
+);
+const RESERVED_CORE_EVENT_PREFIXES: ReadonlySet<string> = new Set(RESERVED_EVENT_PREFIXES);
 
 const DANGEROUS_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const SENSITIVE_PUBLIC_CONFIG_KEY_PATTERN =
@@ -78,9 +48,20 @@ export function assertSafeExtensionRole(ownerName: string, role: RoleDefinition)
   }
 
   for (const perm of role.permissions) {
-    if (perm === "*" || perm.startsWith("*:")) {
+    const trimmed = perm.trim();
+
+    if (!trimmed || trimmed === "*" || trimmed.startsWith("*:")) {
       throw new Error(
         `Extension "${ownerName}" cannot grant wildcard permission "${perm}" in role "${role.id}"`,
+      );
+    }
+
+    const colonIdx = trimmed.indexOf(":");
+    const prefix = colonIdx > 0 ? trimmed.slice(0, colonIdx).toLowerCase() : trimmed.toLowerCase();
+
+    if (RESERVED_CORE_PERMISSION_PREFIXES.has(prefix)) {
+      throw new Error(
+        `Extension "${ownerName}" cannot grant core permission "${perm}" in role "${role.id}"`,
       );
     }
   }
@@ -105,11 +86,18 @@ export function createScopedRbacFacade(
         assertSafeExtensionPermission(ownerName, def.key);
       }
 
+      const existingPerms = new Map(rbac.listPermissions().map((p) => [p.key, p]));
       rbac.registerPermissions(definitions);
 
       for (const def of definitions) {
+        const previous = existingPerms.get(def.key);
+
         ledger.track(`permission:${def.key}`, () => {
-          rbac.unregisterPermission?.(def.key);
+          if (previous !== undefined) {
+            rbac.registerPermissions([previous]);
+          } else {
+            rbac.unregisterPermission?.(def.key);
+          }
         });
       }
     },
@@ -124,7 +112,9 @@ export function createScopedRbacFacade(
 
       rbac.registerRole(role);
       ledger.track(`role:${role.id}`, () => {
-        if (!existing) {
+        if (existing) {
+          rbac.registerRole(existing);
+        } else {
           rbac.deleteRole?.(role.id);
         }
       });
@@ -188,7 +178,36 @@ export function createScopedProviderFacade(
     listWithDefaults: (kind) => providers.listWithDefaults(kind),
     getNotificationByChannel: (channel) => providers.getNotificationByChannel(channel),
     healthCheckAll: () => providers.healthCheckAll?.() ?? Promise.resolve(),
-    shutdownAll: () => providers.shutdownAll?.() ?? Promise.resolve(),
+    shutdownAll: () => {
+      throw new Error(
+        `Extension "${ownerName}" cannot shut down global kernel providers directly.`,
+      );
+    },
+  };
+}
+
+/**
+ * Wraps `WorkflowEngineLike` so extension `onHook(...)` subscriptions are
+ * tracked in the extension's `ExtensionResourceLedger` and unsubscribed on rollback/teardown.
+ */
+export function createScopedWorkflowFacade(
+  workflows: import("@zay/types").WorkflowEngineLike,
+  ledger: ExtensionResourceLedger,
+): import("@zay/types").WorkflowEngineLike {
+  return {
+    registerWorkflow: (workflow) => workflows.registerWorkflow(workflow),
+    onHook: (hookName, handler) => {
+      const unsub = workflows.onHook(hookName, handler);
+
+      ledger.track(`workflowHook:${hookName}`, () => {
+        unsub();
+      });
+
+      return unsub;
+    },
+    execute: (workflow, input, metadata, options) =>
+      workflows.execute(workflow, input, metadata, options),
+    recoverStaleRuns: (staleThresholdMs) => workflows.recoverStaleRuns(staleThresholdMs),
   };
 }
 

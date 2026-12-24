@@ -1,0 +1,62 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import {
+  requireModulePermission,
+  respond,
+  type RbacPrincipal,
+  type RbacServiceLike,
+} from "@zay/module-sdk";
+import type { {{pascalName}}Service } from "./service.js";
+
+export type {{pascalName}}AdminEnv = {
+  Variables: {
+    principal?: RbacPrincipal | null;
+    requestId?: string;
+  };
+};
+
+const createRecordSchema = z.object({
+  name: z.string().trim().min(1, "name is required"),
+});
+
+export function create{{pascalName}}StoreRouter(
+  service: Pick<{{pascalName}}Service, "list">,
+): Hono<{{pascalName}}AdminEnv> {
+  const router = new Hono<{{pascalName}}AdminEnv>();
+
+  router.get("/", async (c) => respond.list(c, await service.list()));
+
+  return router;
+}
+
+export function create{{pascalName}}AdminRouter(
+  service: Pick<{{pascalName}}Service, "list" | "create">,
+  rbac: Pick<RbacServiceLike, "hasPermission">,
+): Hono<{{pascalName}}AdminEnv> {
+  const router = new Hono<{{pascalName}}AdminEnv>();
+
+  router.get(
+    "/",
+    requireModulePermission(rbac, "{{runtimeNamespace}}:read"),
+    async (c) => respond.list(c, await service.list()),
+  );
+
+  router.post(
+    "/",
+    requireModulePermission(rbac, "{{runtimeNamespace}}:write"),
+    async (c) => {
+      const body = await c.req.json().catch(() => null);
+      const parsed = createRecordSchema.safeParse(body);
+
+      if (!parsed.success) {
+        return respond.error(c, parsed.error);
+      }
+
+      const created = await service.create(parsed.data);
+
+      return respond.created(c, created);
+    },
+  );
+
+  return router;
+}

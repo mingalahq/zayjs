@@ -13,6 +13,7 @@ export * from "./order-lifecycle.js";
 export * from "./plugin.js";
 export * from "./providers.js";
 export * from "./rbac.js";
+export * from "./reserved-namespaces.js";
 export * from "./runtime.js";
 export * from "./server-enterprise.js";
 export * from "./workflow.js";

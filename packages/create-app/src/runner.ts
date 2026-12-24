@@ -1,7 +1,9 @@
-import { mkdir, readdir, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { access, mkdir, readdir, rm, unlink, writeFile } from "node:fs/promises";
+import { dirname, resolve, sep } from "node:path";
 import {
   assertDirectoryWritable,
+  COUNTRY_PRESETS,
+  CURRENCY_OPTIONS,
   type CliLogger,
   NonEmptyTargetDirectoryError,
   toPackageSlug,
@@ -12,19 +14,28 @@ import { renderAppFiles } from "./templates.js";
 export { NonEmptyTargetDirectoryError };
 export type AppCliLogger = CliLogger;
 
+const SUPPORTED_CURRENCIES = new Set(CURRENCY_OPTIONS.map((option) => option.value));
+const VALID_COUNTRY_REGEX = /^[a-z]{2}$/;
+const DEFAULT_CURRENCY = "usd";
+const DEFAULT_PORT = 9000;
+
 export interface CreateAppOptions {
   /** Store application package name, e.g. `my-store` or `@acme/store`. */
   name: string;
   /** Output directory; defaults to the derived slug relative to cwd. */
   targetDir?: string;
-  /** Default ISO-4217 currency code (lowercase 3-letter, default: "usd"). */
+  /** Default ISO-4217 currency code from `@zay/utils` `CURRENCY_OPTIONS` (default: "usd"). */
   currency?: string;
+  /** Default ISO-3166-1 alpha-2 country code (independent of currency; defaults from currency preset or "us"). */
+  country?: string;
   /** Default HTTP listen port (default: 9000). */
   port?: number;
   /** Include `@zay/queue-bullmq` Redis worker configuration. */
   redis?: boolean;
-  /** Allow writing into an existing non-empty directory. */
+  /** Allow writing into an existing non-empty directory without deleting unrelated files. */
   force?: boolean;
+  /** Optional file writer override for testing partial-failure rollback. */
+  writeFileFn?: (path: string, content: string, encoding: "utf8") => Promise<void>;
 }
 
 export interface CreateAppResult {
@@ -51,13 +62,63 @@ export function toDisplayName(slug: string): string {
     .join(" ");
 }
 
-const VALID_CURRENCY_REGEX = /^[a-z]{3}$/;
+function resolveDefaultCountryForCurrency(currency: string): string {
+  for (const preset of Object.values(COUNTRY_PRESETS)) {
+    if (preset.currencyCode === currency) {
+      return preset.iso2;
+    }
+  }
+
+  return "us";
+}
+
+function validateCurrency(rawCurrency: string | undefined): string {
+  const currency = (rawCurrency ?? DEFAULT_CURRENCY).trim().toLowerCase();
+
+  if (!SUPPORTED_CURRENCIES.has(currency)) {
+    const supported = Array.from(SUPPORTED_CURRENCIES).join(", ");
+    throw new InvalidAppArgumentsError(
+      `Invalid currency "${rawCurrency ?? ""}". Supported codes: ${supported}.`,
+    );
+  }
+
+  return currency;
+}
+
+function validateCountry(rawCountry: string | undefined, currency: string): string {
+  if (rawCountry === undefined) {
+    return resolveDefaultCountryForCurrency(currency);
+  }
+
+  const normalized = rawCountry.trim().toLowerCase();
+
+  if (!VALID_COUNTRY_REGEX.test(normalized)) {
+    throw new InvalidAppArgumentsError(
+      `Invalid country "${rawCountry}". Expected a 2-letter ISO-3166-1 alpha-2 code (e.g. "us", "mm", "sg").`,
+    );
+  }
+
+  return normalized;
+}
+
+function validatePort(rawPort: number | undefined): number {
+  const port = rawPort ?? DEFAULT_PORT;
+
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new InvalidAppArgumentsError(
+      `Invalid port "${String(rawPort)}". Expected an integer between 1 and 65535.`,
+    );
+  }
+
+  return port;
+}
 
 const USAGE = [
   "Usage: create-zay-app <app-name> [target-directory] [options]",
   "",
   "Options:",
-  "  --currency <code>   Default 3-letter ISO currency code (default: usd)",
+  "  --currency <code>   Default ISO-4217 currency code (default: usd)",
+  "  --country <iso2>    Default ISO-3166-1 alpha-2 country code (optional, independent of currency)",
   "  --port <port>       Default HTTP listen port (default: 9000)",
   "  --redis             Include @zay/queue-bullmq Redis worker setup",
   "  --force             Overwrite generated files in a non-empty directory",
@@ -65,13 +126,14 @@ const USAGE = [
   "",
   "Examples:",
   "  npx create-zay-app my-store",
-  "  npx create-zay-app yangon-shop --currency mmk --port 9000 --redis",
+  "  npx create-zay-app yangon-shop --currency mmk --country mm --port 9000 --redis",
 ].join("\n");
 
 export interface ParsedAppArgs {
   name?: string;
   targetDir?: string;
   currency: string;
+  country: string;
   port: number;
   redis: boolean;
   force: boolean;
@@ -81,8 +143,9 @@ export interface ParsedAppArgs {
 /** Parses raw CLI arguments without touching the filesystem. */
 export function parseAppArgs(argv: readonly string[]): ParsedAppArgs {
   const positional: string[] = [];
-  let currency = "usd";
-  let port = 9000;
+  let rawCurrency: string | undefined;
+  let rawCountry: string | undefined;
+  let port = DEFAULT_PORT;
   let redis = false;
   let force = false;
   let help = false;
@@ -100,10 +163,21 @@ export function parseAppArgs(argv: readonly string[]): ParsedAppArgs {
       const next = argv[i + 1];
 
       if (!next || next.startsWith("-")) {
-        throw new InvalidAppArgumentsError('Flag "--currency" requires a 3-letter currency code.');
+        throw new InvalidAppArgumentsError('Flag "--currency" requires an ISO-4217 currency code.');
       }
 
-      currency = next.trim().toLowerCase();
+      rawCurrency = next;
+      i += 1;
+    } else if (arg === "--country") {
+      const next = argv[i + 1];
+
+      if (!next || next.startsWith("-")) {
+        throw new InvalidAppArgumentsError(
+          'Flag "--country" requires a 2-letter ISO2 country code.',
+        );
+      }
+
+      rawCountry = next;
       i += 1;
     } else if (arg === "--port") {
       const next = argv[i + 1];
@@ -113,14 +187,7 @@ export function parseAppArgs(argv: readonly string[]): ParsedAppArgs {
       }
 
       const parsedPort = Number(next);
-
-      if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
-        throw new InvalidAppArgumentsError(
-          `Invalid port "${next}". Expected an integer between 1 and 65535.`,
-        );
-      }
-
-      port = parsedPort;
+      port = validatePort(parsedPort);
       i += 1;
     } else if (arg.startsWith("-")) {
       throw new InvalidAppArgumentsError(`Unknown flag "${arg}".`);
@@ -133,21 +200,40 @@ export function parseAppArgs(argv: readonly string[]): ParsedAppArgs {
     throw new InvalidAppArgumentsError(`Unexpected extra positional argument "${positional[2]}".`);
   }
 
-  if (!VALID_CURRENCY_REGEX.test(currency)) {
-    throw new InvalidAppArgumentsError(
-      `Invalid currency "${currency}". Expected a 3-letter ISO-4217 code (e.g. "usd", "mmk").`,
-    );
-  }
+  const currency = validateCurrency(rawCurrency);
+  const country = validateCountry(rawCountry, currency);
 
   return {
     name: positional[0],
     targetDir: positional[1],
     currency,
+    country,
     port,
     redis,
     force,
     help,
   };
+}
+
+async function pathExists(targetPath: string): Promise<boolean> {
+  try {
+    await access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveSafeOutputPath(targetDir: string, relativePath: string): string {
+  const absolutePath = resolve(targetDir, relativePath);
+
+  if (!absolutePath.startsWith(`${targetDir}${sep}`)) {
+    throw new InvalidAppArgumentsError(
+      `Generated file path "${relativePath}" escapes target directory "${targetDir}".`,
+    );
+  }
+
+  return absolutePath;
 }
 
 async function assertTargetDirectoryWritable(targetDir: string, force: boolean): Promise<void> {
@@ -159,7 +245,7 @@ async function assertTargetDirectoryWritable(targetDir: string, force: boolean):
   );
 }
 
-/** Scaffolds a standalone ZayJS store application on disk. */
+/** Scaffolds a standalone ZayJS store application on disk with partial-failure cleanup. */
 export async function createApp(options: CreateAppOptions): Promise<CreateAppResult> {
   const trimmedName = options.name.trim();
   const slug = toSlug(trimmedName);
@@ -170,39 +256,50 @@ export async function createApp(options: CreateAppOptions): Promise<CreateAppRes
     );
   }
 
-  const currency = (options.currency ?? "usd").trim().toLowerCase();
-
-  if (!VALID_CURRENCY_REGEX.test(currency)) {
-    throw new InvalidAppArgumentsError(
-      `Invalid currency "${options.currency}". Expected a 3-letter ISO-4217 code (e.g. "usd", "mmk").`,
-    );
-  }
-
-  const port = options.port ?? 9000;
-
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new InvalidAppArgumentsError(
-      `Invalid port "${String(options.port)}". Expected an integer between 1 and 65535.`,
-    );
-  }
-
+  const currency = validateCurrency(options.currency);
+  const country = validateCountry(options.country, currency);
+  const port = validatePort(options.port);
   const targetDir = resolve(options.targetDir ?? slug);
 
   await assertTargetDirectoryWritable(targetDir, Boolean(options.force));
 
+  const targetDirExisted = await pathExists(targetDir);
   const files = renderAppFiles({
     packageName: trimmedName,
     slug,
     displayName: toDisplayName(slug),
     currency,
+    country,
     port,
     redis: Boolean(options.redis),
   });
 
-  for (const [relativePath, content] of Object.entries(files)) {
-    const absolutePath = join(targetDir, relativePath);
-    await mkdir(dirname(absolutePath), { recursive: true });
-    await writeFile(absolutePath, content, "utf8");
+  const writer = options.writeFileFn ?? writeFile;
+  const newlyCreatedFiles: string[] = [];
+
+  try {
+    for (const [relativePath, content] of Object.entries(files)) {
+      const absolutePath = resolveSafeOutputPath(targetDir, relativePath);
+      const existedBefore = await pathExists(absolutePath);
+
+      await mkdir(dirname(absolutePath), { recursive: true });
+      await writer(absolutePath, content, "utf8");
+
+      if (!existedBefore) {
+        newlyCreatedFiles.push(absolutePath);
+      }
+    }
+  } catch (error) {
+    // Roll back only newly created files/dirs; never delete pre-existing user files
+    if (!targetDirExisted) {
+      await rm(targetDir, { recursive: true, force: true }).catch(() => {});
+    } else {
+      for (const filePath of [...newlyCreatedFiles].reverse()) {
+        await unlink(filePath).catch(() => {});
+      }
+    }
+
+    throw error;
   }
 
   return { targetDir, files: Object.keys(files).sort() };
@@ -230,6 +327,7 @@ export async function runAppCli(
       name: args.name,
       targetDir: args.targetDir,
       currency: args.currency,
+      country: args.country,
       port: args.port,
       redis: args.redis,
       force: args.force,
@@ -256,8 +354,9 @@ export async function runAppCli(
       return 1;
     }
 
-    io.error("[create-zay-app] Failed:", error);
-
+    io.error(
+      `[create-zay-app] Unexpected error: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return 1;
   }
 }

@@ -121,7 +121,7 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
 
     const result = await paymentService.reconcileWebhookEvent(providerId, rawBody, headers);
 
-    if (result.handled && result.paymentCollectionId && result.collection) {
+    if (result.handled && result.applied && result.paymentCollectionId && result.collection) {
       const { map } = await linkRegistry.findLinkedIds("payment_collection", "order", [
         result.paymentCollectionId,
       ]);
@@ -137,7 +137,23 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
         }
 
         if (result.event === "failed" || result.event === "canceled") {
-          if (order.status !== "canceled") {
+          const isCollectionNonPaid =
+            result.collection.status !== "captured" &&
+            result.collection.status !== "partially_captured" &&
+            result.collection.status !== "refunded" &&
+            result.collection.status !== "partially_refunded";
+          const canCancelOrder =
+            order.status !== "canceled" &&
+            order.status !== "completed" &&
+            order.paymentStatus !== "captured" &&
+            order.paymentStatus !== "partially_captured" &&
+            order.paymentStatus !== "refunded" &&
+            order.paymentStatus !== "partially_refunded" &&
+            order.fulfillmentStatus !== "shipped" &&
+            order.fulfillmentStatus !== "delivered" &&
+            order.fulfillmentStatus !== "fulfilled";
+
+          if (isCollectionNonPaid && canCancelOrder) {
             await orderService.updateStatuses(orderId, {
               status: "canceled",
               paymentStatus: result.collection.status,

@@ -6,6 +6,10 @@ import {
   formatPersonName,
   getCurrencyDecimals,
   getErrorMessage,
+  isReservedExtensionNamespace,
+  RESERVED_ADMIN_ROUTE_PREFIXES,
+  RESERVED_PERMISSION_PREFIXES,
+  RESERVED_STORE_ROUTE_PREFIXES,
   toMajorAmount,
   toMinorAmount,
 } from "../src/index.js";
@@ -71,5 +75,27 @@ describe("@zay/utils", () => {
     expect(formatPersonName("Jane", "Doe")).toBe("Jane Doe");
     expect(formatPersonName("  Jane ", null)).toBe("Jane");
     expect(formatPersonName(null, "  ", "My Account")).toBe("My Account");
+  });
+});
+
+describe("reserved extension namespaces", () => {
+  it("flags every core permission and route prefix but not extension names", () => {
+    for (const name of [
+      ...RESERVED_PERMISSION_PREFIXES,
+      ...RESERVED_ADMIN_ROUTE_PREFIXES,
+      ...RESERVED_STORE_ROUTE_PREFIXES,
+    ]) {
+      expect(isReservedExtensionNamespace(name)).toBe(true);
+    }
+
+    expect(isReservedExtensionNamespace("acme-orders")).toBe(false);
+    expect(isReservedExtensionNamespace("plugin-orders")).toBe(false);
+    expect(isReservedExtensionNamespace("loyalty")).toBe(false);
+  });
+
+  it("keeps route prefixes as bare names without a leading slash", () => {
+    for (const name of [...RESERVED_ADMIN_ROUTE_PREFIXES, ...RESERVED_STORE_ROUTE_PREFIXES]) {
+      expect(name.startsWith("/")).toBe(false);
+    }
   });
 });
