@@ -46,7 +46,7 @@
     "@zay/module-sdk": "workspace:*",
     "@zay/types": "workspace:*",
     "@zay/utils": "workspace:*",
-    "better-auth": "^1.2.5",
+    "better-auth": "^1.7.31",
     "hono": "^4.6.20",
     "zod": "^3.24.2"
   },
