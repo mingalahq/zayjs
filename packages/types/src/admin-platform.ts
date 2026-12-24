@@ -139,11 +139,21 @@ export type CreateProductCollectionInput = z.input<typeof createProductCollectio
 export type UpdateProductCollectionInput = z.input<typeof updateProductCollectionSchema>;
 export type CreateProductCategoryInput = z.input<typeof createProductCategorySchema>;
 export type UpdateProductCategoryInput = z.input<typeof updateProductCategorySchema>;
+export type ReplaceVariantPricesInput = z.input<typeof replaceVariantPricesSchema>;
 export type UpdateProductVariantInput = z.input<typeof updateProductVariantSchema>;
 
 // ============================================================================
 // RBAC Role Management
 // ============================================================================
+
+const permissionStringSchema = z
+  .string()
+  .refine(
+    (value): value is PermissionString => value === "*" || /^[^\s:]+(:[^\s:]+)+$/.test(value),
+    {
+      message: 'Permission must be "*" or use the "resource:action" format',
+    },
+  );
 
 export const createRoleSchema = z.object({
   id: z
@@ -153,13 +163,13 @@ export const createRoleSchema = z.object({
     .optional(),
   name: z.string().min(1),
   description: z.string().optional().default(""),
-  permissions: z.array(z.string().min(1)).default([]),
+  permissions: z.array(permissionStringSchema).default([]),
 });
 
 export const updateRoleSchema = z.object({
   name: z.string().min(1).optional(),
   description: z.string().optional(),
-  permissions: z.array(z.string().min(1)).optional(),
+  permissions: z.array(permissionStringSchema).optional(),
 });
 
 export type CreateRoleInput = z.input<typeof createRoleSchema>;

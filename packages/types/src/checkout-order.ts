@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { boundedMetadataSchema } from "./commerce.js";
+import { validateDateWindow } from "./date-window.js";
 
 // ============================================================================
 // 8. Promotion Module
@@ -51,6 +52,16 @@ const basePromotionSchema = z.object({
 });
 
 export const createPromotionSchema = basePromotionSchema.superRefine((data, ctx) => {
+  validateDateWindow(data, ctx);
+
+  if (data.valueType === "fixed" && !data.currencyCode) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["currencyCode"],
+      message: "Currency is required for fixed-amount promotions",
+    });
+  }
+
   if (data.valueType === "percentage" && data.value > 100) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -61,6 +72,16 @@ export const createPromotionSchema = basePromotionSchema.superRefine((data, ctx)
 });
 
 export const updatePromotionSchema = basePromotionSchema.partial().superRefine((data, ctx) => {
+  validateDateWindow(data, ctx);
+
+  if (data.valueType === "fixed" && data.currencyCode === null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["currencyCode"],
+      message: "Currency is required for fixed-amount promotions",
+    });
+  }
+
   if (data.valueType === "percentage" && data.value !== undefined && data.value > 100) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -193,6 +214,10 @@ export const applyCartPromoSchema = z.object({
 
 export type CreateCartInput = z.input<typeof createCartSchema>;
 export type UpdateCartInput = z.input<typeof updateCartSchema>;
+export type AddCartLineItemInput = z.input<typeof addCartLineItemSchema>;
+export type UpdateCartLineItemInput = z.input<typeof updateCartLineItemSchema>;
+export type AddCartShippingMethodInput = z.input<typeof addCartShippingMethodSchema>;
+export type ApplyCartPromoInput = z.input<typeof applyCartPromoSchema>;
 
 // ============================================================================
 // 10. Payment, Fulfillment & Order Modules
@@ -360,3 +385,7 @@ export const createOrderReturnSchema = z.object({
     .min(1),
   reason: z.string().optional(),
 });
+
+export type RefundOrderInput = z.input<typeof refundOrderSchema>;
+export type CreateOrderFulfillmentInput = z.input<typeof createOrderFulfillmentSchema>;
+export type CreateOrderReturnInput = z.input<typeof createOrderReturnSchema>;

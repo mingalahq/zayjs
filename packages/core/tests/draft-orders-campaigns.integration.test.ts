@@ -269,5 +269,26 @@ describe("Catalog Extensions, Campaigns, Draft Orders & Order Edits", () => {
     };
     expect(editBody.order_change.status).toBe("confirmed");
     expect(editBody.order_change.differenceAmount).toBe(500);
+
+    // Incomplete edits are rejected before anything is written
+    for (const action of [{ type: "item_add" }, { type: "item_remove" }]) {
+      const invalidEditRes = await kernel.app.request(`/admin/orders/${converted.order.id}/edits`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-test-role": "super_admin" },
+        body: JSON.stringify({ actions: [action] }),
+      });
+      expect(invalidEditRes.status).toBe(400);
+    }
+
+    const orderRes = await kernel.app.request(`/admin/orders/${converted.order.id}`, {
+      headers: { "x-test-role": "super_admin" },
+    });
+    const { data: orderBody } = (await orderRes.json()) as {
+      data: { order: { total: number; items: unknown[] } };
+    };
+    expect(orderBody.order.total).toBe(converted.order.total + 500);
+    expect(
+      orderBody.order.items.filter((i) => (i as { title: string }).title === "Custom Item"),
+    ).toEqual([]);
   });
 });

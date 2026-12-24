@@ -1,6 +1,7 @@
 import type { PricingRepository } from "@zay/db/internal";
 import type { PriceDTO, PriceListDTO, PriceSetDTO } from "@zay/types";
 import { describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 import { PricingService } from "#modules/pricing/pricing-service";
 
 function makePrice(overrides: Partial<PriceDTO> = {}): PriceDTO {
@@ -202,5 +203,39 @@ describe("PricingService", () => {
     );
     expect(result?.calculatedAmount).toBe(600);
     expect(result?.priceListId).toBe("plist_b");
+  });
+});
+
+describe("PricingService date window updates", () => {
+  const stored = makePriceList({
+    startsAt: "2026-02-01T00:00:00.000Z",
+    endsAt: "2026-03-01T00:00:00.000Z",
+  });
+
+  it("rejects a single changed date that inverts the stored window", async () => {
+    const updatePriceList = vi.fn();
+    const service = new PricingService(
+      makeRepo({ findPriceListById: vi.fn().mockResolvedValue(stored), updatePriceList }),
+    );
+
+    await expect(
+      service.updatePriceList(stored.id, { endsAt: "2026-01-01T00:00:00.000Z" }),
+    ).rejects.toThrow(ZodError);
+    await expect(
+      service.updatePriceList(stored.id, { startsAt: "2026-04-01T00:00:00.000Z" }),
+    ).rejects.toThrow(ZodError);
+    expect(updatePriceList).not.toHaveBeenCalled();
+  });
+
+  it("allows clearing a date and editing other fields of an already inverted record", async () => {
+    const inverted = { ...stored, endsAt: "2026-01-01T00:00:00.000Z" };
+    const updatePriceList = vi.fn().mockResolvedValue(inverted);
+    const service = new PricingService(
+      makeRepo({ findPriceListById: vi.fn().mockResolvedValue(inverted), updatePriceList }),
+    );
+
+    await service.updatePriceList(inverted.id, { endsAt: null });
+    await service.updatePriceList(inverted.id, { status: "draft" });
+    expect(updatePriceList).toHaveBeenCalledTimes(2);
   });
 });

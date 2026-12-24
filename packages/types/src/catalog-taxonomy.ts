@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { safeMediaUrlSchema } from "./commerce.js";
+import { validateDateWindow } from "./date-window.js";
 
 // ============================================================================
 // Product Types, Tags, Multi-Image Gallery & Campaigns
@@ -70,7 +71,7 @@ export const addProductImageSchema = z.object({
   rank: z.number().int().min(0).optional().default(0),
 });
 
-export const createCampaignSchema = z.object({
+const baseCampaignSchema = z.object({
   name: z.string().trim().min(1, "Campaign name is required"),
   campaignIdentifier: z
     .string()
@@ -96,6 +97,8 @@ export const createCampaignSchema = z.object({
   startsAt: z.string().datetime().nullable().optional(),
   endsAt: z.string().datetime().nullable().optional(),
 });
+
+export const createCampaignSchema = baseCampaignSchema.superRefine(validateDateWindow);
 
 export const createPromotionRuleSchema = z.object({
   attribute: z.enum(["product_id", "category_id", "customer_group_id", "currency_code"]),

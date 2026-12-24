@@ -116,6 +116,13 @@ describe("Staff Audit Log", () => {
     });
     expect(roleUpdate.status).toBe(200);
 
+    const roleInvalid = await kernel.app.request(`/admin/rbac/roles/${role.id}`, {
+      method: "PATCH",
+      headers: authHeaders,
+      body: JSON.stringify({ permissions: ["nonsense"] }),
+    });
+    expect(roleInvalid.status).toBe(400);
+
     const roleDelete = await kernel.app.request(`/admin/rbac/roles/${role.id}`, {
       method: "DELETE",
       headers: authHeaders,
@@ -152,6 +159,42 @@ describe("Staff Audit Log", () => {
       body: JSON.stringify({ status: "active" }),
     });
     expect(plPatch.status).toBe(200);
+
+    const plInverted = await kernel.app.request(`/admin/price-lists/${price_list.id}`, {
+      method: "PATCH",
+      headers: authHeaders,
+      body: JSON.stringify({
+        startsAt: "2026-02-01T00:00:00.000Z",
+        endsAt: "2026-01-01T00:00:00.000Z",
+      }),
+    });
+    expect(plInverted.status).toBe(400);
+
+    const sendPromotion = (method: string, path: string, body: unknown) =>
+      kernel.app.request(`/admin/promotions${path}`, {
+        method,
+        headers: authHeaders,
+        body: JSON.stringify(body),
+      });
+    const noCurrency = await sendPromotion("POST", "", {
+      code: "FLAT500",
+      valueType: "fixed",
+      value: 500,
+    });
+    expect(noCurrency.status).toBe(400);
+
+    const promoCreate = await sendPromotion("POST", "", {
+      code: "SAVE10",
+      valueType: "percentage",
+      value: 10,
+    });
+    expect(promoCreate.status).toBe(201);
+    const { promotion } = await readJson<{ promotion: { id: string } }>(promoCreate);
+    const tooHigh = await sendPromotion("PATCH", `/${promotion.id}`, { value: 150 });
+    expect(tooHigh.status).toBe(400);
+    expect(((await tooHigh.json()) as { error: { code: string } }).error.code).toBe(
+      "VALIDATION_ERROR",
+    );
 
     // 5. Verify filtered audit log queries
     const storeLogsRes = await kernel.app.request(

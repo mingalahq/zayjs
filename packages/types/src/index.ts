@@ -3,6 +3,7 @@ export * from "./admin-platform.js";
 export * from "./catalog-taxonomy.js";
 export * from "./checkout-order.js";
 export * from "./commerce.js";
+export { dateWindowSchema } from "./date-window.js";
 export * from "./errors.js";
 export * from "./events.js";
 export * from "./inventory-customer.js";

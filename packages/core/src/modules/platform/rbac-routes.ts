@@ -1,10 +1,5 @@
 import { respond } from "@zay/module-sdk";
-import {
-  createRoleSchema,
-  type PermissionString,
-  type RbacPrincipal,
-  updateRoleSchema,
-} from "@zay/types";
+import { createRoleSchema, type RbacPrincipal, updateRoleSchema } from "@zay/types";
 import { Hono } from "hono";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -52,7 +47,7 @@ export function createRbacAdminRouter(
       id,
       name: parsed.name,
       description: parsed.description,
-      permissions: parsed.permissions as PermissionString[],
+      permissions: parsed.permissions,
       isSystem: false,
     });
 
@@ -90,7 +85,7 @@ export function createRbacAdminRouter(
       ...existing,
       name: parsed.name ?? existing.name,
       description: parsed.description ?? existing.description,
-      permissions: (parsed.permissions as PermissionString[] | undefined) ?? existing.permissions,
+      permissions: parsed.permissions ?? existing.permissions,
     });
 
     if (auditLogService) {

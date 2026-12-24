@@ -3,12 +3,14 @@ import {
   type CampaignDTO,
   type CreatePromotionInput,
   createPromotionSchema,
+  dateWindowSchema,
   type PromotionDTO,
   type PromotionRuleDTO,
   type RemoteQueryFindAllOptions,
   type UpdatePromotionInput,
   updatePromotionSchema,
 } from "@zay/types";
+import { ZodError } from "zod";
 
 export interface PromotionEvaluationContext {
   currencyCode: string;
@@ -47,6 +49,10 @@ function matchesRule(rule: PromotionRuleDTO, ctx: PromotionEvaluationContext): b
   }
 
   return targets.some((t) => ruleValues.includes(t));
+}
+
+function promotionFieldError(field: "value" | "currencyCode", message: string): ZodError {
+  return new ZodError([{ code: "custom", path: [field], message }]);
 }
 
 export class PromotionService {
@@ -88,7 +94,27 @@ export class PromotionService {
     const effectiveValue = parsed.value ?? existing.value;
 
     if (effectiveType === "percentage" && effectiveValue > 100) {
-      throw new Error("Percentage discount cannot exceed 100");
+      throw promotionFieldError("value", "Percentage discount cannot exceed 100");
+    }
+
+    const changesDiscount =
+      parsed.valueType !== undefined ||
+      parsed.value !== undefined ||
+      parsed.currencyCode !== undefined;
+    const effectiveCurrency =
+      parsed.currencyCode === undefined ? existing.currencyCode : parsed.currencyCode;
+
+    // Checked only when the discount changes, so legacy promotions stay editable.
+    if (changesDiscount && effectiveType === "fixed" && !effectiveCurrency) {
+      throw promotionFieldError("currencyCode", "Currency is required for fixed-amount promotions");
+    }
+
+    // Stored windows are re-checked only when a date changes, so legacy rows stay editable.
+    if (parsed.startsAt !== undefined || parsed.endsAt !== undefined) {
+      dateWindowSchema.parse({
+        startsAt: parsed.startsAt === undefined ? existing.startsAt : parsed.startsAt,
+        endsAt: parsed.endsAt === undefined ? existing.endsAt : parsed.endsAt,
+      });
     }
 
     return this.repo.update(id, parsed);

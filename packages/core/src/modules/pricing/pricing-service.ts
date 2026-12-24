@@ -3,6 +3,7 @@ import {
   type CalculatedPriceDTO,
   type CreatePriceListInput,
   createPriceListSchema,
+  dateWindowSchema,
   type PriceContext,
   type PriceDTO,
   type PriceInput,
@@ -73,8 +74,23 @@ export class PricingService {
     return this.repo.createPriceList(parsed);
   }
 
-  updatePriceList(id: string, rawInput: UpdatePriceListInput): Promise<PriceListDTO | null> {
+  async updatePriceList(id: string, rawInput: UpdatePriceListInput): Promise<PriceListDTO | null> {
     const parsed = updatePriceListSchema.parse(rawInput);
+
+    // Stored windows are re-checked only when a date changes, so legacy rows stay editable.
+    if (parsed.startsAt !== undefined || parsed.endsAt !== undefined) {
+      const existing = await this.repo.findPriceListById(id);
+
+      if (!existing) {
+        return null;
+      }
+
+      dateWindowSchema.parse({
+        startsAt: parsed.startsAt === undefined ? existing.startsAt : parsed.startsAt,
+        endsAt: parsed.endsAt === undefined ? existing.endsAt : parsed.endsAt,
+      });
+    }
+
     return this.repo.updatePriceList(id, parsed);
   }
 

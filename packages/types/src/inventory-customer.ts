@@ -124,6 +124,7 @@ export const createReservationSchema = z.object({
 
 export type CreateInventoryItemInput = z.input<typeof createInventoryItemSchema>;
 export type UpsertInventoryLevelInput = z.input<typeof upsertInventoryLevelSchema>;
+export type AdjustInventoryLevelInput = z.input<typeof adjustInventoryLevelSchema>;
 export type CreateReservationInput = z.input<typeof createReservationSchema>;
 
 // ============================================================================

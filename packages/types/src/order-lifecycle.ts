@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CheckoutAddressDTO } from "./checkout-order.js";
+import { safeMediaUrlSchema } from "./commerce.js";
 
 // ============================================================================
 // Return/Refund Reasons, Return Receiving, Draft Orders & Order Edits
@@ -144,17 +145,28 @@ export const createDraftOrderSchema = z.object({
 export const createOrderEditSchema = z.object({
   actions: z
     .array(
-      z.object({
-        type: z.enum(["item_add", "item_update", "item_remove"]),
-        orderItemId: z.string().optional(),
-        variantId: z.string().optional(),
-        productId: z.string().optional(),
-        title: z.string().optional(),
-        variantTitle: z.string().nullable().optional(),
-        sku: z.string().nullable().optional(),
-        unitPrice: z.number().int().min(0).optional(),
-        quantity: z.number().int().min(0).optional(),
-      }),
+      z.discriminatedUnion("type", [
+        z.object({
+          type: z.literal("item_add"),
+          variantId: z.string().optional(),
+          productId: z.string().optional(),
+          title: z.string().trim().min(1, "Title is required"),
+          variantTitle: z.string().nullable().optional(),
+          sku: z.string().nullable().optional(),
+          unitPrice: z.number().int().min(0),
+          quantity: z.number().int().positive().optional().default(1),
+        }),
+        z.object({
+          type: z.literal("item_update"),
+          orderItemId: z.string().trim().min(1, "Order item is required"),
+          /** New quantity; `0` removes the item. */
+          quantity: z.number().int().min(0),
+        }),
+        z.object({
+          type: z.literal("item_remove"),
+          orderItemId: z.string().trim().min(1, "Order item is required"),
+        }),
+      ]),
     )
     .min(1, "Provide at least one edit action"),
 });
@@ -274,7 +286,7 @@ export const orderClaimItemSchema = z.object({
   quantity: z.number().int().positive(),
   reason: z.enum(["missing_item", "damaged", "wrong_item", "other"]),
   note: z.string().trim().max(500).nullable().optional(),
-  images: z.array(z.string().trim().url()).optional().default([]),
+  images: z.array(safeMediaUrlSchema).optional().default([]),
 });
 
 export const createOrderClaimSchema = z.object({

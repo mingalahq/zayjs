@@ -49,6 +49,21 @@ Each commerce domain exports `*DTO` types and, where input is accepted, `create*
 - Checkout and orders: cart, payment, fulfillment, shipping, tax, order, draft order, exchange, claim, return.
 - Platform: webhook, outbox, staff, API key.
 
+Request schemas export a matching `*Input` type, such as `AddCartLineItemInput` for `addCartLineItemSchema`.
+
+Some schemas check more than individual fields:
+
+| Schema | Rule |
+| --- | --- |
+| `createOrderEditSchema` | `item_add` needs `title` and `unitPrice` (`quantity` defaults to `1`). `item_update` needs `orderItemId` and `quantity` (`0` removes the item). `item_remove` needs `orderItemId`. |
+| Campaign, promotion, and price list schemas | `endsAt` must be on or after `startsAt`. Use `dateWindowSchema` to check a merged window after a partial update. |
+| Promotion schemas | Fixed-amount promotions need a `currencyCode`. Percentage values can't exceed `100`. |
+| `createRoleSchema`, `updateRoleSchema` | Each permission must be `*` or use the `resource:action` format. |
+| `createServiceZoneSchema` | Zones of type `province` need a `provinceCode`. |
+| `createOrderClaimSchema` | Image URLs must use `http(s)://` or a relative `/uploads/` path. |
+
+Schemas with rules like these can't be extended with `.extend()` or `.partial()`.
+
 ## Usage
 
 ```ts

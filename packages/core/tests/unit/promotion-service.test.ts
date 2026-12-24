@@ -1,6 +1,7 @@
 import type { PromotionRepository } from "@zay/db/internal";
 import type { PromotionDTO } from "@zay/types";
 import { describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 import { PromotionService } from "#modules/promotion/promotion-service";
 
 function makePromo(overrides: Partial<PromotionDTO> = {}): PromotionDTO {
@@ -146,5 +147,88 @@ describe("PromotionService", () => {
         { id: "p2", code: "FLAT100" },
       ]);
     });
+  });
+});
+
+describe("PromotionService date window updates", () => {
+  const stored = makePromo({
+    startsAt: "2026-02-01T00:00:00.000Z",
+    endsAt: "2026-03-01T00:00:00.000Z",
+  });
+
+  it("rejects a single changed date that inverts the stored window", async () => {
+    const update = vi.fn();
+    const service = new PromotionService(
+      makeRepo({ findById: vi.fn().mockResolvedValue(stored), update }),
+    );
+
+    await expect(service.update(stored.id, { endsAt: "2026-01-01T00:00:00.000Z" })).rejects.toThrow(
+      ZodError,
+    );
+    await expect(
+      service.update(stored.id, { startsAt: "2026-04-01T00:00:00.000Z" }),
+    ).rejects.toThrow(ZodError);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("allows clearing a date and editing other fields of an already inverted record", async () => {
+    const inverted = { ...stored, endsAt: "2026-01-01T00:00:00.000Z" };
+    const update = vi.fn().mockResolvedValue(inverted);
+    const service = new PromotionService(
+      makeRepo({ findById: vi.fn().mockResolvedValue(inverted), update }),
+    );
+
+    await service.update(inverted.id, { endsAt: null });
+    await service.update(inverted.id, { status: "draft" });
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("PromotionService discount updates", () => {
+  const setup = (stored: PromotionDTO) => {
+    const update = vi.fn().mockResolvedValue(stored);
+    const service = new PromotionService(
+      makeRepo({ findById: vi.fn().mockResolvedValue(stored), update }),
+    );
+
+    return { service, update };
+  };
+
+  it("reports a value above 100 on a stored percentage promotion as a validation error", async () => {
+    const { service, update } = setup(makePromo());
+
+    await expect(service.update("promo_1", { value: 150 })).rejects.toMatchObject({
+      name: "ZodError",
+      issues: [{ path: ["value"] }],
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("requires a currency when an update leaves a fixed discount without one", async () => {
+    const percentage = setup(makePromo());
+    await expect(percentage.service.update("promo_1", { valueType: "fixed" })).rejects.toThrow(
+      ZodError,
+    );
+    expect(percentage.update).not.toHaveBeenCalled();
+
+    const fixed = setup(makePromo({ valueType: "fixed", value: 500, currencyCode: "usd" }));
+    await expect(fixed.service.update("promo_1", { currencyCode: null })).rejects.toThrow(ZodError);
+    expect(fixed.update).not.toHaveBeenCalled();
+
+    await fixed.service.update("promo_1", { value: 600 });
+    await fixed.service.update("promo_1", {
+      valueType: "percentage",
+      value: 10,
+      currencyCode: null,
+    });
+    expect(fixed.update).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps other fields of a legacy fixed promotion without a currency editable", async () => {
+    const { service, update } = setup(makePromo({ valueType: "fixed", value: 500 }));
+
+    await service.update("promo_1", { status: "inactive" });
+    expect(update).toHaveBeenCalledTimes(1);
+    await expect(service.update("promo_1", { value: 600 })).rejects.toThrow(ZodError);
   });
 });

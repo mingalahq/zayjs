@@ -187,15 +187,25 @@ export const createFulfillmentSetSchema = z.object({
   type: z.enum(["shipping", "pickup"]).optional().default("shipping"),
 });
 
-export const geoZoneSchema = z.object({
-  type: z.enum(["country", "province"]).default("country"),
-  countryCode: z
-    .string()
-    .trim()
-    .length(2)
-    .transform((v) => v.toLowerCase()),
-  provinceCode: z.string().trim().nullable().optional(),
-});
+export const geoZoneSchema = z
+  .object({
+    type: z.enum(["country", "province"]).default("country"),
+    countryCode: z
+      .string()
+      .trim()
+      .length(2)
+      .transform((v) => v.toLowerCase()),
+    provinceCode: z.string().trim().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.type === "province" && !data.provinceCode) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["provinceCode"],
+        message: "Province code is required for province zones",
+      });
+    }
+  });
 
 export const createServiceZoneSchema = z.object({
   name: z.string().trim().min(1, "Service zone name is required"),

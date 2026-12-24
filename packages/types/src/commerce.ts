@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validateDateWindow } from "./date-window.js";
 
 // ============================================================================
 // 1. Region & Currency Module
@@ -181,7 +182,7 @@ function validateQuantityRange(
 
 export const priceInputSchema = basePriceInputSchema.superRefine(validateQuantityRange);
 
-export const createPriceListSchema = z.object({
+const basePriceListSchema = z.object({
   title: z.string().min(1),
   description: z.string().nullable().optional(),
   type: z.enum(["sale", "override"]).optional().default("sale"),
@@ -201,7 +202,9 @@ export const createPriceListSchema = z.object({
     .default([]),
 });
 
-export const updatePriceListSchema = createPriceListSchema.partial();
+export const createPriceListSchema = basePriceListSchema.superRefine(validateDateWindow);
+
+export const updatePriceListSchema = basePriceListSchema.partial().superRefine(validateDateWindow);
 
 export type PriceInput = z.input<typeof priceInputSchema>;
 export type CreatePriceListInput = z.input<typeof createPriceListSchema>;
@@ -390,5 +393,6 @@ export const updateProductSchema = z.object({
   metadata: z.record(z.unknown()).optional(),
 });
 
+export type CreateProductVariantInput = z.input<typeof createProductVariantSchema>;
 export type CreateProductInput = z.input<typeof createProductSchema>;
 export type UpdateProductInput = z.input<typeof updateProductSchema>;

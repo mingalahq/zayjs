@@ -224,3 +224,27 @@ describe("extractRequestId", () => {
     expect(() => extractRequestId(brokenContext)).toThrow("context store unavailable");
   });
 });
+
+describe("5xx error codes", () => {
+  it("keeps canonical codes but still hides the message and details", () => {
+    const { context, captured } = createMockContext("req_setup");
+    respond.error(context, {
+      status: 500,
+      code: "SETUP_FAILED",
+      message: "relation zay_user is missing",
+      details: { table: "zay_user" },
+    });
+
+    expect(captured).toEqual({
+      status: 500,
+      payload: {
+        error: {
+          code: "SETUP_FAILED",
+          message: "An unexpected error occurred.",
+          details: null,
+          request_id: "req_setup",
+        },
+      },
+    });
+  });
+});
