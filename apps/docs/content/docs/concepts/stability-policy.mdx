@@ -31,7 +31,7 @@ Application-facing entry points for `@zay/server`, `@zay/admin`, `@zay/storefron
 ### `@zay/db`
 
 - Client: `createDbClient`, `ZayDbClient`, `ZayDbPoolOptions`, `ZayQueryClient`, `ZayQueryExecutor`, `generateEntityId`, `runCoreMigrations`, `getCoreMigrationsFolder`, `CoreMigrationOptions`
-- Links and Remote Query: `defineLink`, `getLinkTableName`, `AmbiguousLinkError`, `DuplicateLinkRegistrationError`, `LinkStore`, `RemoteQueryLimitError`
+- Links and Remote Query: `defineLink`, `getLinkTableName`, `AmbiguousLinkError`, `DuplicateLinkRegistrationError`, `LinkStore`, `AmbiguousEntityError`, `RemoteQueryFilterError`, `RemoteQueryLimitError`
 - Domain errors: `InsufficientInventoryError`
 - Persistence errors: `PersistenceError`, `PersistenceErrorOptions`, `UniqueConstraintViolationError`, `ForeignKeyViolationError`, `NotNullViolationError`, `CheckConstraintViolationError`, `SerializationFailureError`, `ConnectionError`
 - Persistence error helpers: `toPersistenceError`, `withPersistenceErrors`, `isPersistenceError`, `isUniqueConstraintViolation`, `isForeignKeyViolation`
@@ -117,7 +117,7 @@ Contracts and helpers for building private and public custom modules (`ZayModule
 
 ### `@zay/db` (Links)
 
-`defineLink`, `getLinkTableName`, `AmbiguousLinkError`, `DuplicateLinkRegistrationError`, `RemoteQueryLimitError`
+`defineLink`, `getLinkTableName`, `AmbiguousLinkError`, `DuplicateLinkRegistrationError`, `AmbiguousEntityError`, `RemoteQueryFilterError`, `RemoteQueryLimitError`
 
 ## Extension API
 

@@ -171,7 +171,7 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
 
       upsertLevel(
         itemId: string,
-        payload: { locationId: string; stockedQuantity: number; incomingQuantity: number },
+        payload: { locationId: string; stockedQuantity?: number; incomingQuantity?: number },
         options?: ZayRequestOptions,
       ) {
         return client.post<Record<string, unknown>>(

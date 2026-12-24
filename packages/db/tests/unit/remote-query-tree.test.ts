@@ -65,6 +65,7 @@ describe("measureLinkTree", () => {
       maxDepth: 5,
       maxLimit: 200,
       maxLinkBranches: 15,
+      maxLinkedRecords: 10_000,
     });
   });
 });

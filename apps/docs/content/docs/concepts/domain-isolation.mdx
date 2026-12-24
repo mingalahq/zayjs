@@ -45,6 +45,8 @@ A plain value (such as `status: "published"`) is an exact match. Use an operator
 | `$gt`, `$gte`, `$lt`, `$lte` | Numeric, date, or lexical comparison | `{ "metadata.rank": { $gte: 10 } }` |
 | `$contains` | Case-insensitive substring match, or array membership | `{ title: { $contains: "coffee" } }` |
 
+`$ne` and `$nin` include records whose field is `null`, unless the operand is or contains `null`.
+
 ## Custom Module Links
 
 Business features such as product reviews belong in a custom module (`defineModule` from `@zay/module-sdk`), never in an infrastructure plugin. A custom module links its `mod_<slug>_*` tables to core entities with `defineLink(...)` and a module-prefixed pivot `tableName`:

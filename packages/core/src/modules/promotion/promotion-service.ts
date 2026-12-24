@@ -5,6 +5,7 @@ import {
   createPromotionSchema,
   type PromotionDTO,
   type PromotionRuleDTO,
+  type RemoteQueryFindAllOptions,
   type UpdatePromotionInput,
   updatePromotionSchema,
 } from "@zay/types";
@@ -54,8 +55,8 @@ export class PromotionService {
     private readonly campaignRepo?: CampaignRepository,
   ) {}
 
-  list(): Promise<PromotionDTO[]> {
-    return this.repo.list();
+  list(options?: RemoteQueryFindAllOptions): Promise<PromotionDTO[]> {
+    return this.repo.list(options);
   }
 
   retrieve(id: string): Promise<PromotionDTO | null> {

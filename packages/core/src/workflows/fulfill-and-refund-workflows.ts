@@ -209,12 +209,11 @@ export function buildShipFulfillmentWorkflow(deps: { fulfillmentService: Fulfill
       return stepResponse(committed, {
         fulfillmentId: input.fulfillmentId,
         committed: committed.committed,
-        records: committed.records,
       });
     },
     async (comp) => {
       if (comp.committed) {
-        await deps.fulfillmentService.rollbackStockForShipment(comp.fulfillmentId, comp.records);
+        await deps.fulfillmentService.rollbackStockForShipment(comp.fulfillmentId);
       }
     },
     { maxRetries: 2, retryDelayMs: 50 },

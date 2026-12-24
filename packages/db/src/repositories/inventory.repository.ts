@@ -10,22 +10,43 @@ import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } 
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
 import { generateEntityId } from "../id.js";
-import { inventoryItems, inventoryLevels, reservationItems } from "../schemas/inventory.js";
+import {
+  inventoryItems,
+  inventoryLevels,
+  inventoryShipmentCommitments,
+  reservationItems,
+  type ShipmentCommitmentRecord,
+} from "../schemas/inventory.js";
 
-export interface CommitShipmentStockInput {
+type InventoryExecutor = Pick<
+  NodePgDatabase<Record<string, unknown>>,
+  "select" | "insert" | "update"
+>;
+
+interface StockMovementInput {
   inventoryItemId: string;
   locationId: string;
-  lineItemId?: string | null;
+  lineItemId: string;
   quantity: number;
 }
 
-export interface RestoreShipmentStockInput {
-  inventoryItemId: string;
-  locationId: string;
-  lineItemId?: string | null;
-  quantity: number;
-  restoreReservationQuantity: number;
-  description?: string;
+export interface CommitShipmentInput {
+  /** Idempotency key: stock is committed at most once per shipment. */
+  shipmentId: string;
+  /** Preferred location, and the fallback for units without a reservation. */
+  locationId: string | null;
+  lines: Array<{ lineItemId: string; inventoryItemId: string | null; quantity: number }>;
+}
+
+export interface CommitShipmentResult {
+  /** `false` when the shipment was already committed by an earlier call. */
+  committed: boolean;
+  records: ShipmentCommitmentRecord[];
+}
+
+export interface ShipmentCommitment {
+  status: "committed" | "restored";
+  records: ShipmentCommitmentRecord[];
 }
 
 export interface AllocateReservationItemInput {
@@ -57,6 +78,12 @@ export interface InventoryRepository {
     locationId: string,
     delta: number,
   ): Promise<InventoryLevelDTO | null>;
+  /** Adds returned units, creating or reactivating the level when needed. */
+  restockLevel(
+    inventoryItemId: string,
+    locationId: string,
+    quantity: number,
+  ): Promise<InventoryLevelDTO>;
   listReservations(filters?: {
     inventoryItemId?: string;
     lineItemId?: string;
@@ -65,10 +92,9 @@ export interface InventoryRepository {
   allocateAndReserve(inputs: AllocateReservationItemInput[]): Promise<ReservationItemDTO[]>;
   rebindReservationLineItem(reservationId: string, lineItemId: string): Promise<void>;
   deleteReservation(id: string): Promise<boolean>;
-  commitShipmentStock(
-    input: CommitShipmentStockInput,
-  ): Promise<{ level: InventoryLevelDTO | null; consumedFromReservations: number }>;
-  restoreShipmentStock(input: RestoreShipmentStockInput): Promise<InventoryLevelDTO | null>;
+  findShipmentCommitment(shipmentId: string): Promise<ShipmentCommitment | null>;
+  commitShipment(input: CommitShipmentInput): Promise<CommitShipmentResult>;
+  restoreShipment(shipmentId: string, legacyRecords?: ShipmentCommitmentRecord[]): Promise<boolean>;
 }
 
 export class InsufficientInventoryError extends Error {
@@ -199,6 +225,22 @@ function computeAllocationSplits(
   }
 
   return planned;
+}
+
+function compareText(a: string, b: string): number {
+  if (a === b) {
+    return 0;
+  }
+
+  return a < b ? -1 : 1;
+}
+
+/** Deterministic `(inventoryItemId, locationId)` lock order shared by multi-level writes. */
+function sortByLevel<T extends { inventoryItemId: string; locationId: string }>(rows: T[]): T[] {
+  return [...rows].sort(
+    (a, b) =>
+      compareText(a.inventoryItemId, b.inventoryItemId) || compareText(a.locationId, b.locationId),
+  );
 }
 
 function toLevelDTO(row: typeof inventoryLevels.$inferSelect): InventoryLevelDTO {
@@ -376,47 +418,54 @@ export class PostgresInventoryRepository implements InventoryRepository {
     inventoryItemId: string,
     input: UpsertInventoryLevelInput,
   ): Promise<InventoryLevelDTO> {
-    const existing = await this.db
-      .select()
-      .from(inventoryLevels)
-      .where(
-        and(
-          eq(inventoryLevels.inventoryItemId, inventoryItemId),
-          eq(inventoryLevels.locationId, input.locationId),
-        ),
-      )
-      .limit(1);
-
-    if (existing[0]) {
-      const [updated] = await this.db
-        .update(inventoryLevels)
-        .set({
-          stockedQuantity: input.stockedQuantity ?? existing[0].stockedQuantity,
-          incomingQuantity: input.incomingQuantity ?? existing[0].incomingQuantity,
-          deletedAt: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(inventoryLevels.id, existing[0].id))
-        .returning();
-
-      return toLevelDTO(updated!);
-    }
-
-    const [inserted] = await withPersistenceErrors(() =>
+    const { locationId, stockedQuantity, incomingQuantity } = input;
+    const [level] = await withPersistenceErrors(() =>
       this.db
         .insert(inventoryLevels)
         .values({
           id: generateEntityId("ilev"),
           inventoryItemId,
-          locationId: input.locationId,
-          stockedQuantity: input.stockedQuantity ?? 0,
-          reservedQuantity: 0,
-          incomingQuantity: input.incomingQuantity ?? 0,
+          locationId,
+          stockedQuantity: stockedQuantity ?? 0,
+          incomingQuantity: incomingQuantity ?? 0,
+        })
+        .onConflictDoUpdate({
+          target: [inventoryLevels.inventoryItemId, inventoryLevels.locationId],
+          // Drizzle skips `undefined`, so omitted quantities keep their stored value.
+          set: { stockedQuantity, incomingQuantity, deletedAt: null, updatedAt: new Date() },
         })
         .returning(),
     );
 
-    return toLevelDTO(inserted!);
+    return toLevelDTO(level!);
+  }
+
+  async restockLevel(
+    inventoryItemId: string,
+    locationId: string,
+    quantity: number,
+  ): Promise<InventoryLevelDTO> {
+    const [level] = await withPersistenceErrors(() =>
+      this.db
+        .insert(inventoryLevels)
+        .values({
+          id: generateEntityId("ilev"),
+          inventoryItemId,
+          locationId,
+          stockedQuantity: quantity,
+        })
+        .onConflictDoUpdate({
+          target: [inventoryLevels.inventoryItemId, inventoryLevels.locationId],
+          set: {
+            stockedQuantity: sql`${inventoryLevels.stockedQuantity} + ${quantity}`,
+            deletedAt: null,
+            updatedAt: new Date(),
+          },
+        })
+        .returning(),
+    );
+
+    return toLevelDTO(level!);
   }
 
   async adjustLevel(
@@ -539,6 +588,22 @@ export class PostgresInventoryRepository implements InventoryRepository {
 
   async deleteReservation(id: string): Promise<boolean> {
     return this.db.transaction(async (tx) => {
+      const [target] = await tx
+        .select({
+          inventoryItemId: reservationItems.inventoryItemId,
+          locationId: reservationItems.locationId,
+        })
+        .from(reservationItems)
+        .where(and(eq(reservationItems.id, id), isNull(reservationItems.deletedAt)))
+        .limit(1);
+
+      if (!target) {
+        return false;
+      }
+
+      // Lock the level before the reservation, matching shipments, so the two cannot deadlock.
+      await this.lockLevel(tx, target);
+
       const [existing] = await tx
         .update(reservationItems)
         .set({ deletedAt: new Date(), updatedAt: new Date() })
@@ -566,107 +631,266 @@ export class PostgresInventoryRepository implements InventoryRepository {
     });
   }
 
-  async commitShipmentStock(
-    input: CommitShipmentStockInput,
-  ): Promise<{ level: InventoryLevelDTO | null; consumedFromReservations: number }> {
-    const qty = Math.max(0, input.quantity);
+  private async lockLevel(
+    tx: InventoryExecutor,
+    level: { inventoryItemId: string; locationId: string },
+  ): Promise<{ stockedQuantity: number } | undefined> {
+    const [locked] = await tx
+      .select({ stockedQuantity: inventoryLevels.stockedQuantity })
+      .from(inventoryLevels)
+      .where(
+        and(
+          eq(inventoryLevels.inventoryItemId, level.inventoryItemId),
+          eq(inventoryLevels.locationId, level.locationId),
+        ),
+      )
+      .for("update");
 
-    if (qty === 0) {
-      return { level: null, consumedFromReservations: 0 };
-    }
+    return locked;
+  }
 
-    return this.db.transaction(async (tx) => {
-      await tx
-        .select({ id: inventoryLevels.id })
-        .from(inventoryLevels)
-        .where(
-          and(
-            eq(inventoryLevels.inventoryItemId, input.inventoryItemId),
-            eq(inventoryLevels.locationId, input.locationId),
-            isNull(inventoryLevels.deletedAt),
-          ),
-        )
-        .for("update")
-        .limit(1);
+  /** Soft-deleted levels are included so retired locations keep accurate quantities. */
+  private async commitStockInTransaction(
+    tx: InventoryExecutor,
+    input: StockMovementInput,
+  ): Promise<ShipmentCommitmentRecord> {
+    const lockedLevel = await this.lockLevel(tx, input);
+    const candidates = await tx
+      .select()
+      .from(reservationItems)
+      .where(
+        and(
+          eq(reservationItems.inventoryItemId, input.inventoryItemId),
+          eq(reservationItems.locationId, input.locationId),
+          isNull(reservationItems.deletedAt),
+        ),
+      )
+      .orderBy(asc(reservationItems.createdAt), asc(reservationItems.id))
+      .for("update");
 
-      const candidates = await tx
-        .select()
-        .from(reservationItems)
-        .where(
-          and(
-            eq(reservationItems.inventoryItemId, input.inventoryItemId),
-            eq(reservationItems.locationId, input.locationId),
-            isNull(reservationItems.deletedAt),
-          ),
-        )
-        .orderBy(asc(reservationItems.createdAt), asc(reservationItems.id))
-        .for("update");
+    // The line's own reservations come first, then unassigned ones; both stay oldest first.
+    const ordered = [
+      ...candidates.filter((res) => res.lineItemId === input.lineItemId),
+      ...candidates.filter((res) => res.lineItemId === null),
+    ];
 
-      const eligible = input.lineItemId
-        ? candidates.filter((res) => res.lineItemId === input.lineItemId || res.lineItemId === null)
-        : candidates;
+    let remaining = input.quantity;
+    let consumed = 0;
+    const now = new Date();
 
-      const ordered = [...eligible].sort((a, b) => {
-        if (input.lineItemId) {
-          const aMatch = a.lineItemId === input.lineItemId ? 0 : 1;
-          const bMatch = b.lineItemId === input.lineItemId ? 0 : 1;
-
-          if (aMatch !== bMatch) {
-            return aMatch - bMatch;
-          }
-        }
-
-        return a.createdAt.getTime() - b.createdAt.getTime();
-      });
-
-      let remaining = qty;
-      let consumed = 0;
-      const now = new Date();
-
-      for (const res of ordered) {
-        if (remaining <= 0) {
-          break;
-        }
-
-        const take = Math.min(res.quantity, remaining);
-
-        if (take >= res.quantity) {
-          await tx
-            .update(reservationItems)
-            .set({ deletedAt: now, updatedAt: now })
-            .where(eq(reservationItems.id, res.id));
-        } else {
-          await tx
-            .update(reservationItems)
-            .set({ quantity: res.quantity - take, updatedAt: now })
-            .where(eq(reservationItems.id, res.id));
-        }
-
-        remaining -= take;
-        consumed += take;
+    for (const res of ordered) {
+      if (remaining <= 0) {
+        break;
       }
 
-      const [updatedLevel] = await tx
-        .update(inventoryLevels)
-        .set({
-          stockedQuantity: sql`GREATEST(0, ${inventoryLevels.stockedQuantity} - ${qty})`,
-          reservedQuantity: sql`GREATEST(0, ${inventoryLevels.reservedQuantity} - ${consumed})`,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(inventoryLevels.inventoryItemId, input.inventoryItemId),
-            eq(inventoryLevels.locationId, input.locationId),
-            isNull(inventoryLevels.deletedAt),
-          ),
-        )
-        .returning();
+      const take = Math.min(res.quantity, remaining);
 
-      return {
-        level: updatedLevel ? toLevelDTO(updatedLevel) : null,
-        consumedFromReservations: consumed,
-      };
+      if (take >= res.quantity) {
+        await tx
+          .update(reservationItems)
+          .set({ deletedAt: now, updatedAt: now })
+          .where(eq(reservationItems.id, res.id));
+      } else {
+        await tx
+          .update(reservationItems)
+          .set({ quantity: res.quantity - take, updatedAt: now })
+          .where(eq(reservationItems.id, res.id));
+      }
+
+      remaining -= take;
+      consumed += take;
+    }
+
+    await tx
+      .update(inventoryLevels)
+      .set({
+        stockedQuantity: sql`GREATEST(0, ${inventoryLevels.stockedQuantity} - ${input.quantity})`,
+        reservedQuantity: sql`GREATEST(0, ${inventoryLevels.reservedQuantity} - ${consumed})`,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(inventoryLevels.inventoryItemId, input.inventoryItemId),
+          eq(inventoryLevels.locationId, input.locationId),
+        ),
+      );
+
+    return {
+      inventoryItemId: input.inventoryItemId,
+      locationId: input.locationId,
+      lineItemId: input.lineItemId,
+      quantity: input.quantity,
+      consumedFromReservation: consumed,
+      stockDecremented: Math.min(lockedLevel?.stockedQuantity ?? 0, input.quantity),
+    };
+  }
+
+  async findShipmentCommitment(shipmentId: string): Promise<ShipmentCommitment | null> {
+    const [row] = await this.db
+      .select()
+      .from(inventoryShipmentCommitments)
+      .where(eq(inventoryShipmentCommitments.shipmentId, shipmentId))
+      .limit(1);
+
+    return row ? { status: row.status, records: row.records } : null;
+  }
+
+  /**
+   * Commits stock for every shipment line in one transaction, at most once per `shipmentId`.
+   * A concurrent duplicate blocks on the ledger primary key until the first call finishes.
+   */
+  async commitShipment(input: CommitShipmentInput): Promise<CommitShipmentResult> {
+    return this.db.transaction(async (tx) => {
+      const claimed = await tx
+        .insert(inventoryShipmentCommitments)
+        .values({ shipmentId: input.shipmentId })
+        .onConflictDoUpdate({
+          target: inventoryShipmentCommitments.shipmentId,
+          set: { status: "committed", records: [], updatedAt: new Date() },
+          setWhere: eq(inventoryShipmentCommitments.status, "restored"),
+        })
+        .returning({ shipmentId: inventoryShipmentCommitments.shipmentId });
+
+      if (claimed.length === 0) {
+        const [existing] = await tx
+          .select({ records: inventoryShipmentCommitments.records })
+          .from(inventoryShipmentCommitments)
+          .where(eq(inventoryShipmentCommitments.shipmentId, input.shipmentId));
+
+        return { committed: false, records: existing?.records ?? [] };
+      }
+
+      await this.lockShipmentLevels(tx, input);
+
+      const records: ShipmentCommitmentRecord[] = [];
+      for (const line of input.lines) {
+        let remaining = line.quantity;
+        const lineReservations = await tx
+          .select()
+          .from(reservationItems)
+          .where(
+            and(
+              eq(reservationItems.lineItemId, line.lineItemId),
+              isNull(reservationItems.deletedAt),
+            ),
+          )
+          .orderBy(asc(reservationItems.createdAt), asc(reservationItems.id));
+        const preferredFirst = [
+          ...lineReservations.filter((res) => res.locationId === input.locationId),
+          ...lineReservations.filter((res) => res.locationId !== input.locationId),
+        ];
+
+        for (const res of preferredFirst) {
+          if (remaining <= 0) {
+            break;
+          }
+
+          const take = Math.min(res.quantity, remaining);
+          records.push(
+            await this.commitStockInTransaction(tx, {
+              inventoryItemId: res.inventoryItemId,
+              locationId: res.locationId,
+              lineItemId: line.lineItemId,
+              quantity: take,
+            }),
+          );
+          remaining -= take;
+        }
+
+        if (remaining > 0 && line.inventoryItemId && input.locationId) {
+          records.push(
+            await this.commitStockInTransaction(tx, {
+              inventoryItemId: line.inventoryItemId,
+              locationId: input.locationId,
+              lineItemId: line.lineItemId,
+              quantity: remaining,
+            }),
+          );
+        }
+      }
+
+      await tx
+        .update(inventoryShipmentCommitments)
+        .set({ records })
+        .where(eq(inventoryShipmentCommitments.shipmentId, input.shipmentId));
+
+      return { committed: true, records };
     });
+  }
+
+  /** Locks every level the shipment can touch in `(item, location)` order to avoid deadlocks. */
+  private async lockShipmentLevels(
+    tx: InventoryExecutor,
+    input: CommitShipmentInput,
+  ): Promise<void> {
+    const lineItemIds = input.lines.map((line) => line.lineItemId);
+    const reserved =
+      lineItemIds.length > 0
+        ? await tx
+            .select({
+              inventoryItemId: reservationItems.inventoryItemId,
+              locationId: reservationItems.locationId,
+            })
+            .from(reservationItems)
+            .where(
+              and(
+                inArray(reservationItems.lineItemId, lineItemIds),
+                isNull(reservationItems.deletedAt),
+              ),
+            )
+        : [];
+    const pairs = [...reserved];
+
+    for (const line of input.lines) {
+      if (line.inventoryItemId && input.locationId) {
+        pairs.push({ inventoryItemId: line.inventoryItemId, locationId: input.locationId });
+      }
+    }
+
+    for (const pair of sortByLevel(pairs)) {
+      await this.lockLevel(tx, pair);
+    }
+  }
+
+  /**
+   * Reverses a committed shipment in one transaction, at most once per commitment.
+   * `legacyRecords` covers shipments committed before the ledger table existed.
+   */
+  async restoreShipment(
+    shipmentId: string,
+    legacyRecords: ShipmentCommitmentRecord[] = [],
+  ): Promise<boolean> {
+    return withPersistenceErrors(() =>
+      this.db.transaction(async (tx) => {
+        if (legacyRecords.length > 0) {
+          await tx
+            .insert(inventoryShipmentCommitments)
+            .values({ shipmentId, records: legacyRecords })
+            .onConflictDoNothing();
+        }
+
+        const [restored] = await tx
+          .update(inventoryShipmentCommitments)
+          .set({ status: "restored", updatedAt: new Date() })
+          .where(
+            and(
+              eq(inventoryShipmentCommitments.shipmentId, shipmentId),
+              eq(inventoryShipmentCommitments.status, "committed"),
+            ),
+          )
+          .returning({ records: inventoryShipmentCommitments.records });
+
+        if (!restored) {
+          return false;
+        }
+
+        for (const record of sortByLevel(restored.records)) {
+          await this.restoreStockInTransaction(tx, record);
+        }
+
+        return true;
+      }),
+    );
   }
 
   /**
@@ -754,38 +978,46 @@ export class PostgresInventoryRepository implements InventoryRepository {
     });
   }
 
-  async restoreShipmentStock(input: RestoreShipmentStockInput): Promise<InventoryLevelDTO | null> {
-    return this.db.transaction(async (tx) => {
-      const now = new Date();
-      const [updatedLevel] = await tx
-        .update(inventoryLevels)
-        .set({
-          stockedQuantity: sql`${inventoryLevels.stockedQuantity} + ${Math.max(0, input.quantity)}`,
-          reservedQuantity: sql`${inventoryLevels.reservedQuantity} + ${Math.max(0, input.restoreReservationQuantity)}`,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(inventoryLevels.inventoryItemId, input.inventoryItemId),
-            eq(inventoryLevels.locationId, input.locationId),
-            isNull(inventoryLevels.deletedAt),
-          ),
-        )
-        .returning();
+  /**
+   * Adds stock back to the level, recreating it when missing. A soft-deleted level keeps its
+   * `deletedAt`, so quantities stay accurate without making a retired location sellable again.
+   */
+  private async restoreStockInTransaction(
+    tx: InventoryExecutor,
+    record: ShipmentCommitmentRecord,
+  ): Promise<void> {
+    const { inventoryItemId, locationId, lineItemId } = record;
+    const stocked = record.stockDecremented ?? record.quantity;
+    const reserved = record.consumedFromReservation;
 
-      if (input.restoreReservationQuantity > 0) {
-        await tx.insert(reservationItems).values({
-          id: generateEntityId("resitem"),
-          inventoryItemId: input.inventoryItemId,
-          locationId: input.locationId,
-          lineItemId: input.lineItemId ?? null,
-          quantity: input.restoreReservationQuantity,
-          description: input.description ?? "Restored shipment reservation",
-          allowBackorder: true,
-        });
-      }
+    await tx
+      .insert(inventoryLevels)
+      .values({
+        id: generateEntityId("ilev"),
+        inventoryItemId,
+        locationId,
+        stockedQuantity: stocked,
+        reservedQuantity: reserved,
+      })
+      .onConflictDoUpdate({
+        target: [inventoryLevels.inventoryItemId, inventoryLevels.locationId],
+        set: {
+          stockedQuantity: sql`${inventoryLevels.stockedQuantity} + ${stocked}`,
+          reservedQuantity: sql`${inventoryLevels.reservedQuantity} + ${reserved}`,
+          updatedAt: new Date(),
+        },
+      });
 
-      return updatedLevel ? toLevelDTO(updatedLevel) : null;
-    });
+    if (reserved > 0) {
+      await tx.insert(reservationItems).values({
+        id: generateEntityId("resitem"),
+        inventoryItemId,
+        locationId,
+        lineItemId,
+        quantity: reserved,
+        description: "Restored shipment reservation",
+        allowBackorder: true,
+      });
+    }
   }
 }

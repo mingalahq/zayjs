@@ -12,6 +12,14 @@ const FILTER_OPERATORS = new Set([
   "$contains",
 ]);
 
+/** Thrown when a filter or sort uses an unknown field, an unsupported operator, or a bad operand. */
+export class RemoteQueryFilterError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RemoteQueryFilterError";
+  }
+}
+
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return (
     typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Date)
@@ -26,6 +34,67 @@ function isOperatorObject(value: unknown): value is Record<string, unknown> {
   const keys = Object.keys(value);
 
   return keys.length > 0 && keys.every((k) => FILTER_OPERATORS.has(k));
+}
+
+function assertValidCondition(path: string, condition: unknown): void {
+  if (!isPlainObject(condition)) {
+    return;
+  }
+
+  const entries = Object.entries(condition);
+  const operators = entries.filter(([key]) => key.startsWith("$"));
+
+  if (entries.length === 0) {
+    throw new RemoteQueryFilterError(`Filter "${path}" has an empty condition`);
+  }
+
+  if (operators.length === 0) {
+    for (const [key, nested] of entries) {
+      assertValidCondition(`${path}.${key}`, nested);
+    }
+
+    return;
+  }
+
+  if (operators.length !== entries.length) {
+    throw new RemoteQueryFilterError(`Filter "${path}" mixes operators with field names`);
+  }
+
+  for (const [operator, operand] of operators) {
+    if (!FILTER_OPERATORS.has(operator)) {
+      throw new RemoteQueryFilterError(`Filter "${path}" uses unsupported operator "${operator}"`);
+    }
+
+    if (operand === undefined) {
+      throw new RemoteQueryFilterError(`Filter "${path}" has no value for "${operator}"`);
+    }
+
+    if ((operator === "$in" || operator === "$nin") && !Array.isArray(operand)) {
+      throw new RemoteQueryFilterError(`Filter "${path}" requires an array for "${operator}"`);
+    }
+  }
+}
+
+/** Rejects malformed conditions that would otherwise be ignored and widen the result set. */
+export function assertValidFilters(filters?: Record<string, unknown>): void {
+  for (const [path, condition] of Object.entries(filters ?? {})) {
+    assertValidCondition(path, condition);
+  }
+}
+
+/** Rejects filter or sort paths whose first segment is not a known field. */
+export function assertKnownFields(
+  entity: string,
+  paths: string[],
+  knownFields: Iterable<string>,
+): void {
+  const known = new Set(knownFields);
+
+  for (const path of paths) {
+    if (!known.has(path.split(".")[0] ?? path)) {
+      throw new RemoteQueryFilterError(`Unknown field "${path}" on entity "${entity}"`);
+    }
+  }
 }
 
 export function cloneRecordShallow(record: Record<string, unknown>): Record<string, unknown> {

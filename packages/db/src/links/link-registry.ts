@@ -1,4 +1,5 @@
 import type { LinkRecord, ModuleEntityDescriptor, ModuleLinkDefinition } from "@zay/types";
+import { sanitizeIdentifier } from "./define-link.js";
 
 export class DuplicateLinkRegistrationError extends Error {
   constructor(message: string) {
@@ -15,13 +16,18 @@ export class AmbiguousLinkError extends Error {
 }
 
 function matchesEntityRef(desc: ModuleEntityDescriptor, ref: string): boolean {
-  const normalized = ref.trim().toLowerCase();
+  const normalized = ref.split(".").map(sanitizeIdentifier).join(".");
 
   if (normalized.includes(".")) {
     return `${desc.module}.${desc.entity}` === normalized;
   }
 
   return desc.entity === normalized;
+}
+
+export interface LinkLookupOptions {
+  /** Maximum number of link rows to read across all given IDs. */
+  limit?: number;
 }
 
 export interface LinkStore {
@@ -32,8 +38,16 @@ export interface LinkStore {
     metadata?: Record<string, unknown>,
   ): Promise<LinkRecord>;
   dismiss(link: ModuleLinkDefinition, leftId: string, rightId: string): Promise<boolean>;
-  findByLeftIds(link: ModuleLinkDefinition, leftIds: string[]): Promise<LinkRecord[]>;
-  findByRightIds(link: ModuleLinkDefinition, rightIds: string[]): Promise<LinkRecord[]>;
+  findByLeftIds(
+    link: ModuleLinkDefinition,
+    leftIds: string[],
+    options?: LinkLookupOptions,
+  ): Promise<LinkRecord[]>;
+  findByRightIds(
+    link: ModuleLinkDefinition,
+    rightIds: string[],
+    options?: LinkLookupOptions,
+  ): Promise<LinkRecord[]>;
 }
 
 export class LinkRegistry {
@@ -53,19 +67,27 @@ export class LinkRegistry {
       );
     }
 
+    this.assertNameAvailable(link);
+    this.definitions.set(link.tableName, link);
+  }
+
+  /**
+   * Swaps the definition registered on `link.tableName`, or registers it when the table is new.
+   * To move a link to another table, `unregister()` the old table first.
+   */
+  replace(link: ModuleLinkDefinition): void {
+    this.assertNameAvailable(link);
+    this.definitions.set(link.tableName, link);
+  }
+
+  private assertNameAvailable(link: ModuleLinkDefinition): void {
     for (const existing of this.definitions.values()) {
-      if (existing.name === link.name) {
+      if (existing.name === link.name && existing.tableName !== link.tableName) {
         throw new DuplicateLinkRegistrationError(
           `Link "${link.name}" is already registered on table "${existing.tableName}"`,
         );
       }
     }
-
-    this.definitions.set(link.tableName, link);
-  }
-
-  replace(link: ModuleLinkDefinition): void {
-    this.definitions.set(link.tableName, link);
   }
 
   unregister(tableName: string): boolean {
@@ -148,6 +170,7 @@ export class LinkRegistry {
     sourceEntity: string,
     targetEntity: string,
     sourceIds: string[],
+    options?: LinkLookupOptions,
   ): Promise<{
     link: ModuleLinkDefinition;
     map: Map<string, string[]>;
@@ -156,6 +179,7 @@ export class LinkRegistry {
       sourceEntity,
       targetEntity,
       sourceIds,
+      options,
     );
     const map = new Map<string, string[]>();
 
@@ -173,6 +197,7 @@ export class LinkRegistry {
     sourceEntity: string,
     targetEntity: string,
     sourceIds: string[],
+    options?: LinkLookupOptions,
   ): Promise<{
     link: ModuleLinkDefinition;
     direction: "forward" | "reverse";
@@ -187,8 +212,8 @@ export class LinkRegistry {
     const { link, direction } = found;
     const rows =
       direction === "forward"
-        ? await this.store.findByLeftIds(link, sourceIds)
-        : await this.store.findByRightIds(link, sourceIds);
+        ? await this.store.findByLeftIds(link, sourceIds, options)
+        : await this.store.findByRightIds(link, sourceIds, options);
 
     const recordsBySource = new Map<string, LinkRecord[]>();
 

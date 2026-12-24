@@ -12,6 +12,7 @@ import type {
   OrderReturnDTO,
   OrderStatus,
   PaymentCollectionStatus,
+  RemoteQueryFindAllOptions,
 } from "@zay/types";
 import { formatOrderNumber } from "@zay/utils";
 import { logNonCriticalError } from "#kernel/logger";
@@ -47,8 +48,8 @@ export class OrderService {
     private readonly events?: EventBusLike,
   ) {}
 
-  list(): Promise<OrderDTO[]> {
-    return this.repo.list();
+  list(options?: RemoteQueryFindAllOptions): Promise<OrderDTO[]> {
+    return this.repo.list(options);
   }
 
   listPaginated(

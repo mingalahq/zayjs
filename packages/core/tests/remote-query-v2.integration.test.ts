@@ -1,6 +1,13 @@
-import { productSalesChannelLink, variantPriceSetLink } from "@zay/db/internal";
+import { RemoteQueryFilterError, RemoteQueryLimitError } from "@zay/db";
+import {
+  fulfillments,
+  paymentCollections,
+  productSalesChannelLink,
+  products,
+  variantPriceSetLink,
+} from "@zay/db/internal";
 import { describe, expect, it } from "vitest";
-import { createTestZayKernel } from "./helpers/test-db.js";
+import { createTestDbClient, createTestZayKernel } from "./helpers/test-db.js";
 
 describe("RemoteQuery v2 (Nested Graphs, Operators, Sorting, Pagination)", () => {
   it("hydrates multi-hop product -> variants -> price_set alongside sales_channel links with dot-path field projection", async () => {
@@ -126,5 +133,113 @@ describe("RemoteQuery v2 (Nested Graphs, Operators, Sorting, Pagination)", () =>
     expect(filtered.map((p) => p.title)).toEqual(["Berry Smoothie", "Citrus Tonic"]);
 
     await kernel.shutdown();
+  });
+
+  it("pages catalogs larger than the in-memory cap in SQL and rejects unbounded scans", async () => {
+    const dbClient = await createTestDbClient();
+    const kernel = await createTestZayKernel({}, { silentNotifications: true, dbClient });
+    const total = 2_100;
+    await dbClient.db.insert(products).values(
+      Array.from({ length: total }, (_, index) => {
+        const suffix = String(index).padStart(4, "0");
+
+        return {
+          id: `prod_${suffix}`,
+          title: `Product ${suffix}`,
+          handle: `product-${suffix}`,
+          status: "published",
+        };
+      }),
+    );
+
+    const page = await kernel.remoteQuery.graphWithCount<{ id: string; variants: unknown[] }>({
+      entity: "product",
+      filters: { status: "published" },
+      sort: { title: "desc" },
+      pagination: { limit: 2 },
+    });
+    expect(page.metadata.count).toBe(total);
+    expect(page.data.map((row) => row.id)).toEqual(["prod_2099", "prod_2098"]);
+    // Records keep the full product shape, not just the SQL columns
+    expect(page.data[0]?.variants).toEqual([]);
+
+    const last = await kernel.remoteQuery.graph<{ id: string }>({
+      entity: "product.product",
+      filters: { handle: "product-2099" },
+    });
+    expect(last.map((row) => row.id)).toEqual(["prod_2099"]);
+
+    await expect(
+      kernel.remoteQuery.graph({ entity: "product", filters: { "metadata.rank": 1 } }),
+    ).rejects.toThrow(RemoteQueryLimitError);
+
+    await kernel.shutdown();
+    await dbClient.close();
+  });
+
+  it("rejects unknown fields and evaluates nullable negation the same way as before", async () => {
+    const kernel = await createTestZayKernel({}, { silentNotifications: true });
+    await kernel.modules.customer.create({ email: "named@example.com", firstName: "Aye" });
+    await kernel.modules.customer.create({ email: "unnamed@example.com" });
+
+    await expect(
+      kernel.remoteQuery.graph({ entity: "customer", filters: { emial: "named@example.com" } }),
+    ).rejects.toThrow(RemoteQueryFilterError);
+
+    const rows = await kernel.remoteQuery.graph<{ email: string }>({
+      entity: "customer",
+      filters: { firstName: { $ne: "Aye" } },
+    });
+    expect(rows.map((row) => row.email)).toEqual(["unnamed@example.com"]);
+
+    await kernel.shutdown();
+  });
+
+  it("returns price sets, payment collections, and fulfillments as root entities", async () => {
+    const dbClient = await createTestDbClient();
+    const kernel = await createTestZayKernel({}, { silentNotifications: true, dbClient });
+    const priceSet = await kernel.modules.pricing.createPriceSet([
+      { currencyCode: "usd", amount: 100 },
+    ]);
+    await dbClient.db.insert(paymentCollections).values([
+      { id: "paycol_1", currencyCode: "usd", amount: 100, status: "captured" },
+      { id: "paycol_2", currencyCode: "usd", amount: 900 },
+    ]);
+    await dbClient.db.insert(fulfillments).values([
+      { id: "ful_1", providerId: "flat-rate", trackingNumber: "TRK-1" },
+      { id: "ful_2", providerId: "flat-rate", status: "shipped" },
+    ]);
+    const { remoteQuery } = kernel;
+
+    const priceSets = await remoteQuery.graph({ entity: "price_set" });
+    expect(priceSets).toEqual([
+      expect.objectContaining({
+        id: priceSet.id,
+        prices: [expect.objectContaining({ amount: 100 })],
+      }),
+    ]);
+
+    const captured = await remoteQuery.graphWithCount<{ id: string }>({
+      entity: "payment_collection",
+      filters: { status: "captured" },
+    });
+    expect(captured.metadata.count).toBe(1);
+    expect(captured.data[0]).toMatchObject({ id: "paycol_1", payments: [] });
+
+    // `amount` is not filterable in SQL, so this exercises the bounded in-memory path
+    const large = await remoteQuery.graph<{ id: string }>({
+      entity: "payment_collection",
+      filters: { amount: { $gt: 500 } },
+    });
+    expect(large.map((row) => row.id)).toEqual(["paycol_2"]);
+
+    const untracked = await remoteQuery.graph<{ id: string }>({
+      entity: "fulfillment",
+      filters: { trackingNumber: { $ne: "TRK-1" } },
+    });
+    expect(untracked.map((row) => row.id)).toEqual(["ful_2"]);
+
+    await kernel.shutdown();
+    await dbClient.close();
   });
 });

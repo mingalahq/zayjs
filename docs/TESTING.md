@@ -20,7 +20,7 @@ pnpm test:all        # Unit + integration + workflow suites
 
 - `pnpm test:unit` — Pure logic, SDK contracts, jsdom UI components (`*.test.tsx`), and route helpers (no database).
 - `pnpm test:workflow` — Multi-step Saga workflows and compensation rollbacks (`*.workflow.test.ts`).
-- `pnpm test:integration` — Drizzle repositories, `RemoteQueryEngine`, and kernel HTTP routes against PGlite or PostgreSQL (`*.integration.test.ts`, plus `postgres-modules.integration.test.ts` on real PostgreSQL in CI).
+- `pnpm test:integration` — Drizzle repositories, `RemoteQueryEngine`, and kernel HTTP routes against PGlite or PostgreSQL (`*.integration.test.ts`, plus `postgres-modules.integration.test.ts` and `inventory-reliability.integration.test.ts` on real PostgreSQL in CI).
 - `pnpm test:all` — Runs all three suites sequentially.
 
 ## Kernel Test Handle

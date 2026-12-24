@@ -36,9 +36,13 @@ export {
   type LinkStore,
 } from "./links/link-registry.js";
 export {
+  AmbiguousEntityError,
+  RemoteQueryFilterError,
+  RemoteQueryLimitError,
+} from "./links/remote-query.js";
+export {
   type CoreMigrationOptions,
   getCoreMigrationsFolder,
   runCoreMigrations,
 } from "./migrate.js";
-export { RemoteQueryLimitError } from "./links/remote-query.js";
 export { InsufficientInventoryError } from "./repositories/inventory.repository.js";

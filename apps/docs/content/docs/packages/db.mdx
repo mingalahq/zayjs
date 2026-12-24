@@ -8,7 +8,7 @@ description: "Reference for @zay/db: PostgreSQL client, Drizzle schemas and migr
 ## Responsibilities
 
 - Schemas and migrations: keeps one Drizzle schema per domain (`src/schemas/*.ts`) and generated SQL migrations (`drizzle/`), without cross-domain foreign keys, so modules evolve independently.
-- Transactional repositories: implements `Postgres*Repository` classes with explicit transaction boundaries. Inventory reservations lock rows with `SELECT ... FOR UPDATE` to keep concurrent stock changes safe.
+- Transactional repositories: implements `Postgres*Repository` classes with explicit transaction boundaries. Inventory reservations lock rows with `SELECT ... FOR UPDATE` to keep concurrent stock changes safe, and the `inventory_shipment_commitment` table commits stock at most once per shipment.
 - Links and Remote Query: stores cross-domain link tables through `LinkRegistry` and `PostgresLinkStore`, and resolves nested entity graphs in batches with `RemoteQueryEngine`.
 
 ## Installation
@@ -25,7 +25,7 @@ pnpm add @zay/db drizzle-orm
 | --- | --- |
 | Client | `createDbClient`, `ZayDbClient`, `ZayDbPoolOptions`, `ZayQueryClient`, `ZayQueryExecutor` |
 | IDs | `generateEntityId` |
-| Links | `defineLink`, `getLinkTableName`, `LinkStore`, `AmbiguousLinkError`, `DuplicateLinkRegistrationError`, `RemoteQueryLimitError` |
+| Links | `defineLink`, `getLinkTableName`, `LinkStore`, `AmbiguousLinkError`, `DuplicateLinkRegistrationError`, `AmbiguousEntityError`, `RemoteQueryFilterError`, `RemoteQueryLimitError` |
 | Domain errors | `InsufficientInventoryError` |
 | Persistence errors | `PersistenceError`, `PersistenceErrorOptions`, `UniqueConstraintViolationError`, `ForeignKeyViolationError`, `NotNullViolationError`, `CheckConstraintViolationError`, `SerializationFailureError`, `ConnectionError` |
 | Error helpers | `toPersistenceError`, `withPersistenceErrors`, `isPersistenceError`, `isUniqueConstraintViolation`, `isForeignKeyViolation` |
@@ -47,6 +47,7 @@ Reserved for `@zay/core` and database tests. It exports:
 | `defineLink(left, right, options?)` | Declares a cross-module Drizzle link table. `tableName` defaults to `link_<left>_<right>`; custom modules override it with a `mod_<slug>_*` name. |
 | `getLinkTableName(link)` | Returns the SQL table name of a `ModuleLinkDefinition`. |
 | `InsufficientInventoryError` / `RemoteQueryLimitError` | Thrown on stock shortfalls and on graph query limit violations. |
+| `RemoteQueryFilterError` / `AmbiguousEntityError` | Thrown when a graph query uses an unknown field or unsupported operator, and when a bare entity name matches several modules. |
 | `PersistenceError` | Base class for normalized driver failures; carries `code`, `constraint`, `table`, `detail`, and `cause`. |
 | `UniqueConstraintViolationError` / `ForeignKeyViolationError` / `NotNullViolationError` / `CheckConstraintViolationError` | Typed SQLSTATE violations (`23505`, `23503`, `23502`, `23514`). |
 | `SerializationFailureError` / `ConnectionError` | Retryable serialization or deadlock failures (`40001`, `40P01`) and connection loss (SQLSTATE class `08`, `57P0x`, network errno). |
@@ -72,6 +73,19 @@ export const productReviewLink = defineLink(
 
 - Pass `dbClient` into `createZayKernel({}, { dbClient })`. Only `@zay/core` may import `@zay/db/internal`.
 - In custom business modules, declare links with `defineLink` and register them through `defineModule({ links: [...] })` or `ctx.registerLinks(...)`. Query across domains with `ctx.remoteQuery.graph(...)`.
+
+## Inventory Constraints
+
+Migration `0014` adds `CHECK` constraints that keep stocked, reserved, and incoming quantities at zero or above and reservation quantities above zero. Reserved stock may exceed stocked quantity, because backorders need it.
+
+The constraints are `NOT VALID`: they apply to every new write but skip existing rows, so older data cannot block the upgrade. Validate existing rows once your data is clean:
+
+```sql
+ALTER TABLE inventory_level VALIDATE CONSTRAINT ck_inventory_level_stocked_non_negative;
+ALTER TABLE inventory_level VALIDATE CONSTRAINT ck_inventory_level_reserved_non_negative;
+ALTER TABLE inventory_level VALIDATE CONSTRAINT ck_inventory_level_incoming_non_negative;
+ALTER TABLE reservation_item VALIDATE CONSTRAINT ck_reservation_item_quantity_positive;
+```
 
 ## Stability
 

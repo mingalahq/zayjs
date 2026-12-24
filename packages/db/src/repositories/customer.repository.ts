@@ -5,6 +5,7 @@ import type {
   CustomerAddressDTO,
   CustomerDTO,
   CustomerGroupDTO,
+  RemoteQueryFindAllOptions,
   UpdateCustomerAddressInput,
   UpdateCustomerInput,
 } from "@zay/types";
@@ -40,7 +41,7 @@ import {
  * - `softDelete` and `deleteAddress` return `true` when a record was removed, or `false` if not found.
  */
 export interface CustomerRepository {
-  list(): Promise<CustomerDTO[]>;
+  list(options?: RemoteQueryFindAllOptions): Promise<CustomerDTO[]>;
   listPaginated(params: {
     q?: string;
     hasAccount?: boolean;
@@ -175,8 +176,9 @@ export class PostgresCustomerRepository implements CustomerRepository {
     }));
   }
 
-  async list(): Promise<CustomerDTO[]> {
-    const rows = await this.db.select().from(customers).where(isNull(customers.deletedAt));
+  async list(options: RemoteQueryFindAllOptions = {}): Promise<CustomerDTO[]> {
+    const query = this.db.select().from(customers).where(isNull(customers.deletedAt)).$dynamic();
+    const rows = await (options.limit === undefined ? query : query.limit(options.limit));
     return this.hydrate(rows);
   }
 

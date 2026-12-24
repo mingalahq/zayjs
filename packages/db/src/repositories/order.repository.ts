@@ -8,6 +8,7 @@ import type {
   OrderReturnDTO,
   OrderStatus,
   PaymentCollectionStatus,
+  RemoteQueryFindAllOptions,
 } from "@zay/types";
 import {
   and,
@@ -89,7 +90,7 @@ export interface AddOrderEventInput {
  * - `findById` and `update*` return `null` when the target order does not exist.
  */
 export interface OrderRepository {
-  list(): Promise<OrderDTO[]>;
+  list(options?: RemoteQueryFindAllOptions): Promise<OrderDTO[]>;
   listPaginated(
     filters?: OrderListFilters,
   ): Promise<{ orders: OrderDTO[]; count: number; limit: number; offset: number }>;
@@ -208,12 +209,14 @@ export class PostgresOrderRepository implements OrderRepository {
     }));
   }
 
-  async list(): Promise<OrderDTO[]> {
-    const rows = await this.db
+  async list(options: RemoteQueryFindAllOptions = {}): Promise<OrderDTO[]> {
+    const query = this.db
       .select()
       .from(orders)
       .where(isNull(orders.deletedAt))
-      .orderBy(desc(orders.displayId));
+      .orderBy(desc(orders.displayId))
+      .$dynamic();
+    const rows = await (options.limit === undefined ? query : query.limit(options.limit));
 
     return this.hydrate(rows);
   }

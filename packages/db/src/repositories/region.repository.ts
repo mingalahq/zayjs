@@ -3,6 +3,7 @@ import type {
   CurrencyDTO,
   RegionCountryDTO,
   RegionDTO,
+  RemoteQueryFindAllOptions,
   UpdateRegionInput,
 } from "@zay/types";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -14,7 +15,7 @@ import { currencies, regionCountries, regions } from "../schemas/region.js";
 export interface RegionRepository {
   listCurrencies(): Promise<CurrencyDTO[]>;
   upsertCurrency(currency: CurrencyDTO): Promise<CurrencyDTO>;
-  list(): Promise<RegionDTO[]>;
+  list(options?: RemoteQueryFindAllOptions): Promise<RegionDTO[]>;
   findById(id: string): Promise<RegionDTO | null>;
   findByIds(ids: string[]): Promise<RegionDTO[]>;
   create(
@@ -87,8 +88,9 @@ export class PostgresRegionRepository implements RegionRepository {
     }));
   }
 
-  async list(): Promise<RegionDTO[]> {
-    const rows = await this.db.select().from(regions).where(isNull(regions.deletedAt));
+  async list(options: RemoteQueryFindAllOptions = {}): Promise<RegionDTO[]> {
+    const query = this.db.select().from(regions).where(isNull(regions.deletedAt)).$dynamic();
+    const rows = await (options.limit === undefined ? query : query.limit(options.limit));
     return this.hydrateRegions(rows);
   }
 

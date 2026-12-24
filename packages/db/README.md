@@ -17,13 +17,14 @@ PostgreSQL persistence layer for ZayJS built on Drizzle ORM.
 | `src/links/link-registry.ts`                | `defineLink` registration and pivot lookups               |
 | `src/links/remote-query.ts`                 | Public `createRemoteQuery` entry point                    |
 | `src/links/remote-query-tree.ts`            | Link-tree building, limits, and limit errors              |
+| `src/links/remote-query-entities.ts`        | Adapter registration and `module.entity` resolution       |
 | `src/links/remote-query-engine.ts`          | Traversal, filtering, projection, and pagination          |
 | `src/links/remote-query-filters.ts`         | Pure filter, sort, and projection primitives              |
 | `src/links/drizzle-remote-query-adapter.ts` | Drizzle-backed `RemoteQueryAdapter`                       |
 
 ## Public vs. Internal API
 
-- **`@zay/db` (Public API)**: `createDbClient` (with `ZayDbPoolOptions` and safe pool error handling), `generateEntityId`, `defineLink`, `getLinkTableName`, the persistence error hierarchy, and the link-registry errors (`AmbiguousLinkError`, `DuplicateLinkRegistrationError`, `RemoteQueryLimitError`, `InsufficientInventoryError`).
+- **`@zay/db` (Public API)**: `createDbClient` (with `ZayDbPoolOptions` and safe pool error handling), `generateEntityId`, `defineLink`, `getLinkTableName`, the persistence error hierarchy, and the link-registry errors (`AmbiguousLinkError`, `DuplicateLinkRegistrationError`, `AmbiguousEntityError`, `RemoteQueryFilterError`, `RemoteQueryLimitError`, `InsufficientInventoryError`).
 - **`@zay/db/internal` (Internal API)**: Drizzle `pgTable` schemas, 23 `Postgres*Repository` classes, `PostgresLinkStore`, `DrizzleRemoteQueryAdapter`, `LinkRegistry`, and `RemoteQueryEngine`. Reserved strictly for `@zay/core` and database tests (enforced by `pnpm check:imports`).
 
 ## Persistence Errors
@@ -79,7 +80,13 @@ const products = await remoteQuery.graph({
 });
 ```
 
-`RemoteQueryEngine` enforces `maxDepth`, `maxLimit`, and `maxLinkBranches` (defaults `5` / `200` / `15`) and throws `RemoteQueryLimitError` when a request exceeds them.
+`RemoteQueryEngine` enforces `maxDepth`, `maxLimit`, `maxLinkBranches`, and `maxLinkedRecords` (defaults `5` / `200` / `15` / `10000`) and throws `RemoteQueryLimitError` when a request exceeds them. Queries that cannot run in SQL scan at most `maxLimit * 10` root records and throw the same error beyond that.
+
+Adapters are keyed by `module.entity`. A bare entity name works while one module owns it and throws `AmbiguousEntityError` otherwise. Unknown fields and unsupported operators throw `RemoteQueryFilterError`.
+
+## Shipment Stock
+
+`PostgresInventoryRepository.commitShipment()` and `restoreShipment()` record each shipment in `inventory_shipment_commitment`, so stock is committed and restored at most once per shipment, even under concurrent calls. The ledger stores the units actually removed, which keeps backorder restores accurate. `restockLevel()` adds returned units atomically, creating or reactivating the level when needed.
 
 ## Usage
 

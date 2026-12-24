@@ -43,6 +43,29 @@ const orders = await ctx.remoteQuery.graph<{
 - Projections and sorting: select dot-path `fields` and sort by multiple keys.
 - Pagination with counts: `graphWithCount` returns `{ data, metadata: { count, limit, offset } }`.
 
+## Entity Names
+
+Use a bare entity name (`product`) while only one module owns it. When several modules register the same name, qualify it as `module.entity`, both in `entity` and in `links`:
+
+```ts
+const posts = await ctx.remoteQuery.graph({
+  entity: "blog.post",
+  links: ["shop.tag"],
+});
+```
+
+Linked records are attached under the entity name without its module (`tag` above), so filters, sorts, and `fields` use `tag` too. Two links that would write the same property need separate queries. An ambiguous bare name throws `AmbiguousEntityError`.
+
+## Query Validation
+
+- Unsupported operators, empty conditions, and non-array `$in` or `$nin` values throw `RemoteQueryFilterError`.
+- Unknown filter and sort fields throw `RemoteQueryFilterError` for all core entities and for any adapter that declares `fields`.
+- `pagination.limit` cannot exceed 200 and defaults to 200. `NaN` and infinite values throw `RemoteQueryLimitError`.
+- Each link hop loads at most 10,000 linked rows across all parent records. Larger hops throw `RemoteQueryLimitError`; request fewer parents per page.
+- Queries that SQL cannot serve, such as filters on `metadata` or on linked records, run in memory over at most 2,000 root records. Larger scans throw `RemoteQueryLimitError` instead of returning partial results.
+
+Custom adapters should apply the `limit` passed as the second `findAll(filters, { limit })` argument in SQL.
+
 ## Related Documentation
 
 - [Domain Isolation](/docs/concepts/domain-isolation)

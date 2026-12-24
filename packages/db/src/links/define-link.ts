@@ -10,7 +10,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-function sanitizeIdentifier(value: string): string {
+/** Normalizes module and entity names so links, adapters, and references compare equal. */
+export function sanitizeIdentifier(value: string): string {
   return value
     .trim()
     .toLowerCase()

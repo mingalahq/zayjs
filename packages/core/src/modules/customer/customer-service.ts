@@ -10,6 +10,7 @@ import {
   createCustomerGroupSchema,
   createCustomerSchema,
   type EventBusLike,
+  type RemoteQueryFindAllOptions,
   type UpdateCustomerAddressInput,
   type UpdateCustomerInput,
   updateCustomerAddressSchema,
@@ -24,8 +25,8 @@ export class CustomerService {
     private readonly events?: EventBusLike,
   ) {}
 
-  list(): Promise<CustomerDTO[]> {
-    return this.repo.list();
+  list(options?: RemoteQueryFindAllOptions): Promise<CustomerDTO[]> {
+    return this.repo.list(options);
   }
 
   listPaginated(params: Parameters<CustomerRepository["listPaginated"]>[0]): Promise<{

@@ -148,17 +148,7 @@ export function createOrderAdvancedRouter(deps: {
           const invItemId = variantInventoryMap.get(line.variantId)?.[0];
 
           if (invItemId) {
-            const adjusted = await deps.inventoryService.adjustLevel(invItemId, body.locationId, {
-              delta: retItem.quantity,
-            });
-
-            if (!adjusted) {
-              await deps.inventoryService.upsertLevel(invItemId, {
-                locationId: body.locationId,
-                stockedQuantity: retItem.quantity,
-              });
-            }
-
+            await deps.inventoryService.restockLevel(invItemId, body.locationId, retItem.quantity);
             restockedItems.push({
               orderItemId: retItem.orderItemId,
               inventoryItemId: invItemId,

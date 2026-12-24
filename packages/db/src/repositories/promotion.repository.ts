@@ -4,6 +4,7 @@ import type {
   PromotionStatus,
   PromotionType,
   PromotionValueType,
+  RemoteQueryFindAllOptions,
   UpdatePromotionInput,
 } from "@zay/types";
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
@@ -13,7 +14,7 @@ import { generateEntityId } from "../id.js";
 import { promotions } from "../schemas/promotion.js";
 
 export interface PromotionRepository {
-  list(): Promise<PromotionDTO[]>;
+  list(options?: RemoteQueryFindAllOptions): Promise<PromotionDTO[]>;
   findById(id: string): Promise<PromotionDTO | null>;
   findByIds(ids: string[]): Promise<PromotionDTO[]>;
   findByCode(code: string): Promise<PromotionDTO | null>;
@@ -48,8 +49,9 @@ function toDTO(row: typeof promotions.$inferSelect): PromotionDTO {
 export class PostgresPromotionRepository implements PromotionRepository {
   constructor(private readonly db: NodePgDatabase<Record<string, unknown>>) {}
 
-  async list(): Promise<PromotionDTO[]> {
-    const rows = await this.db.select().from(promotions).where(isNull(promotions.deletedAt));
+  async list(options: RemoteQueryFindAllOptions = {}): Promise<PromotionDTO[]> {
+    const query = this.db.select().from(promotions).where(isNull(promotions.deletedAt)).$dynamic();
+    const rows = await (options.limit === undefined ? query : query.limit(options.limit));
     return rows.map(toDTO);
   }
 

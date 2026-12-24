@@ -9,6 +9,7 @@ import { ForeignKeyViolationError, UniqueConstraintViolationError } from "../src
 import {
   allCoreTables,
   createDrizzleRemoteQueryAdapter,
+  inventoryItems,
   orderEvents,
   orderItems,
   orders,
@@ -24,6 +25,7 @@ import {
   products,
   stockLocations,
 } from "../src/internal.js";
+import { matchesFilters } from "../src/links/remote-query-filters.js";
 
 const MIGRATIONS_DIR = fileURLToPath(new URL("../drizzle", import.meta.url));
 
@@ -318,15 +320,21 @@ describe("Postgres repositories integration (PGlite)", () => {
     expect(reservations[0]?.quantity).toBe(4);
 
     // Commit shipment stock for 4 units
-    const commitRes = await inventoryRepo.commitShipmentStock({
-      inventoryItemId: item.id,
+    await inventoryRepo.commitShipment({
+      shipmentId: "ful_conc_1",
       locationId: loc.id,
-      quantity: 4,
-      lineItemId: reservations[0]?.lineItemId ?? undefined,
+      lines: [
+        {
+          lineItemId: reservations[0]?.lineItemId ?? "",
+          inventoryItemId: item.id,
+          quantity: 4,
+        },
+      ],
     });
-    expect(commitRes.level?.stockedQuantity).toBe(1);
-    expect(commitRes.level?.reservedQuantity).toBe(0);
-    expect(commitRes.level?.availableQuantity).toBe(1);
+    const committed = await inventoryRepo.findItemById(item.id);
+    expect(committed?.levels[0]?.stockedQuantity).toBe(1);
+    expect(committed?.levels[0]?.reservedQuantity).toBe(0);
+    expect(committed?.levels[0]?.availableQuantity).toBe(1);
   });
 
   it("handles empty $in, escaped $contains wildcards, and fractional pagination in DrizzleRemoteQueryAdapter", async () => {
@@ -370,6 +378,45 @@ describe("Postgres repositories integration (PGlite)", () => {
       pagination: { limit: 1.9, offset: 0.7 },
     });
     expect(paged).toHaveLength(1);
+  });
+
+  it("evaluates null-sensitive operators the same way in SQL and in memory", async () => {
+    const inventoryRepo = new PostgresInventoryRepository(db);
+    const titles = ["null-op a", "null-op b", null];
+
+    for (const [index, title] of titles.entries()) {
+      await inventoryRepo.createItem({ sku: `NULL-OP-${index}`, title });
+    }
+
+    const adapter = createDrizzleRemoteQueryAdapter({
+      db,
+      table: inventoryItems,
+      module: "inventory",
+      entity: "inventory_item",
+      idColumn: inventoryItems.id,
+      columns: { sku: inventoryItems.sku, title: inventoryItems.title },
+    });
+    const rows = await adapter.findAll({ sku: { $contains: "NULL-OP-" } });
+    const conditions = [
+      { $ne: "null-op a" },
+      { $ne: null },
+      { $in: ["null-op a", null] },
+      { $in: [null] },
+      { $nin: ["null-op a"] },
+      { $nin: ["null-op a", null] },
+      { $nin: [null] },
+      { $nin: [] },
+    ];
+
+    for (const title of conditions) {
+      const filters = { sku: { $contains: "NULL-OP-" }, title };
+      const fromSql = await adapter.findAll(filters);
+      const inMemory = rows.filter((row) => matchesFilters(row, filters));
+
+      expect(fromSql.map((row) => row.sku).sort(), JSON.stringify(title)).toEqual(
+        inMemory.map((row) => row.sku).sort(),
+      );
+    }
   });
 
   it("maps tax rate FK violations to ForeignKeyViolationError and supports per-key idempotency expiry & purgeExpired", async () => {

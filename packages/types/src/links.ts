@@ -56,6 +56,11 @@ export interface RemoteQueryAdapterQueryOptions {
   pagination?: RemoteQueryPagination;
 }
 
+export interface RemoteQueryFindAllOptions {
+  /** Maximum number of records the caller can use. */
+  limit?: number;
+}
+
 export interface RemoteQueryLimits {
   /** Maximum nested link traversal depth (default: 5). */
   maxDepth: number;
@@ -63,6 +68,8 @@ export interface RemoteQueryLimits {
   maxLimit: number;
   /** Maximum total link branches in a single graph request (default: 15). */
   maxLinkBranches: number;
+  /** Maximum linked rows loaded per link hop across all parent records (default: 10000). */
+  maxLinkedRecords: number;
 }
 
 export interface RemoteQueryAdapter<
@@ -72,15 +79,27 @@ export interface RemoteQueryAdapter<
   readonly module: string;
   /** Optional mapping from embedded child property (e.g. `"variants"`) to its entity name (`"product_variant"`). */
   readonly embeddedRelations?: Record<string, string>;
+  /** Top-level record fields. When set, filters and sorts on any other field are rejected. */
+  readonly fields?: readonly string[];
   findByIds(ids: string[]): Promise<TRecord[]>;
-  findAll(filters?: Record<string, unknown>): Promise<TRecord[]>;
+  /**
+   * Fallback read used when `query` is missing or cannot serve the request. Implementations
+   * should apply `options.limit` in SQL so the read stays bounded.
+   */
+  findAll(
+    filters?: Record<string, unknown>,
+    options?: RemoteQueryFindAllOptions,
+  ): Promise<TRecord[]>;
   /** Optional database-level pushdown for filtering, sorting, and pagination. */
   query?(options?: RemoteQueryAdapterQueryOptions): Promise<TRecord[]>;
+  /** Return `false` when `query` cannot serve this filter and sort; defaults to always `true`. */
+  canQuery?(options: RemoteQueryAdapterQueryOptions): boolean;
   /** Optional database-level count without fetching every row. */
   count?(filters?: Record<string, unknown>): Promise<number>;
 }
 
 export interface RemoteQueryGraphRequest {
+  /** Entity name, or `module.entity` when several modules own an entity with the same name */
   entity: string;
   filters?: Record<string, unknown>;
   /** Linked entity names, nested dot paths (e.g. `"variants.price_set"`), or link config objects */

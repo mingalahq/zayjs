@@ -351,7 +351,7 @@ describe("Warehouse Allocation, Shipment Decrement, Exchanges & Claims", () => {
     const redInvAfter = await inventory.retrieveItem(invRed.id);
     expect(redInvAfter?.levels.every((l) => l.availableQuantity === 0)).toBe(true);
 
-    // 2. Shipment failure recovery: if commitShipmentStock fails, fulfillment stays "created" and retry completes cleanly
+    // 2. Shipment failure recovery: if the stock commit fails, fulfillment stays "created" and retry completes cleanly
     const targetOrder = (
       fulfilledOrders[0] as PromiseFulfilledResult<{ output: { order: OrderDTO } }>
     ).value.output.order;
@@ -359,7 +359,7 @@ describe("Warehouse Allocation, Shipment Decrement, Exchanges & Claims", () => {
       orderId: targetOrder.id,
     });
     const commitSpy = vi
-      .spyOn(inventory, "commitShipmentStock")
+      .spyOn(inventory, "commitShipment")
       .mockRejectedValueOnce(new Error("Transient DB timeout"));
 
     await expect(

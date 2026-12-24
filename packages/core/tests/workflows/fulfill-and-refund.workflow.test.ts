@@ -1,4 +1,8 @@
-import { salesChannelStockLocationLink, variantInventoryItemLink } from "@zay/db/internal";
+import {
+  PostgresFulfillmentRepository,
+  salesChannelStockLocationLink,
+  variantInventoryItemLink,
+} from "@zay/db/internal";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ZayKernel } from "#kernel/types";
 import { createTestZayKernel, type ZayKernelTestHandle } from "../helpers/test-db.js";
@@ -132,6 +136,90 @@ describe("fulfill & refund Saga workflows", () => {
     expect(level?.stockedQuantity).toBe(10);
     expect(level?.reservedQuantity).toBe(2);
     expect(level?.availableQuantity).toBe(8);
+  });
+
+  async function createFulfillmentFixture() {
+    const kernel = await createTestZayKernel({}, { silentNotifications: true });
+    kernels.push(kernel);
+    const fixture = await createCompletedOrderFixture(kernel);
+    const run = await kernel.workflows.execute(kernel.coreWorkflows.createFulfillment, {
+      orderId: fixture.order.id,
+      locationId: fixture.warehouse.id,
+    });
+    const readLevel = async () => {
+      const item = await kernel.modules.inventory.retrieveItem(fixture.invItem.id);
+
+      return item?.levels.find((level) => level.locationId === fixture.warehouse.id);
+    };
+
+    return { kernel, ...fixture, fulfillmentId: run.output.fulfillment.id, readLevel };
+  }
+
+  it("commits stock once when the same fulfillment is shipped concurrently", async () => {
+    const { kernel, order, fulfillmentId, readLevel } = await createFulfillmentFixture();
+
+    const runs = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        kernel.workflows.execute(kernel.coreWorkflows.shipFulfillment, {
+          orderId: order.id,
+          fulfillmentId,
+        }),
+      ),
+    );
+
+    expect(runs.every((run) => run.output.status === "shipped")).toBe(true);
+    expect(await readLevel()).toMatchObject({ stockedQuantity: 8, reservedQuantity: 0 });
+
+    // Late compensation must not return stock that already left the warehouse
+    await kernel.modules.fulfillment.rollbackStockForShipment(fulfillmentId);
+    expect(await readLevel()).toMatchObject({ stockedQuantity: 8, reservedQuantity: 0 });
+  });
+
+  it("restores committed stock when an unshipped fulfillment is canceled", async () => {
+    const { kernel, order, fulfillmentId, readLevel } = await createFulfillmentFixture();
+    await kernel.modules.fulfillment.commitStockForShipment(fulfillmentId);
+    expect(await readLevel()).toMatchObject({ stockedQuantity: 8, reservedQuantity: 0 });
+
+    await kernel.modules.fulfillment.cancelFulfillment(fulfillmentId, order.id);
+
+    expect(await readLevel()).toMatchObject({ stockedQuantity: 10, reservedQuantity: 2 });
+  });
+
+  it("restores stock when the fulfillment metadata write fails, then ships on retry", async () => {
+    const { kernel, order, fulfillmentId, readLevel } = await createFulfillmentFixture();
+    const spy = vi
+      .spyOn(PostgresFulfillmentRepository.prototype, "updateMetadata")
+      .mockRejectedValueOnce(new Error("Metadata write failed"));
+
+    await expect(kernel.modules.fulfillment.commitStockForShipment(fulfillmentId)).rejects.toThrow(
+      "Metadata write failed",
+    );
+    spy.mockRestore();
+    expect(await readLevel()).toMatchObject({ stockedQuantity: 10, reservedQuantity: 2 });
+
+    const shipped = await kernel.modules.fulfillment.markShipped(
+      fulfillmentId,
+      undefined,
+      order.id,
+    );
+    expect(shipped?.status).toBe("shipped");
+    expect(await readLevel()).toMatchObject({ stockedQuantity: 8, reservedQuantity: 0 });
+  });
+
+  it("does not recommit a fulfillment committed before the shipment ledger existed", async () => {
+    const { kernel, fulfillmentId, readLevel } = await createFulfillmentFixture();
+    const find = vi.spyOn(PostgresFulfillmentRepository.prototype, "findById");
+    const original = await kernel.modules.fulfillment.retrieve(fulfillmentId);
+    find.mockResolvedValueOnce({
+      ...original!,
+      metadata: { stockCommittedAt: "2026-01-01T00:00:00.000Z" },
+    });
+
+    const result = await kernel.modules.fulfillment.commitStockForShipment(fulfillmentId);
+    find.mockRestore();
+
+    expect(result.committed).toBe(false);
+    expect(await readLevel()).toMatchObject({ stockedQuantity: 10, reservedQuantity: 2 });
   });
 
   it("supports partial and full refunds and rejects over-refunds", async () => {

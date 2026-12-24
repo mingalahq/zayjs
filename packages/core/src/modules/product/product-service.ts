@@ -16,6 +16,7 @@ import {
   type ProductCollectionDTO,
   type ProductDTO,
   type ProductVariantDTO,
+  type RemoteQueryFindAllOptions,
   type UpdateProductCategoryInput,
   type UpdateProductCollectionInput,
   type UpdateProductInput,
@@ -75,8 +76,8 @@ export class ProductService {
     return `${base}-${Date.now().toString(36)}`;
   }
 
-  list(filters?: ProductListFilters): Promise<ProductDTO[]> {
-    return this.repo.list(filters);
+  list(filters?: ProductListFilters, options?: RemoteQueryFindAllOptions): Promise<ProductDTO[]> {
+    return this.repo.list(filters, options);
   }
 
   listPaginated(

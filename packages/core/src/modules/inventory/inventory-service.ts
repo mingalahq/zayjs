@@ -1,8 +1,10 @@
 import type {
   AllocateReservationItemInput,
-  CommitShipmentStockInput,
+  CommitShipmentInput,
+  CommitShipmentResult,
   InventoryRepository,
-  RestoreShipmentStockInput,
+  ShipmentCommitment,
+  ShipmentCommitmentRecord,
 } from "@zay/db/internal";
 import {
   adjustInventoryLevelSchema,
@@ -71,6 +73,15 @@ export class InventoryService {
     return this.repo.adjustLevel(inventoryItemId, locationId, delta);
   }
 
+  /** Adds returned units to a level, creating or reactivating it when needed. */
+  restockLevel(
+    inventoryItemId: string,
+    locationId: string,
+    quantity: number,
+  ): Promise<InventoryLevelDTO> {
+    return this.repo.restockLevel(inventoryItemId, locationId, quantity);
+  }
+
   listReservations(filters?: {
     inventoryItemId?: string;
     lineItemId?: string;
@@ -104,14 +115,19 @@ export class InventoryService {
     return deleted;
   }
 
-  commitShipmentStock(
-    input: CommitShipmentStockInput,
-  ): Promise<{ level: InventoryLevelDTO | null; consumedFromReservations: number }> {
-    return this.repo.commitShipmentStock(input);
+  findShipmentCommitment(shipmentId: string): Promise<ShipmentCommitment | null> {
+    return this.repo.findShipmentCommitment(shipmentId);
   }
 
-  restoreShipmentStock(input: RestoreShipmentStockInput): Promise<InventoryLevelDTO | null> {
-    return this.repo.restoreShipmentStock(input);
+  commitShipment(input: CommitShipmentInput): Promise<CommitShipmentResult> {
+    return this.repo.commitShipment(input);
+  }
+
+  restoreShipment(
+    shipmentId: string,
+    legacyRecords?: ShipmentCommitmentRecord[],
+  ): Promise<boolean> {
+    return this.repo.restoreShipment(shipmentId, legacyRecords);
   }
 
   async allocateAndReserve(inputs: AllocateReservationItemInput[]): Promise<ReservationItemDTO[]> {

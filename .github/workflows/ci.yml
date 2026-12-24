@@ -96,6 +96,11 @@ jobs:
       - name: Build packages
         run: pnpm build
 
+      - name: Run real PostgreSQL inventory concurrency tests
+        env:
+          DATABASE_URL: postgres://zay:zay@localhost:5432/zay_test
+        run: pnpm --filter @zay/db exec vitest run tests/inventory-reliability.integration.test.ts
+
       - name: Run real PostgreSQL module integration tests
         env:
           DATABASE_URL: postgres://zay:zay@localhost:5432/zay_test

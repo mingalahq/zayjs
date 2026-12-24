@@ -122,7 +122,7 @@ describe("OrderService.createReturn quantity guards", () => {
 
 describe("Return receive & cancel route safety", () => {
   function buildApp(order: OrderDTO) {
-    const adjustLevel = vi.fn().mockResolvedValue({});
+    const restockLevel = vi.fn().mockResolvedValue({});
     const markReturnReceived = vi.fn().mockResolvedValue({
       ...order.returns[0],
       status: "received",
@@ -144,7 +144,7 @@ describe("Return receive & cancel route safety", () => {
         addEvent: vi.fn().mockResolvedValue({}),
         cancelReturn,
       } as never,
-      inventoryService: { adjustLevel } as never,
+      inventoryService: { restockLevel } as never,
       linkRegistry: {
         findLinkedIds: vi.fn().mockResolvedValue({
           map: new Map([["var_1", ["inv_1"]]]),
@@ -157,7 +157,7 @@ describe("Return receive & cancel route safety", () => {
     });
     app.route("/admin/orders", router);
 
-    return { app, adjustLevel, markReturnReceived, cancelReturn };
+    return { app, restockLevel, markReturnReceived, cancelReturn };
   }
 
   it("blocks receiving an already-received return with 409 CONFLICT (prevents double-restock)", async () => {
@@ -174,7 +174,7 @@ describe("Return receive & cancel route safety", () => {
         },
       ],
     });
-    const { app, adjustLevel, markReturnReceived } = buildApp(order);
+    const { app, restockLevel, markReturnReceived } = buildApp(order);
     const res = await app.request("/admin/orders/ord_1/returns/ret_1/receive", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -182,7 +182,7 @@ describe("Return receive & cancel route safety", () => {
     });
 
     expect(res.status).toBe(409);
-    expect(adjustLevel).not.toHaveBeenCalled();
+    expect(restockLevel).not.toHaveBeenCalled();
     expect(markReturnReceived).not.toHaveBeenCalled();
   });
 
@@ -200,7 +200,7 @@ describe("Return receive & cancel route safety", () => {
         },
       ],
     });
-    const { app, adjustLevel } = buildApp(order);
+    const { app, restockLevel } = buildApp(order);
 
     const missingLocRes = await app.request("/admin/orders/ord_1/returns/ret_1/receive", {
       method: "POST",
@@ -208,7 +208,7 @@ describe("Return receive & cancel route safety", () => {
       body: JSON.stringify({ restock: true }),
     });
     expect(missingLocRes.status).toBe(400);
-    expect(adjustLevel).not.toHaveBeenCalled();
+    expect(restockLevel).not.toHaveBeenCalled();
 
     const okRes = await app.request("/admin/orders/ord_1/returns/ret_1/receive", {
       method: "POST",
@@ -216,7 +216,7 @@ describe("Return receive & cancel route safety", () => {
       body: JSON.stringify({ restock: true, locationId: "sloc_main" }),
     });
     expect(okRes.status).toBe(200);
-    expect(adjustLevel).toHaveBeenCalledWith("inv_1", "sloc_main", { delta: 2 });
+    expect(restockLevel).toHaveBeenCalledWith("inv_1", "sloc_main", 2);
   });
 
   it("cancels a requested return and rejects canceling a received return", async () => {

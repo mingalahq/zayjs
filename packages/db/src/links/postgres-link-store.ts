@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { generateEntityId } from "../id.js";
-import type { LinkStore } from "./link-registry.js";
+import type { LinkLookupOptions, LinkStore } from "./link-registry.js";
 
 type LinkPivotTable = PgTable & {
   id: PgColumn;
@@ -125,30 +125,42 @@ export class PostgresLinkStore<TSchema extends Record<string, unknown> = Record<
     return updated.length > 0;
   }
 
-  async findByLeftIds(link: ModuleLinkDefinition, leftIds: string[]): Promise<LinkRecord[]> {
+  async findByLeftIds(
+    link: ModuleLinkDefinition,
+    leftIds: string[],
+    options: LinkLookupOptions = {},
+  ): Promise<LinkRecord[]> {
     if (leftIds.length === 0) {
       return [];
     }
 
     const tbl = this.asPivotTable(link);
-    const rows = await this.db
+    const query = this.db
       .select(pivotColumns(tbl))
       .from(tbl)
-      .where(and(inArray(tbl.leftId, leftIds), isNull(tbl.deletedAt)));
+      .where(and(inArray(tbl.leftId, leftIds), isNull(tbl.deletedAt)))
+      .$dynamic();
+    const rows = await (options.limit === undefined ? query : query.limit(options.limit));
 
     return rows.map((r) => toLinkRecord(r));
   }
 
-  async findByRightIds(link: ModuleLinkDefinition, rightIds: string[]): Promise<LinkRecord[]> {
+  async findByRightIds(
+    link: ModuleLinkDefinition,
+    rightIds: string[],
+    options: LinkLookupOptions = {},
+  ): Promise<LinkRecord[]> {
     if (rightIds.length === 0) {
       return [];
     }
 
     const tbl = this.asPivotTable(link);
-    const rows = await this.db
+    const query = this.db
       .select(pivotColumns(tbl))
       .from(tbl)
-      .where(and(inArray(tbl.rightId, rightIds), isNull(tbl.deletedAt)));
+      .where(and(inArray(tbl.rightId, rightIds), isNull(tbl.deletedAt)))
+      .$dynamic();
+    const rows = await (options.limit === undefined ? query : query.limit(options.limit));
 
     return rows.map((r) => toLinkRecord(r));
   }

@@ -5,6 +5,7 @@ import {
   createRegionSchema,
   type EventBusLike,
   type RegionDTO,
+  type RemoteQueryFindAllOptions,
   type UpdateRegionInput,
   updateRegionSchema,
 } from "@zay/types";
@@ -23,8 +24,8 @@ export class RegionService {
     return this.repo.upsertCurrency(currency);
   }
 
-  list(): Promise<RegionDTO[]> {
-    return this.repo.list();
+  list(options?: RemoteQueryFindAllOptions): Promise<RegionDTO[]> {
+    return this.repo.list(options);
   }
 
   retrieve(id: string): Promise<RegionDTO | null> {

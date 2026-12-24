@@ -106,4 +106,54 @@ describe("RemoteQueryEngine Stress, Stability & N+1 Verification", () => {
       }),
     ).rejects.toThrow(RemoteQueryLimitError);
   });
+
+  it("bounds linked rows in SQL per query without limiting other link lookups", async () => {
+    const dbClient = await createTestDbClient();
+    const store = new PostgresLinkStore(dbClient.db);
+    const registry = new LinkRegistry(store);
+    const link = defineLink(
+      { module: "catalog", entity: "product" },
+      { module: "channel", entity: "sales_channel" },
+      { tableName: "link_product_sales_channel" },
+    );
+    registry.register(link);
+
+    for (const productId of ["prod_1", "prod_2", "prod_3", "prod_4", "prod_5"]) {
+      await registry.createLink(link, productId, "sc_1");
+    }
+
+    const lookup = vi.spyOn(store, "findByRightIds");
+    const findProducts = vi.fn(async (ids: string[]) => ids.map((id) => ({ id })));
+    const createEngine = (maxLinkedRecords: number) => {
+      const engine = createRemoteQuery(registry, { maxLinkedRecords });
+      engine.registerAdapter({
+        module: "catalog",
+        entity: "product",
+        findByIds: findProducts,
+        findAll: async () => [],
+      });
+      engine.registerAdapter({
+        module: "channel",
+        entity: "sales_channel",
+        findByIds: async () => [],
+        findAll: async () => [{ id: "sc_1" }],
+      });
+
+      return engine;
+    };
+    const request = { entity: "sales_channel", links: ["product"] };
+
+    await expect(createEngine(4).graph(request)).rejects.toThrow(RemoteQueryLimitError);
+    expect(await lookup.mock.results[0]?.value).toHaveLength(5);
+    expect(lookup).toHaveBeenCalledWith(link, ["sc_1"], { limit: 5 });
+    expect(findProducts).not.toHaveBeenCalled();
+
+    const [channel] = await createEngine(5).graph<{ product: unknown[] }>(request);
+    expect(channel?.product).toHaveLength(5);
+
+    const { map } = await registry.findLinkedIds("sales_channel", "product", ["sc_1"]);
+    expect(map.get("sc_1")).toHaveLength(5);
+
+    await dbClient.close();
+  });
 });

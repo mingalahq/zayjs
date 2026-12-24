@@ -8,6 +8,7 @@ import type {
   ProductOptionDTO,
   ProductStatus,
   ProductVariantDTO,
+  RemoteQueryFindAllOptions,
   UpdateProductCategoryInput,
   UpdateProductCollectionInput,
   UpdateProductInput,
@@ -70,7 +71,7 @@ export interface AddVariantRecordInput {
  * - `hardDelete`, `softDelete`, and `delete*` return `true` when a record was removed, or `false` if not found.
  */
 export interface ProductRepository {
-  list(filters?: ProductListFilters): Promise<ProductDTO[]>;
+  list(filters?: ProductListFilters, options?: RemoteQueryFindAllOptions): Promise<ProductDTO[]>;
   listPaginated(
     filters: ProductListFilters & { ids?: string[]; q?: string; limit: number; offset: number },
   ): Promise<{ items: ProductDTO[]; count: number }>;
@@ -201,7 +202,10 @@ export class PostgresProductRepository implements ProductRepository {
     }));
   }
 
-  async list(filters?: ProductListFilters): Promise<ProductDTO[]> {
+  async list(
+    filters?: ProductListFilters,
+    options: RemoteQueryFindAllOptions = {},
+  ): Promise<ProductDTO[]> {
     const conditions = [isNull(products.deletedAt)];
 
     if (filters?.status) {
@@ -224,10 +228,12 @@ export class PostgresProductRepository implements ProductRepository {
       conditions.push(inArray(products.id, filters.ids));
     }
 
-    const rows = await this.db
+    const query = this.db
       .select()
       .from(products)
-      .where(and(...conditions));
+      .where(and(...conditions))
+      .$dynamic();
+    const rows = await (options.limit === undefined ? query : query.limit(options.limit));
 
     return this.hydrateProducts(rows);
   }

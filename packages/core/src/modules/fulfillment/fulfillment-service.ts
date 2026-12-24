@@ -2,18 +2,13 @@ import type {
   CreateFulfillmentRecordInput,
   FulfillmentRepository,
   LinkRegistry,
+  ShipmentCommitmentRecord,
 } from "@zay/db/internal";
 import type { EventBusLike, FulfillmentDTO, ProviderRegistryLike } from "@zay/types";
 import { logNonCriticalError } from "#kernel/logger";
 import type { InventoryService } from "../inventory/inventory-service.js";
 
-export interface ShipmentStockCommitmentRecord {
-  inventoryItemId: string;
-  locationId: string;
-  lineItemId: string | null;
-  quantity: number;
-  consumedFromReservation: number;
-}
+export type ShipmentStockCommitmentRecord = ShipmentCommitmentRecord;
 
 export class FulfillmentService {
   constructor(
@@ -58,9 +53,9 @@ export class FulfillmentService {
   }
 
   /**
-   * Idempotently commits inventory decrements for a fulfillment gated independently by
-   * `metadata.stockCommittedAt` (NOT `status === "shipped"`). Rolls back partial line-item
-   * commits on failure so retries stay consistent and never skip un-committed decrements.
+   * Commits inventory decrements for a fulfillment at most once, even under concurrent calls.
+   * The inventory shipment ledger is authoritative; `metadata.stockCommittedAt` mirrors it for
+   * display and marks fulfillments committed before the ledger existed.
    */
   async commitStockForShipment(
     id: string,
@@ -75,11 +70,14 @@ export class FulfillmentService {
       throw new Error(`Fulfillment "${id}" is canceled and cannot commit stock`);
     }
 
-    if (existing.metadata?.stockCommittedAt) {
+    if (!this.inventoryService || !this.linkRegistry) {
       return { committed: false, records: [] };
     }
 
-    if (!this.inventoryService || !this.linkRegistry) {
+    if (
+      existing.metadata?.stockCommittedAt &&
+      !(await this.inventoryService.findShipmentCommitment(id))
+    ) {
       return { committed: false, records: [] };
     }
 
@@ -92,115 +90,58 @@ export class FulfillmentService {
             .map
         : new Map<string, string[]>();
 
-    const committedRecords: ShipmentStockCommitmentRecord[] = [];
+    const result = await this.inventoryService.commitShipment({
+      shipmentId: id,
+      locationId: existing.locationId,
+      lines: existing.items.map((item) => ({
+        lineItemId: item.orderItemId,
+        inventoryItemId: item.variantId ? (variantInvMap.get(item.variantId)?.[0] ?? null) : null,
+        quantity: item.quantity,
+      })),
+    });
+
+    if (!result.committed) {
+      return { committed: false, records: [] };
+    }
 
     try {
-      for (const item of existing.items) {
-        let remaining = item.quantity;
-        const lineReservations = await this.inventoryService.listReservations({
-          lineItemId: item.orderItemId,
-        });
-
-        const preferredReservations = existing.locationId
-          ? [
-              ...lineReservations.filter((r) => r.locationId === existing.locationId),
-              ...lineReservations.filter((r) => r.locationId !== existing.locationId),
-            ]
-          : lineReservations;
-
-        for (const res of preferredReservations) {
-          if (remaining <= 0) {
-            break;
-          }
-
-          const take = Math.min(res.quantity, remaining);
-          const result = await this.inventoryService.commitShipmentStock({
-            inventoryItemId: res.inventoryItemId,
-            locationId: res.locationId,
-            lineItemId: item.orderItemId,
-            quantity: take,
-          });
-          committedRecords.push({
-            inventoryItemId: res.inventoryItemId,
-            locationId: res.locationId,
-            lineItemId: item.orderItemId,
-            quantity: take,
-            consumedFromReservation: result.consumedFromReservations,
-          });
-          remaining -= take;
-        }
-
-        if (remaining > 0 && item.variantId && existing.locationId) {
-          const invItemId = variantInvMap.get(item.variantId)?.[0];
-
-          if (invItemId) {
-            const result = await this.inventoryService.commitShipmentStock({
-              inventoryItemId: invItemId,
-              locationId: existing.locationId,
-              lineItemId: item.orderItemId,
-              quantity: remaining,
-            });
-            committedRecords.push({
-              inventoryItemId: invItemId,
-              locationId: existing.locationId,
-              lineItemId: item.orderItemId,
-              quantity: remaining,
-              consumedFromReservation: result.consumedFromReservations,
-            });
-          }
-        }
-      }
-
       await this.repo.updateMetadata(id, {
         stockCommittedAt: new Date().toISOString(),
-        stockCommitment: committedRecords,
+        stockCommitment: result.records,
       });
-
-      return { committed: true, records: committedRecords };
     } catch (err) {
-      await this.restoreCommittedRecords(committedRecords);
+      await this.inventoryService.restoreShipment(id);
       throw err;
     }
+
+    return result;
   }
 
-  async rollbackStockForShipment(
-    id: string,
-    records?: ShipmentStockCommitmentRecord[],
-  ): Promise<void> {
+  /**
+   * Restores committed stock at most once. Goods that already left the warehouse stay committed.
+   */
+  async rollbackStockForShipment(id: string): Promise<void> {
     const existing = await this.repo.findById(id);
-    const toRestore =
-      records ??
-      (existing?.metadata?.stockCommitment as ShipmentStockCommitmentRecord[] | undefined) ??
-      [];
 
-    if (toRestore.length > 0) {
-      await this.restoreCommittedRecords(toRestore);
+    if (
+      !this.inventoryService ||
+      existing?.status === "shipped" ||
+      existing?.status === "delivered"
+    ) {
+      return;
     }
 
-    if (existing) {
+    const legacyRecords = existing?.metadata?.stockCommitment as
+      | ShipmentStockCommitmentRecord[]
+      | null
+      | undefined;
+    const restored = await this.inventoryService.restoreShipment(id, legacyRecords ?? []);
+
+    if (restored && existing) {
       await this.repo.updateMetadata(id, {
         stockCommittedAt: null,
         stockCommitment: null,
       });
-    }
-  }
-
-  private async restoreCommittedRecords(records: ShipmentStockCommitmentRecord[]): Promise<void> {
-    if (!this.inventoryService) {
-      return;
-    }
-
-    for (let i = records.length - 1; i >= 0; i--) {
-      const rec = records[i]!;
-      await this.inventoryService
-        .restoreShipmentStock({
-          inventoryItemId: rec.inventoryItemId,
-          locationId: rec.locationId,
-          lineItemId: rec.lineItemId,
-          quantity: rec.quantity,
-          restoreReservationQuantity: rec.consumedFromReservation,
-        })
-        .catch((err) => logNonCriticalError("fulfillment", err));
     }
   }
 
@@ -302,6 +243,9 @@ export class FulfillmentService {
         .catch((err) => logNonCriticalError("fulfillment", err));
     }
 
+    // A crash between committing stock and marking the shipment shipped leaves stock committed.
+    // Restore first so a failure keeps the fulfillment cancelable and the call retryable.
+    await this.rollbackStockForShipment(id);
     const canceled = await this.repo.cancel(id);
 
     if (canceled) {

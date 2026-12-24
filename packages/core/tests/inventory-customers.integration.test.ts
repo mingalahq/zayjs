@@ -128,6 +128,26 @@ describe("Inventory & Customers (Stock Locations, Reservations, Customers)", () 
     await kernel.shutdown();
   });
 
+  it("keeps on-hand stock when a level update only sets incoming stock", async () => {
+    const kernel = await createTestKernel();
+    const loc = await kernel.modules.stockLocation.create({ name: "WH-INCOMING" });
+    const item = await kernel.modules.inventory.createItem({ sku: "CAP-INCOMING" });
+    const update = (body: Record<string, unknown>) =>
+      kernel.app.request(`/admin/inventory-items/${item.id}/location-levels`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-zay-role": "fulfillment_staff" },
+        body: JSON.stringify({ locationId: loc.id, ...body }),
+      });
+
+    expect((await update({ stockedQuantity: 12 })).status).toBe(201);
+    expect((await update({ incomingQuantity: 30 })).status).toBe(201);
+
+    const updated = await kernel.modules.inventory.retrieveItem(item.id);
+    expect(updated?.levels[0]).toMatchObject({ stockedQuantity: 12, incomingQuantity: 30 });
+
+    await kernel.shutdown();
+  });
+
   it("rolls back inventory reservations automatically via createReserveInventoryStep when checkout fails", async () => {
     const kernel = await createTestKernel();
 

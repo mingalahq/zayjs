@@ -103,8 +103,9 @@ export const createInventoryItemSchema = z.object({
 
 export const upsertInventoryLevelSchema = z.object({
   locationId: z.string().min(1),
-  stockedQuantity: z.number().int().nonnegative().optional().default(0),
-  incomingQuantity: z.number().int().nonnegative().optional().default(0),
+  /** Omitted quantities stay unchanged on an existing level and start at 0 on a new one. */
+  stockedQuantity: z.number().int().nonnegative().optional(),
+  incomingQuantity: z.number().int().nonnegative().optional(),
 });
 
 export const adjustInventoryLevelSchema = z.object({

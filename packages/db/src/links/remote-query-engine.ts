@@ -7,7 +7,15 @@ import type {
 } from "@zay/types";
 import type { LinkRegistry } from "./link-registry.js";
 import {
+  linkPropertyName,
+  type RemoteQueryEntity,
+  RemoteQueryEntityMap,
+  type ResolvedLink,
+} from "./remote-query-entities.js";
+import {
   applyFields,
+  assertKnownFields,
+  assertValidFilters,
   cloneRecordShallow,
   isPlainObject,
   matchesFilters,
@@ -15,10 +23,12 @@ import {
   sortRecords,
 } from "./remote-query-filters.js";
 import {
+  AmbiguousEntityError,
   buildLinkTree,
   DEFAULT_REMOTE_QUERY_LIMITS,
   type LinkTreeNode,
   measureLinkTree,
+  normalizePagination,
   RELATION_BATCH_SIZE,
   RemoteQueryLimitError,
 } from "./remote-query-tree.js";
@@ -29,26 +39,22 @@ import {
  * Modules register their own read adapters; `graph()` and `graphWithCount()`
  * traverse multi-hop `defineLink` pivots and declared embedded relations while
  * supporting operator filtering, dot-path projection, multi-key sorting, and pagination.
+ * Entities are identified by `module.entity`; bare names work while they are unambiguous.
  */
 export class RemoteQueryEngine implements RemoteQueryEngineLike {
-  private readonly adapters = new Map<string, RemoteQueryAdapter>();
+  private readonly entities: RemoteQueryEntityMap;
   private readonly limits: RemoteQueryLimits;
 
   constructor(
     private readonly linkRegistry: LinkRegistry,
     limits: Partial<RemoteQueryLimits> = {},
   ) {
+    this.entities = new RemoteQueryEntityMap(linkRegistry);
     this.limits = { ...DEFAULT_REMOTE_QUERY_LIMITS, ...limits };
   }
 
   registerAdapter(adapter: RemoteQueryAdapter): void {
-    if (this.adapters.has(adapter.entity)) {
-      throw new Error(
-        `RemoteQueryAdapter for entity "${adapter.entity}" is already registered and cannot be overwritten`,
-      );
-    }
-
-    this.adapters.set(adapter.entity, adapter);
+    this.entities.register(adapter);
   }
 
   async graph<TRecord extends Record<string, unknown> = Record<string, unknown>>(
@@ -61,22 +67,26 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
   async graphWithCount<TRecord extends Record<string, unknown> = Record<string, unknown>>(
     request: RemoteQueryGraphRequest,
   ): Promise<RemoteQueryGraphResult<TRecord>> {
-    const baseAdapter = this.adapters.get(request.entity);
+    const baseEntity = this.entities.resolve(request.entity);
+    const baseAdapter = baseEntity.adapter;
 
     if (!baseAdapter) {
       throw new Error(`No RemoteQueryAdapter registered for entity "${request.entity}"`);
     }
 
-    if (
-      request.pagination?.limit !== undefined &&
-      request.pagination.limit > this.limits.maxLimit
-    ) {
+    const { limit = this.limits.maxLimit, offset = 0 } = normalizePagination(
+      request.pagination ?? {},
+    );
+
+    if (limit > this.limits.maxLimit) {
       throw new RemoteQueryLimitError(
-        `Requested pagination limit (${request.pagination.limit}) exceeds maxLimit (${this.limits.maxLimit})`,
+        `Requested pagination limit (${limit}) exceeds maxLimit (${this.limits.maxLimit})`,
       );
     }
 
-    const linkTree = buildLinkTree(request.links);
+    const linkTree = buildLinkTree(request.links, (segments) =>
+      this.entities.joinQualifiedSegments(baseEntity, segments),
+    );
     const { maxDepth, totalBranches } = measureLinkTree(linkTree);
 
     if (maxDepth > this.limits.maxDepth) {
@@ -91,7 +101,9 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
       );
     }
 
-    const linkRootNames = new Set(linkTree.keys());
+    this.assertValidRequest(baseAdapter, request, linkTree);
+
+    const linkRootNames = new Set(Array.from(linkTree.keys(), linkPropertyName));
 
     const preFilters: Record<string, unknown> = {};
     const postFilters: Record<string, unknown> = {};
@@ -117,58 +129,49 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
         }),
     );
 
-    const canPushdown = Boolean(baseAdapter.query) && !hasPostFilters && !hasLinkedSort;
+    const pushedFilters = Object.keys(preFilters).length > 0 ? preFilters : undefined;
+    const canPushdown =
+      !hasPostFilters &&
+      !hasLinkedSort &&
+      (baseAdapter.canQuery?.({ filters: pushedFilters, sort: request.sort }) ?? true);
 
     let totalCount: number;
     let pagedRecords: Record<string, unknown>[];
 
-    const effectivePagination = {
-      offset: Math.max(0, request.pagination?.offset ?? 0),
-      limit: request.pagination?.limit ?? this.limits.maxLimit,
-    };
+    const effectivePagination = { offset, limit };
 
     if (canPushdown && baseAdapter.query) {
       const [rows, pushedCount] = await Promise.all([
         baseAdapter.query({
-          filters: Object.keys(preFilters).length > 0 ? preFilters : undefined,
+          filters: pushedFilters,
           sort: request.sort,
           pagination: effectivePagination,
         }),
-        baseAdapter.count
-          ? baseAdapter.count(Object.keys(preFilters).length > 0 ? preFilters : undefined)
-          : Promise.resolve<number | null>(null),
+        baseAdapter.count ? baseAdapter.count(pushedFilters) : Promise.resolve<number | null>(null),
       ]);
 
       pagedRecords = rows.map((rec) => cloneRecordShallow(rec));
       totalCount = pushedCount ?? pagedRecords.length;
 
       if (pagedRecords.length > 0 && linkTree.size > 0) {
-        await this.hydrateNodes(
-          request.entity,
-          pagedRecords,
-          linkTree,
-          new Set([request.entity]),
-          0,
-        );
+        await this.hydrateNodes(baseEntity, pagedRecords, linkTree, new Set([baseEntity.key]), 0);
       }
     } else {
       const fallbackCap = this.limits.maxLimit * 10;
-      const fetched = await baseAdapter.findAll(
-        Object.keys(preFilters).length > 0 ? preFilters : undefined,
-      );
+      const fetched = await baseAdapter.findAll(pushedFilters, { limit: fallbackCap + 1 });
+
+      if (fetched.length > fallbackCap) {
+        throw new RemoteQueryLimitError(
+          `Query on "${request.entity}" must scan more than ${fallbackCap} records in memory. Narrow it with filters the adapter can run in SQL.`,
+        );
+      }
+
       let workingRecords = fetched
-        .slice(0, fallbackCap)
         .filter((rec) => matchesFilters(rec, preFilters))
         .map((rec) => cloneRecordShallow(rec));
 
       if (workingRecords.length > 0 && linkTree.size > 0) {
-        await this.hydrateNodes(
-          request.entity,
-          workingRecords,
-          linkTree,
-          new Set([request.entity]),
-          0,
-        );
+        await this.hydrateNodes(baseEntity, workingRecords, linkTree, new Set([baseEntity.key]), 0);
       }
 
       if (hasPostFilters) {
@@ -190,13 +193,50 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
       metadata: {
         count: totalCount,
         limit: request.pagination?.limit ?? null,
-        offset: Math.max(0, request.pagination?.offset ?? 0),
+        offset,
       },
     };
   }
 
+  /** Rejects malformed or unknown filter and sort fields before any query runs. */
+  private assertValidRequest(
+    adapter: RemoteQueryAdapter,
+    request: RemoteQueryGraphRequest,
+    linkTree: Map<string, LinkTreeNode>,
+  ): void {
+    this.assertValidPredicates(request.entity, adapter, request, linkTree);
+
+    const pending = Array.from(linkTree.values());
+
+    for (const node of pending) {
+      assertValidFilters(node.filters);
+      pending.push(...node.children.values());
+    }
+  }
+
+  private assertValidPredicates(
+    entity: string,
+    adapter: RemoteQueryAdapter | undefined,
+    predicates: Pick<RemoteQueryGraphRequest, "filters" | "sort">,
+    children: Map<string, LinkTreeNode>,
+  ): void {
+    assertValidFilters(predicates.filters);
+
+    if (adapter?.fields) {
+      assertKnownFields(
+        entity,
+        [...Object.keys(predicates.filters ?? {}), ...Object.keys(predicates.sort ?? {})],
+        [
+          ...adapter.fields,
+          ...Object.keys(adapter.embeddedRelations ?? {}),
+          ...Array.from(children.keys(), linkPropertyName),
+        ],
+      );
+    }
+  }
+
   private async hydrateNodes(
-    sourceEntity: string,
+    source: RemoteQueryEntity,
     sourceRecords: Record<string, unknown>[],
     nodes: Map<string, LinkTreeNode>,
     visitedEntities: Set<string>,
@@ -206,54 +246,71 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
       return;
     }
 
-    const sourceAdapter = this.adapters.get(sourceEntity);
+    const propertyNames = new Set<string>();
 
     for (const node of nodes.values()) {
-      const targetEntityFromAlias = sourceAdapter?.embeddedRelations?.[node.segment];
-      const hasRegisteredLink = Boolean(
-        this.linkRegistry.findLinkBetween(sourceEntity, node.segment),
-      );
+      const propertyName = linkPropertyName(node.segment);
 
-      if (hasRegisteredLink) {
-        await this.hydratePivotHop(sourceEntity, sourceRecords, node, visitedEntities, depth);
-      } else {
-        const hasEmbeddedData =
-          targetEntityFromAlias !== undefined ||
-          sourceRecords.some((rec) => rec[node.segment] !== undefined);
-
-        if (!hasEmbeddedData) {
-          throw new Error(`No registered link connects "${sourceEntity}" and "${node.segment}"`);
-        }
-
-        const embeddedEntity = targetEntityFromAlias ?? node.segment;
-        await this.hydrateEmbeddedHop(embeddedEntity, sourceRecords, node, visitedEntities, depth);
+      if (propertyNames.has(propertyName)) {
+        throw new AmbiguousEntityError(
+          `Links on "${source.key}" would both write to "${propertyName}". Request them in separate queries.`,
+        );
       }
+
+      propertyNames.add(propertyName);
+      const resolvedLink = this.entities.findLink(source, node.segment);
+
+      if (resolvedLink) {
+        await this.hydratePivotHop(resolvedLink, sourceRecords, node, visitedEntities, depth);
+        continue;
+      }
+
+      const embeddedAlias = source.adapter?.embeddedRelations?.[node.segment];
+      const hasEmbeddedData =
+        embeddedAlias !== undefined || sourceRecords.some((rec) => rec[node.segment] !== undefined);
+
+      if (!hasEmbeddedData) {
+        throw new Error(`No registered link connects "${source.key}" and "${node.segment}"`);
+      }
+
+      const embeddedEntity = this.entities.resolveEmbedded(source, embeddedAlias ?? node.segment);
+      await this.hydrateEmbeddedHop(embeddedEntity, sourceRecords, node, visitedEntities, depth);
     }
   }
 
   private async hydratePivotHop(
-    sourceEntity: string,
+    resolvedLink: ResolvedLink,
     sourceRecords: Record<string, unknown>[],
     node: LinkTreeNode,
     visitedEntities: Set<string>,
     depth: number,
   ): Promise<void> {
-    const targetEntity = node.segment;
-    const targetAdapter = this.adapters.get(targetEntity);
+    const target = this.entities.resolveLinkTarget(resolvedLink, node.segment);
+    const targetAdapter = target.adapter;
 
     if (!targetAdapter) {
-      throw new Error(`No RemoteQueryAdapter registered for linked entity "${targetEntity}"`);
+      throw new Error(`No RemoteQueryAdapter registered for linked entity "${node.segment}"`);
     }
+
+    this.assertValidPredicates(node.segment, targetAdapter, node, node.children);
 
     const sourceIds = sourceRecords.map((r) => String(r.id ?? "")).filter((id) => id.length > 0);
 
     const { link, map } = await this.linkRegistry.findLinkedIds(
-      sourceEntity,
-      targetEntity,
+      resolvedLink.sourceRef,
+      node.segment,
       sourceIds,
+      { limit: this.limits.maxLinkedRecords + 1 },
     );
+    const linkedIds = Array.from(map.values()).flat();
 
-    const allTargetIds = Array.from(new Set(Array.from(map.values()).flat()));
+    if (linkedIds.length > this.limits.maxLinkedRecords) {
+      throw new RemoteQueryLimitError(
+        `Link "${node.segment}" loads more than maxLinkedRecords (${this.limits.maxLinkedRecords}). Request fewer parent records.`,
+      );
+    }
+
+    const allTargetIds = Array.from(new Set(linkedIds));
     const targetRecords: Record<string, unknown>[] = [];
 
     for (let i = 0; i < allTargetIds.length; i += RELATION_BATCH_SIZE) {
@@ -264,14 +321,10 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
 
     const hydratedTargets = targetRecords.map((rec) => cloneRecordShallow(rec));
 
-    if (
-      node.children.size > 0 &&
-      hydratedTargets.length > 0 &&
-      !visitedEntities.has(targetEntity)
-    ) {
+    if (node.children.size > 0 && hydratedTargets.length > 0 && !visitedEntities.has(target.key)) {
       const nextVisited = new Set(visitedEntities);
-      nextVisited.add(targetEntity);
-      await this.hydrateNodes(targetEntity, hydratedTargets, node.children, nextVisited, depth + 1);
+      nextVisited.add(target.key);
+      await this.hydrateNodes(target, hydratedTargets, node.children, nextVisited, depth + 1);
     }
 
     const targetById = new Map<string, Record<string, unknown>>();
@@ -282,7 +335,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
       }
     }
 
-    const childNames = new Set(node.children.keys());
+    const childNames = new Set(Array.from(node.children.keys(), linkPropertyName));
 
     for (const parent of sourceRecords) {
       const sourceId = String(parent.id ?? "");
@@ -304,12 +357,12 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
         attached = attached.map((r) => applyFields(r, node.fields, preserved));
       }
 
-      parent[targetEntity] = link.isList ? attached : (attached[0] ?? null);
+      parent[linkPropertyName(node.segment)] = link.isList ? attached : (attached[0] ?? null);
     }
   }
 
   private async hydrateEmbeddedHop(
-    embeddedEntity: string,
+    embeddedEntity: RemoteQueryEntity,
     sourceRecords: Record<string, unknown>[],
     node: LinkTreeNode,
     visitedEntities: Set<string>,
@@ -331,13 +384,17 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
       }
     }
 
-    if (node.children.size > 0 && childPool.length > 0 && !visitedEntities.has(embeddedEntity)) {
+    if (
+      node.children.size > 0 &&
+      childPool.length > 0 &&
+      !visitedEntities.has(embeddedEntity.key)
+    ) {
       const nextVisited = new Set(visitedEntities);
-      nextVisited.add(embeddedEntity);
+      nextVisited.add(embeddedEntity.key);
       await this.hydrateNodes(embeddedEntity, childPool, node.children, nextVisited, depth + 1);
     }
 
-    const childNames = new Set(node.children.keys());
+    const childNames = new Set(Array.from(node.children.keys(), linkPropertyName));
 
     for (const parent of sourceRecords) {
       const raw = parent[node.segment];
