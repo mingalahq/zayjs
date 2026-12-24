@@ -13,13 +13,13 @@ export function Progress({ value, max = 100, label, showValue = false, className
   return (
     <BaseProgress.Root value={value} max={max} className={cn("w-full space-y-1.5", className)}>
       {(label || showValue) && (
-        <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+        <div className="flex items-center justify-between text-xs font-medium text-[var(--zay-fg-muted,#475569)]">
           {label ? <BaseProgress.Label>{label}</BaseProgress.Label> : <span />}
           {showValue && <BaseProgress.Value className="tabular-nums" />}
         </div>
       )}
-      <BaseProgress.Track className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-        <BaseProgress.Indicator className="h-full rounded-full bg-slate-900 transition-all" />
+      <BaseProgress.Track className="h-2 w-full overflow-hidden rounded-full bg-[var(--zay-bg-muted,#f1f5f9)]">
+        <BaseProgress.Indicator className="h-full rounded-full bg-[var(--zay-primary,#0f172a)] transition-all" />
       </BaseProgress.Track>
     </BaseProgress.Root>
   );

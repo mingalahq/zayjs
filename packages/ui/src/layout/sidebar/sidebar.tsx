@@ -5,7 +5,7 @@ export function Sidebar({ className, ...props }: HTMLAttributes<HTMLElement>) {
   return (
     <aside
       className={cn(
-        "flex h-full w-64 shrink-0 flex-col border-r border-slate-200 bg-white",
+        "flex h-full w-64 shrink-0 flex-col border-r border-[var(--zay-border,#e2e8f0)] bg-[var(--zay-bg,#ffffff)]",
         className,
       )}
       {...props}
@@ -14,7 +14,12 @@ export function Sidebar({ className, ...props }: HTMLAttributes<HTMLElement>) {
 }
 
 export function SidebarHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("border-b border-slate-100 px-4 py-3.5", className)} {...props} />;
+  return (
+    <div
+      className={cn("border-b border-[var(--zay-border-subtle,#f1f5f9)] px-4 py-3.5", className)}
+      {...props}
+    />
+  );
 }
 
 export function SidebarContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -22,7 +27,12 @@ export function SidebarContent({ className, ...props }: HTMLAttributes<HTMLDivEl
 }
 
 export function SidebarFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("border-t border-slate-100 px-4 py-3", className)} {...props} />;
+  return (
+    <div
+      className={cn("border-t border-[var(--zay-border-subtle,#f1f5f9)] px-4 py-3", className)}
+      {...props}
+    />
+  );
 }
 
 export function SidebarGroup({
@@ -37,11 +47,13 @@ export function SidebarGroup({
   return (
     <div className={cn("space-y-1", className)}>
       {label && (
-        <p className="px-2.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+        <p className="px-2.5 text-[11px] font-semibold tracking-wider text-[var(--zay-fg-subtle,#94a3b8)] uppercase">
           {label}
         </p>
       )}
-      <nav className="space-y-0.5">{children}</nav>
+      <nav aria-label={label} className="space-y-0.5">
+        {children}
+      </nav>
     </div>
   );
 }
@@ -64,8 +76,8 @@ export function SidebarItem({
       className={cn(
         "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors",
         active
-          ? "bg-slate-900 text-white"
-          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+          ? "bg-[var(--zay-primary,#0f172a)] text-[var(--zay-primary-fg,#ffffff)]"
+          : "text-[var(--zay-fg-muted,#475569)] hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)]",
         className,
       )}
       {...props}

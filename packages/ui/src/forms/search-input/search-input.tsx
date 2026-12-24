@@ -1,5 +1,5 @@
 import { IconSearch as Search, IconX as X } from "@tabler/icons-react";
-import { forwardRef, type InputHTMLAttributes } from "react";
+import { forwardRef, type InputHTMLAttributes, useImperativeHandle, useRef } from "react";
 import { cn } from "#utils";
 
 export type SearchInputSize = "sm" | "md";
@@ -27,10 +27,20 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     placeholder = "Search...",
     className,
     containerClassName,
+    disabled,
+    readOnly,
     ...props
   },
   ref,
 ) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
+
+  const clearValue = () => {
+    onValueChange("");
+    inputRef.current?.focus();
+  };
+
   return (
     <div className={cn("relative min-w-0", containerClassName)}>
       <Search
@@ -41,8 +51,10 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         )}
       />
       <input
-        ref={ref}
+        ref={inputRef}
         type="search"
+        disabled={disabled}
+        readOnly={readOnly}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         placeholder={placeholder}
@@ -53,12 +65,12 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         )}
         {...props}
       />
-      {value && (
+      {value && !disabled && !readOnly && (
         <button
           type="button"
           aria-label={clearLabel}
-          onClick={() => onValueChange("")}
-          className="absolute top-1/2 right-2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--zay-fg-subtle,#94a3b8)] transition hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)]"
+          onClick={clearValue}
+          className="absolute top-1/2 right-1.5 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--zay-fg-subtle,#94a3b8)] transition hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)]"
         >
           <X className="h-3 w-3" aria-hidden="true" />
         </button>

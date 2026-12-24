@@ -1,6 +1,7 @@
+import { Input as BaseInput } from "@base-ui/react/input";
 import { forwardRef, type InputHTMLAttributes } from "react";
 import { Badge } from "#data-display/badge/badge";
-import { CONTROL_BASE_CLASSES } from "#primitives/input/input";
+import { CONTROL_BASE_CLASSES, getInvalidProps, getLabelProps } from "#primitives/input/input";
 import { cn } from "#utils";
 import { formatMinorUnits } from "./money.js";
 
@@ -53,13 +54,25 @@ export function PriceDisplay({
 }
 
 export interface DiscountBadgeProps {
+  /** Rounded to a whole percent. Zero, negative, and non-finite values render nothing. */
   percentage?: number;
   label?: string;
   className?: string;
 }
 
 export function DiscountBadge({ percentage, label, className }: DiscountBadgeProps) {
-  const text = label ?? (typeof percentage === "number" ? `-${percentage}%` : "Sale");
+  let text = label ?? "Sale";
+
+  if (label === undefined && percentage !== undefined) {
+    const rounded = Math.round(percentage);
+
+    if (!Number.isFinite(rounded) || rounded <= 0) {
+      return null;
+    }
+
+    text = `-${rounded}%`;
+  }
+
   return (
     <Badge variant="danger" size="sm" className={className}>
       {text}
@@ -69,6 +82,7 @@ export function DiscountBadge({ percentage, label, className }: DiscountBadgePro
 
 export interface CurrencyInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange"> {
+  /** Defaults to `$` only when `currencyCode` is unset or `USD`. */
   currencySymbol?: string;
   currencyCode?: string;
   value?: string;
@@ -79,7 +93,7 @@ export interface CurrencyInputProps
 export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
   function CurrencyInput(
     {
-      currencySymbol = "$",
+      currencySymbol,
       currencyCode,
       value,
       onValueChange,
@@ -92,23 +106,32 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
   ) {
     const isInvalid = Boolean(invalid || ariaInvalid === true || ariaInvalid === "true");
 
+    const isDollar = !currencyCode || currencyCode.trim().toUpperCase() === "USD";
+    const symbol = currencySymbol ?? (isDollar ? "$" : null);
+
     return (
       <div className={cn("relative flex w-full items-center", className)}>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-3.5 text-xs font-medium text-[var(--zay-fg-muted,#475569)]"
-        >
-          {currencySymbol}
-        </span>
-        <input
+        {symbol && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 text-xs font-medium text-[var(--zay-fg-muted,#475569)]"
+          >
+            {symbol}
+          </span>
+        )}
+        <BaseInput
           ref={ref}
           type="text"
           inputMode="decimal"
           value={value}
           onChange={(e) => onValueChange?.(e.target.value)}
-          aria-invalid={isInvalid || undefined}
-          data-invalid={isInvalid ? "" : undefined}
-          className={cn(CONTROL_BASE_CLASSES, "py-2 pr-14 pl-8 text-sm tabular-nums")}
+          {...getInvalidProps(isInvalid)}
+          className={cn(
+            CONTROL_BASE_CLASSES,
+            "py-2 pr-14 text-sm tabular-nums",
+            symbol ? "pl-8" : "pl-3.5",
+          )}
+          {...getLabelProps(props)}
           {...props}
         />
         {currencyCode && (

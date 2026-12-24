@@ -25,14 +25,26 @@ export const TableHeader = forwardRef<
   HTMLTableSectionElement,
   HTMLAttributes<HTMLTableSectionElement>
 >(function TableHeader({ className, ...props }, ref) {
-  return <thead ref={ref} className={cn("border-b border-slate-100", className)} {...props} />;
+  return (
+    <thead
+      ref={ref}
+      className={cn("border-b border-[var(--zay-border-subtle,#f1f5f9)]", className)}
+      {...props}
+    />
+  );
 });
 
 export const TableBody = forwardRef<
   HTMLTableSectionElement,
   HTMLAttributes<HTMLTableSectionElement>
 >(function TableBody({ className, ...props }, ref) {
-  return <tbody ref={ref} className={cn("divide-y divide-slate-100", className)} {...props} />;
+  return (
+    <tbody
+      ref={ref}
+      className={cn("divide-y divide-[var(--zay-border-subtle,#f1f5f9)]", className)}
+      {...props}
+    />
+  );
 });
 
 export const TableFooter = forwardRef<
@@ -42,7 +54,10 @@ export const TableFooter = forwardRef<
   return (
     <tfoot
       ref={ref}
-      className={cn("border-t border-slate-200 bg-slate-50/70 font-medium", className)}
+      className={cn(
+        "border-t border-[var(--zay-border,#e2e8f0)] bg-[var(--zay-bg-subtle,#f8fafc)]/70 font-medium",
+        className,
+      )}
       {...props}
     />
   );
@@ -53,7 +68,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTable
     return (
       <tr
         ref={ref}
-        className={cn("transition-colors hover:bg-slate-50/80", className)}
+        className={cn("transition-colors hover:bg-[var(--zay-bg-subtle,#f8fafc)]/80", className)}
         {...props}
       />
     );
@@ -66,7 +81,7 @@ export const TableHead = forwardRef<HTMLTableCellElement, ThHTMLAttributes<HTMLT
       <th
         ref={ref}
         className={cn(
-          "px-3 py-2.5 text-xs font-semibold tracking-wide text-slate-500 uppercase",
+          "px-3 py-2.5 text-xs font-semibold tracking-wide text-[var(--zay-fg-muted,#64748b)] uppercase",
           className,
         )}
         {...props}
@@ -78,7 +93,11 @@ export const TableHead = forwardRef<HTMLTableCellElement, ThHTMLAttributes<HTMLT
 export const TableCell = forwardRef<HTMLTableCellElement, TdHTMLAttributes<HTMLTableCellElement>>(
   function TableCell({ className, ...props }, ref) {
     return (
-      <td ref={ref} className={cn("px-3 py-3 text-sm text-slate-700", className)} {...props} />
+      <td
+        ref={ref}
+        className={cn("px-3 py-3 text-sm text-[var(--zay-fg,#334155)]", className)}
+        {...props}
+      />
     );
   },
 );
@@ -87,5 +106,11 @@ export const TableCaption = forwardRef<
   HTMLTableCaptionElement,
   HTMLAttributes<HTMLTableCaptionElement>
 >(function TableCaption({ className, ...props }, ref) {
-  return <caption ref={ref} className={cn("mt-3 text-xs text-slate-500", className)} {...props} />;
+  return (
+    <caption
+      ref={ref}
+      className={cn("mt-3 text-xs text-[var(--zay-fg-muted,#64748b)]", className)}
+      {...props}
+    />
+  );
 });

@@ -113,7 +113,7 @@ export function Combobox({
         ref={setAnchorElement}
         data-invalid={invalid ? "" : undefined}
         className={cn(
-          "relative flex w-full items-center rounded-xl bg-slate-50 ring-1 ring-slate-900/10 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900 data-[invalid]:ring-rose-500",
+          "relative flex w-full items-center rounded-xl bg-[var(--zay-bg-subtle,#f8fafc)] ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] focus-within:bg-[var(--zay-bg,#ffffff)] focus-within:ring-2 focus-within:ring-[var(--zay-ring,#0f172a)] data-[invalid]:ring-[var(--zay-danger,#f43f5e)]",
           className,
         )}
       >
@@ -124,13 +124,13 @@ export function Combobox({
           aria-label={ariaLabel}
           aria-invalid={invalid || undefined}
           className={cn(
-            "h-9 w-full bg-transparent pr-8 pl-3.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-50",
+            "h-9 w-full bg-transparent pr-8 pl-3.5 text-sm text-[var(--zay-fg,#0f172a)] outline-none placeholder:text-[var(--zay-fg-subtle,#94a3b8)] disabled:cursor-not-allowed disabled:opacity-50",
             inputClassName,
           )}
         />
         <BaseCombobox.Trigger
           aria-label="Toggle options"
-          className="absolute right-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          className="absolute right-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-[var(--zay-fg-subtle,#94a3b8)] hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#334155)]"
         >
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -147,8 +147,8 @@ export function Combobox({
           className="z-50 outline-none"
           style={anchorWidth ? { width: anchorWidth } : undefined}
         >
-          <BaseCombobox.Popup className="max-h-64 w-full overflow-y-auto rounded-xl bg-white p-1.5 shadow-xl ring-1 ring-slate-900/10 outline-none">
-            <BaseCombobox.Empty className="px-3 py-2 text-xs text-slate-400">
+          <BaseCombobox.Popup className="max-h-64 w-full overflow-y-auto rounded-xl bg-[var(--zay-bg,#ffffff)] p-1.5 shadow-xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none">
+            <BaseCombobox.Empty className="px-3 py-2 text-xs text-[var(--zay-fg-subtle,#94a3b8)]">
               {loading ? loadingMessage : emptyMessage}
             </BaseCombobox.Empty>
             <BaseCombobox.List>
@@ -157,10 +157,10 @@ export function Combobox({
                   key={item.value}
                   value={item}
                   disabled={item.disabled}
-                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition data-[highlighted]:bg-slate-100 data-[highlighted]:text-slate-900 data-[selected]:font-semibold data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40"
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--zay-fg,#334155)] outline-none transition data-[highlighted]:bg-[var(--zay-bg-muted,#f1f5f9)] data-[highlighted]:text-[var(--zay-fg,#0f172a)] data-[selected]:font-semibold data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40"
                 >
                   <span>{item.label}</span>
-                  <BaseCombobox.ItemIndicator className="text-indigo-600">
+                  <BaseCombobox.ItemIndicator className="text-[var(--zay-accent,#4f46e5)]">
                     <Check className="h-3.5 w-3.5" />
                   </BaseCombobox.ItemIndicator>
                 </BaseCombobox.Item>

@@ -46,5 +46,6 @@ export interface ToastController {
 export interface ToastProviderProps {
   children: ReactNode;
   position?: ToastPosition;
+  /** Default for every toast except loading ones. Unset uses the per-type `TOAST_TIMEOUTS`. */
   timeout?: number;
 }

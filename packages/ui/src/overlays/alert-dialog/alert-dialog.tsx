@@ -34,7 +34,7 @@ export const AlertDialogContent = forwardRef<HTMLDivElement, HTMLAttributes<HTML
         <BaseAlertDialog.Popup
           ref={ref}
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-900/10 outline-none",
+            "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl text-[var(--zay-fg,inherit)] bg-[var(--zay-bg,#ffffff)] p-6 shadow-2xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none",
             className,
           )}
           {...props}
@@ -53,7 +53,7 @@ export function AlertDialogHeader({ className, ...props }: HTMLAttributes<HTMLDi
 export function AlertDialogTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <BaseAlertDialog.Title
-      className={cn("text-base font-semibold text-slate-900", className)}
+      className={cn("text-base font-semibold text-[var(--zay-fg,#0f172a)]", className)}
       {...props}
     />
   );
@@ -64,7 +64,10 @@ export function AlertDialogDescription({
   ...props
 }: HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <BaseAlertDialog.Description className={cn("text-sm text-slate-500", className)} {...props} />
+    <BaseAlertDialog.Description
+      className={cn("text-sm text-[var(--zay-fg-muted,#64748b)]", className)}
+      {...props}
+    />
   );
 }
 

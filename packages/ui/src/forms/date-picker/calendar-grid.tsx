@@ -1,5 +1,5 @@
 import { cn } from "#utils";
-import { type CalendarCell, MONTHS, toDayKey, WEEKDAYS } from "./date-value.js";
+import { type CalendarCell, isSupportedYear, MONTHS, toDayKey, WEEKDAYS } from "./date-value.js";
 
 export interface CalendarGridProps {
   days: CalendarCell[];
@@ -34,7 +34,9 @@ export function CalendarGrid({
         const isSelected = key === selectedKey;
         const isToday = key === todayKey;
         const isOutOfBounds =
-          (minDayKey !== null && key < minDayKey) || (maxDayKey !== null && key > maxDayKey);
+          !isSupportedYear(cell.year) ||
+          (minDayKey !== null && key < minDayKey) ||
+          (maxDayKey !== null && key > maxDayKey);
 
         let dayStateClass =
           "text-[var(--zay-fg-subtle,#94a3b8)] hover:bg-[var(--zay-bg-subtle,#f8fafc)]";

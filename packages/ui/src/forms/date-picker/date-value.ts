@@ -43,6 +43,21 @@ const CALENDAR_CELL_COUNT = 42;
 
 const ISO_VALUE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?$/;
 
+const MIN_YEAR = 0;
+const MAX_YEAR = 9999;
+
+export function isSupportedYear(year: number): boolean {
+  return year >= MIN_YEAR && year <= MAX_YEAR;
+}
+
+/** Builds a local date without the `Date` constructor's remapping of years 0-99 to 1900-1999. */
+export function createLocalDate(year: number, month: number, day: number): Date {
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(year, month, day);
+
+  return date;
+}
+
 export function padTwoDigits(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -69,7 +84,7 @@ export function parseDateValue(raw: string | undefined): ParsedDateTime | null {
     return null;
   }
 
-  const check = new Date(year, month, day);
+  const check = createLocalDate(year, month, day);
 
   if (check.getFullYear() !== year || check.getMonth() !== month || check.getDate() !== day) {
     return null;
@@ -80,7 +95,7 @@ export function parseDateValue(raw: string | undefined): ParsedDateTime | null {
 
 /** Serializes parts back into the picker's controlled value format. */
 export function formatDateValue(parsed: ParsedDateTime, mode: DatePickerMode): string {
-  const datePart = `${parsed.year}-${padTwoDigits(parsed.month + 1)}-${padTwoDigits(parsed.day)}`;
+  const datePart = toDayKey(parsed.year, parsed.month, parsed.day);
 
   if (mode === "date") {
     return datePart;
@@ -91,20 +106,41 @@ export function formatDateValue(parsed: ParsedDateTime, mode: DatePickerMode): s
 
 /** Stable `YYYY-MM-DD` key used for selection, min/max comparisons, and React keys. */
 export function toDayKey(year: number, month: number, day: number): string {
-  return `${year}-${padTwoDigits(month + 1)}-${padTwoDigits(day)}`;
+  return `${String(year).padStart(4, "0")}-${padTwoDigits(month + 1)}-${padTwoDigits(day)}`;
+}
+
+/** True when non-empty text is not a real date or falls on a day outside the min/max bounds. */
+export function isDateValueInvalid(
+  raw: string,
+  minDayKey: string | null,
+  maxDayKey: string | null,
+): boolean {
+  if (!raw.trim()) {
+    return false;
+  }
+
+  const parsed = parseDateValue(raw);
+
+  if (!parsed) {
+    return true;
+  }
+
+  const key = toDayKey(parsed.year, parsed.month, parsed.day);
+
+  return (minDayKey !== null && key < minDayKey) || (maxDayKey !== null && key > maxDayKey);
 }
 
 /** Builds a 6x7 grid covering the view month plus leading/trailing adjacent days. */
 export function buildCalendarDays(viewYear: number, viewMonth: number): CalendarCell[] {
-  const firstOfMonth = new Date(viewYear, viewMonth, 1);
+  const firstOfMonth = createLocalDate(viewYear, viewMonth, 1);
   const startDow = firstOfMonth.getDay();
-  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+  const daysInMonth = createLocalDate(viewYear, viewMonth + 1, 0).getDate();
+  const prevMonthDays = createLocalDate(viewYear, viewMonth, 0).getDate();
 
   const cells: CalendarCell[] = [];
 
   for (let i = startDow - 1; i >= 0; i--) {
-    const prevDate = new Date(viewYear, viewMonth - 1, prevMonthDays - i);
+    const prevDate = createLocalDate(viewYear, viewMonth - 1, prevMonthDays - i);
     cells.push({
       year: prevDate.getFullYear(),
       month: prevDate.getMonth(),
@@ -118,7 +154,7 @@ export function buildCalendarDays(viewYear: number, viewMonth: number): Calendar
   }
 
   for (let day = 1; cells.length < CALENDAR_CELL_COUNT; day++) {
-    const nextDate = new Date(viewYear, viewMonth + 1, day);
+    const nextDate = createLocalDate(viewYear, viewMonth + 1, day);
     cells.push({
       year: nextDate.getFullYear(),
       month: nextDate.getMonth(),

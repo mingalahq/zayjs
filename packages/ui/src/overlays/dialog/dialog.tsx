@@ -44,7 +44,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
         {showCloseButton && (
           <BaseDialog.Close
             aria-label="Close dialog"
-            className="absolute top-4 right-4 cursor-pointer rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="absolute top-4 right-4 cursor-pointer rounded-xl p-1.5 text-[var(--zay-fg-subtle,#94a3b8)] transition hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#334155)]"
           >
             <X className="h-4 w-4" />
           </BaseDialog.Close>
@@ -104,7 +104,7 @@ export function DialogModal({ open, onClose, ariaLabel, className, children }: D
         <BaseDialog.Popup
           aria-label={ariaLabel}
           className={cn(
-            "fixed top-10 left-1/2 z-50 max-h-[calc(100dvh-5rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/10 outline-none sm:top-24",
+            "fixed top-10 left-1/2 z-50 max-h-[calc(100dvh-5rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl text-[var(--zay-fg,inherit)] bg-[var(--zay-bg,#ffffff)] shadow-2xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none sm:top-24",
             className,
           )}
         >

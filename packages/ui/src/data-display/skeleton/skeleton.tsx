@@ -21,7 +21,11 @@ export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(function Skele
     <div
       ref={ref}
       aria-hidden="true"
-      className={cn("animate-pulse bg-slate-100", VARIANT_CLASSES[variant], className)}
+      className={cn(
+        "animate-pulse bg-[var(--zay-bg-muted,#f1f5f9)]",
+        VARIANT_CLASSES[variant],
+        className,
+      )}
       {...props}
     />
   );

@@ -1,6 +1,12 @@
+import { Field as BaseField } from "@base-ui/react/field";
 import { forwardRef, type TextareaHTMLAttributes } from "react";
 import { cn } from "#utils";
-import { CONTROL_BASE_CLASSES, type ControlSize } from "../input/input.js";
+import {
+  CONTROL_BASE_CLASSES,
+  type ControlSize,
+  getInvalidProps,
+  getLabelProps,
+} from "../input/input.js";
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   size?: ControlSize;
@@ -20,12 +26,16 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   const isInvalid = Boolean(invalid || ariaInvalid === true || ariaInvalid === "true");
 
   return (
-    <textarea
-      ref={ref}
-      aria-invalid={isInvalid || undefined}
-      data-invalid={isInvalid ? "" : undefined}
-      className={cn(CONTROL_BASE_CLASSES, SIZE_CLASSES[size], className)}
-      {...props}
+    <BaseField.Control
+      render={
+        <textarea
+          ref={ref}
+          {...getInvalidProps(isInvalid)}
+          className={cn(CONTROL_BASE_CLASSES, SIZE_CLASSES[size], className)}
+          {...getLabelProps(props)}
+          {...props}
+        />
+      }
     />
   );
 });

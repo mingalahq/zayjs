@@ -25,7 +25,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
     <BaseAvatar.Root
       ref={ref}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 font-semibold text-slate-700 select-none",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--zay-bg-muted,#f1f5f9)] font-semibold text-[var(--zay-fg,#334155)] select-none",
         SIZE_CLASSES[size],
         className,
       )}

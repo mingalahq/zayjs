@@ -3,7 +3,7 @@ import {
   IconArrowUp as ArrowUp,
   IconArrowsSort as ArrowUpDown,
 } from "@tabler/icons-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type MouseEvent, type ReactNode, useMemo, useState } from "react";
 import { cn } from "#utils";
 import { Pagination } from "../pagination/pagination.js";
 import { Skeleton } from "../skeleton/skeleton.js";
@@ -18,7 +18,12 @@ export interface DataTableColumn<T> {
   id: string;
   header: ReactNode;
   cell: (row: T) => ReactNode;
+  /** Value used for local sorting. */
   sortValue?: (row: T) => string | number;
+  /**
+   * Marks a column the caller sorts through `onSortChange`. `false` disables sorting even when
+   * `sortValue` is set.
+   */
   sortable?: boolean;
   className?: string;
 }
@@ -29,11 +34,72 @@ export interface DataTableProps<T> {
   getRowKey: (row: T, index: number) => string;
   loading?: boolean;
   emptyState?: ReactNode;
+  /** Rows per page, rounded down. Values below 1 disable pagination. */
   pageSize?: number;
   sort?: DataTableSort | null;
   onSortChange?: (sort: DataTableSort | null) => void;
   onRowClick?: (row: T) => void;
   className?: string;
+}
+
+const INTERACTIVE_SELECTOR = [
+  "a",
+  "button",
+  "input",
+  "label",
+  "select",
+  "summary",
+  "textarea",
+  "[role=button]",
+  "[role=checkbox]",
+  "[role=combobox]",
+  "[role=link]",
+  "[role=menuitem]",
+  "[role=radio]",
+  "[role=switch]",
+].join(",");
+
+const textCollator = new Intl.Collator("en");
+
+/** True for clicks on a control in the row, or in a menu or dialog portaled out of it. */
+function isNestedInteraction(event: MouseEvent<HTMLTableRowElement>): boolean {
+  const target = event.target as Element;
+
+  if (!event.currentTarget.contains(target)) {
+    return true;
+  }
+
+  return target.closest(INTERACTIVE_SELECTOR) !== null;
+}
+
+function isEmptySortValue(value: string | number | null | undefined): boolean {
+  return value === null || value === undefined || value === "" || Number.isNaN(value);
+}
+
+/** Orders numbers before text and keeps empty values last in both directions. */
+function compareSortValues(
+  a: string | number,
+  b: string | number,
+  dir: DataTableSort["dir"],
+): number {
+  const aEmpty = isEmptySortValue(a);
+  const bEmpty = isEmptySortValue(b);
+
+  if (aEmpty || bEmpty) {
+    return Number(aEmpty) - Number(bEmpty);
+  }
+
+  let result: number;
+
+  if (typeof a === "number" && typeof b === "number") {
+    result = a < b ? -1 : Number(a > b);
+  } else if (typeof a === "string" && typeof b === "string") {
+    result = textCollator.compare(a, b);
+  } else {
+    result = typeof a === "number" ? -1 : 1;
+  }
+
+  return dir === "asc" ? result : -result;
 }
 
 export function DataTable<T>({
@@ -60,31 +126,29 @@ export function DataTable<T>({
 
     const col = columns.find((c) => c.id === activeSort.id);
 
-    if (!col?.sortValue) {
+    if (!col?.sortValue || col.sortable === false) {
       return data;
     }
 
     const getVal = col.sortValue;
 
-    return [...data].sort((a, b) => {
-      const av = getVal(a);
-      const bv = getVal(b);
-
-      if (av === bv) {
-        return 0;
-      }
-
-      const cmp = av < bv ? -1 : 1;
-
-      return activeSort.dir === "asc" ? cmp : -cmp;
-    });
+    return [...data].sort((a, b) => compareSortValues(getVal(a), getVal(b), activeSort.dir));
   }, [data, columns, activeSort, controlledSort]);
 
-  const activePageSize = typeof pageSize === "number" && pageSize > 0 ? pageSize : null;
+  const activePageSize =
+    pageSize !== undefined && Number.isFinite(pageSize) && pageSize >= 1
+      ? Math.floor(pageSize)
+      : null;
   const totalPages = activePageSize
     ? Math.max(1, Math.ceil(sortedData.length / activePageSize))
     : 1;
   const safePage = Math.min(page, totalPages);
+
+  // Forget a page that no longer exists, so later data growth doesn't jump back to it.
+  if (!loading && page !== safePage) {
+    setPage(safePage);
+  }
+
   const pagedData = activePageSize
     ? sortedData.slice((safePage - 1) * activePageSize, safePage * activePageSize)
     : sortedData;
@@ -102,6 +166,18 @@ export function DataTable<T>({
   if (data.length === 0 && emptyState) {
     return <>{emptyState}</>;
   }
+
+  const canSortColumn = (col: DataTableColumn<T>): boolean => {
+    if (col.sortable === false) {
+      return false;
+    }
+
+    if (controlledSort !== undefined) {
+      return Boolean(onSortChange && (col.sortValue || col.sortable));
+    }
+
+    return Boolean(col.sortValue || (col.sortable && onSortChange));
+  };
 
   const toggleSort = (colId: string) => {
     setPage(1);
@@ -127,16 +203,14 @@ export function DataTable<T>({
         <TableHeader>
           <TableRow>
             {columns.map((col) => {
-              const isSortable = Boolean(col.sortValue || col.sortable);
+              const isSortable = canSortColumn(col);
               const isActiveSort = activeSort?.id === col.id;
               let ariaSort: "ascending" | "descending" | "none" | undefined;
 
-              if (isSortable) {
-                if (isActiveSort) {
-                  ariaSort = activeSort.dir === "asc" ? "ascending" : "descending";
-                } else {
-                  ariaSort = "none";
-                }
+              if (isActiveSort) {
+                ariaSort = activeSort.dir === "asc" ? "ascending" : "descending";
+              } else if (isSortable) {
+                ariaSort = "none";
               }
 
               let sortIcon = <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />;
@@ -174,7 +248,15 @@ export function DataTable<T>({
             <TableRow
               key={getRowKey(row, index)}
               tabIndex={onRowClick ? 0 : undefined}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              onClick={
+                onRowClick
+                  ? (event) => {
+                      if (!isNestedInteraction(event)) {
+                        onRowClick(row);
+                      }
+                    }
+                  : undefined
+              }
               onKeyDown={
                 onRowClick
                   ? (e) => {

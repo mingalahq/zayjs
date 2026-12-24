@@ -1,3 +1,4 @@
+import { Input as BaseInput } from "@base-ui/react/input";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import {
   IconCalendar as Calendar,
@@ -5,14 +6,26 @@ import {
   IconChevronRight as ChevronRight,
   IconX as X,
 } from "@tabler/icons-react";
-import { forwardRef, type InputHTMLAttributes, useEffect, useMemo, useState } from "react";
-import { CONTROL_BASE_CLASSES } from "#primitives/input/input";
+import {
+  type FocusEvent,
+  forwardRef,
+  type InputHTMLAttributes,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { CONTROL_BASE_CLASSES, getInvalidProps, getLabelProps } from "#primitives/input/input";
 import { cn } from "#utils";
 import { CalendarGrid } from "./calendar-grid.js";
 import {
   buildCalendarDays,
+  createLocalDate,
   type DatePickerMode,
   formatDateValue,
+  isDateValueInvalid,
+  isSupportedYear,
   MONTHS,
   normalizeHours,
   normalizeMinutes,
@@ -31,6 +44,10 @@ export interface DatePickerProps
   /** Controlled value as `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`. */
   value?: string;
   defaultValue?: string;
+  /**
+   * Receives the raw text while typing, including incomplete or out-of-range dates.
+   * Such text marks the field invalid once it loses focus.
+   */
   onValueChange?: (value: string) => void;
   /** Earliest selectable day, as `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`. */
   min?: string;
@@ -57,6 +74,8 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     min,
     max,
     disabled,
+    readOnly,
+    onBlur,
     placeholder,
     invalid,
     "aria-invalid": ariaInvalid,
@@ -64,7 +83,10 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
   },
   ref,
 ) {
-  const isInvalid = Boolean(invalid || ariaInvalid === true || ariaInvalid === "true");
+  const inputRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
+  const [hasBlurred, setHasBlurred] = useState(false);
+  const isLocked = Boolean(disabled || readOnly);
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState(defaultValue ?? "");
   const currentValue = isControlled ? value : internalValue;
@@ -100,6 +122,13 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     return maxParsed ? toDayKey(maxParsed.year, maxParsed.month, maxParsed.day) : null;
   }, [max]);
 
+  const isInvalid = Boolean(
+    invalid ||
+      ariaInvalid === true ||
+      ariaInvalid === "true" ||
+      (hasBlurred && isDateValueInvalid(currentValue, minDayKey, maxDayKey)),
+  );
+
   const emitValue = (next: string) => {
     if (!isControlled) {
       setInternalValue(next);
@@ -122,7 +151,12 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
   };
 
   const shiftMonth = (delta: number) => {
-    const next = new Date(viewYear, viewMonth + delta, 1);
+    const next = createLocalDate(viewYear, viewMonth + delta, 1);
+
+    if (!isSupportedYear(next.getFullYear())) {
+      return;
+    }
+
     setViewYear(next.getFullYear());
     setViewMonth(next.getMonth());
   };
@@ -136,8 +170,21 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     closeIfDateMode();
   };
 
+  /** Today, or the nearest allowed day when today is outside the min/max bounds. */
+  const getDefaultDay = (): Pick<ParsedDateTime, "year" | "month" | "day"> => {
+    if (minDayKey !== null && todayKey < minDayKey) {
+      return parseDateValue(minDayKey) ?? today;
+    }
+
+    if (maxDayKey !== null && todayKey > maxDayKey) {
+      return parseDateValue(maxDayKey) ?? today;
+    }
+
+    return today;
+  };
+
   const updateTime = (hours: number, minutes: number) => {
-    const base = parsed ?? today;
+    const base = parsed ?? getDefaultDay();
     emitValue(
       formatDateValue(
         {
@@ -178,35 +225,50 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     emitValue("");
   };
 
+  const clearFromInput = () => {
+    clearValue();
+    inputRef.current?.focus();
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
+    setHasBlurred(true);
+    onBlur?.(event);
+  };
+
   const defaultPlaceholder = mode === "datetime" ? "YYYY-MM-DD HH:mm" : "YYYY-MM-DD";
 
   return (
-    <BasePopover.Root open={open} onOpenChange={(nextOpen) => !disabled && setOpen(nextOpen)}>
+    <BasePopover.Root open={open} onOpenChange={(nextOpen) => !isLocked && setOpen(nextOpen)}>
       <div className="relative flex w-full items-center">
-        <input
-          ref={ref}
+        <BaseInput
+          ref={inputRef}
           type="text"
           value={currentValue}
           disabled={disabled}
           placeholder={placeholder ?? defaultPlaceholder}
-          onChange={(event) => emitValue(event.target.value)}
-          aria-invalid={isInvalid || undefined}
-          data-invalid={isInvalid ? "" : undefined}
+          readOnly={readOnly}
+          onChange={(event) => {
+            setHasBlurred(false);
+            emitValue(event.target.value);
+          }}
+          onBlur={handleBlur}
+          {...getInvalidProps(isInvalid)}
           className={cn(
             CONTROL_BASE_CLASSES,
             "w-full py-2 pl-3.5 text-sm font-normal tabular-nums",
-            currentValue && !disabled ? "pr-16" : "pr-10",
+            currentValue && !isLocked ? "pr-16" : "pr-10",
             className,
           )}
+          {...getLabelProps(props)}
           {...props}
         />
 
         <div className="absolute right-1.5 flex items-center gap-0.5">
-          {currentValue && !disabled && (
+          {currentValue && !isLocked && (
             <button
               type="button"
               aria-label="Clear date"
-              onClick={clearValue}
+              onClick={clearFromInput}
               className={cn(NAV_BUTTON_CLASSES, "h-6 w-6")}
             >
               <X className="h-3.5 w-3.5" />
@@ -214,7 +276,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
           )}
           <BasePopover.Trigger
             type="button"
-            disabled={disabled}
+            disabled={isLocked}
             aria-label={mode === "datetime" ? "Open date and time picker" : "Open date picker"}
             className={cn(NAV_BUTTON_CLASSES, "disabled:cursor-not-allowed disabled:opacity-40")}
           >
@@ -230,7 +292,10 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
           sideOffset={8}
           className="z-50 outline-none"
         >
-          <BasePopover.Popup className="w-[296px] max-w-[calc(100vw-2rem)] rounded-2xl bg-[var(--zay-bg,#ffffff)] p-3.5 text-[var(--zay-fg,#0f172a)] shadow-xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none">
+          <BasePopover.Popup
+            aria-label={mode === "datetime" ? "Choose date and time" : "Choose date"}
+            className="w-[296px] max-w-[calc(100vw-2rem)] rounded-2xl bg-[var(--zay-bg,#ffffff)] p-3.5 text-[var(--zay-fg,#0f172a)] shadow-xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none"
+          >
             <div className="flex items-center justify-between gap-2 pb-2.5">
               <button
                 type="button"
@@ -240,7 +305,10 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-xs font-semibold text-[var(--zay-fg,#0f172a)]">
+              <span
+                aria-live="polite"
+                className="text-xs font-semibold text-[var(--zay-fg,#0f172a)]"
+              >
                 {MONTHS[viewMonth]} {viewYear}
               </span>
               <button

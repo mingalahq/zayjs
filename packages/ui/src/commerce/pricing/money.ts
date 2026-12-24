@@ -38,6 +38,8 @@ export const THREE_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
 ]);
 
 const EM_DASH = "—";
+/** Highest precision every supported `Intl.NumberFormat` implementation accepts. */
+const MAX_DECIMAL_DIGITS = 20;
 const MAX_FORMATTER_CACHE_SIZE = 128;
 const formatterCache = new Map<string, Intl.NumberFormat>();
 
@@ -132,8 +134,17 @@ export function getCurrencyDecimalDigits(currencyCode: string): number {
   return 2;
 }
 
+function isValidPrecision(digits: number | undefined): digits is number {
+  return (
+    digits !== undefined && Number.isInteger(digits) && digits >= 0 && digits <= MAX_DECIMAL_DIGITS
+  );
+}
+
 export interface FormatMinorUnitsOptions {
-  /** Overrides the currency-derived precision. */
+  /**
+   * Overrides the currency-derived precision. Values other than whole numbers from 0 to 20
+   * are ignored, because scaling by them would show a wrong amount.
+   */
   decimalDigits?: number;
   locale?: string;
 }
@@ -142,20 +153,25 @@ export interface FormatMinorUnitsOptions {
  * Formats a minor-unit amount into a localized currency string.
  *
  * Handles zero-decimal (`MMK`, `JPY`), three-decimal (`KWD`, `BHD`), negative
- * amounts (normalizing `-0` to `0`), custom currency codes, and non-finite input (`—`).
+ * amounts (normalizing `-0` to `0`), custom currency codes, and
+ * non-finite amounts or blank currency codes (`—`). Invalid locales fall back to `en-US` digits
+ * followed by the currency code.
  */
 export function formatMinorUnits(
   minorAmount: number,
   currencyCode: string,
   options: FormatMinorUnitsOptions = {},
 ): string {
-  if (!Number.isFinite(minorAmount)) {
+  const upper = currencyCode.trim().toUpperCase();
+
+  if (!Number.isFinite(minorAmount) || !upper) {
     return EM_DASH;
   }
 
-  const upper = currencyCode.trim().toUpperCase() || "USD";
   const locale = options.locale ?? "en-US";
-  const decimalDigits = options.decimalDigits ?? getCurrencyDecimalDigits(upper);
+  const decimalDigits = isValidPrecision(options.decimalDigits)
+    ? options.decimalDigits
+    : getCurrencyDecimalDigits(upper);
   const rawMajor = minorAmount / 10 ** decimalDigits;
   const majorAmount = rawMajor === 0 ? 0 : rawMajor;
 

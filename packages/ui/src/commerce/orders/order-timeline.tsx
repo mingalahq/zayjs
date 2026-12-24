@@ -33,21 +33,28 @@ export function OrderTimeline({
   }
 
   return (
-    <ol className={cn("relative space-y-4 border-l border-slate-200 pl-5", className)}>
+    <ol
+      className={cn(
+        "relative space-y-4 border-l border-[var(--zay-border,#e2e8f0)] pl-5",
+        className,
+      )}
+    >
       {events.map((ev) => (
         <li key={ev.id} className="relative">
           <span
             aria-hidden="true"
             className={cn(
-              "absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full ring-4 ring-white",
+              "absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full ring-4 ring-[var(--zay-bg,#ffffff)]",
               TONE_DOT[ev.tone ?? "neutral"],
             )}
           />
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-medium text-slate-900">{ev.title}</p>
-            <time className="text-xs text-slate-400">{ev.timestamp}</time>
+            <p className="text-sm font-medium text-[var(--zay-fg,#0f172a)]">{ev.title}</p>
+            <time className="text-xs text-[var(--zay-fg-subtle,#94a3b8)]">{ev.timestamp}</time>
           </div>
-          {ev.description && <p className="mt-0.5 text-xs text-slate-500">{ev.description}</p>}
+          {ev.description && (
+            <p className="mt-0.5 text-xs text-[var(--zay-fg-muted,#64748b)]">{ev.description}</p>
+          )}
         </li>
       ))}
     </ol>

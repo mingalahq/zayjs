@@ -51,11 +51,11 @@ export function NumberInput({
     >
       <BaseNumberField.Group
         data-invalid={invalid ? "" : undefined}
-        className="flex w-full items-center overflow-hidden rounded-xl bg-slate-50 ring-1 ring-slate-900/10 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900 data-[invalid]:ring-rose-500"
+        className="flex w-full items-center overflow-hidden rounded-xl bg-[var(--zay-bg-subtle,#f8fafc)] ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] focus-within:bg-[var(--zay-bg,#ffffff)] focus-within:ring-2 focus-within:ring-[var(--zay-ring,#0f172a)] data-[invalid]:ring-[var(--zay-danger,#f43f5e)]"
       >
         <BaseNumberField.Decrement
           aria-label="Decrease value"
-          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center text-[var(--zay-fg-muted,#64748b)] transition hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Minus className="h-3.5 w-3.5" />
         </BaseNumberField.Decrement>
@@ -63,11 +63,11 @@ export function NumberInput({
           aria-label={ariaLabel}
           aria-invalid={invalid || undefined}
           placeholder={placeholder}
-          className="h-9 w-full min-w-0 bg-transparent px-2 text-center text-sm text-slate-900 tabular-nums outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-9 w-full min-w-0 bg-transparent px-2 text-center text-sm text-[var(--zay-fg,#0f172a)] tabular-nums outline-none placeholder:text-[var(--zay-fg-subtle,#94a3b8)] disabled:cursor-not-allowed disabled:opacity-50"
         />
         <BaseNumberField.Increment
           aria-label="Increase value"
-          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center text-[var(--zay-fg-muted,#64748b)] transition hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Plus className="h-3.5 w-3.5" />
         </BaseNumberField.Increment>

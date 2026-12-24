@@ -36,7 +36,20 @@ const POSITION_CLASSES: Record<ToastPosition, string> = {
   "bottom-left": "bottom-4 left-4 sm:bottom-5 sm:left-5",
 };
 
-const ToastDedupeContext = createContext<Map<string, string> | null>(null);
+interface ToastContextValue {
+  activeDedupeMap: Map<string, string>;
+  defaultTimeout?: number;
+}
+
+const ToastContext = createContext<ToastContextValue | null>(null);
+
+function resolveToastTimeout(type: ToastType, defaultTimeout: number | undefined): number {
+  if (type === "loading") {
+    return TOAST_TIMEOUTS.loading;
+  }
+
+  return defaultTimeout ?? TOAST_TIMEOUTS[type];
+}
 
 function normalizePromiseMessage<TArg>(
   spec: ToastPromiseMessage<TArg>,
@@ -82,47 +95,53 @@ function ToastViewportRenderer({ position }: { position: ToastPosition }) {
               role={isAlert ? "alert" : "status"}
               aria-live={isAlert ? "assertive" : "polite"}
               aria-atomic="true"
-              className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-lg ring-1 ring-slate-900/10"
+              className="flex items-start gap-3 rounded-2xl bg-[var(--zay-bg,#ffffff)] p-4 shadow-lg ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))]"
             >
               {toastType === "success" && (
                 <CheckCircle2
                   aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zay-success,#059669)]"
                 />
               )}
               {toastType === "error" && (
-                <XCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <XCircle
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zay-danger,#e11d48)]"
+                />
               )}
               {toastType === "warning" && (
                 <TriangleAlert
                   aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zay-warning,#d97706)]"
                 />
               )}
               {toastType === "info" && (
-                <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+                <Info
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zay-accent,#4f46e5)]"
+                />
               )}
               {toastType === "loading" && (
                 <Loader2
                   aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-slate-500"
+                  className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[var(--zay-fg-muted,#64748b)]"
                 />
               )}
               <div className="min-w-0 flex-1">
                 {t.title && (
-                  <BaseToast.Title className="text-sm font-semibold text-slate-900">
+                  <BaseToast.Title className="text-sm font-semibold text-[var(--zay-fg,#0f172a)]">
                     {t.title}
                   </BaseToast.Title>
                 )}
                 {t.description && (
-                  <BaseToast.Description className="mt-0.5 text-xs text-slate-500">
+                  <BaseToast.Description className="mt-0.5 text-xs text-[var(--zay-fg-muted,#64748b)]">
                     {t.description}
                   </BaseToast.Description>
                 )}
               </div>
               <BaseToast.Close
                 aria-label="Dismiss notification"
-                className="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                className="cursor-pointer rounded-lg p-1 text-[var(--zay-fg-subtle,#94a3b8)] hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg-muted,#475569)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zay-ring,#0f172a)]"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </BaseToast.Close>
@@ -134,26 +153,28 @@ function ToastViewportRenderer({ position }: { position: ToastPosition }) {
   );
 }
 
-export function ToastProvider({
-  children,
-  position = "top-center",
-  timeout = 4000,
-}: ToastProviderProps) {
+export function ToastProvider({ children, position = "top-center", timeout }: ToastProviderProps) {
   const [activeDedupeMap] = useState(() => new Map<string, string>());
+  const contextValue = useMemo(
+    () => ({ activeDedupeMap, defaultTimeout: timeout }),
+    [activeDedupeMap, timeout],
+  );
 
   return (
-    <ToastDedupeContext.Provider value={activeDedupeMap}>
+    <ToastContext.Provider value={contextValue}>
       <BaseToast.Provider timeout={timeout}>
         {children}
         <ToastViewportRenderer position={position} />
       </BaseToast.Provider>
-    </ToastDedupeContext.Provider>
+    </ToastContext.Provider>
   );
 }
 
 export function useToast(): { toast: ToastController } {
   const manager = BaseToast.useToastManager();
-  const activeDedupeMap = useContext(ToastDedupeContext);
+  const context = useContext(ToastContext);
+  const activeDedupeMap = context?.activeDedupeMap;
+  const defaultTimeout = context?.defaultTimeout;
 
   const toast = useMemo<ToastController>(() => {
     const emit = (opts: ToastOptions): string => {
@@ -168,7 +189,7 @@ export function useToast(): { toast: ToastController } {
         title: opts.title,
         description: opts.description,
         type: opts.type,
-        timeout: opts.timeout ?? TOAST_TIMEOUTS[opts.type],
+        timeout: opts.timeout ?? resolveToastTimeout(opts.type, defaultTimeout),
         onRemove: () => {
           if (activeDedupeMap?.get(dedupeKey) === id) {
             activeDedupeMap.delete(dedupeKey);
@@ -225,7 +246,7 @@ export function useToast(): { toast: ToastController } {
           type: "success",
           title: successSpec.title,
           description: successSpec.description,
-          timeout: TOAST_TIMEOUTS.success,
+          timeout: resolveToastTimeout("success", defaultTimeout),
         });
 
         return result;
@@ -235,7 +256,7 @@ export function useToast(): { toast: ToastController } {
           type: "error",
           title: errorSpec.title,
           description: errorSpec.description,
-          timeout: TOAST_TIMEOUTS.error,
+          timeout: resolveToastTimeout("error", defaultTimeout),
         });
 
         throw err;
@@ -243,7 +264,7 @@ export function useToast(): { toast: ToastController } {
     };
 
     return controller;
-  }, [manager, activeDedupeMap]);
+  }, [manager, activeDedupeMap, defaultTimeout]);
 
   return { toast };
 }

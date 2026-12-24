@@ -40,11 +40,17 @@ function buildPageRange(current: number, total: number, siblingCount = 1): PageE
   return entries;
 }
 
-export function Pagination({ page, totalPages, onPageChange, className }: PaginationProps) {
+export function Pagination({
+  page: requestedPage,
+  totalPages,
+  onPageChange,
+  className,
+}: PaginationProps) {
   if (totalPages <= 1) {
     return null;
   }
 
+  const page = Math.min(Math.max(1, requestedPage), totalPages);
   const pages = buildPageRange(page, totalPages);
 
   return (

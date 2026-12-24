@@ -13,9 +13,9 @@ export interface StatCardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const TREND_CLASSES: Record<StatTrend, string> = {
-  up: "text-emerald-600",
-  down: "text-rose-600",
-  neutral: "text-slate-500",
+  up: "text-[var(--zay-success,#059669)]",
+  down: "text-[var(--zay-danger,#e11d48)]",
+  neutral: "text-[var(--zay-fg-muted,#64748b)]",
 };
 
 export function StatCard({

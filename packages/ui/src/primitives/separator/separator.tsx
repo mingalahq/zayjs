@@ -15,7 +15,7 @@ export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(function Sep
       ref={ref}
       orientation={orientation}
       className={cn(
-        "shrink-0 bg-slate-200",
+        "shrink-0 bg-[var(--zay-border,#e2e8f0)]",
         orientation === "horizontal" ? "h-px w-full" : "h-full w-px",
         className,
       )}

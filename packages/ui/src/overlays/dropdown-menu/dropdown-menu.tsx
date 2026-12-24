@@ -41,7 +41,7 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuConten
           <BaseMenu.Popup
             ref={ref}
             className={cn(
-              "min-w-44 rounded-xl bg-white p-1.5 shadow-xl ring-1 ring-slate-900/10 outline-none",
+              "min-w-44 rounded-xl bg-[var(--zay-bg,#ffffff)] p-1.5 shadow-xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none",
               className,
             )}
             {...props}
@@ -79,8 +79,10 @@ export function DropdownMenuItem({
         onClick?.();
       }}
       className={cn(
-        "flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none transition data-[highlighted]:bg-slate-100 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40",
-        destructive ? "text-rose-600" : "text-slate-700 data-[highlighted]:text-slate-900",
+        "flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none transition data-[highlighted]:bg-[var(--zay-bg-muted,#f1f5f9)] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40",
+        destructive
+          ? "text-[var(--zay-danger,#e11d48)]"
+          : "text-[var(--zay-fg,#334155)] data-[highlighted]:text-[var(--zay-fg,#0f172a)]",
         className,
       )}
     >
@@ -90,7 +92,9 @@ export function DropdownMenuItem({
 }
 
 export function DropdownMenuSeparator({ className }: { className?: string }) {
-  return <BaseMenu.Separator className={cn("my-1 h-px bg-slate-100", className)} />;
+  return (
+    <BaseMenu.Separator className={cn("my-1 h-px bg-[var(--zay-bg-muted,#f1f5f9)]", className)} />
+  );
 }
 
 export function DropdownMenuLabel({
@@ -102,7 +106,10 @@ export function DropdownMenuLabel({
 }) {
   return (
     <div
-      className={cn("px-2.5 py-1 text-[11px] font-semibold text-slate-400 uppercase", className)}
+      className={cn(
+        "px-2.5 py-1 text-[11px] font-semibold text-[var(--zay-fg-subtle,#94a3b8)] uppercase",
+        className,
+      )}
     >
       {children}
     </div>

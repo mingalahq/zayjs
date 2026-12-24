@@ -1,3 +1,4 @@
+import { Field as BaseField } from "@base-ui/react/field";
 import { useState } from "react";
 import { cn } from "#utils";
 import { DatePicker } from "../date-picker/date-picker.js";
@@ -39,27 +40,35 @@ export function DateRangePicker({
     onValueChange?.(next);
   };
 
+  // A `Field` supports one control, so each input gets its own scope to keep its id unique.
   return (
     <div className={cn("flex flex-col gap-2 sm:flex-row sm:items-center", className)}>
-      <DatePicker
-        aria-label={fromLabel}
-        value={current.from ?? ""}
-        max={current.to || undefined}
-        disabled={disabled}
-        invalid={invalid}
-        onValueChange={(from) => update({ ...current, from })}
-      />
-      <span aria-hidden="true" className="hidden text-xs text-slate-400 sm:inline">
+      <BaseField.Root className="w-full min-w-0">
+        <DatePicker
+          aria-label={fromLabel}
+          value={current.from ?? ""}
+          max={current.to || undefined}
+          disabled={disabled}
+          invalid={invalid}
+          onValueChange={(from) => update({ ...current, from })}
+        />
+      </BaseField.Root>
+      <span
+        aria-hidden="true"
+        className="hidden text-xs text-[var(--zay-fg-subtle,#94a3b8)] sm:inline"
+      >
         →
       </span>
-      <DatePicker
-        aria-label={toLabel}
-        value={current.to ?? ""}
-        min={current.from || undefined}
-        disabled={disabled}
-        invalid={invalid}
-        onValueChange={(to) => update({ ...current, to })}
-      />
+      <BaseField.Root className="w-full min-w-0">
+        <DatePicker
+          aria-label={toLabel}
+          value={current.to ?? ""}
+          min={current.from || undefined}
+          disabled={disabled}
+          invalid={invalid}
+          onValueChange={(to) => update({ ...current, to })}
+        />
+      </BaseField.Root>
     </div>
   );
 }

@@ -25,6 +25,7 @@ export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(
     onRemove,
     removeLabel = "Remove",
     type = "button",
+    disabled,
     children,
     ...props
   },
@@ -46,8 +47,9 @@ export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(
         <button
           type="button"
           aria-label={removeLabel}
+          disabled={disabled}
           onClick={onRemove}
-          className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-70 transition hover:bg-black/10 hover:opacity-100"
+          className="relative inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-70 transition before:absolute before:-inset-1 before:content-[''] hover:bg-black/10 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <X className="h-3 w-3" aria-hidden="true" />
         </button>
@@ -59,6 +61,7 @@ export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(
     <BaseButton
       ref={ref}
       type={type}
+      disabled={disabled}
       aria-pressed={active}
       className={cn(
         "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zay-ring,#0f172a)] focus-visible:ring-offset-1",

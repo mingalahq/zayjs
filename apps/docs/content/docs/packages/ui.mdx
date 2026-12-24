@@ -67,8 +67,9 @@ Compound components also export their parts and prop types (for example `DialogC
 | `DialogModal` | Modal wrapper for forms: `open`, `onClose`, `ariaLabel`, `children` |
 | `AlertDialog` | Confirmation dialog for destructive actions: `open`, `defaultOpen`, `onOpenChange`, composed with `AlertDialogContent`, `AlertDialogTitle`, `AlertDialogAction`, and related parts |
 | `Combobox` | Supports `filterMode="client"` or `filterMode="server"` with `onInputValueChange` and `loading` for async pickers; `leadingContent` and `inputClassName` support inline selected tokens |
-| `DataTable` | Typed `columns: DataTableColumn<T>[]`, `data`, `getRowKey`, `sort`, `onSortChange`, `loading`, `emptyState` |
-| `ToastProvider` / `useToast()` | `toast.success()`, `toast.error()`, `toast.warning()`, `toast.info()`, `toast.loading()`, `toast.promise()`, `toast.dismiss()` |
+| `DataTable` | Typed `columns: DataTableColumn<T>[]`, `data`, `getRowKey`, `sort`, `onSortChange`, `loading`, `emptyState`, `pageSize`, `onRowClick`; local sorting needs `sortValue` and keeps empty values last |
+| `ToastProvider` / `useToast()` | `toast.success()`, `toast.error()`, `toast.warning()`, `toast.info()`, `toast.loading()`, `toast.promise()`, `toast.dismiss()`; the provider `timeout` applies to toasts without their own, except loading toasts |
+| `DatePicker` / `DateTimePicker` | `value`, `defaultValue`, `onValueChange`, `min`, `max`, `invalid`; `onValueChange` receives raw text while typing, and impossible or out-of-range dates are marked invalid on blur |
 | `StatusBadge` / `ZayLogo` | Semantic status indicator and the ZayJS brand mark |
 
 ## Usage
@@ -115,7 +116,8 @@ import { Combobox } from "@zay/ui/forms";
 
 ## Integration
 
-- Theming: override `--zay-primary`, `--zay-accent`, or `--zay-radius-*` in your app stylesheet after importing `@zay/ui/tokens.css`; toggle `.dark` or `data-theme="dark"` for dark mode.
+- Theming: override color tokens such as `--zay-primary`, `--zay-bg`, or `--zay-border` in your app stylesheet after importing `@zay/ui/tokens.css`; toggle `.dark` or `data-theme="dark"` for dark mode. `Badge`, `Alert`, status dots, and dialog backdrops use fixed colors, and no component reads the radius or shadow tokens.
+- Forms: `Field` connects its label, hint, and error to one text input, `Textarea`, date picker, or `CurrencyInput`.
 - Error messages: pair `useToast()` with `getUserErrorMessage(err)` from `@zay/utils` to surface safe API messages.
 
 ## Stability

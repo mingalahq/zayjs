@@ -84,14 +84,18 @@ export const RadioGroupItem = forwardRef<HTMLButtonElement, RadioGroupItemProps>
           id={controlId}
           value={value}
           disabled={disabled}
-          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 data-[checked]:ring-slate-900"
+          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--zay-bg,#ffffff)] ring-1 ring-[var(--zay-fg-subtle,#cbd5e1)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zay-ring,#0f172a)] data-[checked]:ring-[var(--zay-ring,#0f172a)]"
         >
-          <Radio.Indicator className="h-2 w-2 rounded-full bg-slate-900" />
+          <Radio.Indicator className="h-2 w-2 rounded-full bg-[var(--zay-primary,#0f172a)]" />
         </Radio.Root>
         {(label || description) && (
-          <span className="text-sm leading-snug text-slate-700">
+          <span className="text-sm leading-snug text-[var(--zay-fg,#334155)]">
             {label && <span className="block">{label}</span>}
-            {description && <span className="block text-xs text-slate-400">{description}</span>}
+            {description && (
+              <span className="block text-xs text-[var(--zay-fg-subtle,#94a3b8)]">
+                {description}
+              </span>
+            )}
           </span>
         )}
       </label>
