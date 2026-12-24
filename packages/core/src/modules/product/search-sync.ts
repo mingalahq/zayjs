@@ -1,5 +1,5 @@
 import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
-import { getErrorMessage } from "@zay/utils";
+import { getDiagnosticMessage } from "#kernel/diagnostics";
 import { zayLogger } from "#kernel/logger";
 import type { ProductService } from "./product-service.js";
 
@@ -43,7 +43,7 @@ export function registerProductSearchSubscribers(
     } catch (err) {
       zayLogger.error(
         `[zay:product] Failed to index product "${productId}" in search provider:`,
-        getErrorMessage(err),
+        getDiagnosticMessage(err),
       );
     }
   };
@@ -56,7 +56,7 @@ export function registerProductSearchSubscribers(
     } catch (err) {
       zayLogger.error(
         `[zay:product] Failed to delete product "${productId}" from search provider:`,
-        getErrorMessage(err),
+        getDiagnosticMessage(err),
       );
     }
   });

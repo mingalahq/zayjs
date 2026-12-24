@@ -9,9 +9,9 @@ import type {
   ZayModuleDeclaration,
   ZayModuleEntry,
 } from "@zay/module-sdk";
-import { getErrorMessage } from "@zay/utils";
 import type { Hono } from "hono";
 import type { ZayHonoEnv } from "../rbac/middleware.js";
+import { getDiagnosticMessage } from "./diagnostics.js";
 import { importPackageFromWorkspace } from "./loader-utils.js";
 
 export class ModuleServiceRegistry implements ModuleServiceRegistryLike {
@@ -159,7 +159,7 @@ async function importLocalModule(
   }
 
   if (sawTsOnlyError) {
-    const reason = getErrorMessage(sawTsOnlyError);
+    const reason = getDiagnosticMessage(sawTsOnlyError);
     throw new Error(
       `Local TypeScript module "${specifier}" could not be executed in the current Node runtime. Build it to dist/index.js for production or run with a TypeScript loader (tsx). Cause: ${reason}`,
     );
@@ -185,7 +185,7 @@ export async function resolveModuleDeclaration(
       ? await importLocalModule(specifier, baseDir)
       : await importPackageFromWorkspace(specifier, baseDir);
   } catch (err) {
-    const reason = getErrorMessage(err);
+    const reason = getDiagnosticMessage(err);
     throw new Error(`Failed to resolve Zay module "${specifier}": ${reason}`);
   }
 

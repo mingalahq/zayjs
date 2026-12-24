@@ -82,3 +82,94 @@ describe("safe user error mapping", () => {
     });
   });
 });
+
+describe("isInternalErrorMessage", () => {
+  it.each([
+    "connect failed postgres://admin:s3cret@db.internal:5432/zay",
+    "redis://:pw@10.0.0.4:6379 unreachable",
+    "Fetch https://user:pass@example.com/hook failed",
+    "Invalid Authorization: Bearer abc123.def456",
+    "Key sk_zay_0123456789abcdef rejected",
+    "Bad signature for whsec_0123456789abcdef",
+    "Jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig rejected",
+    "JWT_SECRET=hunter2 is too short",
+    'Invalid payload {"password":"hunter2"}',
+  ])("hides credentials in %j", (message) => {
+    expect(isInternalErrorMessage(message)).toBe(true);
+  });
+
+  it.each([
+    'Failed query: select "id" from "zay_order"',
+    'select "id", "email" from "zay_customer" where "id" = $1',
+    "select id\nfrom users",
+    "delete from zay_cart where id = 1",
+    "update zay_cart set total = 0",
+    'column "x" of relation "zay_order" does not exist',
+    "password authentication failed for user zay",
+    "Cannot read properties of undefined (reading 'id')",
+    "order.total is not a function",
+    "Unexpected token < in JSON at position 0",
+    "Cannot find module './dist/index.js'",
+    "getaddrinfo EAI_AGAIN db",
+    "ENOENT: no such file or directory, open '/etc/zay.json'",
+    "failed at file:///opt/zay/index.js:1:2",
+    "D:\\srv\\zay\\index.ts",
+  ])("hides technical details in %j", (message) => {
+    expect(isInternalErrorMessage(message)).toBe(true);
+  });
+
+  it.each([
+    "Password must be at least 8 characters.",
+    "Token is required.",
+    "This API key token is invalid.",
+    "Bearer authentication is required.",
+    "Please select one item from the list.",
+    "Select a product from the catalog.",
+    "Delete from the list first.",
+    "Unable to update inventory set for this store.",
+    "Create table reservation failed because the table is taken.",
+    'Role "Manager" already exists.',
+    "Metadata is not valid JSON.",
+    "Shipping price is not defined for this region.",
+    "Use an https URL such as https://example.com/home/sale/ instead.",
+    "Open /settings/regions to continue.",
+    "SKU must be unique (error at row 3:14).",
+  ])("keeps the user-facing message %j", (message) => {
+    expect(isInternalErrorMessage(message)).toBe(false);
+    expect(getUserErrorMessage({ code: "VALIDATION_ERROR", message })).toBe(message);
+  });
+
+  it("stays fast on input crafted to slow down the SQL patterns", () => {
+    const crafted = [
+      `Cart "select${" ".repeat(1900)}x" not found`,
+      `select ${"a,".repeat(900)}`,
+      "SELECT ".repeat(280),
+      "select".padEnd(2_000_000, " "),
+    ];
+    const startedAt = performance.now();
+
+    for (const message of crafted) {
+      isInternalErrorMessage(message);
+    }
+
+    // The previous pattern needed several seconds for the first message alone.
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
+
+  it("treats very long messages as internal", () => {
+    expect(isInternalErrorMessage("a".repeat(2000))).toBe(false);
+    expect(isInternalErrorMessage("a".repeat(2001))).toBe(true);
+  });
+});
+
+describe("network wording", () => {
+  it("only means a connection failure when no server answered", () => {
+    const message = "Network error rate must be below 5.";
+
+    expect(getUserErrorMessage({ code: "VALIDATION_ERROR", status: 422, message })).toBe(message);
+    expect(getUserErrorMessage({ status: 422, message })).toBe(message);
+    expect(getUserErrorMessage({ status: 0, message: "Failed to fetch" })).toContain(
+      "Unable to reach the server",
+    );
+  });
+});

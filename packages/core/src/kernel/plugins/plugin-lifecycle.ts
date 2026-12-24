@@ -1,4 +1,4 @@
-import { getErrorMessage } from "@zay/utils";
+import { getDiagnosticMessage } from "../diagnostics.js";
 import type { ExtensionResourceLedger } from "../lifecycle.js";
 import type { ZayLogger } from "../logger.js";
 import type { ActivePluginRecord, LoadedPluginSummary, PluginLoaderDeps } from "./types.js";
@@ -31,7 +31,7 @@ export async function invokePluginTeardownOnce(
 
     return undefined;
   } catch (err) {
-    const errorMessage = getErrorMessage(err);
+    const errorMessage = getDiagnosticMessage(err);
 
     if (context === "rollback") {
       logger.warn(
@@ -53,7 +53,7 @@ async function rollbackPluginLedger(
 
   for (const failure of failures) {
     logger.warn(`[zay:plugin] Rollback failed for "${pluginName}" (${failure.label})`, {
-      error: getErrorMessage(failure.error),
+      error: getDiagnosticMessage(failure.error),
     });
   }
 }

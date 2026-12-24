@@ -1,5 +1,4 @@
 import type { LoadedModuleSummary, ProviderKind, ZayConfig } from "@zay/module-sdk";
-import { getErrorMessage } from "@zay/utils";
 import {
   createAdminAuth,
   createCustomerAuth,
@@ -8,6 +7,7 @@ import {
 import { createKernelMetaAdminRouter } from "#modules/platform/kernel-meta-routes";
 import { registerProductSearchSubscribers } from "#modules/product/search-sync";
 import { createKernelContainer } from "./container.js";
+import { getDiagnosticMessage } from "./diagnostics.js";
 import { ExtensionLifecycleTracker } from "./lifecycle.js";
 import { zayLogger } from "./logger.js";
 import { ModuleLoader } from "./module-loader.js";
@@ -416,7 +416,7 @@ export async function createZayKernel(
           try {
             await fn();
           } catch (err) {
-            errors.push(`${label}: ${getErrorMessage(err)}`);
+            errors.push(`${label}: ${getDiagnosticMessage(err)}`);
           }
         };
 

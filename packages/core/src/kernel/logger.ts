@@ -1,4 +1,4 @@
-import { getErrorMessage } from "@zay/utils";
+import { getDiagnosticMessage } from "./diagnostics.js";
 
 /**
  * Pluggable structured logger contract for `@zay/core` lifecycle, loaders, and
@@ -71,6 +71,6 @@ export function logNonCriticalError(
   logger: ZayLogger = zayLogger,
 ): void {
   logger.warn(`[zay:${scope}] Non-critical operation failed`, {
-    error: getErrorMessage(error),
+    error: getDiagnosticMessage(error),
   });
 }

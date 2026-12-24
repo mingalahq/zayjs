@@ -1,7 +1,7 @@
 import { respond } from "@zay/module-sdk";
 import { type RateLimitConsumeResult, type RateLimitStore, ZAY_ERROR_CODES } from "@zay/types";
-import { getErrorMessage } from "@zay/utils";
 import type { Context, MiddlewareHandler } from "hono";
+import { getDiagnosticMessage } from "#kernel/diagnostics";
 import { type ZayLogger, zayLogger } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
@@ -139,7 +139,7 @@ export function createRateLimitMiddleware(
     try {
       result = await activeStore.consume(key, windowMs, maxRequests);
     } catch (err) {
-      const errorMessage = getErrorMessage(err);
+      const errorMessage = getDiagnosticMessage(err);
       logger.warn(
         "[zay:rate-limit] Store error; falling back to local in-memory limiter:",
         errorMessage,

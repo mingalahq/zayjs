@@ -1,6 +1,7 @@
 import { cartPaymentCollectionLink, orderPaymentCollectionLink } from "@zay/db/internal";
 import type { CartDTO, OrderDTO, PaymentCollectionDTO, PaymentRecordDTO } from "@zay/types";
-import { formatOrderNumber, getErrorMessage } from "@zay/utils";
+import { formatOrderNumber } from "@zay/utils";
+import { getDiagnosticMessage } from "#kernel/diagnostics";
 import { logNonCriticalError, zayLogger } from "#kernel/logger";
 import {
   buildAtomicAllocationRequests,
@@ -64,7 +65,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         await deps.cartService.markCompleted(input.cartId, null).catch((unclaimErr) => {
           zayLogger.error(
             "[zay:workflow] Failed to unclaim cart after checkout repricing failure",
-            { cartId: input.cartId, error: getErrorMessage(unclaimErr) },
+            { cartId: input.cartId, error: getDiagnosticMessage(unclaimErr) },
           );
         });
         throw err;

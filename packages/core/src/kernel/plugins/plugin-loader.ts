@@ -4,9 +4,10 @@ import {
   type ZayPluginEntry,
   zayPluginMetadataSchema,
 } from "@zay/types";
-import { getErrorMessage, satisfiesSemverRange } from "@zay/utils";
+import { satisfiesSemverRange } from "@zay/utils";
 import type { Hono } from "hono";
 import type { ZayHonoEnv } from "#rbac/middleware";
+import { getDiagnosticMessage } from "../diagnostics.js";
 import { importPackageFromWorkspace, sortByManifestDependencies } from "../loader-utils.js";
 import { type ZayLogger, zayLogger } from "../logger.js";
 import { ModuleRouteDispatcher } from "../modules/module-route-dispatcher.js";
@@ -53,7 +54,7 @@ async function resolvePluginDeclaration(
   try {
     loadedModule = await importPackageFromWorkspace(specifier);
   } catch (err) {
-    const reason = getErrorMessage(err);
+    const reason = getDiagnosticMessage(err);
     throw new Error(`Failed to resolve Zay plugin "${specifier}": ${reason}`);
   }
 

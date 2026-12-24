@@ -49,17 +49,77 @@ const HTTP_STATUS_MESSAGES: Record<number, string> = {
   429: "Too many requests. Please wait a moment and try again.",
 };
 
-const INTERNAL_ERROR_PATTERNS: readonly RegExp[] = [
-  /violates (foreign key|unique|not-null|check) constraint/i,
+/** Longer messages are never user-facing copy, and the limit keeps pattern matching fast. */
+const MAX_USER_MESSAGE_LENGTH = 2000;
+
+const SQL_PATTERNS: readonly RegExp[] = [
+  /violates (?:foreign key|unique|not-null|check|exclusion) constraint/i,
   /syntax error at or near/i,
-  /relation "[^"]+" does not exist/i,
-  /column "[^"]+" does not exist/i,
-  /\b(SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+["`\w.]+\s+SET|DELETE\s+FROM|DROP\s+TABLE|ALTER\s+TABLE)\b/i,
-  /\b(ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ECONNRESET|EPIPE)\b/i,
-  /\b(TypeError|ReferenceError|SyntaxError|RangeError):/,
-  /\bat\s+[\w.$<>]+\s+\([^)]+:\d+:\d+\)/,
-  /(?:\/Users\/|\/var\/|C:\\|\/home\/[^/\s]+\/|\/app\/(?:src|dist|node_modules)\/)/,
+  /\b(?:relation|column) "[^"]+"(?: of relation "[^"]+")? (?:does not exist|already exists)/i,
+  /\bfailed query:/i,
+  /\binvalid input syntax for type\b/i,
+  /\b(?:deadlock detected|password authentication failed|could not serialize access)\b/i,
+  // Uppercase keywords are SQL. Lowercase ones also need SQL structure, because sentences such
+  // as "Please select one item from the list" are normal copy.
+  /\bSELECT\b[\s\S]*?\bFROM\b/,
+  /\bselect\s+[\w."`()*]+(?:\s*,\s*[\w."`()*]+)*\s+from\s+(?!(?:the|this|these|that|those|your|our|a|an)\b)["`\w]/i,
+  /\binsert\s+into\s+["`\w.]+\s*(?:\(|values\b|select\b|default\b)/i,
+  /\bUPDATE\s+["`\w.]+\s+SET\b/,
+  /\bupdate\s+["`\w.]+\s+set\s+["`\w.]+\s*=/i,
+  /\bdelete\s+from\s+(?!(?:the|this|these|that|those|your|our|a|an)\b)["`\w]/i,
+  /\b(?:drop|alter)\s+table\b/i,
 ];
+
+const RUNTIME_PATTERNS: readonly RegExp[] = [
+  /\b(?:TypeError|ReferenceError|SyntaxError|RangeError|AggregateError|URIError|EvalError):/,
+  /\bcannot (?:read|set) propert(?:y|ies) (?:of|'|")/i,
+  /\bis not (?:a function|a constructor|iterable)\b/i,
+  /\bunexpected (?:token|end of JSON)\b/i,
+  /\bcannot find (?:module|package) ['"]/i,
+  /\b(?:ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|EPIPE|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|EADDRINUSE)\b/i,
+  /\b(?:ENOENT|EACCES|EPERM|EEXIST|EISDIR|ENOTDIR|EMFILE|ENOSPC)\b/,
+];
+
+const PATH_PATTERNS: readonly RegExp[] = [
+  /\bat\s+(?:async\s+)?[\w.$<>]+\s+\([^)]+:\d+:\d+\)/,
+  /\bfile:\/\/\//i,
+  // The leading boundary keeps URL paths such as https://example.com/home/sale/ visible.
+  /(?:^|[^\w-])\/(?:Users|var|etc|usr|opt|srv|tmp|private)\//,
+  /(?:^|[^\w-])\/(?:home|root)\/[^/\s]+\//,
+  /\/app\/(?:src|dist|node_modules)\//,
+  /\bnode_modules[\\/]/,
+  /\b[A-Za-z]:\\/,
+];
+
+const SECRET_PATTERNS: readonly RegExp[] = [
+  // Credentials inside a URL, and any datastore URL.
+  /:\/\/[^\s/@:]*:[^\s/@]+@/,
+  /\b(?:postgres(?:ql)?|mysql|rediss?|mongodb(?:\+srv)?|amqps?):\/\//i,
+  // Tokens contain digits, so "Bearer authentication is required" stays visible.
+  /\bbearer\s+(?=\S*\d)[\w.~+/=-]{8,}/i,
+  /\beyJ[\w-]{5,}\.[\w-]+/,
+  /\b(?:sk|rk)_[a-z]+_\w{6,}/i,
+  /\bwhsec_\w{6,}/i,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\bgh[pousr]_\w{20,}/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY/,
+  /(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key)["']?\s?=\s?\S/i,
+  /["'](?:password|passwd|secret|token|api[_-]?key|access[_-]?key)["']\s?:\s?["']/i,
+];
+
+const INTERNAL_ERROR_PATTERNS: readonly RegExp[] = [
+  ...SQL_PATTERNS,
+  ...RUNTIME_PATTERNS,
+  ...PATH_PATTERNS,
+  ...SECRET_PATTERNS,
+];
+
+/** Codes whose server message explains what to fix, so it is preferred when it is safe. */
+const CODES_WITH_SPECIFIC_MESSAGES: ReadonlySet<string> = new Set([
+  "VALIDATION_ERROR",
+  "INVALID_INPUT",
+  "CONFLICT",
+]);
 
 const NETWORK_ERROR_PATTERNS: readonly RegExp[] = [
   /failed to fetch/i,
@@ -70,10 +130,18 @@ const NETWORK_ERROR_PATTERNS: readonly RegExp[] = [
 ];
 
 /**
- * Returns `true` when a raw message contains SQL, stack traces, file paths, or
- * low-level runtime details that must not be shown directly to end users.
+ * Returns `true` when a raw message contains SQL, stack traces, file paths, credentials, or
+ * low-level runtime details that must not be shown directly to end users. Messages longer
+ * than 2,000 characters are always treated as internal.
+ *
+ * This is a safety net based on known patterns, not a guarantee: servers must still avoid
+ * putting secrets in client-facing messages.
  */
 export function isInternalErrorMessage(message: string): boolean {
+  if (message.length > MAX_USER_MESSAGE_LENGTH) {
+    return true;
+  }
+
   return INTERNAL_ERROR_PATTERNS.some((pattern) => pattern.test(message));
 }
 
@@ -128,7 +196,7 @@ function extractRawErrorDetails(error: unknown): {
  *
  * - Maps known backend error codes and HTTP status codes to clear messages.
  * - Detects network connectivity failures.
- * - Redacts SQL/database errors, stack traces, and internal paths.
+ * - Redacts SQL/database errors, stack traces, internal paths, and credentials.
  */
 export function getUserErrorMessage(
   error: unknown,
@@ -136,20 +204,13 @@ export function getUserErrorMessage(
 ): string {
   const { code, status, message } = extractRawErrorDetails(error);
 
-  if (message && isNetworkErrorMessage(message)) {
-    return "Unable to reach the server. Check your connection and try again.";
-  }
-
   if (code) {
     const normalizedCode = code.trim().toUpperCase();
     const mappedByCode = ERROR_CODE_MESSAGES[normalizedCode];
 
     if (mappedByCode) {
-      // For validation/conflict errors, prefer a clean server message if it is safe and specific
       if (
-        (normalizedCode === "VALIDATION_ERROR" ||
-          normalizedCode === "INVALID_INPUT" ||
-          normalizedCode === "CONFLICT") &&
+        CODES_WITH_SPECIFIC_MESSAGES.has(normalizedCode) &&
         message &&
         !isInternalErrorMessage(message)
       ) {
@@ -158,6 +219,11 @@ export function getUserErrorMessage(
 
       return mappedByCode;
     }
+  }
+
+  // A real HTTP status means the server answered, so its wording is not a connection failure.
+  if (!status && message && isNetworkErrorMessage(message)) {
+    return "Unable to reach the server. Check your connection and try again.";
   }
 
   if (typeof status === "number") {

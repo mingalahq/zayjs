@@ -248,3 +248,15 @@ describe("5xx error codes", () => {
     });
   });
 });
+
+describe("respond.error message safety", () => {
+  it.each([
+    ["Please select one item from the list.", "Please select one item from the list."],
+    ["Webhook https://user:pass@example.com failed", "An unexpected error occurred."],
+  ])("returns a safe message for %j", (message, expected) => {
+    const { context, captured } = createMockContext();
+    respond.error(context, { status: 400, code: "BAD_REQUEST", message });
+
+    expect(captured.payload).toMatchObject({ error: { message: expected } });
+  });
+});

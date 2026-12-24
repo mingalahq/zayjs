@@ -5,9 +5,42 @@ export interface ParsedSemver {
   prerelease: string[];
 }
 
-const SEMVER_RE =
-  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+[0-9A-Za-z.-]+)?$/;
+type ComparatorOperator = ">=" | "<=" | ">" | "<" | "=";
 
+interface Comparator {
+  operator: ComparatorOperator;
+  target: ParsedSemver;
+}
+
+/** A version whose trailing parts may be missing or wildcards (`1`, `1.2`, `1.x`, `*`). */
+interface PartialVersion {
+  major?: number;
+  minor?: number;
+  patch?: number;
+  prerelease: string[];
+}
+
+const NUMERIC = "0|[1-9]\\d*";
+const PRERELEASE_IDENTIFIER = `(?:${NUMERIC}|\\d*[A-Za-z-][0-9A-Za-z-]*)`;
+const PRERELEASE = `(?:-(${PRERELEASE_IDENTIFIER}(?:\\.${PRERELEASE_IDENTIFIER})*))?`;
+const BUILD = "(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?";
+const PARTIAL_NUMERIC = `${NUMERIC}|[xX*]`;
+
+const SEMVER_RE = new RegExp(`^v?(${NUMERIC})\\.(${NUMERIC})\\.(${NUMERIC})${PRERELEASE}${BUILD}$`);
+const PARTIAL_RE = new RegExp(
+  `^v?(${PARTIAL_NUMERIC})(?:\\.(${PARTIAL_NUMERIC})(?:\\.(${PARTIAL_NUMERIC})${PRERELEASE}${BUILD})?)?$`,
+);
+const HYPHEN_RANGE_RE = /^(\S+)\s+-\s+(\S+)$/;
+const OPERATOR_SPACING_RE = /(>=|<=|>|<|=|\^|~)\s+/g;
+const RANGE_TOKEN_RE = /^(>=|<=|>|<|=|\^|~)?(.+)$/;
+
+/** The lowest possible prerelease, so an exclusive upper bound also excludes its prereleases. */
+const LOWEST_PRERELEASE = ["0"];
+
+/**
+ * Parses a full SemVer version. Returns `null` for invalid input, and for major, minor, or
+ * patch numbers above `Number.MAX_SAFE_INTEGER`, which cannot be compared reliably.
+ */
 export function parseSemver(version: string): ParsedSemver | null {
   const match = SEMVER_RE.exec(version.trim());
 
@@ -15,14 +48,53 @@ export function parseSemver(version: string): ParsedSemver | null {
     return null;
   }
 
-  return {
-    major: Number(match[1]),
-    minor: Number(match[2]),
-    patch: Number(match[3]),
-    prerelease: match[4] ? match[4].split(".") : [],
-  };
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  const patch = Number(match[3]);
+
+  if (![major, minor, patch].every(Number.isSafeInteger)) {
+    return null;
+  }
+
+  return { major, minor, patch, prerelease: match[4]?.split(".") ?? [] };
 }
 
+/** Compares digit strings without converting them, so identifiers of any length stay exact. */
+function compareNumericIdentifiers(a: string, b: string): number {
+  if (a.length !== b.length) {
+    return a.length - b.length;
+  }
+
+  if (a === b) {
+    return 0;
+  }
+
+  return a < b ? -1 : 1;
+}
+
+function comparePrereleaseIdentifiers(a: string, b: string): number {
+  const isANumeric = /^\d+$/.test(a);
+  const isBNumeric = /^\d+$/.test(b);
+
+  if (isANumeric && isBNumeric) {
+    return compareNumericIdentifiers(a, b);
+  }
+
+  if (isANumeric !== isBNumeric) {
+    return isANumeric ? -1 : 1;
+  }
+
+  if (a === b) {
+    return 0;
+  }
+
+  return a < b ? -1 : 1;
+}
+
+/**
+ * Orders two versions by SemVer precedence, ignoring build metadata.
+ * Throws when either version is invalid.
+ */
 export function compareSemver(a: string | ParsedSemver, b: string | ParsedSemver): number {
   const pa = typeof a === "string" ? parseSemver(a) : a;
   const pb = typeof b === "string" ? parseSemver(b) : b;
@@ -43,162 +115,204 @@ export function compareSemver(a: string | ParsedSemver, b: string | ParsedSemver
     return pa.patch - pb.patch;
   }
 
-  if (pa.prerelease.length === 0 && pb.prerelease.length === 0) {
-    return 0;
+  if (pa.prerelease.length === 0 || pb.prerelease.length === 0) {
+    // A release outranks its own prereleases.
+    return Math.sign(pb.prerelease.length - pa.prerelease.length);
   }
 
-  if (pa.prerelease.length === 0) {
-    return 1;
-  }
+  const sharedLength = Math.min(pa.prerelease.length, pb.prerelease.length);
 
-  if (pb.prerelease.length === 0) {
-    return -1;
-  }
+  for (let i = 0; i < sharedLength; i++) {
+    const difference = comparePrereleaseIdentifiers(pa.prerelease[i]!, pb.prerelease[i]!);
 
-  const len = Math.max(pa.prerelease.length, pb.prerelease.length);
-
-  for (let i = 0; i < len; i++) {
-    const ai = pa.prerelease[i];
-    const bi = pb.prerelease[i];
-
-    if (ai === undefined) {
-      return -1;
-    }
-
-    if (bi === undefined) {
-      return 1;
-    }
-
-    const aNum = /^\d+$/.test(ai);
-    const bNum = /^\d+$/.test(bi);
-
-    if (aNum && bNum) {
-      const diff = Number(ai) - Number(bi);
-
-      if (diff !== 0) {
-        return diff;
-      }
-    } else if (aNum !== bNum) {
-      return aNum ? -1 : 1;
-    } else if (ai !== bi) {
-      return ai < bi ? -1 : 1;
+    if (difference !== 0) {
+      return difference;
     }
   }
 
-  return 0;
+  return pa.prerelease.length - pb.prerelease.length;
 }
 
-function expandToken(token: string): string[] {
-  const trimmed = token.trim();
-
-  if (!trimmed || trimmed === "*" || trimmed.toLowerCase() === "x") {
-    return [];
-  }
-
-  // Handle wildcard forms: "1.x", "1.*", "1.2.x"
-  const xMatch = /^v?(\d+)(?:\.(\d+|x|\*))?(?:\.(x|\*))?$/i.exec(trimmed);
-  const minorToken = xMatch?.[2]?.toLowerCase();
-  const patchToken = xMatch?.[3]?.toLowerCase();
-
-  if (
-    xMatch &&
-    (minorToken === "x" || minorToken === "*" || patchToken === "x" || patchToken === "*")
-  ) {
-    const major = Number(xMatch[1]);
-
-    if (!minorToken || minorToken === "x" || minorToken === "*") {
-      return [`>=${major}.0.0`, `<${major + 1}.0.0`];
-    }
-
-    const minor = Number(minorToken);
-
-    return [`>=${major}.${minor}.0`, `<${major}.${minor + 1}.0`];
-  }
-
-  if (trimmed.startsWith("^")) {
-    const ver = parseSemver(trimmed.slice(1));
-
-    if (!ver) {
-      return ["INVALID"];
-    }
-
-    const lower = `${ver.major}.${ver.minor}.${ver.patch}${ver.prerelease.length ? `-${ver.prerelease.join(".")}` : ""}`;
-
-    if (ver.major > 0) {
-      return [`>=${lower}`, `<${ver.major + 1}.0.0`];
-    }
-
-    if (ver.minor > 0) {
-      return [`>=${lower}`, `<0.${ver.minor + 1}.0`];
-    }
-
-    return [`>=${lower}`, `<0.0.${ver.patch + 1}`];
-  }
-
-  if (trimmed.startsWith("~")) {
-    const ver = parseSemver(trimmed.slice(1));
-
-    if (!ver) {
-      return ["INVALID"];
-    }
-
-    const lower = `${ver.major}.${ver.minor}.${ver.patch}${ver.prerelease.length ? `-${ver.prerelease.join(".")}` : ""}`;
-
-    return [`>=${lower}`, `<${ver.major}.${ver.minor + 1}.0`];
-  }
-
-  return [trimmed];
+function parsePartialNumber(raw: string | undefined): number | undefined {
+  return raw === undefined || /^[xX*]$/.test(raw) ? undefined : Number(raw);
 }
 
-function parseComparator(comp: string): { op: string; target: ParsedSemver } | null {
-  if (comp === "INVALID") {
-    return null;
-  }
-
-  const match = /^(>=|<=|>|<|=)?\s*(.+)$/.exec(comp);
+function parsePartialVersion(raw: string): PartialVersion | null {
+  const match = PARTIAL_RE.exec(raw);
 
   if (!match) {
     return null;
   }
 
-  const op = match[1] ?? "=";
-  const target = parseSemver(match[2]!);
+  const major = parsePartialNumber(match[1]);
 
-  if (!target) {
+  if (major === undefined && /\d/.test(raw)) {
+    // `x.1` has no sensible meaning, so it must not silently match every version.
     return null;
   }
 
-  return { op, target };
+  // Everything after a wildcard is a wildcard too: `1.x.3` means `1.x`.
+  const minor = major === undefined ? undefined : parsePartialNumber(match[2]);
+  const patch = minor === undefined ? undefined : parsePartialNumber(match[3]);
+
+  if ([major, minor, patch].some((part) => part !== undefined && !Number.isSafeInteger(part))) {
+    return null;
+  }
+
+  return {
+    major,
+    minor,
+    patch,
+    prerelease: patch === undefined ? [] : (match[4]?.split(".") ?? []),
+  };
 }
 
-function satisfiesComparator(version: ParsedSemver, comp: string): boolean {
-  const parsedComp = parseComparator(comp);
+function getLowerBound(partial: PartialVersion): ParsedSemver {
+  return {
+    major: partial.major ?? 0,
+    minor: partial.minor ?? 0,
+    patch: partial.patch ?? 0,
+    prerelease: partial.prerelease,
+  };
+}
 
-  if (!parsedComp) {
+/** First version after everything a partial version covers: `1` -> `2.0.0`, `1.2` -> `1.3.0`. */
+function getNextRelease(major: number, minor: number | undefined): ParsedSemver {
+  return minor === undefined
+    ? { major: major + 1, minor: 0, patch: 0, prerelease: [] }
+    : { major, minor: minor + 1, patch: 0, prerelease: [] };
+}
+
+function below(release: ParsedSemver): Comparator {
+  return { operator: "<", target: { ...release, prerelease: LOWEST_PRERELEASE } };
+}
+
+function getCaretUpperBound(major: number, partial: PartialVersion): ParsedSemver {
+  const { minor, patch } = partial;
+
+  if (major > 0 || minor === undefined) {
+    return getNextRelease(major, undefined);
+  }
+
+  if (minor > 0 || patch === undefined) {
+    return getNextRelease(major, minor);
+  }
+
+  return { major, minor, patch: patch + 1, prerelease: [] };
+}
+
+/** Expands one range token into comparators. Returns `null` when it can never match. */
+function expandToken(token: string): Comparator[] | null {
+  const match = RANGE_TOKEN_RE.exec(token);
+  const partial = match ? parsePartialVersion(match[2]!) : null;
+
+  if (!match || !partial) {
+    return null;
+  }
+
+  const operator = match[1] ?? "=";
+  const { major, minor, patch } = partial;
+
+  if (major === undefined) {
+    // Nothing is above or below "any version".
+    return operator === ">" || operator === "<" ? null : [];
+  }
+
+  const lower = getLowerBound(partial);
+
+  if (operator === "^") {
+    return [{ operator: ">=", target: lower }, below(getCaretUpperBound(major, partial))];
+  }
+
+  if (operator === "~") {
+    return [{ operator: ">=", target: lower }, below(getNextRelease(major, minor))];
+  }
+
+  if (patch !== undefined) {
+    return [{ operator: operator as ComparatorOperator, target: lower }];
+  }
+
+  const next = getNextRelease(major, minor);
+
+  switch (operator) {
+    case ">=":
+      return [{ operator: ">=", target: lower }];
+    case ">":
+      return [{ operator: ">=", target: next }];
+    case "<":
+      return [below(lower)];
+    case "<=":
+      return [below(next)];
+    default:
+      return [{ operator: ">=", target: lower }, below(next)];
+  }
+}
+
+function parseClause(clause: string): Comparator[] | null {
+  const hyphenMatch = HYPHEN_RANGE_RE.exec(clause);
+  const tokens = hyphenMatch
+    ? [`>=${hyphenMatch[1]}`, `<=${hyphenMatch[2]}`]
+    : clause.replace(OPERATOR_SPACING_RE, "$1").split(/\s+/);
+  const comparators: Comparator[] = [];
+
+  for (const token of tokens) {
+    const expanded = expandToken(token);
+
+    if (!expanded) {
+      return null;
+    }
+
+    comparators.push(...expanded);
+  }
+
+  return comparators;
+}
+
+function satisfiesComparator(version: ParsedSemver, { operator, target }: Comparator): boolean {
+  const comparison = compareSemver(version, target);
+
+  switch (operator) {
+    case ">=":
+      return comparison >= 0;
+    case "<=":
+      return comparison <= 0;
+    case ">":
+      return comparison > 0;
+    case "<":
+      return comparison < 0;
+    default:
+      return comparison === 0;
+  }
+}
+
+function satisfiesClause(version: ParsedSemver, clause: string): boolean {
+  const comparators = parseClause(clause);
+
+  if (!comparators?.every((comparator) => satisfiesComparator(version, comparator))) {
     return false;
   }
 
-  const { op, target } = parsedComp;
-
-  const cmp = compareSemver(version, target);
-
-  switch (op) {
-    case ">=":
-      return cmp >= 0;
-    case "<=":
-      return cmp <= 0;
-    case ">":
-      return cmp > 0;
-    case "<":
-      return cmp < 0;
-    default:
-      return cmp === 0;
+  if (version.prerelease.length === 0) {
+    return true;
   }
+
+  // Prereleases are opt-in: the clause must name a prerelease of the same release.
+  return comparators.some(
+    ({ target }) =>
+      target.prerelease.length > 0 &&
+      target.major === version.major &&
+      target.minor === version.minor &&
+      target.patch === version.patch,
+  );
 }
 
 /**
- * Evaluates whether `version` satisfies a SemVer range expression such as
- * `"^0.1.0"`, `"~1.2.0"`, `">=0.1.0 <2.0.0"`, or `"^0.1.0 || ^1.0.0"`.
+ * Evaluates whether `version` satisfies a SemVer range.
+ *
+ * Supports exact versions, `>=` `<=` `>` `<` `=` comparators, caret and tilde ranges, partial
+ * versions (`1`, `1.2`), wildcards (`1.x`, `*`), hyphen ranges (`1.0.0 - 2.0.0`), and `||`.
+ * An invalid version never matches. An invalid `||` clause is skipped, while an empty one
+ * (`"^1.0.0 ||"`) rejects the whole range. An empty range matches every version.
  */
 export function satisfiesSemverRange(version: string, range: string): boolean {
   const parsed = parseSemver(version);
@@ -213,41 +327,11 @@ export function satisfiesSemverRange(version: string, range: string): boolean {
     return true;
   }
 
-  const rawClauses = trimmedRange.split("||").map((c) => c.trim());
+  const clauses = trimmedRange.split("||").map((clause) => clause.trim());
 
-  if (rawClauses.some((c) => c.length === 0)) {
+  if (clauses.some((clause) => clause === "")) {
     return false;
   }
 
-  return rawClauses.some((clause) => {
-    const normalizedClause = clause.replace(/(>=|<=|>|<|=|\^|~)\s+/g, "$1");
-    const tokens = normalizedClause.split(/\s+/).filter(Boolean);
-    const comparators = tokens.flatMap(expandToken);
-
-    if (comparators.length === 0) {
-      return parsed.prerelease.length === 0;
-    }
-
-    if (!comparators.every((comp) => satisfiesComparator(parsed, comp))) {
-      return false;
-    }
-
-    if (parsed.prerelease.length > 0) {
-      return comparators.some((comp) => {
-        const parsedComp = parseComparator(comp);
-
-        if (!parsedComp || parsedComp.target.prerelease.length === 0) {
-          return false;
-        }
-
-        return (
-          parsedComp.target.major === parsed.major &&
-          parsedComp.target.minor === parsed.minor &&
-          parsedComp.target.patch === parsed.patch
-        );
-      });
-    }
-
-    return true;
-  });
+  return clauses.some((clause) => satisfiesClause(parsed, clause));
 }

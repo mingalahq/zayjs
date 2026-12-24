@@ -1,6 +1,8 @@
 /**
  * Shared ISO 3166-1 country, ISO 4217 currency, and E.164 calling-code presets.
  *
+ * These are curated defaults for common markets, not complete ISO datasets.
+ *
  * Keep these three concepts strictly separate across the framework:
  * - `iso2` / `countryCode`: ISO 3166-1 alpha-2 country code (lowercase, e.g. `"mm"`, `"th"`).
  * - `iso3`: ISO 3166-1 alpha-3 country code (lowercase, e.g. `"mmr"`, `"tha"`).

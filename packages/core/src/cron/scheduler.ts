@@ -1,5 +1,5 @@
 import type { CronJobInfo, CronQueueAdapter, CronSchedulerLike, QueueStatsDTO } from "@zay/types";
-import { getErrorMessage } from "@zay/utils";
+import { getDiagnosticMessage } from "#kernel/diagnostics";
 import { type ZayLogger, zayLogger } from "#kernel/logger";
 import type { CronSchedulerOptions } from "./types.js";
 
@@ -161,7 +161,7 @@ export class LocalCronAdapter implements CronQueueAdapter {
       this.completed += 1;
     } catch (err) {
       this.failed += 1;
-      const errorMessage = getErrorMessage(err);
+      const errorMessage = getDiagnosticMessage(err);
       zayLogger.error(`[zay:cron] Scheduled job "${jobName}" failed:`, errorMessage);
     } finally {
       if (timer) {
@@ -234,7 +234,7 @@ export class CronScheduler implements CronSchedulerLike {
         try {
           await removeScheduler(name);
         } catch (err) {
-          const errorMessage = getErrorMessage(err);
+          const errorMessage = getDiagnosticMessage(err);
           this.logger.error(
             `[zay:cron] Failed to remove scheduler "${name}" from adapter:`,
             errorMessage,

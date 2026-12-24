@@ -48,11 +48,22 @@ export function getCurrencyDecimals(currencyCode: string): number {
   return 2;
 }
 
+/** Converts minor units to a major amount. Non-finite input returns `0`, like `toMinorAmount`. */
 export function toMajorAmount(minorAmount: number, currencyCode: string): number {
+  if (!Number.isFinite(minorAmount)) {
+    return 0;
+  }
+
   const decimals = getCurrencyDecimals(currencyCode);
   return minorAmount / 10 ** decimals;
 }
 
+/**
+ * Converts a major amount to integer minor units, rounding halves up (toward positive infinity).
+ * Non-finite input returns `0`.
+ *
+ * @throws {RangeError} When the result exceeds `Number.MAX_SAFE_INTEGER` and would lose precision.
+ */
 export function toMinorAmount(majorAmount: number, currencyCode: string): number {
   if (!Number.isFinite(majorAmount)) {
     return 0;
@@ -61,6 +72,10 @@ export function toMinorAmount(majorAmount: number, currencyCode: string): number
   const decimals = getCurrencyDecimals(currencyCode);
   const scaled = decimals === 0 ? majorAmount : Number(`${majorAmount}e${decimals}`);
   const rounded = Math.round(Number.isFinite(scaled) ? scaled : majorAmount * 10 ** decimals);
+
+  if (!Number.isSafeInteger(rounded)) {
+    throw new RangeError(`Amount is too large to convert to ${currencyCode} minor units.`);
+  }
 
   return rounded === 0 ? 0 : rounded;
 }
@@ -141,8 +156,20 @@ function getCachedDecimalFormatter(decimals: number, locale: string): Intl.Numbe
   }
 }
 
+/** The highest precision accepted by every `Intl.NumberFormat` version. */
+const MAX_DECIMAL_DIGITS = 20;
+
+function isValidPrecision(digits: number | undefined): digits is number {
+  return (
+    digits !== undefined && Number.isInteger(digits) && digits >= 0 && digits <= MAX_DECIMAL_DIGITS
+  );
+}
+
 export interface FormatCurrencyOptions {
-  /** Overrides the currency-derived minor-unit precision. */
+  /**
+   * Overrides the currency-derived minor-unit precision. Values other than whole numbers from
+   * 0 to 20 are ignored, because scaling by them would show a wrong amount.
+   */
   decimalDigits?: number;
   locale?: string;
 }
@@ -150,7 +177,8 @@ export interface FormatCurrencyOptions {
 /**
  * Formats a minor-unit commerce amount for any ISO-4217 currency using `Intl.NumberFormat`.
  * Safely handles null/undefined/NaN, zero-decimal (MMK, JPY, KRW, VND), 3-decimal (KWD, BHD),
- * negative values, thousands separators, and unknown custom currency codes.
+ * negative values, thousands separators, and unknown custom currency codes. A blank currency
+ * code formats as USD.
  */
 export function formatCurrencyAmount(
   amount: number | null | undefined,
@@ -163,7 +191,9 @@ export function formatCurrencyAmount(
 
   const upper = (currencyCode || "usd").trim().toUpperCase() || "USD";
   const locale = options.locale ?? "en-US";
-  const decimals = options.decimalDigits ?? getCurrencyDecimals(upper);
+  const decimals = isValidPrecision(options.decimalDigits)
+    ? options.decimalDigits
+    : getCurrencyDecimals(upper);
   const rawMajor = amount / 10 ** decimals;
   const major = rawMajor === 0 ? 0 : rawMajor;
 

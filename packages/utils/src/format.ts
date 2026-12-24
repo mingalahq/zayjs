@@ -5,6 +5,14 @@ export interface FormatDateTimeOptions {
   timeZone?: string;
 }
 
+function formatWithFallback(date: Date, options: Intl.DateTimeFormatOptions): string {
+  try {
+    return new Intl.DateTimeFormat("en-US", options).format(date);
+  } catch {
+    return new Intl.DateTimeFormat("en-US", { ...options, timeZone: undefined }).format(date);
+  }
+}
+
 export function formatDateTime(
   iso: string | null | undefined,
   localeOrOptions?: string | FormatDateTimeOptions,
@@ -33,13 +41,8 @@ export function formatDateTime(
   try {
     return new Intl.DateTimeFormat(locale, formatOptions).format(date);
   } catch {
-    return new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(date);
+    // Either the locale or the time zone is invalid, so retry with a known locale first.
+    return formatWithFallback(date, formatOptions);
   }
 }
 

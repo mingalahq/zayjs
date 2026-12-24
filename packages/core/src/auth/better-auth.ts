@@ -1,10 +1,10 @@
 import { createTrustedOriginsResolver, loadEnv } from "@zay/config";
 import { authTables, customerAuthTables } from "@zay/db/internal";
 import type { ProviderRegistryLike } from "@zay/types";
-import { getErrorMessage } from "@zay/utils";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer } from "better-auth/plugins";
+import { getDiagnosticMessage } from "#kernel/diagnostics";
 import { zayLogger } from "#kernel/logger";
 import { deriveSubkey } from "./derive-secret.js";
 import type {
@@ -167,7 +167,7 @@ export function createPasswordResetNotifier(
         },
       });
     } catch (err) {
-      const errorMessage = getErrorMessage(err);
+      const errorMessage = getDiagnosticMessage(err);
 
       logger.error(
         `[zay:auth] Failed to dispatch ${audience} password reset notification:`,

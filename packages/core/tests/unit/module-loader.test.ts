@@ -218,6 +218,32 @@ describe("ModuleLoader & Module Lifecycle", () => {
     );
   });
 
+  it("accepts partial and hyphen compatibility ranges", async () => {
+    const { loader } = createTestLoaderDeps();
+    const ranges = ["^0.1", "0.1", ">=0.1", "0.1.0 - 0.9.0"];
+
+    await loader.loadAll(
+      ranges.map((core, index) =>
+        defineModule({
+          manifest: { name: `range-mod-${index}`, version: "1.0.0", compatibility: { core } },
+        }),
+      ),
+    );
+
+    const malformed = defineModule({
+      manifest: { name: "bad-range", version: "1.0.0", compatibility: { core: "0.1.0, 0.2.0" } },
+    });
+    await expect(loader.loadAll([malformed])).rejects.toThrow(/requires @zay\/core/);
+  });
+
+  it("reports the real reason when a module cannot be resolved", async () => {
+    const { loader } = createTestLoaderDeps();
+
+    await expect(loader.loadAll([{ resolve: "zay-module-not-installed" }])).rejects.toThrow(
+      /Failed to resolve Zay module "zay-module-not-installed": (?!Something went wrong)/,
+    );
+  });
+
   it("rolls back all registered resources (routes, RBAC, links, events, cron, config, tables, services) on failure", async () => {
     const storeApp = new Hono<ZayHonoEnv>();
     const adminApp = new Hono<ZayHonoEnv>();

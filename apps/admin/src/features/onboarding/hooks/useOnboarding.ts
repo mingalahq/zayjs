@@ -201,7 +201,16 @@ export function useOnboarding() {
       return;
     }
 
-    const minorAmount = toMinorAmount(parsedPrice, defaultCurrency);
+    let minorAmount: number;
+
+    try {
+      minorAmount = toMinorAmount(parsedPrice, defaultCurrency);
+    } catch {
+      // The price is too large to store exactly.
+      toast.warning("Enter a valid product price.");
+      return;
+    }
+
     const defaultChannel = channels.find((c) => c.isDefault) ?? channels[0];
 
     try {
