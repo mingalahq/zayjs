@@ -9,7 +9,7 @@ description: "Reference for @zay/js-sdk: the typed HTTP client for storefronts, 
 
 - Typed namespaces: `auth`, `store`, and `admin` match `@zay/core` routes and `@zay/types` DTOs.
 - Envelope handling: unwraps `{ data }` success payloads, keeps `{ data, metadata }` for paginated lists, and throws `ZayApiError` for `{ error: { code, message, details, request_id } }` responses.
-- Auth modes: browser cookies (`mode: "cookie"`), mobile Bearer tokens (`mode: "bearer"` with a `TokenStorage`), and server secret API keys (`mode: "api-key"`).
+- Auth modes: browser cookies (`mode: "cookie"`), mobile Bearer tokens (`mode: "bearer"` with separate Store and Admin `TokenStorage`), and server secret API keys (`mode: "api-key"`).
 
 ## Installation
 
@@ -25,7 +25,7 @@ All exports come from the `@zay/js-sdk` root entry point.
 | --- | --- |
 | SDK and client | `createZaySDK`, `ZaySDK`, `ZayHttpClient`, `ZaySDKConfig`, `ZayRequestOptions`, `ZayResponseMeta`, `ZayApiError`, `buildQueryString`, `QueryParams`, `QueryParamValue` |
 | Namespaces | `createAuthNamespace`, `createStoreNamespace`, `createAdminNamespace`, `AuthNamespace`, `StoreNamespace`, `AdminNamespace` |
-| Auth | `AuthMode`, `AuthStrategyConfig`, `TokenStorage`, `ResolvedAuthRuntime`, `createMemoryTokenStorage`, `resolveAuthRuntime`, `applyAuthToRequest`, `captureAuthTokenFromResponse` |
+| Auth | `AuthMode`, `AuthScope`, `AuthStrategyConfig`, `TokenStorage`, `ResolvedAuthRuntime`, `createMemoryTokenStorage`, `resolveAuthRuntime`, `applyAuthToRequest`, `captureAuthTokenFromResponse` |
 | Idempotency | `ZayIdempotencyConfig`, `createIdempotencyKey`, `withIdempotency` |
 | Header constants | `PUBLISHABLE_KEY_HEADER`, `SET_AUTH_TOKEN_HEADER`, `IDEMPOTENCY_HEADER`, `IDEMPOTENCY_REPLAYED_HEADER`, `MAX_IDEMPOTENCY_KEY_LENGTH` |
 | SDK-specific DTOs | `AdminAuthStatusDTO`, `AdminAuthUser`, `AdminSessionDTO`, `StoreAuthUser`, `ApiKeyWithChannelsDTO`, `DeadLetterWebhookJobDTO`, `InvitePreviewDTO`, `KernelMetaDTO`, `PublicStoreConfigDTO`, `PublicWebhookDTO`, `QueueStatsDTO`, `StorePaymentProviderDTO`, `StoreShippingOptionDTO`, `UploadedFileDTO` |
@@ -34,7 +34,7 @@ All exports come from the `@zay/js-sdk` root entry point.
 
 | Symbol | Purpose |
 | --- | --- |
-| `createZaySDK(config)` / `new ZaySDK(config)` | Creates the `client`, `auth`, `store`, and `admin` namespaces. Config keys: `baseUrl`, `auth`, `publishableKey`, `fetch`, `headers`, `idempotency`. |
+| `createZaySDK(config)` / `new ZaySDK(config)` | Creates the `client`, `auth`, `store`, and `admin` namespaces. Config keys: `baseUrl`, `auth`, `publishableKey`, `fetch`, `headers`, `idempotency`, `timeoutMs`. |
 | `ZayHttpClient.request(method, path, body?, options?)` | Low-level typed request used by the namespaces and for custom module endpoints. |
 | `ZayApiError` | Error class with `status`, `code`, `message`, `details`, and `requestId`. |
 | `createIdempotencyKey()` / `withIdempotency()` | Generate or attach `Idempotency-Key` headers for mutation retries. |

@@ -96,7 +96,8 @@ Every SDK method accepts an optional `ZayRequestOptions` object as its last argu
 - `query`: extra query string parameters.
 - `headers`: extra request headers.
 - `cache`: the `fetch` cache mode.
-- `signal`: an `AbortSignal` for cancellation.
+- `signal`: an `AbortSignal` for cancellation. The call rejects with the signal's abort reason.
+- `timeoutMs`: a time limit in milliseconds for the whole request, including token lookup and reading the response body. Set a default for every request with `createZaySDK({ timeoutMs })`.
 - `idempotencyKey`: an `Idempotency-Key` header for `POST`, `PUT` and `PATCH` requests.
 
 This example paginates, filters and cancels a product search:

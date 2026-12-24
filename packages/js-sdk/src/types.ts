@@ -1,6 +1,12 @@
 export type AuthMode = "cookie" | "bearer" | "api-key";
 
 /**
+ * Identifies which bearer session a token belongs to. `"admin"` covers `/admin/*` and
+ * `/auth/admin/*`; `"store"` covers every other path.
+ */
+export type AuthScope = "store" | "admin";
+
+/**
  * Sync or async token persistence adapter.
  * Works with in-memory maps (Node/tests), `localStorage` (web),
  * or `AsyncStorage` / `expo-secure-store` (React Native).
@@ -18,8 +24,13 @@ export type AuthStrategyConfig =
   | {
       /** Mobile / React Native sessions using `Authorization: Bearer <token>` + `tokenStorage`. */
       mode: "bearer";
-      /** Token store used when `mode === "bearer"`. Defaults to an in-memory store. */
+      /** Customer (Store) token store. Defaults to an in-memory store. */
       tokenStorage?: TokenStorage;
+      /**
+       * Admin staff token store for `/admin/*` and `/auth/admin/*`. Defaults to a separate
+       * in-memory store. Reusing the `tokenStorage` adapter here makes both sessions share a token.
+       */
+      adminTokenStorage?: TokenStorage;
     }
   | {
       /** Server-to-server admin scripts using `Authorization: Bearer sk_zay_*`. */
@@ -31,6 +42,7 @@ export type AuthStrategyConfig =
 export interface ResolvedAuthRuntime {
   mode: AuthMode;
   tokenStorage: TokenStorage;
+  adminTokenStorage: TokenStorage;
   secretKey?: string;
   publishableKey?: string;
 }
@@ -42,7 +54,10 @@ export interface ZayRequestOptions {
   headers?: Record<string, string>;
   query?: QueryParams;
   signal?: AbortSignal;
-  /** Optional per-request timeout in milliseconds. */
+  /**
+   * Optional per-request timeout in milliseconds. Covers the whole request: auth token lookup,
+   * `fetch`, and reading the response body.
+   */
   timeoutMs?: number;
   cache?: RequestCache;
   /** Supplies an `Idempotency-Key` header on mutating requests. */

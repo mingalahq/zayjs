@@ -50,11 +50,30 @@ await zay.auth.store.signIn({ email: "buyer@example.com", password: "password123
 
 The SDK manages the token for you:
 
-- When a response includes a `set-auth-token` header (for example from `/auth/store/sign-in/email` or `/auth/store/sign-up/email`), the SDK saves it with `tokenStorage.setToken(token)`.
+- When a response includes a `set-auth-token` header (for example from `/auth/store/sign-in/email` or `/auth/store/sign-up/email`), the SDK saves the token.
 - Later requests attach `Authorization: Bearer <token>` automatically.
-- `zay.auth.store.signOut()` and `zay.auth.admin.signOut()` clear the stored token.
+- `zay.auth.store.signOut()` clears the customer token. `zay.auth.admin.signOut()` clears the Admin token.
 
-If you omit `tokenStorage`, the SDK keeps the token in memory only. To manage the token yourself, use `zay.client.getToken()`, `zay.client.setToken(token)` and `zay.client.clearToken()`.
+### Store and Admin Tokens
+
+The SDK keeps customer and Admin tokens apart, so signing in to or out of one never affects the other:
+
+| Requests | Token store |
+| --- | --- |
+| `/admin/*` and `/auth/admin/*` | `adminTokenStorage` |
+| Every other path | `tokenStorage` |
+
+Both options are optional. If you omit one, the SDK keeps that token in memory only. Give each adapter its own storage key.
+
+To manage tokens yourself, use `zay.client.getToken()`, `zay.client.setToken(token)` and `zay.client.clearToken()`. They act on the customer token unless you pass `"admin"`, as in `zay.client.getToken("admin")` or `zay.client.setToken(token, "admin")`.
+
+<Callout type="info" title="Admin sign-in uses cookies on the default server">
+  `@zay/server` issues bearer tokens for customer sessions only. Use cookie mode for Admin staff sessions, or API-key mode for server scripts.
+</Callout>
+
+<Callout type="warn" title="Upgrading from a shared token">
+  Earlier versions sent the `tokenStorage` token on `/admin/*` requests too. If you relied on that with an `sk_zay_*` key, switch to API-key mode.
+</Callout>
 
 ## Secret API-Key Mode
 

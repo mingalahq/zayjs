@@ -15,6 +15,7 @@ import type {
 } from "@zay/types";
 import type { ZayHttpClient } from "../client.js";
 import type { ZayRequestOptions } from "../types.js";
+import { type AdminListQuery, getListQuery } from "./admin-list-query.js";
 import type {
   ApiKeyWithChannelsDTO,
   DeadLetterWebhookJobDTO,
@@ -22,33 +23,6 @@ import type {
   PublicWebhookDTO,
   QueueStatsDTO,
 } from "./admin-types.js";
-
-type AdminListQuery = {
-  q?: string;
-  sort?: string;
-  direction?: "asc" | "desc";
-};
-
-function getListQuery(
-  paramsOrOptions: AdminListQuery | ZayRequestOptions,
-  options?: ZayRequestOptions,
-): { params: AdminListQuery; options?: ZayRequestOptions } {
-  const isRequestOptions = (
-    value: AdminListQuery | ZayRequestOptions,
-  ): value is ZayRequestOptions =>
-    "headers" in value ||
-    "query" in value ||
-    "signal" in value ||
-    "timeoutMs" in value ||
-    "cache" in value ||
-    "idempotencyKey" in value;
-
-  if (isRequestOptions(paramsOrOptions)) {
-    return { params: {}, options: paramsOrOptions };
-  }
-
-  return { params: paramsOrOptions, options };
-}
 
 export function createAdminPlatformNamespace(client: ZayHttpClient) {
   return {

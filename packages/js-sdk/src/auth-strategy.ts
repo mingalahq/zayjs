@@ -22,9 +22,11 @@ export function resolveAuthRuntime(
 ): ResolvedAuthRuntime {
   const mode: AuthMode = auth?.mode ?? "cookie";
   let tokenStorage = createMemoryTokenStorage();
+  let adminTokenStorage = createMemoryTokenStorage();
 
-  if (auth?.mode === "bearer" && auth.tokenStorage) {
-    tokenStorage = auth.tokenStorage;
+  if (auth?.mode === "bearer") {
+    tokenStorage = auth.tokenStorage ?? tokenStorage;
+    adminTokenStorage = auth.adminTokenStorage ?? adminTokenStorage;
   }
 
   let secretKey: string | undefined;
@@ -36,13 +38,22 @@ export function resolveAuthRuntime(
   return {
     mode,
     tokenStorage,
+    adminTokenStorage,
     secretKey,
     publishableKey: publishableKey?.trim() || undefined,
   };
 }
 
-function isStorePath(path: string): boolean {
-  return path === "/store" || path.startsWith("/store/") || path.startsWith("/store?");
+function isPathWithin(path: string, prefix: string): boolean {
+  return path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`);
+}
+
+function getTokenStorageForPath(path: string, runtime: ResolvedAuthRuntime): TokenStorage {
+  if (isPathWithin(path, "/admin") || isPathWithin(path, "/auth/admin")) {
+    return runtime.adminTokenStorage;
+  }
+
+  return runtime.tokenStorage;
 }
 
 /**
@@ -54,7 +65,11 @@ export async function applyAuthToRequest(
   headers: Headers,
   runtime: ResolvedAuthRuntime,
 ): Promise<{ credentials?: RequestCredentials }> {
-  if (runtime.publishableKey && isStorePath(path) && !headers.has(PUBLISHABLE_KEY_HEADER)) {
+  if (
+    runtime.publishableKey &&
+    isPathWithin(path, "/store") &&
+    !headers.has(PUBLISHABLE_KEY_HEADER)
+  ) {
     headers.set(PUBLISHABLE_KEY_HEADER, runtime.publishableKey);
   }
 
@@ -64,7 +79,7 @@ export async function applyAuthToRequest(
 
   if (runtime.mode === "bearer") {
     if (!headers.has("Authorization")) {
-      const token = await runtime.tokenStorage.getToken();
+      const token = await getTokenStorageForPath(path, runtime).getToken();
 
       if (token) {
         headers.set("Authorization", `Bearer ${token}`);
@@ -85,10 +100,13 @@ export async function applyAuthToRequest(
 /**
  * Captures Better Auth's `set-auth-token` response header in `bearer` mode
  * so React Native and non-cookie clients stay authenticated automatically.
+ *
+ * `path` is the request path and selects the Store or Admin session. Defaults to Store.
  */
 export async function captureAuthTokenFromResponse(
   response: Response,
   runtime: ResolvedAuthRuntime,
+  path = "/store",
 ): Promise<string | null> {
   if (runtime.mode !== "bearer") {
     return null;
@@ -100,7 +118,7 @@ export async function captureAuthTokenFromResponse(
     return null;
   }
 
-  await runtime.tokenStorage.setToken(token);
+  await getTokenStorageForPath(path, runtime).setToken(token);
 
   return token;
 }

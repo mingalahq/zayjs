@@ -5,7 +5,27 @@ import type {
   StoreAuthUser,
 } from "@zay/types";
 import type { ZayHttpClient } from "../client.js";
+import { IDEMPOTENCY_HEADER } from "../idempotency.js";
 import type { ZayRequestOptions } from "../types.js";
+
+/** Headers that identify the previous session or the sign-in request itself. */
+const SIGN_IN_ONLY_HEADERS = new Set(["authorization", "cookie", IDEMPOTENCY_HEADER.toLowerCase()]);
+
+/**
+ * Keeps caller headers (tenant, locale, tracing) for the session lookup that follows sign-in, but
+ * drops credentials the sign-in just replaced so the lookup cannot return the previous user.
+ */
+function getSessionLookupHeaders(
+  headers: Record<string, string> | undefined,
+): Record<string, string> | undefined {
+  if (!headers) {
+    return undefined;
+  }
+
+  return Object.fromEntries(
+    Object.entries(headers).filter(([name]) => !SIGN_IN_ONLY_HEADERS.has(name.toLowerCase())),
+  );
+}
 
 export function createAuthNamespace(client: ZayHttpClient) {
   return {
@@ -41,7 +61,7 @@ export function createAuthNamespace(client: ZayHttpClient) {
         try {
           await client.post("/auth/store/sign-out", {}, options);
         } finally {
-          await client.clearToken();
+          await client.clearToken("store");
         }
       },
 
@@ -87,6 +107,7 @@ export function createAuthNamespace(client: ZayHttpClient) {
               signal: options.signal,
               timeoutMs: options.timeoutMs,
               cache: options.cache,
+              headers: getSessionLookupHeaders(options.headers),
             }
           : undefined;
 
@@ -122,7 +143,7 @@ export function createAuthNamespace(client: ZayHttpClient) {
         try {
           await client.post("/auth/admin/sign-out", {}, options);
         } finally {
-          await client.clearToken();
+          await client.clearToken("admin");
         }
       },
     },

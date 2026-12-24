@@ -11,6 +11,7 @@ import {
   IDEMPOTENCY_REPLAYED_HEADER,
 } from "./idempotency.js";
 import type {
+  AuthScope,
   QueryParams,
   ResolvedAuthRuntime,
   TokenStorage,
@@ -99,6 +100,70 @@ export function buildQueryString(params?: QueryParams): string {
   return queryString ? `?${queryString}` : "";
 }
 
+function createAbortError(): Error {
+  const error = new Error("Request was aborted");
+  error.name = "AbortError";
+
+  return error;
+}
+
+function assertNotAborted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) {
+    throw signal.reason ?? createAbortError();
+  }
+}
+
+/**
+ * Runs a request under one deadline. The returned promise rejects as soon as the timeout elapses
+ * or `externalSignal` aborts, even if `operation` is waiting on something that ignores signals
+ * (token storage, a custom `fetch`). Listeners and timers are released once it settles.
+ */
+async function runWithAbort<T>(
+  externalSignal: AbortSignal | undefined,
+  timeoutMs: number | undefined,
+  operation: (signal: AbortSignal | undefined) => Promise<T>,
+): Promise<T> {
+  const hasTimeout = typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0;
+
+  if (!externalSignal && !hasTimeout) {
+    return operation(undefined);
+  }
+
+  assertNotAborted(externalSignal);
+
+  const timeoutController = hasTimeout ? new AbortController() : undefined;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let onExternalAbort: (() => void) | undefined;
+
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const abort = (reason: unknown) => {
+        reject(reason);
+        timeoutController?.abort(reason);
+      };
+
+      if (externalSignal) {
+        onExternalAbort = () => abort(externalSignal.reason ?? createAbortError());
+        externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+      }
+
+      if (hasTimeout) {
+        timeoutId = setTimeout(() => {
+          abort(new Error(`Request timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
+      }
+
+      operation(timeoutController?.signal ?? externalSignal).then(resolve, reject);
+    });
+  } finally {
+    clearTimeout(timeoutId);
+
+    if (externalSignal && onExternalAbort) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH"]);
 
 export class ZayHttpClient {
@@ -118,20 +183,24 @@ export class ZayHttpClient {
     this.defaultTimeoutMs = config.timeoutMs;
   }
 
+  /** Customer (Store) token store. */
   get tokenStorage(): TokenStorage {
     return this.authRuntime.tokenStorage;
   }
 
-  async clearToken(): Promise<void> {
-    await this.authRuntime.tokenStorage.setToken(null);
+  /** Clears one bearer session. Defaults to the Store session. */
+  async clearToken(scope: AuthScope = "store"): Promise<void> {
+    await this.getTokenStorage(scope).setToken(null);
   }
 
-  async setToken(token: string | null): Promise<void> {
-    await this.authRuntime.tokenStorage.setToken(token);
+  /** Replaces the token of one bearer session. Defaults to the Store session. */
+  async setToken(token: string | null, scope: AuthScope = "store"): Promise<void> {
+    await this.getTokenStorage(scope).setToken(token);
   }
 
-  async getToken(): Promise<string | null> {
-    return this.authRuntime.tokenStorage.getToken();
+  /** Reads the token of one bearer session. Defaults to the Store session. */
+  async getToken(scope: AuthScope = "store"): Promise<string | null> {
+    return this.getTokenStorage(scope).getToken();
   }
 
   async requestWithMeta<T>(
@@ -139,6 +208,22 @@ export class ZayHttpClient {
     path: string,
     body?: unknown,
     options: ZayRequestOptions = {},
+  ): Promise<{ data: T; meta: ZayResponseMeta }> {
+    return runWithAbort(options.signal, options.timeoutMs ?? this.defaultTimeoutMs, (signal) =>
+      this.executeRequest<T>(method, path, body, options, signal),
+    );
+  }
+
+  private getTokenStorage(scope: AuthScope): TokenStorage {
+    return scope === "admin" ? this.authRuntime.adminTokenStorage : this.authRuntime.tokenStorage;
+  }
+
+  private async executeRequest<T>(
+    method: string,
+    path: string,
+    body: unknown,
+    options: ZayRequestOptions,
+    signal: AbortSignal | undefined,
   ): Promise<{ data: T; meta: ZayResponseMeta }> {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`;
     const queryString = buildQueryString(options.query);
@@ -176,34 +261,13 @@ export class ZayHttpClient {
 
     const { credentials } = await applyAuthToRequest(normalizedPath, headers, this.authRuntime);
 
-    const timeoutMs = options.timeoutMs ?? this.defaultTimeoutMs;
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    let combinedController: AbortController | undefined;
-    let onExternalAbort: (() => void) | undefined;
-    let requestSignal = options.signal;
-
-    if (typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0) {
-      combinedController = new AbortController();
-      requestSignal = combinedController.signal;
-
-      if (options.signal) {
-        if (options.signal.aborted) {
-          combinedController.abort(options.signal.reason);
-        } else {
-          onExternalAbort = () => combinedController?.abort(options.signal?.reason);
-          options.signal.addEventListener("abort", onExternalAbort, { once: true });
-        }
-      }
-
-      timeoutId = setTimeout(() => {
-        combinedController?.abort(new Error(`Request timed out after ${timeoutMs}ms`));
-      }, timeoutMs);
-    }
+    // A slow token store must not let an already cancelled request reach the server.
+    assertNotAborted(signal);
 
     const init: RequestInit = {
       method: upperMethod,
       headers,
-      signal: requestSignal,
+      signal,
       ...(options.cache ? { cache: options.cache } : {}),
       ...(credentials ? { credentials } : {}),
       ...(body !== undefined
@@ -211,20 +275,7 @@ export class ZayHttpClient {
         : {}),
     };
 
-    let res: Response;
-
-    try {
-      res = await this.fetchImpl(url, init);
-    } finally {
-      if (timeoutId !== undefined) {
-        clearTimeout(timeoutId);
-      }
-
-      if (options.signal && onExternalAbort) {
-        options.signal.removeEventListener("abort", onExternalAbort);
-      }
-    }
-
+    const res = await this.fetchImpl(url, init);
     const requestId = res.headers.get("X-Request-Id") ?? undefined;
     const replayed = res.headers.get(IDEMPOTENCY_REPLAYED_HEADER) === "true";
 
@@ -269,7 +320,9 @@ export class ZayHttpClient {
       });
     }
 
-    await captureAuthTokenFromResponse(res, this.authRuntime);
+    // A cancelled sign-in must not store its token later.
+    assertNotAborted(signal);
+    await captureAuthTokenFromResponse(res, this.authRuntime, normalizedPath);
 
     const meta: ZayResponseMeta = {
       status: res.status,

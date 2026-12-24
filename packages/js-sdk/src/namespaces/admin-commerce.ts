@@ -10,6 +10,7 @@ import type {
   CustomerDTO,
   CustomerGroupDTO,
   InventoryItemDTO,
+  InventoryLevelDTO,
   PriceListDTO,
   PromotionDTO,
   ReservationItemDTO,
@@ -19,6 +20,7 @@ import type {
 } from "@zay/types";
 import type { ZayHttpClient } from "../client.js";
 import type { ZayRequestOptions } from "../types.js";
+import { type AdminListQuery, getListQuery } from "./admin-list-query.js";
 
 export function createAdminCommerceNamespace(client: ZayHttpClient) {
   return {
@@ -113,7 +115,7 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
       },
 
       addGroupCustomers(groupId: string, payload: { add: string[] }, options?: ZayRequestOptions) {
-        return client.post<Record<string, unknown>>(
+        return client.post<{ groupId: string; added: number }>(
           `/admin/customers/groups/${encodeURIComponent(groupId)}/customers`,
           payload,
           options,
@@ -174,7 +176,7 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
         payload: { locationId: string; stockedQuantity?: number; incomingQuantity?: number },
         options?: ZayRequestOptions,
       ) {
-        return client.post<Record<string, unknown>>(
+        return client.post<{ inventory_level: InventoryLevelDTO }>(
           `/admin/inventory-items/${encodeURIComponent(itemId)}/location-levels`,
           payload,
           options,
@@ -187,7 +189,7 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
         payload: { delta: number },
         options?: ZayRequestOptions,
       ) {
-        return client.patch<Record<string, unknown>>(
+        return client.patch<{ inventory_level: InventoryLevelDTO }>(
           `/admin/inventory-items/${encodeURIComponent(itemId)}/location-levels/${encodeURIComponent(locationId)}`,
           payload,
           options,
@@ -231,7 +233,11 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
         },
         options?: ZayRequestOptions,
       ) {
-        return client.post<Record<string, unknown>>("/admin/reservations", payload, options);
+        return client.post<{ reservation: ReservationItemDTO }>(
+          "/admin/reservations",
+          payload,
+          options,
+        );
       },
 
       releaseReservation(id: string, options?: ZayRequestOptions) {
@@ -242,20 +248,10 @@ export function createAdminCommerceNamespace(client: ZayHttpClient) {
       },
 
       listLocations(
-        paramsOrOptions:
-          | { q?: string; sort?: string; direction?: "asc" | "desc" }
-          | ZayRequestOptions = {},
+        paramsOrOptions: AdminListQuery | ZayRequestOptions = {},
         options?: ZayRequestOptions,
       ) {
-        const isRequestOptions = (value: typeof paramsOrOptions): value is ZayRequestOptions =>
-          "headers" in value ||
-          "query" in value ||
-          "signal" in value ||
-          "timeoutMs" in value ||
-          "cache" in value ||
-          "idempotencyKey" in value;
-        const params = isRequestOptions(paramsOrOptions) ? {} : paramsOrOptions;
-        const requestOptions = isRequestOptions(paramsOrOptions) ? paramsOrOptions : options;
+        const { params, options: requestOptions } = getListQuery(paramsOrOptions, options);
 
         return client.get<{
           stock_locations: Array<StockLocationDTO & { salesChannelIds?: string[] }>;

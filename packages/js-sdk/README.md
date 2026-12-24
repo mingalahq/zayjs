@@ -9,7 +9,7 @@ Typed HTTP client SDK for ZayJS Storefront, Admin Console, React Native, and ser
 ## Responsibilities
 
 - Expose typed resource namespaces for Store, Admin (catalog, orders, commerce, settings, platform), and Auth.
-- Support browser cookie sessions (`mode: "cookie"`), mobile bearer tokens (`mode: "bearer"` + `TokenStorage`), and server API keys (`mode: "api-key"`).
+- Support browser cookie sessions (`mode: "cookie"`), mobile bearer tokens (`mode: "bearer"`, with separate `tokenStorage` and `adminTokenStorage`), and server API keys (`mode: "api-key"`).
 - Normalize HTTP errors, 409 idempotency conflicts (`ZayApiError.isIdempotencyConflict`), and invalid JSON responses into structured `ZayApiError` instances.
 
 ## Usage
