@@ -31,7 +31,7 @@ Different names can derive the same prefix. For example, `@acme/foo-bar` and `@a
   Set `tablePrefix` before the first release and keep it stable. If a module already has tables, changing its prefix requires your own rename migration.
 </Callout>
 
-Also avoid a prefix that begins with another module's prefix, such as `mod_acme_` and `mod_acme_foo_`. ZayJS checks ownership by prefix, so the module with the shorter prefix can also write to the other module's tables.
+Also avoid a prefix that begins with another module's prefix, such as `mod_acme_` and `mod_acme_foo_`. ZayJS checks ownership by prefix, so the module with the shorter prefix can also read and write the other module's tables. ZayJS logs a warning at startup when loaded modules overlap this way.
 
 ## 2. Declare SQL Migrations
 

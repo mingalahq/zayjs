@@ -2,14 +2,16 @@ import type { ZayDbClient } from "@zay/db";
 import { defineModule, extractRequestId } from "@zay/module-sdk";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
+import type { ZayLogger } from "#kernel/logger";
 import { applyModuleMigrations, ModuleLoader } from "#kernel/module-loader";
 import { ModuleRegistry } from "#kernel/module-registry";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 type LoaderDeps = ConstructorParameters<typeof ModuleLoader>[0];
 
-function createLoader(): ModuleLoader {
+function createLoader(logger?: ZayLogger): ModuleLoader {
   const deps: Partial<LoaderDeps> = {
+    logger,
     storeApp: new Hono<ZayHonoEnv>(),
     adminApp: new Hono<ZayHonoEnv>(),
     coreServices: {},
@@ -97,6 +99,43 @@ describe("module table prefixes", () => {
     ]);
 
     expect(result.applied.map((record) => record.migrationId)).toEqual(["0001", "0002"]);
+  });
+});
+
+describe("overlapping module table prefixes", () => {
+  async function loadModules(names: string[]) {
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const summaries = await createLoader(logger).loadAll(
+      names.map((name) => ({ manifest: { name, version: "1.0.0" } })),
+    );
+    const warnings = logger.warn.mock.calls.map(([message]) => String(message));
+
+    return { loadedNames: summaries.map((summary) => summary.name), warnings };
+  }
+
+  it.each([[["acme", "acme-foo"]], [["acme-foo", "acme"]]])(
+    "loads %j and warns once, naming the module with wider access",
+    async (names) => {
+      const { loadedNames, warnings } = await loadModules(names);
+
+      expect([...loadedNames].sort()).toEqual(["acme", "acme-foo"]);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain(
+        'Module "acme" tablePrefix "mod_acme_" overlaps "mod_acme_foo_" owned by module "acme-foo", so "acme" can read and write its tables.',
+      );
+    },
+  );
+
+  it("warns once for each overlapping pair", async () => {
+    const { warnings } = await loadModules(["acme", "acme-foo", "acme-foo-bar"]);
+
+    expect(warnings).toHaveLength(3);
+  });
+
+  it("does not warn when prefixes only look similar", async () => {
+    const { warnings } = await loadModules(["acme", "acmefoo", "loyalty"]);
+
+    expect(warnings).toEqual([]);
   });
 });
 

@@ -38,6 +38,32 @@ export interface RegisterModuleParams {
   loaded: Map<string, ActiveModuleRecord>;
 }
 
+interface ModuleTablePrefix {
+  moduleName: string;
+  tablePrefix: string;
+}
+
+/**
+ * Table ownership is checked by prefix, so a module whose prefix begins another module's prefix
+ * can also reach that module's tables. Warns instead of failing so existing installs still load.
+ */
+function warnOnOverlappingTablePrefixes(
+  first: ModuleTablePrefix,
+  second: ModuleTablePrefix,
+  logger: ZayLogger,
+): void {
+  const [wider, narrower] =
+    first.tablePrefix.length < second.tablePrefix.length ? [first, second] : [second, first];
+
+  if (!narrower.tablePrefix.startsWith(wider.tablePrefix)) {
+    return;
+  }
+
+  logger.warn(
+    `[zay:module:${wider.moduleName}] Module "${wider.moduleName}" tablePrefix "${wider.tablePrefix}" overlaps "${narrower.tablePrefix}" owned by module "${narrower.moduleName}", so "${wider.moduleName}" can read and write its tables. Set a tablePrefix that does not overlap on the module that has no tables yet; changing a prefix does not rename existing tables.`,
+  );
+}
+
 export async function registerModule(params: RegisterModuleParams): Promise<LoadedModuleSummary> {
   const { item, deps, logger, dispatcher, loaded } = params;
   const { module: mod, validatedConfig } = item;
@@ -53,6 +79,12 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
         existingRecord.summary.name,
       );
     }
+
+    warnOnOverlappingTablePrefixes(
+      { moduleName: existingRecord.summary.name, tablePrefix: existingRecord.ctx.db.tablePrefix },
+      { moduleName: manifest.name, tablePrefix: migrationPlan.tablePrefix },
+      logger,
+    );
   }
 
   const ledger = new ExtensionResourceLedger(manifest.name);
