@@ -14,7 +14,7 @@
     "@hookform/resolvers": "^3.10.0",
     "@react-pdf/renderer": "^4.9.2",
     "@tabler/icons-react": "^3.59.0",
-    "@tanstack/react-query": "^5.66.0",
+    "@tanstack/react-query": "^5.108.9",
     "@zay/admin-sdk": "workspace:*",
     "@zay/config": "workspace:*",
     "@zay/js-sdk": "workspace:*",
