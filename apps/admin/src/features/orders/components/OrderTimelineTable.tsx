@@ -122,7 +122,7 @@ export function OrderEventsTable({
               Actor
             </th>
             <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-medium">
-              Date
+              Timestamp
             </th>
           </tr>
         </thead>

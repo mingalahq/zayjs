@@ -57,7 +57,7 @@ const ORDER_COLUMNS: DataTableColumn<OrderDTO>[] = [
   },
   {
     key: "date",
-    header: "Date",
+    header: "Placed",
     nowrap: true,
     sortable: true,
     sortValue: (o) => o.createdAt,

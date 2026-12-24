@@ -42,6 +42,20 @@ describe("formatCurrencyAmount precision and fallbacks", () => {
   });
 });
 
+describe("ISO decimal places for ISK, IQD, and LYD", () => {
+  it.each([
+    ["isk", 1000, 1000, "ISK 1,000"],
+    ["iqd", 1000, 1, "IQD 1.000"],
+    ["lyd", 1250, 1.25, "LYD 1.250"],
+  ])("formats and converts %s", (currency, minor, major, formatted) => {
+    expect(formatCurrencyAmount(minor, currency).replace("kr", "ISK ").replace(/\s+/g, " ")).toBe(
+      formatted,
+    );
+    expect(toMajorAmount(minor, currency)).toBe(major);
+    expect(toMinorAmount(major, currency)).toBe(minor);
+  });
+});
+
 describe("minor and major conversion", () => {
   it.each([
     [2.5, "mmk", 3],

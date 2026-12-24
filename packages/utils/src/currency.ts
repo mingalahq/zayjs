@@ -8,6 +8,7 @@ export const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
   "DJF",
   "GNF",
   "IDR",
+  "ISK",
   "JPY",
   "KMF",
   "KRW",
@@ -28,8 +29,10 @@ export const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
  */
 export const THREE_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
   "BHD",
+  "IQD",
   "JOD",
   "KWD",
+  "LYD",
   "OMR",
   "TND",
 ]);

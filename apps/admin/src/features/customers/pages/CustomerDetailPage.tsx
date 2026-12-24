@@ -43,7 +43,7 @@ const CUSTOMER_ORDER_COLUMNS: DataTableColumn<OrderDTO>[] = [
   },
   {
     key: "date",
-    header: "Date",
+    header: "Placed",
     nowrap: true,
     render: (order) => (
       <span className="text-xs text-slate-500">{formatDateTime(order.createdAt)}</span>
@@ -94,7 +94,7 @@ const ACTIVITY_COLUMNS: DataTableColumn<OrderEventDTO>[] = [
   },
   {
     key: "date",
-    header: "Date",
+    header: "Timestamp",
     align: "right",
     nowrap: true,
     render: (event) => (

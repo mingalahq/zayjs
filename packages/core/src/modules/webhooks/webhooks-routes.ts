@@ -12,6 +12,7 @@ import type { CronScheduler } from "#cron/scheduler";
 import type { DurableEventBus } from "#events/durable-event-bus";
 import { assertSafeWebhookUrl } from "#events/webhook-url-guard";
 import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { getDiagnosticMessage } from "#kernel/diagnostics";
 import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 
@@ -167,10 +168,14 @@ export function createQueuesAdminRouter(
 
   router.get("/webhooks/failed", requirePermission(rbac, "settings:read"), async (c) => {
     const { limit } = parsePagination(c, { defaultLimit: 50, maxLimit: 200 });
-    const [jobs, stats] = await Promise.all([
+    const [failedJobs, stats] = await Promise.all([
       eventBus.queue.listFailed(limit),
       eventBus.queue.getStats(),
     ]);
+    const jobs = failedJobs.map((job) => ({
+      ...job,
+      failedReason: getDiagnosticMessage(job.failedReason),
+    }));
 
     return respond.ok(c, { mode: stats.mode, jobs, count: jobs.length });
   });

@@ -57,8 +57,8 @@ satisfiesSemverRange("0.1.0", ">=0.1.0 <1.0.0"); // true
 
 ### Currency Rules
 
-- Amounts are stored as integer minor units. Zero-decimal currencies (`MMK`, `JPY`, `KRW`, `VND`) use whole units, three-decimal ones (`KWD`, `BHD`, `JOD`, `OMR`, `TND`) use 1/1000, and every other code, including unknown ones, uses 1/100.
-- The two currency sets are framework conventions, not a full ISO 4217 table. For example, `MMK` and `IDR` use whole units, and `ISK`, `IQD`, and `LYD` use 1/100.
+- Amounts are stored as integer minor units. Zero-decimal currencies (such as `MMK`, `JPY`, `KRW`, `VND`, `ISK`) use whole units, three-decimal ones (`KWD`, `BHD`, `IQD`, `JOD`, `LYD`, `OMR`, `TND`) use 1/1000, and every other code, including unknown ones, uses 1/100.
+- The two currency sets are framework conventions, not a full ISO 4217 table. For example, `MMK`, `IDR`, and `MGA` use whole units although ISO 4217 lists two decimals.
 - `toMinorAmount` rounds halves up, toward positive infinity (`1.005` USD is `101`, `-1.005` USD is `-100`), and throws a `RangeError` when the result exceeds `Number.MAX_SAFE_INTEGER`.
 - `toMinorAmount` and `toMajorAmount` return `0` for `NaN` and infinite input. `formatCurrencyAmount` returns `—` for those and for `null` or `undefined`.
 - `decimalDigits` must be a whole number from 0 to 20; other values are ignored and the currency's own precision is used. A blank currency code formats as USD.

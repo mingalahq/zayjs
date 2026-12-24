@@ -13,6 +13,7 @@ export const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
   "DJF",
   "GNF",
   "IDR",
+  "ISK",
   "JPY",
   "KMF",
   "KRW",
@@ -31,8 +32,10 @@ export const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
 /** Currencies stored in 1/1000 minor units (divisor = 1000). */
 export const THREE_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
   "BHD",
+  "IQD",
   "JOD",
   "KWD",
+  "LYD",
   "OMR",
   "TND",
 ]);

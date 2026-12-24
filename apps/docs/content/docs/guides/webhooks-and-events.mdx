@@ -21,7 +21,7 @@ To recover failed deliveries:
 
 - List outbox entries with `GET /admin/outbox`.
 - Re-enqueue pending outbox events with `POST /admin/outbox/flush`.
-- List dead-letter jobs with `GET /admin/queues/webhooks/failed`, and retry one with `POST /admin/queues/webhooks/failed/:jobId/retry`.
+- List dead-letter jobs with `GET /admin/queues/webhooks/failed`, and retry one with `POST /admin/queues/webhooks/failed/:jobId/retry`. Each `failedReason` is the real error with credentials masked, so it can include file paths or SQL.
 
 ## Verify Signatures
 

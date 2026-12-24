@@ -66,6 +66,12 @@ describe("AuditLogSection", () => {
       expect(screen.getByText("Store settings updated")).toBeInTheDocument();
     });
 
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Actor",
+      "Timestamp",
+      "Action",
+      "Changes",
+    ]);
     expect(screen.getByText("admin@store.com")).toBeInTheDocument();
     expect(screen.queryByText("Old Name")).not.toBeInTheDocument();
 

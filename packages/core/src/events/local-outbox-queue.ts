@@ -4,7 +4,7 @@ import type {
   OutboxWebhookJobData,
   QueueStatsDTO,
 } from "@zay/types";
-import { getErrorMessage } from "@zay/utils";
+import { getDiagnosticMessage } from "#kernel/diagnostics";
 
 export const LOCAL_WEBHOOK_QUEUE_NAME = "zay-webhooks";
 const DEFAULT_MAX_FAILED_JOBS = 1_000;
@@ -93,7 +93,7 @@ export class LocalOutboxQueue implements OutboxQueueAdapter {
         }
       }
 
-      const failedReason = getErrorMessage(err);
+      const failedReason = getDiagnosticMessage(err);
       const now = Date.now();
       this.failedJobs.set(job.eventId, {
         jobId: job.eventId,

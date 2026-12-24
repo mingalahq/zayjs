@@ -253,18 +253,6 @@ export function AuditLogSection({
   const columns = useMemo<DataTableColumn<AuditLogDTO>[]>(
     () => [
       {
-        key: "action",
-        header: "Action",
-        render: (log) => (
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={actionBadgeVariant(log.action)}>{formatAuditAction(log.action)}</Badge>
-            {!resourceId && log.resourceLabel && (
-              <span className="text-xs font-medium text-slate-800">{log.resourceLabel}</span>
-            )}
-          </div>
-        ),
-      },
-      {
         key: "actor",
         header: "Actor",
         maxWidth: 220,
@@ -283,6 +271,18 @@ export function AuditLogSection({
           <time dateTime={log.createdAt} className="text-xs text-slate-500">
             {formatDateTime(log.createdAt)}
           </time>
+        ),
+      },
+      {
+        key: "action",
+        header: "Action",
+        render: (log) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={actionBadgeVariant(log.action)}>{formatAuditAction(log.action)}</Badge>
+            {!resourceId && log.resourceLabel && (
+              <span className="text-xs font-medium text-slate-800">{log.resourceLabel}</span>
+            )}
+          </div>
         ),
       },
       {

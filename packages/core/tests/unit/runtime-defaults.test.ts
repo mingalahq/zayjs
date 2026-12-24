@@ -86,6 +86,26 @@ describe("LocalOutboxQueue", () => {
     await queue.close();
   });
 
+  it("records the real failure reason with credentials masked", async () => {
+    const queue = new LocalOutboxQueue();
+    queue.startWorker(async () => {
+      throw new Error("connect ECONNREFUSED redis://app:hunter2@10.0.0.4:6379");
+    });
+
+    await queue.enqueue({
+      eventId: "evt_1",
+      eventName: "order.placed",
+      payload: {},
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+    await flushMicrotasks();
+
+    expect((await queue.listFailed())[0]?.failedReason).toBe(
+      "connect ECONNREFUSED redis://[REDACTED]@10.0.0.4:6379",
+    );
+    await queue.close();
+  });
+
   it("guards listFailed against NaN and fractional limits", async () => {
     const queue = new LocalOutboxQueue({ maxFailedJobs: 5 });
     queue.startWorker(async () => {

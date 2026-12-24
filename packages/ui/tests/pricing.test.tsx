@@ -17,6 +17,9 @@ describe("Currency precision helpers", () => {
     expect(getCurrencyDecimalDigits("MMK")).toBe(0);
     expect(getCurrencyDecimalDigits("jpy")).toBe(0);
     expect(getCurrencyDecimalDigits("VND")).toBe(0);
+    expect(getCurrencyDecimalDigits("ISK")).toBe(0);
+    expect(getCurrencyDecimalDigits("IQD")).toBe(3);
+    expect(getCurrencyDecimalDigits("LYD")).toBe(3);
     expect(getCurrencyDecimalDigits("USD")).toBe(2);
     expect(getCurrencyDecimalDigits("THB")).toBe(2);
     expect(getCurrencyDecimalDigits("KWD")).toBe(3);
