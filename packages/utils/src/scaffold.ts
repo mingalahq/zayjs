@@ -1,5 +1,5 @@
 /**
- * Shared isomorphic utilities for `create-zay-app`, `create-zay-module`, and
+ * Shared isomorphic utilities for `create-zay-module` and
  * `create-zay-plugin` CLI scaffolders.
  */
 

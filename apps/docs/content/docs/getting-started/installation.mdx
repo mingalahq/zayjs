@@ -3,12 +3,7 @@ title: Installation
 description: "Install ZayJS as a standalone store, set up PostgreSQL, run migrations, and start the apps."
 ---
 
-Choose the workflow that matches what you are building:
-
-| Workflow | Command | Purpose |
-| --- | --- | --- |
-| Starter CLI (`create-zay-app`) | `npx create-zay-app my-store` | Scaffold a lightweight standalone store (`zay.config.ts`, `src/index.ts`, `src/modules/`, `src/scripts/`, `.env.example`) without cloning the monorepo |
-| ZayJS CLI (`zay new`) | `zay new my-store` | Start a full standalone workspace with `apps/` and `src/modules/*` |
+Install the ZayJS CLI and scaffold a standalone workspace with `zay new`:
 
 ## Requirements
 
@@ -21,35 +16,19 @@ Choose the workflow that matches what you are building:
 <Step>
 ### Create a Project
 
-<Tabs items={["create-zay-app", "Standalone (CLI)"]}>
-  <Tab value="create-zay-app">
-    ```bash
-    npx create-zay-app my-store
-    cd my-store
-    cp .env.example .env
-    pnpm install
-    pnpm db:migrate && pnpm dev
-    ```
+```bash
+pnpm add -g github:mingalahq/zayjs-cli
+zay new my-store
+cd my-store
+pnpm build
+```
 
-    Pass `--currency mmk`, `--port 9000`, or `--redis` to preconfigure currency, port, and `@zay/queue-bullmq`. See [`create-zay-app`](/docs/packages/create-app) for all flags and generated files.
+`zay new` does the following:
 
-  </Tab>
-  <Tab value="Standalone (CLI)">
-    ```bash
-    pnpm add -g github:mingalahq/zayjs-cli
-    zay new my-store
-    cd my-store
-    ```
-
-    `zay new` does the following:
-
-    - Downloads a pinned framework release (`v0.1.0-beta.1` by default; override with `--ref`).
-    - Removes contributor-only folders: `apps/docs`, `packages/create-module`, and `packages/create-plugin`.
-    - Copies `.env.example` to `.env` and creates `src/modules/` and `zay.project.json`.
-    - Installs dependencies with pnpm, or npm when you pass `--pm npm`.
-
-  </Tab>
-</Tabs>
+- Downloads a pinned framework release (`v0.1.0-beta.1` by default; override with `--ref`).
+- Removes contributor-only folders: `apps/docs`, `packages/create-module`, and `packages/create-plugin`.
+- Copies `.env.example` to `.env` and creates `src/modules/` and `zay.project.json`.
+- Installs dependencies with pnpm, or npm when you pass `--pm npm`.
 
 ### Project Structure
 
