@@ -8,6 +8,7 @@ import { OnboardingChecklistCard } from "@/features/onboarding/components/Onboar
 import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding-constants";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { QueryErrorCard } from "@/shared/components/QueryState";
+import { ROUTES } from "@/shared/constants/routes";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { useDashboardData } from "../hooks/useDashboard";
 
@@ -97,7 +98,7 @@ function RecentOrdersBody({
       {orders.map((order) => (
         <Link
           key={order.id}
-          to={`/orders/${order.id}`}
+          to={ROUTES.orderDetail(order.id)}
           className="flex flex-col gap-2 py-3 text-sm transition hover:bg-slate-50/60 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
         >
           <div className="min-w-0">
@@ -208,7 +209,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {canOrders && (
           <DashboardStatCard
-            to="/orders"
+            to={ROUTES.orders}
             label="Orders"
             isLoading={ordersQuery.isLoading}
             value={ordersQuery.data?.count ?? 0}
@@ -219,7 +220,7 @@ export function DashboardPage() {
 
         {canProducts && (
           <DashboardStatCard
-            to="/products"
+            to={ROUTES.products}
             label="Products"
             isLoading={productsQuery.isLoading}
             value={productsQuery.data?.count ?? 0}
@@ -229,7 +230,7 @@ export function DashboardPage() {
 
         {canSettings && (
           <DashboardStatCard
-            to="/settings/regions"
+            to={ROUTES.settings.regions}
             label="Regions"
             isLoading={regionsQuery.isLoading}
             value={regionsQuery.data?.regions.length ?? 0}
@@ -266,7 +267,7 @@ export function DashboardPage() {
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-900">Recent Orders</h2>
               <Link
-                to="/orders"
+                to={ROUTES.orders}
                 className="flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
               >
                 View all

@@ -13,6 +13,7 @@ import { Button } from "@zay/ui";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
+import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
 import { ProductImage } from "./ProductImageFallback";
 
@@ -56,7 +57,7 @@ export function ProductDetailView({
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <ZayBreadcrumbs
         className="mb-6"
-        items={[{ label: "Shop", href: "/#catalog" }, { label: product.title }]}
+        items={[{ label: "Shop", href: ROUTES.catalog }, { label: product.title }]}
       />
       <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-stone-100 lg:col-span-7">

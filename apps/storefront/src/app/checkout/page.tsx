@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CheckoutView } from "@/features/checkout/components/CheckoutView";
 import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
+import { ROUTES } from "@/shared/constants/routes";
 
 export const metadata: Metadata = {
   title: "Checkout",
@@ -12,7 +13,7 @@ export default function CheckoutPage() {
     <>
       <ZayBreadcrumbs
         className="mx-auto max-w-6xl px-4 pt-4 sm:px-6"
-        items={[{ label: "Shop", href: "/#catalog" }, { label: "Checkout" }]}
+        items={[{ label: "Shop", href: ROUTES.catalog }, { label: "Checkout" }]}
       />
       <CheckoutView />
     </>

@@ -9,6 +9,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS, UPDATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatMinorAmount } from "@/shared/lib/format";
@@ -214,7 +215,7 @@ export function ProductsPage() {
         rows={data?.products ?? []}
         columns={PRODUCT_COLUMNS}
         rowKey={(p) => p.id}
-        onRowClick={(p) => navigate(`/products/${p.id}`)}
+        onRowClick={(p) => navigate(ROUTES.productDetail(p.id))}
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}
@@ -241,7 +242,7 @@ export function ProductsPage() {
       <CreateProductDrawer
         open={createDrawer.isOpen}
         onClose={createDrawer.close}
-        onCreated={(productId) => navigate(`/products/${productId}`)}
+        onCreated={(productId) => navigate(ROUTES.productDetail(productId))}
       />
     </div>
   );

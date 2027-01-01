@@ -1,11 +1,12 @@
 import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
+import { ROUTES } from "@/shared/constants/routes";
 
 export default function StorefrontNotFound() {
   return (
     <>
       <ZayBreadcrumbs
         className="mx-auto max-w-lg px-6 pt-4"
-        items={[{ label: "Shop", href: "/#catalog" }, { label: "Page not found" }]}
+        items={[{ label: "Shop", href: ROUTES.catalog }, { label: "Page not found" }]}
       />
       <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-6 py-16 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-400">404</p>

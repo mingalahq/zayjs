@@ -2,6 +2,7 @@ import { IconArrowRight as ArrowRight } from "@tabler/icons-react";
 import type { OrderDTO } from "@zay/types";
 import { Button, Card } from "@zay/ui";
 import Link from "next/link";
+import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
 
 export function OrderSummarySidebar({ order }: { order: OrderDTO }) {
@@ -81,7 +82,7 @@ export function OrderSummarySidebar({ order }: { order: OrderDTO }) {
 
         <div className="space-y-2.5 border-t border-neutral-100 pt-4">
           <Button
-            render={<Link href="/#catalog" />}
+            render={<Link href={ROUTES.catalog} />}
             nativeButton={false}
             size="lg"
             className="w-full"
@@ -90,7 +91,7 @@ export function OrderSummarySidebar({ order }: { order: OrderDTO }) {
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
-            render={<Link href="/account" />}
+            render={<Link href={ROUTES.account} />}
             nativeButton={false}
             size="lg"
             variant="secondary"

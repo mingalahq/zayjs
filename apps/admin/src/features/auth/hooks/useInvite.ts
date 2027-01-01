@@ -1,6 +1,7 @@
 import { useToast } from "@zay/ui";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ROUTES } from "@/shared/constants/routes";
 import { getErrorMessage } from "@/shared/lib/format";
 import { authApi, type InvitePreviewDTO } from "../api/auth-api";
 import { useAuth } from "../context/AuthProvider";
@@ -59,7 +60,7 @@ export function useAcceptInvite(token: string) {
       await authApi.acceptInvite(token, values.name, values.password);
       await refreshSession();
       toast.success("Invitation accepted successfully.");
-      navigate("/", { replace: true });
+      navigate(ROUTES.home, { replace: true });
     } catch (err) {
       toast.error("Unable to accept invitation.", {
         description: getErrorMessage(err),

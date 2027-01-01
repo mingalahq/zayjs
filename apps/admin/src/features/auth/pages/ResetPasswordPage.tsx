@@ -3,6 +3,7 @@ import { IconAlertCircle as AlertCircle } from "@tabler/icons-react";
 import { Button, Card, Field, Input, ZayLogo } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { Link, useSearchParams } from "react-router-dom";
+import { ROUTES } from "@/shared/constants/routes";
 import { useResetPassword } from "../hooks/useAuthMutations";
 import { type ResetPasswordFormValues, resetPasswordSchema } from "../schemas/auth-schema";
 
@@ -47,7 +48,7 @@ export function ResetPasswordPage() {
               </p>
             </div>
             <Button
-              render={<Link to="/forgot-password" />}
+              render={<Link to={ROUTES.forgotPassword} />}
               nativeButton={false}
               variant="secondary"
               className="w-full"

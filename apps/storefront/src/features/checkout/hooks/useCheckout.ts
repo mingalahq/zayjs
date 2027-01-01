@@ -9,6 +9,7 @@ import { accountApi } from "@/features/account/api/account-api";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { ZayApiError } from "@/shared/api/client";
 import { storeQueryKeys } from "@/shared/api/query-keys";
+import { ROUTES } from "@/shared/constants/routes";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { checkoutApi, type StoreShippingOptionDTO } from "../api/checkout-api";
 import { buildCheckoutFingerprint, type CheckoutFormValues } from "../schemas/checkout-schema";
@@ -145,10 +146,7 @@ export function usePlaceOrder() {
     onSuccess: (completed) => {
       pendingKeyRef.current = null;
       clearCart();
-      const tokenQuery = completed.guest_token
-        ? `?token=${encodeURIComponent(completed.guest_token)}`
-        : "";
-      router.push(`/orders/${completed.order.id}${tokenQuery}`);
+      router.push(ROUTES.orderDetail(completed.order.id, completed.guest_token));
     },
     onError: (err) => {
       if (err instanceof ZayApiError && err.status >= 400 && err.status < 500) {

@@ -6,6 +6,7 @@ import { Button, Card, Field, Input } from "@zay/ui";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
+import { ROUTES } from "@/shared/constants/routes";
 import { useResetPassword } from "../hooks/useAccountAuth";
 import { type ResetPasswordFormValues, resetPasswordSchema } from "../schemas/account-schema";
 
@@ -34,8 +35,8 @@ export function ResetPasswordForm() {
       <ZayBreadcrumbs
         className="mb-6"
         items={[
-          { label: "Shop", href: "/#catalog" },
-          { label: "Account", href: "/account" },
+          { label: "Shop", href: ROUTES.catalog },
+          { label: "Account", href: ROUTES.account },
           { label: "Reset password" },
         ]}
       />

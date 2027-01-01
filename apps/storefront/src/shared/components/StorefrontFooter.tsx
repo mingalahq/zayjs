@@ -6,6 +6,7 @@ import type { RegionDTO } from "@zay/types";
 import { Select } from "@zay/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ROUTES } from "@/shared/constants/routes";
 
 export function StorefrontFooter({
   storeName,
@@ -43,12 +44,12 @@ export function StorefrontFooter({
             <p className="text-xs font-semibold text-neutral-900">Store</p>
             <ul className="space-y-2 text-xs text-neutral-500">
               <li>
-                <Link href="/#catalog" className="transition hover:text-neutral-900">
+                <Link href={ROUTES.catalog} className="transition hover:text-neutral-900">
                   All products
                 </Link>
               </li>
               <li>
-                <Link href="/checkout" className="transition hover:text-neutral-900">
+                <Link href={ROUTES.checkout} className="transition hover:text-neutral-900">
                   Checkout
                 </Link>
               </li>

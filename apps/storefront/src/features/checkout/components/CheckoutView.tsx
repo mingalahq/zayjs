@@ -15,6 +15,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { QueryErrorState } from "@/shared/components/QueryErrorState";
 import { TruncatedText } from "@/shared/components/TruncatedText";
+import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
 import type { StoreShippingOptionDTO } from "../api/checkout-api";
 import {
@@ -331,7 +332,7 @@ export function CheckoutView() {
             title="Your bag is empty"
             description="Add items from the catalog before checkout."
             action={
-              <Button render={<Link href="/#catalog" />} nativeButton={false}>
+              <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
                 Browse catalog
               </Button>
             }

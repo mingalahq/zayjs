@@ -4,6 +4,7 @@ import { Button, Card, Field, Input, ZayLogo } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { Link, useSearchParams } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
+import { ROUTES } from "@/shared/constants/routes";
 import { useAuth } from "../context/AuthProvider";
 import { useLoginSubmit } from "../hooks/useAuthMutations";
 import { type SignUpFormValues, signInSchema, signUpSchema } from "../schemas/auth-schema";
@@ -88,7 +89,10 @@ export function LoginPage() {
 
         {!isInitialSetup && (
           <div className="space-y-2 border-t border-slate-100 pt-4 text-center text-xs">
-            <Link to="/forgot-password" className="font-medium text-indigo-600 hover:underline">
+            <Link
+              to={ROUTES.forgotPassword}
+              className="font-medium text-indigo-600 hover:underline"
+            >
               Forgot your password?
             </Link>
             <p className="text-slate-400">

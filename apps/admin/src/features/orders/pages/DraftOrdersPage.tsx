@@ -21,6 +21,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS, UPDATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
@@ -159,7 +160,7 @@ export function DraftOrdersPage() {
     async (draft: DraftOrderDTO) => {
       try {
         const result = await convertDraftAsync(draft.id);
-        navigate(`/orders/${result.order.id}`);
+        navigate(ROUTES.orderDetail(result.order.id));
       } catch {
         // Error toast is already handled by useAppMutation
       }
@@ -281,7 +282,7 @@ export function DraftOrdersPage() {
           if (d.orderId) {
             return (
               <Button
-                render={<Link to={`/orders/${d.orderId}`} />}
+                render={<Link to={ROUTES.orderDetail(d.orderId)} />}
                 nativeButton={false}
                 size="sm"
                 variant="secondary"

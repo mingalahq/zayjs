@@ -12,15 +12,16 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { TruncatedText } from "@/shared/components/TruncatedText";
+import { ROUTES } from "@/shared/constants/routes";
 
 export function StorefrontHeader({ storeName }: { storeName: string }) {
   const pathname = usePathname();
   const { itemCount, openDrawer } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const isShop = pathname === "/" || pathname.startsWith("/products");
-  const isCheckout = pathname.startsWith("/checkout");
-  const isAccount = pathname.startsWith("/account") || pathname.startsWith("/orders");
+  const isShop = pathname === ROUTES.home || pathname.startsWith(ROUTES.products);
+  const isCheckout = pathname.startsWith(ROUTES.checkout);
+  const isAccount = pathname.startsWith(ROUTES.account) || pathname.startsWith(ROUTES.orders);
 
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200/70 bg-white/85 backdrop-blur-md">
@@ -42,7 +43,7 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
             className="hidden items-center gap-6 text-sm font-medium text-neutral-600 sm:flex"
           >
             <Link
-              href="/#catalog"
+              href={ROUTES.catalog}
               aria-current={isShop ? "page" : undefined}
               className={
                 isShop
@@ -53,7 +54,7 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
               Shop
             </Link>
             <Link
-              href="/checkout"
+              href={ROUTES.checkout}
               aria-current={isCheckout ? "page" : undefined}
               className={
                 isCheckout
@@ -68,7 +69,7 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
 
         <div className="flex min-w-0 justify-center">
           <Link
-            href="/"
+            href={ROUTES.home}
             onClick={() => setMobileMenuOpen(false)}
             className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-950 transition hover:opacity-75 sm:text-sm sm:tracking-[0.2em]"
           >
@@ -79,7 +80,7 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
 
         <div className="flex items-center justify-end gap-2 sm:gap-3">
           <Link
-            href="/account"
+            href={ROUTES.account}
             aria-label="Account"
             aria-current={isAccount ? "page" : undefined}
             className={
@@ -91,7 +92,7 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
             <User className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link
-            href="/account"
+            href={ROUTES.account}
             aria-current={isAccount ? "page" : undefined}
             className={
               isAccount
@@ -129,21 +130,21 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
         >
           <div className="flex flex-col space-y-1 text-sm font-medium text-neutral-700">
             <Link
-              href="/#catalog"
+              href={ROUTES.catalog}
               onClick={() => setMobileMenuOpen(false)}
               className="rounded-xl px-3 py-2 transition hover:bg-neutral-100 hover:text-neutral-950"
             >
               Shop
             </Link>
             <Link
-              href="/account"
+              href={ROUTES.account}
               onClick={() => setMobileMenuOpen(false)}
               className="rounded-xl px-3 py-2 transition hover:bg-neutral-100 hover:text-neutral-950"
             >
               Account &amp; Orders
             </Link>
             <Link
-              href="/checkout"
+              href={ROUTES.checkout}
               onClick={() => setMobileMenuOpen(false)}
               className="rounded-xl px-3 py-2 transition hover:bg-neutral-100 hover:text-neutral-950"
             >

@@ -10,6 +10,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS, UPDATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatPersonName } from "@/shared/lib/format";
@@ -182,7 +183,7 @@ export function CustomersPage() {
       companyName: vals.companyName || null,
     });
     createDrawer.close();
-    navigate(`/customers/${result.customer.id}`);
+    navigate(ROUTES.customerDetail(result.customer.id));
   }
 
   return (
@@ -193,7 +194,7 @@ export function CustomersPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              render={<Link to="/customers/groups" />}
+              render={<Link to={ROUTES.customerGroups} />}
               nativeButton={false}
               variant="secondary"
             >
@@ -213,7 +214,7 @@ export function CustomersPage() {
         rows={data?.customers ?? []}
         columns={CUSTOMER_COLUMNS}
         rowKey={(c) => c.id}
-        onRowClick={(c) => navigate(`/customers/${c.id}`)}
+        onRowClick={(c) => navigate(ROUTES.customerDetail(c.id))}
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}

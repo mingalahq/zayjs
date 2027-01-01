@@ -10,6 +10,7 @@ import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { AppShell } from "@/shared/components/layout/AppShell";
 import { SETTINGS_NAV_ITEMS } from "@/shared/components/layout/navigation";
+import { ROUTES } from "@/shared/constants/routes";
 import { sanitizeRedirectPath } from "@/shared/lib/redirect";
 
 const AcceptInvitePage = lazy(() =>
@@ -191,7 +192,7 @@ function RequireAuth() {
 
   if (!isAuthenticated) {
     const returnTo = `${location.pathname}${location.search}${location.hash}`;
-    return <Navigate to="/login" state={{ from: returnTo }} replace />;
+    return <Navigate to={ROUTES.login} state={{ from: returnTo }} replace />;
   }
 
   return <Outlet />;
@@ -225,7 +226,7 @@ function SettingsIndexRedirect() {
     (item) => !item.permission || hasPermissionMatch(permissions, item.permission),
   );
 
-  return <Navigate to={firstAllowed?.to ?? "/"} replace />;
+  return <Navigate to={firstAllowed?.to ?? ROUTES.home} replace />;
 }
 
 function RequireOnboarding() {
@@ -245,7 +246,7 @@ function RequireOnboarding() {
   }
 
   if (!isStoreOnboardingCompleted(storeQuery.data?.store)) {
-    return <Navigate to="/onboarding" replace />;
+    return <Navigate to={ROUTES.onboarding} replace />;
   }
 
   return <Outlet />;
@@ -274,67 +275,73 @@ export function AdminRouter() {
     <Suspense fallback={<AuthSplash />}>
       <Routes>
         <Route element={<PublicOnly />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/invite" element={<AcceptInvitePage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path={ROUTES.login} element={<LoginPage />} />
+          <Route path={ROUTES.invite} element={<AcceptInvitePage />} />
+          <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
+          <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
         </Route>
 
         <Route element={<RequireAuth />}>
           <Route element={<RequirePermission permission="settings:write" />}>
-            <Route path="/onboarding" element={<OnboardingPage />} />
+            <Route path={ROUTES.onboarding} element={<OnboardingPage />} />
           </Route>
 
           <Route element={<RequireOnboarding />}>
             <Route element={<AppShell />}>
-              <Route path="/" element={<DashboardPage />} />
+              <Route path={ROUTES.home} element={<DashboardPage />} />
 
               <Route element={<RequirePermission permission="orders:read" />}>
-                <Route path="/orders" element={<OrdersPage />} />
-                <Route path="/orders/drafts" element={<DraftOrdersPage />} />
+                <Route path={ROUTES.orders} element={<OrdersPage />} />
+                <Route path={ROUTES.draftOrders} element={<DraftOrdersPage />} />
                 <Route path="/orders/:id" element={<OrderDetailPage />} />
               </Route>
 
               <Route element={<RequirePermission permission="products:read" />}>
-                <Route path="/products" element={<ProductsPage />} />
-                <Route path="/products/collections" element={<CollectionsPage />} />
-                <Route path="/products/categories" element={<CategoriesPage />} />
+                <Route path={ROUTES.products} element={<ProductsPage />} />
+                <Route path={ROUTES.productCollections} element={<CollectionsPage />} />
+                <Route path={ROUTES.productCategories} element={<CategoriesPage />} />
                 <Route path="/products/:id" element={<ProductDetailPage />} />
-                <Route path="/promotions" element={<PromotionsPage />} />
-                <Route path="/promotions/campaigns" element={<CampaignsPage />} />
-                <Route path="/price-lists" element={<PriceListsPage />} />
+                <Route path={ROUTES.promotions} element={<PromotionsPage />} />
+                <Route path={ROUTES.promotionCampaigns} element={<CampaignsPage />} />
+                <Route path={ROUTES.priceLists} element={<PriceListsPage />} />
                 <Route path="/price-lists/:id" element={<PriceListDetailPage />} />
-                <Route path="/settings/product-types" element={<CatalogTaxonomySettingsPage />} />
-                <Route path="/settings/sales-channels" element={<SalesChannelsSettingsPage />} />
+                <Route
+                  path={ROUTES.settings.productTypes}
+                  element={<CatalogTaxonomySettingsPage />}
+                />
+                <Route
+                  path={ROUTES.settings.salesChannels}
+                  element={<SalesChannelsSettingsPage />}
+                />
               </Route>
 
               <Route element={<RequirePermission permission="inventory:read" />}>
-                <Route path="/inventory" element={<InventoryPage />} />
-                <Route path="/inventory/reservations" element={<ReservationsPage />} />
-                <Route path="/settings/locations" element={<LocationsSettingsPage />} />
-                <Route path="/settings/shipping" element={<ShippingSettingsPage />} />
+                <Route path={ROUTES.inventory} element={<InventoryPage />} />
+                <Route path={ROUTES.inventoryReservations} element={<ReservationsPage />} />
+                <Route path={ROUTES.settings.locations} element={<LocationsSettingsPage />} />
+                <Route path={ROUTES.settings.shipping} element={<ShippingSettingsPage />} />
               </Route>
 
               <Route element={<RequirePermission permission="customers:read" />}>
-                <Route path="/customers" element={<CustomersPage />} />
-                <Route path="/customers/groups" element={<CustomerGroupsPage />} />
+                <Route path={ROUTES.customers} element={<CustomersPage />} />
+                <Route path={ROUTES.customerGroups} element={<CustomerGroupsPage />} />
                 <Route path="/customers/:id" element={<CustomerDetailPage />} />
               </Route>
 
-              <Route path="/settings" element={<SettingsIndexRedirect />} />
+              <Route path={ROUTES.settings.index} element={<SettingsIndexRedirect />} />
 
               <Route element={<RequirePermission permission="settings:read" />}>
-                <Route path="/settings/store" element={<StoreSettingsPage />} />
-                <Route path="/settings/regions" element={<RegionsSettingsPage />} />
-                <Route path="/settings/taxes" element={<TaxSettingsPage />} />
-                <Route path="/settings/reasons" element={<ReturnAndRefundReasonsPage />} />
-                <Route path="/settings/users" element={<UsersSettingsPage />} />
-                <Route path="/settings/roles" element={<RolesSettingsPage />} />
-                <Route path="/settings/api-keys" element={<ApiKeysSettingsPage />} />
-                <Route path="/settings/webhooks" element={<WebhooksSettingsPage />} />
-                <Route path="/settings/workflows" element={<WorkflowExecutionsPage />} />
-                <Route path="/settings/audit-logs" element={<AuditLogsPage />} />
-                <Route path="/settings/plugins" element={<PluginsSettingsPage />} />
+                <Route path={ROUTES.settings.store} element={<StoreSettingsPage />} />
+                <Route path={ROUTES.settings.regions} element={<RegionsSettingsPage />} />
+                <Route path={ROUTES.settings.taxes} element={<TaxSettingsPage />} />
+                <Route path={ROUTES.settings.reasons} element={<ReturnAndRefundReasonsPage />} />
+                <Route path={ROUTES.settings.users} element={<UsersSettingsPage />} />
+                <Route path={ROUTES.settings.roles} element={<RolesSettingsPage />} />
+                <Route path={ROUTES.settings.apiKeys} element={<ApiKeysSettingsPage />} />
+                <Route path={ROUTES.settings.webhooks} element={<WebhooksSettingsPage />} />
+                <Route path={ROUTES.settings.workflows} element={<WorkflowExecutionsPage />} />
+                <Route path={ROUTES.settings.auditLogs} element={<AuditLogsPage />} />
+                <Route path={ROUTES.settings.plugins} element={<PluginsSettingsPage />} />
               </Route>
 
               {pluginRoutes.map((route) => {
@@ -358,7 +365,7 @@ export function AdminRouter() {
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
       </Routes>
     </Suspense>
   );

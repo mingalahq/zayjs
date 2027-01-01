@@ -5,6 +5,7 @@ import type { OrderDTO } from "@zay/types";
 import { Button, Card, EmptyState, Skeleton, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import Link from "next/link";
+import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
 
 export interface OrdersTabProps {
@@ -41,7 +42,7 @@ export function OrdersTab({
             title="No orders yet"
             description="Orders placed with your account appear here."
             action={
-              <Button render={<Link href="/#catalog" />} nativeButton={false}>
+              <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
                 Browse catalog
               </Button>
             }
@@ -85,7 +86,7 @@ export function OrdersTab({
                     {formatStorePrice(order.total, order.currencyCode)}
                   </span>
                   <Button
-                    render={<Link href={`/orders/${order.id}`} />}
+                    render={<Link href={ROUTES.orderDetail(order.id)} />}
                     nativeButton={false}
                     size="sm"
                     variant="secondary"

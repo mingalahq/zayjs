@@ -17,6 +17,7 @@ import {
   QueryErrorCard,
 } from "@/shared/components/QueryState";
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount, formatPersonName } from "@/shared/lib/format";
@@ -396,7 +397,7 @@ export function CustomerDetailPage() {
       variant: "danger",
       onConfirm: async () => {
         await deleteMutation.mutateAsync();
-        navigate("/customers");
+        navigate(ROUTES.customers);
       },
     });
   }
@@ -447,7 +448,7 @@ export function CustomerDetailPage() {
               rows={customerOrders}
               columns={CUSTOMER_ORDER_COLUMNS}
               rowKey={(order) => order.id}
-              onRowClick={(order) => navigate(`/orders/${order.id}`)}
+              onRowClick={(order) => navigate(ROUTES.orderDetail(order.id))}
               loading={ordersQuery.isLoading}
               error={ordersQuery.error}
               onRetry={() => void ordersQuery.refetch()}

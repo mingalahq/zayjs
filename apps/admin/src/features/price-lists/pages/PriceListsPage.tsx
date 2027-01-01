@@ -21,6 +21,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -178,7 +179,7 @@ export function PriceListsPage() {
       endsAt: vals.endsAt ? new Date(vals.endsAt).toISOString() : null,
     });
     createDrawer.close();
-    navigate(`/price-lists/${result.price_list.id}`);
+    navigate(ROUTES.priceListDetail(result.price_list.id));
   }
 
   return (
@@ -200,7 +201,7 @@ export function PriceListsPage() {
         rows={data?.price_lists ?? []}
         columns={COLUMNS}
         rowKey={(p) => p.id}
-        onRowClick={(p) => navigate(`/price-lists/${p.id}`)}
+        onRowClick={(p) => navigate(ROUTES.priceListDetail(p.id))}
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}

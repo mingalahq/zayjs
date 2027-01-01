@@ -9,6 +9,7 @@ import { ADMIN_DEFAULTS } from "@zay/config/client";
 import { Button, Card } from "@zay/ui";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ROUTES } from "@/shared/constants/routes";
 
 const CHECKLIST_DISMISSED_KEY = ADMIN_DEFAULTS.checklistDismissedKey;
 
@@ -40,25 +41,25 @@ export function OnboardingChecklistCard({
       key: "store",
       label: "Configure store name & default currency",
       done: storeConfigured || onboardingCompleted,
-      to: "/settings/store",
+      to: ROUTES.settings.store,
     },
     {
       key: "regions",
       label: "Set up shipping regions & currencies",
       done: regionsCount > 0,
-      to: "/settings/regions",
+      to: ROUTES.settings.regions,
     },
     {
       key: "products",
       label: "Publish your first product",
       done: productsCount > 0,
-      to: "/products",
+      to: ROUTES.products,
     },
     {
       key: "orders",
       label: "Receive your first storefront order",
       done: ordersCount > 0,
-      to: "/orders",
+      to: ROUTES.orders,
     },
   ];
 
@@ -94,7 +95,7 @@ export function OnboardingChecklistCard({
 
         <div className="flex items-center gap-2">
           <Button
-            render={<Link to="/onboarding" />}
+            render={<Link to={ROUTES.onboarding} />}
             nativeButton={false}
             size="sm"
             variant="secondary"

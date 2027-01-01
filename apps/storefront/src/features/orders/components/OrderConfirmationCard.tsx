@@ -12,6 +12,7 @@ import { Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
+import { ROUTES } from "@/shared/constants/routes";
 import { formatAddressLines, formatStorePrice, getInitials } from "@/shared/lib/format";
 import { OrderProgressBar } from "./OrderProgressBar";
 import { OrderSummarySidebar } from "./OrderSummarySidebar";
@@ -55,8 +56,8 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
       <ZayBreadcrumbs
         className="mb-6"
         items={[
-          { label: "Shop", href: "/#catalog" },
-          { label: "Account", href: "/account" },
+          { label: "Shop", href: ROUTES.catalog },
+          { label: "Account", href: ROUTES.account },
           { label: `Order ${formatOrderNumber(order.displayId)}` },
         ]}
       />

@@ -27,6 +27,7 @@ import {
   QueryErrorCard,
 } from "@/shared/components/QueryState";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { ROUTES } from "@/shared/constants/routes";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount } from "@/shared/lib/format";
@@ -93,7 +94,7 @@ export function PriceListDetailPage() {
       confirmLabel: "Delete Price List",
       onConfirm: async () => {
         await deleteMutation.mutateAsync();
-        navigate("/price-lists");
+        navigate(ROUTES.priceLists);
       },
     });
   }

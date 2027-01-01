@@ -15,6 +15,7 @@ import { CommandPalette } from "@/shared/components/CommandPalette";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { APP_NAME } from "@/shared/constants/brand";
+import { ROUTES } from "@/shared/constants/routes";
 import { AppSidebar } from "./AppSidebar";
 import { CORE_NAV_ITEMS, SETTINGS_NAV_ITEMS } from "./navigation";
 
@@ -195,7 +196,7 @@ export function AppShell() {
               <ol className="flex items-center gap-1.5">
                 <li className="shrink-0">
                   <Link
-                    to="/"
+                    to={ROUTES.home}
                     aria-current={breadcrumbs.length === 0 ? "page" : undefined}
                     className={cn(
                       "transition",

@@ -1,6 +1,7 @@
 import { useToast } from "@zay/ui";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ROUTES } from "@/shared/constants/routes";
 import { getErrorMessage } from "@/shared/lib/format";
 import { sanitizeRedirectPath } from "@/shared/lib/redirect";
 import { authApi } from "../api/auth-api";
@@ -23,7 +24,7 @@ export function useLoginSubmit(isInitialSetup: boolean) {
       if (isInitialSetup) {
         await setupFirstAdmin(values.name, values.email, values.password);
         toast.success("Admin account created successfully.");
-        navigate("/onboarding", { replace: true });
+        navigate(ROUTES.onboarding, { replace: true });
       } else {
         await signInEmail(values.email, values.password);
         toast.success("Signed in successfully.");
@@ -45,7 +46,7 @@ export function useForgotPassword() {
 
   async function onSubmit(values: ForgotPasswordFormValues) {
     try {
-      const redirectTo = `${window.location.origin}/reset-password`;
+      const redirectTo = `${window.location.origin}${ROUTES.resetPassword}`;
       await authApi.requestPasswordReset(values.email, redirectTo);
       setSubmittedEmail(values.email);
     } catch (err) {
@@ -69,7 +70,7 @@ export function useResetPassword(token: string) {
       toast.success("Password updated successfully.", {
         description: "Sign in with your new password.",
       });
-      navigate("/login", { replace: true });
+      navigate(ROUTES.login, { replace: true });
     } catch (err) {
       toast.error("Unable to reset password.", {
         description: getErrorMessage(err),

@@ -18,6 +18,7 @@ import {
 } from "@zay/ui";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
+import { ROUTES } from "@/shared/constants/routes";
 import type { NavItemConfig } from "./navigation";
 
 export interface AppSidebarProps {
@@ -50,7 +51,7 @@ function SidebarHeader({
     >
       {isSettingsMode ? (
         <Link
-          to="/"
+          to={ROUTES.home}
           title={collapsed ? "Dashboard" : undefined}
           aria-label="Dashboard"
           onClick={onNavigate}
@@ -64,7 +65,7 @@ function SidebarHeader({
         </Link>
       ) : (
         <Link
-          to="/"
+          to={ROUTES.home}
           title={collapsed ? appName : undefined}
           aria-label={appName}
           onClick={onNavigate}
@@ -287,7 +288,7 @@ export function AppSidebar({
       <div className="mt-6 space-y-2.5">
         {!isSettingsMode && canSettings && (
           <NavLink
-            to="/settings/store"
+            to={ROUTES.settings.store}
             title={collapsed ? "Settings" : undefined}
             aria-label="Settings"
             onClick={onNavigate}

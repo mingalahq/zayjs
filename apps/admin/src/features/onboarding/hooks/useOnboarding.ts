@@ -22,6 +22,7 @@ import {
   useUpdateStoreSettings,
 } from "@/features/settings/hooks/useSettings";
 import { queryKeys } from "@/shared/api/query-keys";
+import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { getErrorMessage } from "@/shared/lib/format";
 
@@ -114,7 +115,7 @@ export function useOnboarding() {
           onboardingCompletedAt: new Date().toISOString(),
         },
       });
-      navigate("/", { replace: true });
+      navigate(ROUTES.home, { replace: true });
     } catch {
       // Handled by mutation onError toast
     }

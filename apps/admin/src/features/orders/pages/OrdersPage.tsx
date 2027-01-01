@@ -9,6 +9,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS, UPDATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { ROUTES } from "@/shared/constants/routes";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { useOrdersList } from "../hooks/useOrders";
@@ -210,7 +211,7 @@ export function OrdersPage() {
         rows={data?.orders ?? []}
         columns={ORDER_COLUMNS}
         rowKey={(o) => o.id}
-        onRowClick={(o) => navigate(`/orders/${o.id}`)}
+        onRowClick={(o) => navigate(ROUTES.orderDetail(o.id))}
         loading={isLoading}
         error={error}
         onRetry={() => void refetch()}

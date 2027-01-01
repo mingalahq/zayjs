@@ -18,6 +18,7 @@ import {
   ProductDetailLoadingSkeleton,
   QueryErrorCard,
 } from "@/shared/components/QueryState";
+import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount, getErrorMessage } from "@/shared/lib/format";
 import { extractVariantPrices } from "../api/products-api";
@@ -175,7 +176,7 @@ export function ProductDetailPage() {
       confirmLabel: "Delete Product",
       onConfirm: async () => {
         await deleteMutation.mutateAsync();
-        navigate("/products");
+        navigate(ROUTES.products);
       },
     });
   }
@@ -344,7 +345,7 @@ export function ProductDetailPage() {
             </div>
             {canReadInventory && (
               <Link
-                to="/inventory"
+                to={ROUTES.inventory}
                 className="text-sm font-medium text-indigo-700 hover:text-indigo-800"
               >
                 View inventory

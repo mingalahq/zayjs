@@ -11,6 +11,7 @@ import { Button, Drawer, EmptyState, IconButton } from "@zay/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { TruncatedText } from "@/shared/components/TruncatedText";
+import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";
 import { useCart } from "../hooks/useCart";
 
@@ -53,7 +54,7 @@ export function CartDrawer() {
               </span>
             </div>
             <Button
-              render={<Link href="/checkout" onClick={closeDrawer} />}
+              render={<Link href={ROUTES.checkout} onClick={closeDrawer} />}
               nativeButton={false}
               size="lg"
               className="w-full"

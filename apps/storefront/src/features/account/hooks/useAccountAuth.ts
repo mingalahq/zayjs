@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { storeQueryKeys } from "@/shared/api/query-keys";
+import { ROUTES } from "@/shared/constants/routes";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { accountApi } from "../api/account-api";
 import {
@@ -57,7 +58,7 @@ export function useForgotPassword(options: { onSent?: (email: string) => void } 
     mutationFn: async (vals: ForgotFormValues) => {
       await accountApi.requestPasswordReset({
         email: vals.email,
-        redirectTo: `${window.location.origin}/account/reset-password`,
+        redirectTo: `${window.location.origin}${ROUTES.accountResetPassword}`,
       });
 
       return vals.email;
@@ -139,7 +140,7 @@ export function useResetPassword() {
       toast.success("Password updated successfully.", {
         description: "You can now sign in with your new password.",
       });
-      router.replace("/account");
+      router.replace(ROUTES.account);
     },
   });
 }

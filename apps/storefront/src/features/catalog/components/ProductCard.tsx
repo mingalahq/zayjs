@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { TruncatedText } from "@/shared/components/TruncatedText";
+import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
 import { ProductImage } from "./ProductImageFallback";
 
@@ -47,7 +48,7 @@ export function ProductCard({
     <article className="group flex flex-col">
       <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-neutral-200/80 bg-stone-100 transition-colors group-hover:border-neutral-300">
         <Link
-          href={`/products/${product.id}`}
+          href={ROUTES.productDetail(product.id)}
           aria-label={product.title}
           className="flex h-full w-full items-center justify-center"
         >
@@ -85,7 +86,7 @@ export function ProductCard({
         <div className="min-w-0">
           <h2 className="min-w-0 text-xs font-medium text-neutral-950 sm:text-sm">
             <Link
-              href={`/products/${product.id}`}
+              href={ROUTES.productDetail(product.id)}
               className="block min-w-0 transition hover:text-neutral-600"
             >
               <TruncatedText>{product.title}</TruncatedText>

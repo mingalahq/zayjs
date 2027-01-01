@@ -17,6 +17,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { CreateInventoryItemDrawer } from "../components/CreateInventoryItemDrawer";
@@ -332,7 +333,7 @@ export function InventoryPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              render={<Link to="/inventory/reservations" />}
+              render={<Link to={ROUTES.inventoryReservations} />}
               nativeButton={false}
               variant="secondary"
             >
