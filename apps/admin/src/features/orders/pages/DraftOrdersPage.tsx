@@ -161,8 +161,8 @@ export function DraftOrdersPage() {
   const handleConvert = useCallback(
     async (draft: DraftOrderDTO) => {
       try {
-        const res = await convertDraftAsync(draft.id);
-        navigate(`/orders/${res.order.id}`);
+        const result = await convertDraftAsync(draft.id);
+        navigate(`/orders/${result.order.id}`);
       } catch {
         // Error toast is already handled by useAppMutation
       }

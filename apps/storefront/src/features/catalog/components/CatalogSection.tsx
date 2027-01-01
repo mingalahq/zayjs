@@ -48,14 +48,14 @@ export function CatalogSection({
     ],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      const res = await catalogApi.fetchProducts(activeCurrency, undefined, {
+      const result = await catalogApi.fetchProducts(activeCurrency, undefined, {
         limit: PRODUCTS_PAGE_SIZE,
         offset: pageParam,
         q: debouncedQuery || undefined,
         collectionId: selectedCollectionId === "all" ? undefined : selectedCollectionId,
       });
 
-      return { products: res.products, count: res.count };
+      return { products: result.products, count: result.count };
     },
     getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((sum, page) => sum + page.products.length, 0);

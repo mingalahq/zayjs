@@ -54,13 +54,13 @@ export function useSelectShippingOption() {
         throw new Error("Your cart is empty");
       }
 
-      const res = await checkoutApi.addShippingMethod(cartId, {
+      const result = await checkoutApi.addShippingMethod(cartId, {
         shippingOptionId: option.id,
         providerId: option.providerId,
         name: option.name,
       });
 
-      return res.cart;
+      return result.cart;
     },
     errorMessage: "Unable to update shipping option.",
     onSuccess: (nextCart) => {

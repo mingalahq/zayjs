@@ -75,7 +75,7 @@ export function CreateProductDrawer({
   }
 
   async function onSubmit(values: CreateProductFormValues) {
-    const res = await createMutation.mutateAsync({
+    const result = await createMutation.mutateAsync({
       title: values.title,
       subtitle: values.subtitle || null,
       description: values.description || null,
@@ -93,7 +93,7 @@ export function CreateProductDrawer({
       ],
     });
     onClose();
-    onCreated(res.product.id);
+    onCreated(result.product.id);
   }
 
   const selectedChannels = watch("salesChannelIds");

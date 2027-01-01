@@ -108,10 +108,14 @@ export function ApiKeysSettingsPage() {
 
   async function onCreate(vals: ApiKeyFormValues) {
     try {
-      const res = await createMutation.mutateAsync(vals);
+      const result = await createMutation.mutateAsync(vals);
 
-      if (res?.api_key?.token) {
-        overlay.open({ type: "created", title: res.api_key.title, token: res.api_key.token });
+      if (result?.api_key?.token) {
+        overlay.open({
+          type: "created",
+          title: result.api_key.title,
+          token: result.api_key.token,
+        });
       } else {
         overlay.close();
       }

@@ -87,14 +87,14 @@ export function UsersSettingsPage() {
   }, [inviteOpen, form, roles]);
 
   async function onCreateInvite(vals: InviteFormValues) {
-    const res = await createInviteMutation.mutateAsync(vals);
+    const result = await createInviteMutation.mutateAsync(vals);
 
-    if (res.invite.token) {
-      setSessionInviteTokens((prev) => ({ ...prev, [res.invite.id]: res.invite.token }));
+    if (result.invite.token) {
+      setSessionInviteTokens((prev) => ({ ...prev, [result.invite.id]: result.invite.token }));
       setLatestInvite({
-        id: res.invite.id,
-        email: res.invite.email,
-        token: res.invite.token,
+        id: result.invite.id,
+        email: result.invite.email,
+        token: result.invite.token,
       });
     }
 

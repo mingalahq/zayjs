@@ -177,7 +177,7 @@ export function CustomersPage() {
   }, [createDrawer.isOpen, form]);
 
   async function onCreate(vals: CreateCustomerFormValues) {
-    const res = await createMutation.mutateAsync({
+    const result = await createMutation.mutateAsync({
       email: vals.email,
       firstName: vals.firstName || null,
       lastName: vals.lastName || null,
@@ -185,7 +185,7 @@ export function CustomersPage() {
       companyName: vals.companyName || null,
     });
     createDrawer.close();
-    navigate(`/customers/${res.customer.id}`);
+    navigate(`/customers/${result.customer.id}`);
   }
 
   return (

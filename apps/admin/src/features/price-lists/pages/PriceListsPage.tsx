@@ -174,7 +174,7 @@ export function PriceListsPage() {
   }, [createDrawer.isOpen, form]);
 
   async function onCreate(vals: CreatePriceListFormValues) {
-    const res = await createMutation.mutateAsync({
+    const result = await createMutation.mutateAsync({
       title: vals.title,
       description: vals.description || null,
       type: vals.type,
@@ -183,7 +183,7 @@ export function PriceListsPage() {
       endsAt: vals.endsAt ? new Date(vals.endsAt).toISOString() : null,
     });
     createDrawer.close();
-    navigate(`/price-lists/${res.price_list.id}`);
+    navigate(`/price-lists/${result.price_list.id}`);
   }
 
   return (

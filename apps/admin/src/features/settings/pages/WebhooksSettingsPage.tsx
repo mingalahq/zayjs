@@ -94,14 +94,14 @@ export function WebhooksSettingsPage() {
   const selectedEvents = form.watch("events");
 
   async function onCreate(values: CreateWebhookFormValues) {
-    const res = await createMutation.mutateAsync({
+    const result = await createMutation.mutateAsync({
       url: values.url,
       description: values.description || null,
       events: values.events,
       isActive: true,
     });
     setCopiedSecret(false);
-    overlay.open({ type: "secret", webhook: res.webhook });
+    overlay.open({ type: "secret", webhook: result.webhook });
   }
 
   function copySigningSecret(secret: string) {
