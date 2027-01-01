@@ -15,7 +15,7 @@ import { useCart } from "@/features/cart/hooks/useCart";
 import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
 import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
-import { ProductImage } from "./ProductImageFallback";
+import { ProductImage } from "./ImagePlaceholder";
 
 export function ProductDetailView({
   product,

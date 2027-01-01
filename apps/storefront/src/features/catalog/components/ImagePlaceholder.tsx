@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { getInitials } from "@/shared/lib/format";
 
-interface ProductImageFallbackProps {
+interface ImagePlaceholderProps {
   title: string;
   subtitle?: string;
   size?: "card" | "detail";
@@ -17,11 +17,7 @@ interface ProductImageProps {
   imgClassName?: string;
 }
 
-export function ProductImageFallback({
-  title,
-  subtitle,
-  size = "card",
-}: ProductImageFallbackProps) {
+export function ImagePlaceholder({ title, subtitle, size = "card" }: ImagePlaceholderProps) {
   const isDetail = size === "detail";
 
   return (
@@ -29,15 +25,15 @@ export function ProductImageFallback({
       aria-hidden="true"
       className={
         isDetail
-          ? "flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-10 text-center dark:from-slate-800 dark:via-slate-900 dark:to-slate-800/80"
-          : "flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-6 text-center transition duration-500 group-hover:scale-[1.02] dark:from-slate-800 dark:via-slate-900 dark:to-slate-800/80"
+          ? "flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-10 text-center dark:from-neutral-800 dark:via-neutral-900 dark:to-neutral-800/80"
+          : "flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-6 text-center transition duration-500 group-hover:scale-[1.02] dark:from-neutral-800 dark:via-neutral-900 dark:to-neutral-800/80"
       }
     >
       <span
         className={
           isDetail
-            ? "flex h-24 w-24 items-center justify-center rounded-3xl bg-white/85 text-2xl font-semibold tracking-wider text-neutral-700 shadow-xs dark:bg-slate-800/90 dark:text-slate-200"
-            : "flex h-16 w-16 items-center justify-center rounded-2xl bg-white/80 text-lg font-semibold tracking-wider text-neutral-700 shadow-xs dark:bg-slate-800/90 dark:text-slate-200"
+            ? "flex h-24 w-24 items-center justify-center rounded-3xl bg-white/85 text-2xl font-semibold tracking-wider text-neutral-700 shadow-xs dark:bg-neutral-800/90 dark:text-neutral-200"
+            : "flex h-16 w-16 items-center justify-center rounded-2xl bg-white/80 text-lg font-semibold tracking-wider text-neutral-700 shadow-xs dark:bg-neutral-800/90 dark:text-neutral-200"
         }
       >
         {getInitials(title)}
@@ -61,7 +57,7 @@ export function ProductImage({
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   if (!src || failedSrc === src) {
-    return <ProductImageFallback title={title} subtitle={subtitle} size={size} />;
+    return <ImagePlaceholder title={title} subtitle={subtitle} size={size} />;
   }
 
   return (

@@ -13,77 +13,77 @@
 }
 
 .dark body {
-  background-color: #0b1120;
-  color: #f1f5f9;
+  background-color: #121212;
+  color: #ebebeb;
 }
 
-/* Global dark-mode surface, border, and typography adaptation for Admin pages */
+/* Global dark-mode surface, border, and typography adaptation for Admin pages (neutral palette matching Docs) */
 .dark .bg-white,
 .dark .bg-white\/90,
 .dark .bg-white\/85 {
-  background-color: #111827;
+  background-color: #191919;
 }
 
 .dark .bg-slate-50,
 .dark .bg-slate-50\/70,
 .dark .bg-slate-50\/80 {
-  background-color: #0f172a;
+  background-color: #121212;
 }
 
 .dark .bg-slate-100 {
-  background-color: #1e293b;
+  background-color: #212121;
 }
 
 .dark .hover\:bg-slate-50:hover,
 .dark .hover\:bg-slate-50\/60:hover,
 .dark .hover\:bg-slate-50\/80:hover,
 .dark .hover\:bg-slate-100:hover {
-  background-color: #1e293b;
+  background-color: #262626;
 }
 
 .dark .hover\:bg-slate-200:hover,
 .dark .hover\:bg-slate-200\/70:hover {
-  background-color: #334155;
+  background-color: #303030;
 }
 
 .dark .border-slate-100,
 .dark .border-slate-200,
 .dark .border-slate-200\/70,
 .dark .border-slate-300 {
-  border-color: rgba(148, 163, 184, 0.16);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .dark .divide-slate-100 > :not(:last-child),
 .dark .divide-slate-200 > :not(:last-child) {
-  border-color: rgba(148, 163, 184, 0.14);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .dark .text-slate-950,
 .dark .text-slate-900 {
-  color: #f8fafc;
+  color: #fafafa;
 }
 
 .dark .text-slate-800,
 .dark .text-slate-700 {
-  color: #e2e8f0;
+  color: #e5e5e5;
 }
 
 .dark .text-slate-600,
 .dark .text-slate-500 {
-  color: #94a3b8;
+  color: #a3a3a3;
 }
 
 .dark .text-slate-400 {
-  color: #64748b;
+  color: #737373;
 }
 
 .dark .bg-slate-900 {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #fafafa;
+  color: #171717;
 }
 
 .dark .bg-slate-900:hover {
-  background-color: #e2e8f0;
+  background-color: #e5e5e5;
 }
 
 #root {

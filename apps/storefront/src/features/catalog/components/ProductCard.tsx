@@ -8,7 +8,7 @@ import { useCart } from "@/features/cart/hooks/useCart";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
-import { ProductImage } from "./ProductImageFallback";
+import { ProductImage } from "./ImagePlaceholder";
 
 export function ProductCard({
   product,
