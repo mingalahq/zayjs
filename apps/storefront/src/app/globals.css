@@ -44,7 +44,8 @@ body {
   background-color: #0f172a;
 }
 
-.dark .bg-neutral-100 {
+.dark .bg-neutral-100,
+.dark .bg-stone-100 {
   background-color: #1e293b;
 }
 
@@ -79,7 +80,8 @@ body {
 }
 
 .dark .hover\:border-neutral-300:hover,
-.dark .hover\:border-neutral-400:hover {
+.dark .hover\:border-neutral-400:hover,
+.dark .group:hover .group-hover\:border-neutral-300 {
   border-color: rgba(148, 163, 184, 0.32);
 }
 

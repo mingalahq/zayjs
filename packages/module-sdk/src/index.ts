@@ -56,7 +56,7 @@ export function deriveModuleTablePrefix(moduleName: string): string {
     return "mod_custom_";
   }
 
-  // `tablePrefix` requires a letter after `mod_`; `create-zay-module` adds the same "m".
+  // `tablePrefix` requires a letter after `mod_`; `zay module create` adds the same "m".
   if (/^[0-9]/.test(sanitized)) {
     return `mod_m${sanitized}_`;
   }

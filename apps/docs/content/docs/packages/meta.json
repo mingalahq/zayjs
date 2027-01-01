@@ -1,6 +1,6 @@
 {
   "title": "Packages",
-  "description": "Reference all eleven modular TypeScript packages under packages/ powering the ZayJS ecosystem, covering @zay/core, @zay/db, @zay/types, @zay/module-sdk, @zay/admin-sdk, @zay/js-sdk, @zay/ui, @zay/config, @zay/utils, and the module/plugin CLI scaffolders.",
+  "description": "Reference all nine modular TypeScript packages under packages/ powering the ZayJS ecosystem, covering @zay/core, @zay/db, @zay/types, @zay/module-sdk, @zay/admin-sdk, @zay/js-sdk, @zay/ui, @zay/config, and @zay/utils.",
   "pages": [
     "index",
     "core",
@@ -11,8 +11,6 @@
     "js-sdk",
     "ui",
     "config",
-    "utils",
-    "create-module",
-    "create-plugin"
+    "utils"
   ]
 }

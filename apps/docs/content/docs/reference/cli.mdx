@@ -34,10 +34,10 @@ If `pnpm add -g` reports a missing global bin directory, run `pnpm setup` and re
 Creates a standalone ZayJS store from a pinned GitHub release archive (`v0.1.0-beta.1` by default, never an unpinned `main`). The command:
 
 1. Downloads and extracts the archive into a new directory (fails if the directory exists).
-2. Removes contributor-only paths such as `.github`, `apps/docs`, `packages/create-module`, and `packages/create-plugin`.
+2. Removes contributor-only paths such as `.github` and `apps/docs`.
 3. Creates `src/modules/` and copies `.env.example` to `.env`.
 4. Writes `zay.project.json` with the framework source, ref, and package manager.
-5. Configures the workspace for a single package manager and installs dependencies.
+5. Configures the workspace for a single package manager, installs dependencies, and builds internal workspace packages (`packages/*` and `plugins/*`).
 
 | Option | Alias | Default | Purpose |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ Creates a standalone ZayJS store from a pinned GitHub release archive (`v0.1.0-b
 
 | Command | Behavior |
 | --- | --- |
-| `zay dev` | Runs the root `dev:server` script with the detected package manager. |
+| `zay dev` | Auto-builds missing workspace packages if needed, then runs the root `dev:server` script with the detected package manager. |
 | `zay build` | Runs the root `build` script. |
 | `zay start` | Runs the `@zay/server` `start` script. |
 | `zay doctor` | Checks Node.js `>=22`, pnpm or npm availability, `zay.config.ts`, lockfile hygiene, and `DATABASE_URL`. |
@@ -91,7 +91,35 @@ Generated files:
 
 It also warns when `src/routes.ts` uses raw `c.json(...)` instead of `respond.*`.
 
-To scaffold a new store workspace, use `zay new <project-name>`. To scaffold a standalone package with Vitest and an `./admin` entry point, use [`create-zay-module`](/docs/packages/create-module) or [`create-zay-plugin`](/docs/packages/create-plugin).
+To scaffold a new store workspace, use `zay new <project-name>`. To scaffold a custom business module, use `zay module create <name>`. To scaffold an infrastructure plugin, use `zay plugin create <name>`.
+
+## Plugin Commands (`zay plugin`)
+
+### `zay plugin create <name>`
+
+Scaffolds a standalone `ZayPlugin` infrastructure package (e.g., storage, payment gateway, SMS/email, or queue adapter).
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `--dir <path>` (alias `--target`) | `plugins/<slug>` | Create the plugin in a custom directory. |
+
+Generated files:
+
+- `package.json`, `tsconfig.json`, and `tsup.config.ts`
+- `src/index.ts` (`definePlugin` entry point) and `src/admin.tsx` (`@zay/admin-sdk` extension stub)
+
+### Other Plugin Subcommands
+
+| Subcommand | Behavior |
+| --- | --- |
+| `zay plugin list` | Lists local plugin directories found under `plugins/`. |
+| `zay plugin validate [name]` | Validates one plugin, or all local plugins when `name` is omitted. |
+
+`zay plugin validate` reports an error when a plugin:
+
+- is missing `package.json`, contains invalid JSON, or has no `exports` map
+- is missing `src/index.ts` / `dist/index.js` or does not call `definePlugin`
+- imports `@zay/core/internal` or `@zay/db/internal`
 
 ## Database Commands (`zay db`)
 

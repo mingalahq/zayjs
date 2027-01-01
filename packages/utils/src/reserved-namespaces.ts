@@ -2,7 +2,7 @@
  * Names that `@zay/core` reserves for built-in commerce domains. Extensions (plugins and
  * modules) cannot register permissions, routes, or events under these names.
  *
- * `@zay/core` enforces these lists at load time and `create-zay-plugin` uses
+ * `@zay/core` enforces these lists at load time and extension scaffolders use
  * `isReservedExtensionNamespace` to pick namespaces that will not be rejected, so both
  * consume this single source of truth.
  */

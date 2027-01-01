@@ -11,7 +11,7 @@ ZayJS is a pnpm workspace (or an npm workspace if you ran `zay new --pm npm`). C
 | --- | --- | --- |
 | Purpose | Build and deploy a merchant store | Develop and test ZayJS itself |
 | Files you own | `src/modules/*`, `zay.config.ts`, `.env`, `zay.project.json` | Everything in `packages/*`, `plugins/*`, and `apps/*` |
-| Removed folders | `apps/docs`, `packages/create-module`, `packages/create-plugin` | None; all 16 workspace packages are present |
+| Removed folders | `apps/docs` | None; all 14 workspace packages are present |
 | Where extensions live | Private modules in `src/modules/<slug>`, public modules in `modules/<slug>` | Core domains in `packages/core/src/modules/*` |
 
 ## Monorepo Layout
@@ -34,8 +34,6 @@ ZayJS is a pnpm workspace (or an npm workspace if you ran `zay new --pm npm`). C
       <Folder name="js-sdk" />
       <Folder name="admin-sdk" />
       <Folder name="ui" />
-      <Folder name="create-module" />
-      <Folder name="create-plugin" />
     </Folder>
     <Folder name="plugins" defaultOpen>
       <Folder name="queue-bullmq" />
@@ -63,8 +61,6 @@ ZayJS is a pnpm workspace (or an npm workspace if you ran `zay new --pm npm`). C
 | `packages/js-sdk` | `@zay/js-sdk` | Typed HTTP client for web, mobile, and server |
 | `packages/admin-sdk` | `@zay/admin-sdk` | Admin widget/route extension & RBAC helpers |
 | `packages/ui` | `@zay/ui` | Shared UI components built on Tailwind CSS v4 (`ZayUI`) |
-| `packages/create-module` | `create-zay-module` | Custom business module scaffolding CLI *(monorepo only)* |
-| `packages/create-plugin` | `create-zay-plugin` | Infrastructure plugin scaffolding CLI *(monorepo only)* |
 | `plugins/queue-bullmq` | `@zay/queue-bullmq` | Redis + BullMQ horizontal scale plugin |
 
 ## Dependency Direction

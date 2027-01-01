@@ -19,7 +19,7 @@ Business features belong in [Custom Modules](/docs/custom-modules), not plugins.
 ## Official and Custom Plugins
 
 - [`@zay/queue-bullmq`](/docs/plugins/queue-bullmq) is the implemented official plugin. It ships in `plugins/queue-bullmq` and replaces core's single-node queue, cron, cache and rate limiter with Redis 7 and BullMQ.
-- You can build your own `ZayPlugin` adapters, for example for S3 storage, regional payment wallets, SMS or email providers, or search engines. Use `definePlugin` from `@zay/types` and scaffold the package with `create-zay-plugin`. See [Build a Plugin](/docs/plugins/build-a-plugin).
+- You can build your own `ZayPlugin` adapters, for example for S3 storage, regional payment wallets, SMS or email providers, or search engines. Use `definePlugin` from `@zay/types` and scaffold the package with `zay plugin create <name>`. See [Build a Plugin](/docs/plugins/build-a-plugin).
 
 ## Enable a Plugin
 

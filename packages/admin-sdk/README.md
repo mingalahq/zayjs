@@ -49,4 +49,3 @@ pnpm --filter @zay/admin-sdk test
 - [Root README](../../README.md)
 - [`@zay/admin`](../../apps/admin/README.md)
 - [`@zay/module-sdk`](../module-sdk/README.md)
-- [`create-zay-plugin`](../create-plugin/README.md)

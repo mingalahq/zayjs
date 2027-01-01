@@ -7,7 +7,7 @@ Production deployments run on plain Node.js `>=22.0.0` without a TypeScript load
 
 ## 1. Build to `dist/` with `tsup`
 
-Modules scaffolded with `create-zay-module` include a `tsup.config.ts` that builds the server (`.`) and Admin (`./admin`) entry points:
+Public modules created with `zay module create --public` include a `tsup.config.ts` with `entry: ["src/index.ts"]`. If the module also ships Admin UI, include `src/admin.tsx`:
 
 ```ts
 import { defineConfig } from "tsup";
@@ -20,8 +20,6 @@ export default defineConfig({
   external: ["react", "react-dom", "@zay/admin-sdk"],
 });
 ```
-
-Public modules created with `zay module create --public` get a server-only config with `entry: ["src/index.ts"]`. Add `src/admin.tsx` to `entry` if the module ships Admin UI.
 
 Build the module:
 

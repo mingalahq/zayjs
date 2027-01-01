@@ -112,8 +112,6 @@ Never bypass the `WorkflowEngine` for multi-step business mutations without a do
 - `@zay/admin-sdk`: admin extension and permission interfaces.
 - `@zay/module-sdk`: official SDK (`defineModule`, `ModuleContext`, `respond`, manifest/config validation) for private and public custom business modules.
 - `@zay/ui`: shared UI primitives.
-- `create-zay-module`: developer CLI for scaffolding custom business modules.
-- `create-zay-plugin`: ZayCore CLI for scaffolding official infrastructure plugins.
 
 ## 3.1.1 Ownership & Extension Model
 

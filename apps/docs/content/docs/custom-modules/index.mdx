@@ -19,30 +19,20 @@ Private project modules (`distribution: "private"`) and shareable npm modules (`
 
 ## 1. Scaffold a Module
 
-Use the [ZayJS CLI](/docs/reference/cli) or the standalone `create-zay-module` package:
+Use the [ZayJS CLI](/docs/reference/cli):
 
-<Tabs items={["ZayJS CLI", "create-zay-module"]}>
-  <Tab value="ZayJS CLI">
-    ```bash
-    # Private module in ./src/modules/loyalty (auto-registered in zay.config.ts)
-    zay module create loyalty --private
+```bash
+# Private module in ./src/modules/loyalty (auto-registered in zay.config.ts)
+zay module create loyalty --private
 
-    # Public shareable module in ./modules/loyalty
-    zay module create @acme/zay-module-loyalty --public
+# Public shareable module in ./modules/loyalty
+zay module create @acme/zay-module-loyalty --public
 
-    # Validate manifest, contract, and SDK boundaries
-    zay module validate
-    ```
-  </Tab>
-  <Tab value="create-zay-module">
-    ```bash
-    npx create-zay-module loyalty ./src/modules/loyalty --private
-    npx create-zay-module @acme/zay-module-loyalty --public
-    ```
-  </Tab>
-</Tabs>
+# Validate manifest, contract, and SDK boundaries
+zay module validate
+```
 
-The two scaffolders produce different file sets. `create-zay-module` always generates `package.json`, `tsup.config.ts`, `src/admin.tsx` and a Vitest suite. `zay module create` generates build files only for `--public` modules. See [create-zay-module](/docs/packages/create-module) and the [CLI reference](/docs/reference/cli) for details.
+`zay module create` generates build files (`package.json`, `tsup.config.ts`, `tsconfig.json`) for `--public` modules and registers the module automatically in `zay.config.ts`. See the [CLI reference](/docs/reference/cli) for details.
 
 ## 2. Define the Module
 

@@ -1,39 +1,10 @@
-import { execFile } from "node:child_process";
-import { access, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { promisify } from "node:util";
 import { definePlugin } from "@zay/types";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { requirePermission, type ZayHonoEnv } from "../src/rbac/middleware.js";
 import { createTestZayKernel } from "./helpers/test-db.js";
 
-const execFileAsync = promisify(execFile);
-
-describe("Plugin Ecosystem & CLI Scaffolding", () => {
-  it("scaffolds a complete standalone plugin via create-zay-plugin CLI with AGENTS.md", async () => {
-    const cliPath = resolve(process.cwd(), "../create-plugin/dist/cli.js");
-    const outDir = await mkdtemp(join(tmpdir(), "zay-e2e-plugin-"));
-
-    try {
-      await execFileAsync(process.execPath, [cliPath, "zay-plugin-rewards", outDir]);
-
-      for (const rel of [
-        "AGENTS.md",
-        "package.json",
-        "tsconfig.json",
-        "tsup.config.ts",
-        "src/index.ts",
-        "src/admin.tsx",
-      ]) {
-        await expect(access(join(outDir, rel))).resolves.toBeUndefined();
-      }
-    } finally {
-      await rm(outDir, { recursive: true, force: true });
-    }
-  });
-
+describe("Plugin Ecosystem", () => {
   it("allows an external plugin to hook into completeCart and order.placed while enforcing RBAC", async () => {
     const pointsLedger = new Map<string, number>();
     let hookSeenOrderId = "";

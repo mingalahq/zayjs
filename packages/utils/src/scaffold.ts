@@ -1,6 +1,5 @@
 /**
- * Shared isomorphic utilities for `create-zay-module` and
- * `create-zay-plugin` CLI scaffolders.
+ * Shared isomorphic utilities for CLI scaffolders.
  */
 
 export interface CliLogger {

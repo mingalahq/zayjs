@@ -26,7 +26,7 @@ pnpm build
 `zay new` does the following:
 
 - Downloads a pinned framework release (`v0.1.0-beta.1` by default; override with `--ref`).
-- Removes contributor-only folders: `apps/docs`, `packages/create-module`, and `packages/create-plugin`.
+- Removes contributor-only folders such as `apps/docs`.
 - Copies `.env.example` to `.env` and creates `src/modules/` and `zay.project.json`.
 - Installs dependencies with pnpm, or npm when you pass `--pm npm`.
 

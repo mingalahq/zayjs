@@ -29,15 +29,15 @@ export function ProductImageFallback({
       aria-hidden="true"
       className={
         isDetail
-          ? "flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-10 text-center"
-          : "flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-6 text-center transition duration-500 group-hover:scale-[1.02]"
+          ? "flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-10 text-center dark:from-slate-800 dark:via-slate-900 dark:to-slate-800/80"
+          : "flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 via-neutral-100 to-stone-200/70 p-6 text-center transition duration-500 group-hover:scale-[1.02] dark:from-slate-800 dark:via-slate-900 dark:to-slate-800/80"
       }
     >
       <span
         className={
           isDetail
-            ? "flex h-24 w-24 items-center justify-center rounded-3xl bg-white/85 text-2xl font-semibold tracking-wider text-neutral-700 shadow-xs"
-            : "flex h-16 w-16 items-center justify-center rounded-2xl bg-white/80 text-lg font-semibold tracking-wider text-neutral-700 shadow-xs"
+            ? "flex h-24 w-24 items-center justify-center rounded-3xl bg-white/85 text-2xl font-semibold tracking-wider text-neutral-700 shadow-xs dark:bg-slate-800/90 dark:text-slate-200"
+            : "flex h-16 w-16 items-center justify-center rounded-2xl bg-white/80 text-lg font-semibold tracking-wider text-neutral-700 shadow-xs dark:bg-slate-800/90 dark:text-slate-200"
         }
       >
         {getInitials(title)}
