@@ -1,7 +1,7 @@
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { applyPagination, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { NotFoundError, applyPagination, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { ProductService } from "./product-service.js";
 
@@ -39,7 +39,7 @@ export function createCollectionsAdminRouter(
     const collection = await productService.updateCollection(c.req.param("id"), body);
 
     if (!collection) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Collection not found");
+      throw new NotFoundError("Collection not found");
     }
 
     return respond.ok(c, { collection });
@@ -49,7 +49,7 @@ export function createCollectionsAdminRouter(
     const deleted = await productService.deleteCollection(c.req.param("id"));
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Collection not found");
+      throw new NotFoundError("Collection not found");
     }
 
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
@@ -92,7 +92,7 @@ export function createCategoriesAdminRouter(
     const product_category = await productService.updateCategory(c.req.param("id"), body);
 
     if (!product_category) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Category not found");
+      throw new NotFoundError("Category not found");
     }
 
     return respond.ok(c, { product_category });
@@ -102,7 +102,7 @@ export function createCategoriesAdminRouter(
     const deleted = await productService.deleteCategory(c.req.param("id"));
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Category not found");
+      throw new NotFoundError("Category not found");
     }
 
     return respond.ok(c, { id: c.req.param("id"), deleted: true });
@@ -133,7 +133,7 @@ export function createCollectionsStoreRouter(productService: ProductService): Ho
     const collection = items.find((col) => col.id === idOrHandle || col.handle === idOrHandle);
 
     if (!collection) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Collection not found");
+      throw new NotFoundError("Collection not found");
     }
 
     return respond.ok(c, { collection });
@@ -169,7 +169,7 @@ export function createCategoriesStoreRouter(productService: ProductService): Hon
     );
 
     if (!category) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Category not found");
+      throw new NotFoundError("Category not found");
     }
 
     return respond.ok(c, { product_category: category });

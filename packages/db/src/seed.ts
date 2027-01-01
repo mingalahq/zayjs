@@ -112,10 +112,13 @@ async function seed(): Promise<void> {
     }
 
     // 3. Default Sales Channel
-    let defaultChannelId: string;
     const existingChannels = await db.select().from(salesChannels);
+    const existingChannel = existingChannels[0];
+    let defaultChannelId: string;
 
-    if (existingChannels.length === 0) {
+    if (existingChannel) {
+      defaultChannelId = existingChannel.id;
+    } else {
       defaultChannelId = generateEntityId("sc");
       await db.insert(salesChannels).values({
         id: defaultChannelId,
@@ -125,15 +128,16 @@ async function seed(): Promise<void> {
         isDefault: true,
       });
       console.info("[Seed] Created Default Storefront sales channel");
-    } else {
-      defaultChannelId = existingChannels[0]!.id;
     }
 
     // 4. Default Stock Location + Link to Default Sales Channel
-    let mainWarehouseId: string;
     const existingLocations = await db.select().from(stockLocations);
+    const existingLocation = existingLocations[0];
+    let mainWarehouseId: string;
 
-    if (existingLocations.length === 0) {
+    if (existingLocation) {
+      mainWarehouseId = existingLocation.id;
+    } else {
       mainWarehouseId = generateEntityId("sloc");
       await db.insert(stockLocations).values({
         id: mainWarehouseId,
@@ -146,8 +150,6 @@ async function seed(): Promise<void> {
       });
       await linkStore.create(salesChannelStockLocationLink, defaultChannelId, mainWarehouseId);
       console.info("[Seed] Created Main Warehouse and linked to Default Storefront");
-    } else {
-      mainWarehouseId = existingLocations[0]!.id;
     }
 
     // 5. Sample Published Products + Variants + Price Sets + Inventory Items/Levels + Links
@@ -175,14 +177,15 @@ async function seed(): Promise<void> {
     ];
 
     for (const item of samples) {
-      let variantId: string;
+      let variantId: string | undefined;
       const existing = await db
         .select()
         .from(products)
         .where(eq(products.handle, item.handle))
         .limit(1);
 
-      if (existing.length === 0) {
+      const existingProduct = existing[0];
+      if (!existingProduct) {
         const productId = generateEntityId("prod");
         const optionId = generateEntityId("opt");
         variantId = generateEntityId("var");
@@ -238,9 +241,9 @@ async function seed(): Promise<void> {
         const existingVars = await db
           .select()
           .from(productVariants)
-          .where(eq(productVariants.productId, existing[0]!.id))
+          .where(eq(productVariants.productId, existingProduct.id))
           .limit(1);
-        variantId = existingVars[0]!.id;
+        variantId = existingVars[0]?.id;
       }
 
       // Ensure Inventory Item + Stock Level (50 units) exists for each seeded SKU
@@ -250,7 +253,7 @@ async function seed(): Promise<void> {
         .where(eq(inventoryItems.sku, item.sku))
         .limit(1);
 
-      if (existingInv.length === 0) {
+      if (existingInv.length === 0 && variantId) {
         const invId = generateEntityId("iitem");
         await db.insert(inventoryItems).values({
           id: invId,

@@ -2,7 +2,7 @@ import type { LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { BadRequestError, NotFoundError, parseJsonBody } from "#http/utils";
 import { logNonCriticalError, zayLogger } from "#kernel/logger";
 import { assertStoreCartAccess } from "#modules/cart/cart-routes";
 import type { CartService } from "#modules/cart/cart-service";
@@ -61,13 +61,13 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
     const cart = await cartService.retrieve(cartId);
 
     if (!cart) {
-      throw new ZayHttpError(404, "CART_NOT_FOUND", `Cart "${cartId}" not found`);
+      throw new NotFoundError(`Cart "${cartId}" not found`, { code: "CART_NOT_FOUND" });
     }
 
     assertStoreCartAccess(c, cart);
 
     if (cart.completedAt) {
-      throw new ZayHttpError(400, "CART_COMPLETED", "Cart is already completed");
+      throw new BadRequestError("Cart is already completed", { code: "CART_COMPLETED" });
     }
 
     const body = await parseJsonBody(c, initiatePaymentSessionSchema, { allowEmpty: true });
@@ -81,10 +81,9 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
         region.paymentProviderIds.length > 0 &&
         !region.paymentProviderIds.includes(provider.id)
       ) {
-        throw new ZayHttpError(
-          400,
-          "PAYMENT_PROVIDER_NOT_ALLOWED",
+        throw new BadRequestError(
           `Payment provider "${provider.id}" is not enabled for this region`,
+          { code: "PAYMENT_PROVIDER_NOT_ALLOWED" },
         );
       }
     }

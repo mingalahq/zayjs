@@ -8,7 +8,13 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, toWorkflowHttpError, ZayHttpError } from "#http/utils";
+import {
+  BadRequestError,
+  NotFoundError,
+  ZayHttpError,
+  parseJsonBody,
+  toWorkflowHttpError,
+} from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { OrderAdminRouteDeps } from "./admin-routes.js";
@@ -22,14 +28,14 @@ async function assertOrderFulfillmentLinked(
   const order = await deps.orderService.retrieve(orderId);
 
   if (!order) {
-    throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    throw new NotFoundError("Order not found");
   }
 
   const { map } = await deps.linkRegistry.findLinkedIds("order", "fulfillment", [orderId]);
   const linkedIds = map.get(orderId) ?? [];
 
   if (!linkedIds.includes(fulfillmentId)) {
-    throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment not found for this order");
+    throw new NotFoundError("Fulfillment not found for this order");
   }
 
   return order;
@@ -202,15 +208,14 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
           throw err;
         }
 
-        throw new ZayHttpError(
-          400,
-          "INVALID_FULFILLMENT_STATE",
-          err instanceof Error ? err.message : String(err),
-        );
+        throw new BadRequestError(err instanceof Error ? err.message : String(err), {
+          code: "INVALID_FULFILLMENT_STATE",
+          cause: err,
+        });
       }
 
       if (!fulfillment) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment not found");
+        throw new NotFoundError("Fulfillment not found");
       }
 
       const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
@@ -259,15 +264,14 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
           throw err;
         }
 
-        throw new ZayHttpError(
-          400,
-          "INVALID_FULFILLMENT_STATE",
-          err instanceof Error ? err.message : String(err),
-        );
+        throw new BadRequestError(err instanceof Error ? err.message : String(err), {
+          code: "INVALID_FULFILLMENT_STATE",
+          cause: err,
+        });
       }
 
       if (!fulfillment) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment not found");
+        throw new NotFoundError("Fulfillment not found");
       }
 
       const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
@@ -301,11 +305,11 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
       const existing = await deps.fulfillmentService.retrieve(fulfillmentId);
 
       if (!existing) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment not found");
+        throw new NotFoundError("Fulfillment not found");
       }
 
       if (existing.status === "canceled") {
-        throw new ZayHttpError(400, "ALREADY_CANCELED", "Fulfillment is already canceled");
+        throw new BadRequestError("Fulfillment is already canceled", { code: "ALREADY_CANCELED" });
       }
 
       const fulfillment = await deps.fulfillmentService.cancelFulfillment(fulfillmentId, orderId);

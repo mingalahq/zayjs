@@ -2,7 +2,7 @@ import { respond } from "@zay/module-sdk";
 import type { ProviderRegistryLike } from "@zay/types";
 import { Hono } from "hono";
 import { projectFields } from "#http/cache";
-import { parsePagination, ZayHttpError } from "#http/utils";
+import { NotFoundError, parsePagination } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import { hydrateProducts, type ProductRouteDeps } from "./hydrator.js";
 
@@ -108,7 +108,7 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     const product = await deps.productService.retrieve(c.req.param("id"));
 
     if (product?.status !== "published") {
-      throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
+      throw new NotFoundError("Product not found");
     }
 
     const scopedChannels = c.get("scopedSalesChannelIds");
@@ -122,7 +122,7 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
       const allowedProductIds = new Set(scopedChannels.flatMap((cid) => map.get(cid) ?? []));
 
       if (!allowedProductIds.has(product.id)) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
+        throw new NotFoundError("Product not found");
       }
     }
 

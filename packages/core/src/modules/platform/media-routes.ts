@@ -1,7 +1,7 @@
 import { respond } from "@zay/module-sdk";
 import type { ProviderRegistryLike, RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { BadRequestError, ValidationError, ZayHttpError, parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { base64UploadSchema } from "./platform-schemas.js";
 
@@ -83,29 +83,23 @@ function validateUploadedImage(filename: string, mimeType: string, bytes: Uint8A
   const expectedMime = EXTENSION_TO_MIME[ext];
 
   if (!expectedMime) {
-    throw new ZayHttpError(
-      400,
-      "INVALID_FILE_TYPE",
-      "Only PNG, JPEG, WebP, AVIF, and GIF images are allowed",
-    );
+    throw new BadRequestError("Only PNG, JPEG, WebP, AVIF, and GIF images are allowed", {
+      code: "INVALID_FILE_TYPE",
+    });
   }
 
   const normalizedMime = mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
 
   if (normalizedMime !== expectedMime) {
-    throw new ZayHttpError(
-      400,
-      "INVALID_FILE_TYPE",
-      "Declared MIME type does not match allowed image extension",
-    );
+    throw new BadRequestError("Declared MIME type does not match allowed image extension", {
+      code: "INVALID_FILE_TYPE",
+    });
   }
 
   if (!matchesImageMagicBytes(expectedMime, bytes)) {
-    throw new ZayHttpError(
-      400,
-      "INVALID_FILE_TYPE",
-      "Uploaded file bytes do not match declared image type",
-    );
+    throw new BadRequestError("Uploaded file bytes do not match declared image type", {
+      code: "INVALID_FILE_TYPE",
+    });
   }
 }
 
@@ -124,7 +118,7 @@ export function createUploadsAdminRouter(
       const file = formData.get("file");
 
       if (!(file instanceof File)) {
-        throw new ZayHttpError(400, "VALIDATION_ERROR", 'Expected multipart field "file"');
+        throw new ValidationError('Expected multipart field "file"');
       }
 
       const bytes = new Uint8Array(await file.arrayBuffer());

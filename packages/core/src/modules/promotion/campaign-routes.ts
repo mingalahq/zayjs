@@ -2,7 +2,7 @@ import type { CampaignRepository } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import { createCampaignSchema, createPromotionRuleSchema, type RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { NotFoundError, applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 
 export function createCampaignsAdminRouter(
@@ -38,7 +38,7 @@ export function createCampaignsAdminRouter(
     const deleted = await repo.deleteCampaign(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Campaign not found");
+      throw new NotFoundError("Campaign not found");
     }
 
     return respond.ok(c, { id, deleted: true });
@@ -70,7 +70,7 @@ export function createPromotionRulesAdminRouter(
     const deleted = await repo.deleteRule(ruleId);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Rule not found");
+      throw new NotFoundError("Rule not found");
     }
 
     return respond.ok(c, { id: ruleId, deleted: true });

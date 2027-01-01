@@ -1,7 +1,7 @@
 import type { LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import { Hono } from "hono";
-import { parsePagination, ZayHttpError } from "#http/utils";
+import { NotFoundError, UnauthorizedError, parsePagination } from "#http/utils";
 import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
 import type { PaymentService } from "#modules/payment/payment-service";
 import type { ZayHonoEnv } from "#rbac/middleware";
@@ -25,11 +25,7 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
     const authUser = c.get("authUser");
 
     if (!authUser) {
-      throw new ZayHttpError(
-        401,
-        "UNAUTHORIZED",
-        "Customer authentication required to list orders",
-      );
+      throw new UnauthorizedError("Customer authentication required to list orders");
     }
 
     const pagination = parsePagination(c);
@@ -62,7 +58,7 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
     const order = await deps.orderService.retrieve(c.req.param("id"));
 
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     const authUser = c.get("authUser");
@@ -76,7 +72,7 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
       order.salesChannelId &&
       !scopedChannelIds.includes(order.salesChannelId)
     ) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
     const isOwnerByCustomerId = Boolean(
       authUser?.id && order.customerId && order.customerId === authUser.id,
@@ -91,7 +87,7 @@ export function createOrderStoreRouter(deps: OrderStoreRouteDeps): Hono<ZayHonoE
     );
 
     if (!isAdmin && !isOwnerByCustomerId && !isOwnerByEmail && !hasValidGuestToken) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     return respond.ok(c, { order: await hydrateOrder(order, deps) });

@@ -12,7 +12,14 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, toWorkflowHttpError, ZayHttpError } from "#http/utils";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+  parseJsonBody,
+  toWorkflowHttpError,
+} from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { ZayCoreWorkflows } from "#kernel/types";
 import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
@@ -48,9 +55,7 @@ export function createOrderAdvancedRouter(deps: {
       const maxAllowed = allowedQtyByItem.get(retItem.orderItemId);
 
       if (maxAllowed === undefined) {
-        throw new ZayHttpError(
-          400,
-          "VALIDATION_ERROR",
+        throw new ValidationError(
           `Order item "${retItem.orderItemId}" is not part of return "${returnId}".`,
         );
       }
@@ -58,9 +63,7 @@ export function createOrderAdvancedRouter(deps: {
       const nextTotal = (requestedTotals.get(retItem.orderItemId) ?? 0) + retItem.quantity;
 
       if (nextTotal <= 0 || nextTotal > maxAllowed) {
-        throw new ZayHttpError(
-          400,
-          "VALIDATION_ERROR",
+        throw new ValidationError(
           `Received quantity (${nextTotal}) exceeds requested return quantity (${maxAllowed}) for item "${retItem.orderItemId}".`,
         );
       }
@@ -124,27 +127,23 @@ export function createOrderAdvancedRouter(deps: {
     body: { restock?: boolean; locationId?: string | null },
   ) {
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     const targetReturn = order.returns.find((r) => r.id === returnId);
 
     if (!targetReturn) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Return not found for this order");
+      throw new NotFoundError("Return not found for this order");
     }
 
     if (targetReturn.status !== "requested") {
-      throw new ZayHttpError(
-        409,
-        "CONFLICT",
+      throw new ConflictError(
         `Return cannot be received because it is already ${targetReturn.status}.`,
       );
     }
 
     if (body.restock && !body.locationId) {
-      throw new ZayHttpError(
-        400,
-        "BAD_REQUEST",
+      throw new BadRequestError(
         "A warehouse locationId is required when restocking returned items.",
       );
     }
@@ -178,11 +177,9 @@ export function createOrderAdvancedRouter(deps: {
       });
 
       if (!received) {
-        throw new ZayHttpError(
-          409,
-          "RETURN_ALREADY_PROCESSED",
-          "Return has already been received or canceled.",
-        );
+        throw new ConflictError("Return has already been received or canceled.", {
+          code: "RETURN_ALREADY_PROCESSED",
+        });
       }
 
       const restockedItems =
@@ -223,19 +220,17 @@ export function createOrderAdvancedRouter(deps: {
       const order = await deps.orderService.retrieve(orderId);
 
       if (!order) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+        throw new NotFoundError("Order not found");
       }
 
       const targetReturn = order.returns.find((r) => r.id === returnId);
 
       if (!targetReturn) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Return not found for this order");
+        throw new NotFoundError("Return not found for this order");
       }
 
       if (targetReturn.status !== "requested") {
-        throw new ZayHttpError(
-          409,
-          "CONFLICT",
+        throw new ConflictError(
           `Return cannot be canceled because it is already ${targetReturn.status}.`,
         );
       }
@@ -244,7 +239,7 @@ export function createOrderAdvancedRouter(deps: {
       const canceled = await deps.orderService.cancelReturn(orderId, returnId, actor);
 
       if (!canceled) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Return not found for this order");
+        throw new NotFoundError("Return not found for this order");
       }
 
       const updatedOrder = await deps.orderService.retrieve(orderId);
@@ -269,7 +264,7 @@ export function createOrderAdvancedRouter(deps: {
     const order = await deps.orderService.retrieve(orderId);
 
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     if (
@@ -277,7 +272,7 @@ export function createOrderAdvancedRouter(deps: {
       order.status === "archived" ||
       order.status === "completed"
     ) {
-      throw new ZayHttpError(409, "CONFLICT", `Cannot edit ${order.status} order`);
+      throw new ConflictError(`Cannot edit ${order.status} order`);
     }
 
     const body = await parseJsonBody(c, createOrderEditSchema);
@@ -304,7 +299,7 @@ export function createOrderAdvancedRouter(deps: {
     const order = await deps.orderService.retrieve(orderId);
 
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     const exchanges = await deps.orderLifecycleRepo.listExchanges(orderId);
@@ -343,7 +338,7 @@ export function createOrderAdvancedRouter(deps: {
       const existing = await deps.orderLifecycleRepo.findExchangeById(exchangeId);
 
       if (!existing || existing.orderId !== orderId) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Exchange not found for this order");
+        throw new NotFoundError("Exchange not found for this order");
       }
 
       if (existing.status === "canceled") {
@@ -351,11 +346,9 @@ export function createOrderAdvancedRouter(deps: {
       }
 
       if (existing.status === "completed") {
-        throw new ZayHttpError(
-          409,
-          "EXCHANGE_ALREADY_COMPLETED",
-          "Completed exchanges cannot be canceled.",
-        );
+        throw new ConflictError("Completed exchanges cannot be canceled.", {
+          code: "EXCHANGE_ALREADY_COMPLETED",
+        });
       }
 
       const reservationIds = Array.isArray(existing.metadata?.reservationIds)
@@ -402,7 +395,7 @@ export function createOrderAdvancedRouter(deps: {
     const order = await deps.orderService.retrieve(orderId);
 
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     const claims = await deps.orderLifecycleRepo.listClaims(orderId);
@@ -441,7 +434,7 @@ export function createOrderAdvancedRouter(deps: {
       const existing = await deps.orderLifecycleRepo.findClaimById(claimId);
 
       if (!existing || existing.orderId !== orderId) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Claim not found for this order");
+        throw new NotFoundError("Claim not found for this order");
       }
 
       const body = await parseJsonBody(c, resolveOrderClaimSchema, { allowEmpty: true });

@@ -13,9 +13,8 @@ import {
   type UpdateTaxRegionInput,
   updateTaxRateSchema,
   updateTaxRegionSchema,
-  ZAY_ERROR_CODES,
 } from "@zay/types";
-import { ZayHttpError } from "#http/utils";
+import { NotFoundError } from "#http/utils";
 
 export class TaxService {
   constructor(private readonly repo: TaxRepository) {}
@@ -53,7 +52,7 @@ export class TaxService {
     const region = await this.repo.findRegionById(regionId);
 
     if (!region) {
-      throw new ZayHttpError(404, ZAY_ERROR_CODES.NOT_FOUND, `Tax region "${regionId}" not found`);
+      throw new NotFoundError(`Tax region "${regionId}" not found`);
     }
 
     const parsed = createTaxRateSchema.parse(rawInput);

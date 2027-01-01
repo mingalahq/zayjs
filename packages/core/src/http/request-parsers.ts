@@ -1,7 +1,7 @@
 import { type PaginationParams, ZAY_ERROR_CODES } from "@zay/types";
 import type { Context } from "hono";
 import type { ZodType, ZodTypeDef } from "zod";
-import { ZayHttpError } from "./errors.js";
+import { BadRequestError, ZayHttpError } from "./errors.js";
 
 export const MUTATING_METHODS: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -25,7 +25,7 @@ async function readJsonPayload(context: Context, allowEmpty: boolean): Promise<u
       return {};
     }
 
-    throw new ZayHttpError(400, ZAY_ERROR_CODES.INVALID_JSON, "Request body is empty");
+    throw new BadRequestError("Request body is empty", { code: ZAY_ERROR_CODES.INVALID_JSON });
   }
 
   const contentType = context.req.header("content-type")?.toLowerCase() ?? "";
@@ -43,7 +43,9 @@ async function readJsonPayload(context: Context, allowEmpty: boolean): Promise<u
   try {
     return JSON.parse(rawText);
   } catch {
-    throw new ZayHttpError(400, ZAY_ERROR_CODES.INVALID_JSON, "Malformed JSON request body");
+    throw new BadRequestError("Malformed JSON request body", {
+      code: ZAY_ERROR_CODES.INVALID_JSON,
+    });
   }
 }
 

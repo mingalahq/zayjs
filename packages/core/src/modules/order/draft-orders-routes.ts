@@ -13,7 +13,14 @@ import {
   type RbacServiceLike,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  parseDateRangeQuery,
+  parseJsonBody,
+  parsePagination,
+} from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import {
   buildAtomicAllocationRequests,
@@ -74,7 +81,7 @@ export function createDraftOrdersAdminRouter(deps: {
     const draft_order = await deps.orderLifecycleRepo.findDraftOrderById(c.req.param("id"));
 
     if (!draft_order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Draft order not found");
+      throw new NotFoundError("Draft order not found");
     }
 
     return respond.ok(c, { draft_order });
@@ -87,14 +94,13 @@ export function createDraftOrdersAdminRouter(deps: {
       const region = await deps.regionService.retrieve(body.regionId);
 
       if (!region) {
-        throw new ZayHttpError(404, "NOT_FOUND", `Region "${body.regionId}" not found`);
+        throw new NotFoundError(`Region "${body.regionId}" not found`);
       }
 
       if (region.currencyCode.toLowerCase() !== body.currencyCode.toLowerCase()) {
-        throw new ZayHttpError(
-          400,
-          "CURRENCY_MISMATCH",
+        throw new BadRequestError(
           `Draft order currency "${body.currencyCode}" does not match region currency "${region.currencyCode}"`,
+          { code: "CURRENCY_MISMATCH" },
         );
       }
     }
@@ -143,7 +149,7 @@ export function createDraftOrdersAdminRouter(deps: {
       return reservations.map((r) => r.id);
     } catch (err) {
       if (err instanceof InsufficientInventoryError) {
-        throw new ZayHttpError(409, "INSUFFICIENT_INVENTORY", err.message);
+        throw new ConflictError(err.message, { code: "INSUFFICIENT_INVENTORY" });
       }
 
       throw err;
@@ -192,11 +198,13 @@ export function createDraftOrdersAdminRouter(deps: {
     const draft = await deps.orderLifecycleRepo.findDraftOrderById(draftId);
 
     if (!draft) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Draft order not found");
+      throw new NotFoundError("Draft order not found");
     }
 
     if (draft.status !== "open") {
-      throw new ZayHttpError(400, "INVALID_DRAFT_STATUS", `Draft order is already ${draft.status}`);
+      throw new BadRequestError(`Draft order is already ${draft.status}`, {
+        code: "INVALID_DRAFT_STATUS",
+      });
     }
 
     const reservationIds = await reserveDraftOrderInventory(draft);
@@ -266,11 +274,9 @@ export function createDraftOrdersAdminRouter(deps: {
       );
 
       if (!updatedDraft) {
-        throw new ZayHttpError(
-          409,
-          "DRAFT_ORDER_ALREADY_CONVERTED",
-          "Draft order has already been converted or canceled.",
-        );
+        throw new ConflictError("Draft order has already been converted or canceled.", {
+          code: "DRAFT_ORDER_ALREADY_CONVERTED",
+        });
       }
     } catch (err) {
       await rollbackDraftConversion({
@@ -304,7 +310,7 @@ export function createDraftOrdersAdminRouter(deps: {
     const draft = await deps.orderLifecycleRepo.cancelDraftOrder(c.req.param("id"));
 
     if (!draft) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Draft order not found");
+      throw new NotFoundError("Draft order not found");
     }
 
     return respond.ok(c, { draft_order: draft });
@@ -315,7 +321,7 @@ export function createDraftOrdersAdminRouter(deps: {
     const deleted = await deps.orderLifecycleRepo.deleteDraftOrder(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Draft order not found");
+      throw new NotFoundError("Draft order not found");
     }
 
     return respond.ok(c, { id, deleted: true });

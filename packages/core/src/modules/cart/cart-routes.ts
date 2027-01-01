@@ -5,11 +5,16 @@ import {
   type ProviderRegistryLike,
   type WorkflowDefinition,
   WorkflowExecutionError,
-  ZAY_ERROR_CODES,
 } from "@zay/types";
 import { type Context, Hono } from "hono";
 import { ZodError } from "zod";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  ZayHttpError,
+  parseJsonBody,
+} from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type { CompleteCartInput, CompleteCartResult } from "#workflows/types";
@@ -35,14 +40,14 @@ export function assertStoreCartAccess(c: Context<ZayHonoEnv>, cart: CartDTO): vo
   const scopedChannelIds = c.get("scopedSalesChannelIds");
 
   if (scopedChannelIds && cart.salesChannelId && !scopedChannelIds.includes(cart.salesChannelId)) {
-    throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+    throw new NotFoundError("Cart not found");
   }
 
   if (cart.customerId) {
     const authUser = c.get("authUser");
 
     if (!authUser) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+      throw new NotFoundError("Cart not found");
     }
 
     const matchesId = cart.customerId === authUser.id;
@@ -52,7 +57,7 @@ export function assertStoreCartAccess(c: Context<ZayHonoEnv>, cart: CartDTO): vo
       cart.email?.toLowerCase() === authUser.email.toLowerCase();
 
     if (!matchesId && !matchesEmail) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+      throw new NotFoundError("Cart not found");
     }
   }
 }
@@ -62,7 +67,7 @@ function handleCartMutationError(err: unknown): never {
     throw err;
   }
 
-  throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
+  throw new BadRequestError(err instanceof Error ? err.message : String(err));
 }
 
 export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv> {
@@ -72,7 +77,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     const cart = await deps.cartService.retrieve(cartId);
 
     if (!cart) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+      throw new NotFoundError("Cart not found");
     }
 
     assertStoreCartAccess(c, cart);
@@ -89,11 +94,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
 
     if (scopedChannelIds) {
       if (salesChannelId && !scopedChannelIds.includes(salesChannelId)) {
-        throw new ZayHttpError(
-          403,
-          ZAY_ERROR_CODES.FORBIDDEN,
-          "Sales channel is not allowed for this publishable API key",
-        );
+        throw new ForbiddenError("Sales channel is not allowed for this publishable API key");
       }
 
       if (!resolvedSalesChannelId && scopedChannelIds[0]) {
@@ -127,7 +128,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     const cart = await deps.cartService.update(cartId, safeBody);
 
     if (!cart) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+      throw new NotFoundError("Cart not found");
     }
 
     return respond.ok(c, { cart });
@@ -153,7 +154,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     const cart = await deps.cartService.updateLineItem(cartId, c.req.param("lineId"), body);
 
     if (!cart) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Line item not found");
+      throw new NotFoundError("Line item not found");
     }
 
     return respond.ok(c, { cart });
@@ -165,7 +166,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     const cart = await deps.cartService.deleteLineItem(cartId, c.req.param("lineId"));
 
     if (!cart) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Line item not found");
+      throw new NotFoundError("Line item not found");
     }
 
     return respond.ok(c, { cart });
@@ -207,7 +208,7 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     const cart = await deps.cartService.removePromoCode(cartId, c.req.param("code"));
 
     if (!cart) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Cart not found");
+      throw new NotFoundError("Cart not found");
     }
 
     return respond.ok(c, { cart });
@@ -291,7 +292,7 @@ async function resolveShippingOptionContext(
   const region = await regionService.retrieve(params.regionId);
 
   if (!region) {
-    throw new ZayHttpError(404, "NOT_FOUND", "Region not found");
+    throw new NotFoundError("Region not found");
   }
 
   currencyCode = region.currencyCode.toLowerCase();

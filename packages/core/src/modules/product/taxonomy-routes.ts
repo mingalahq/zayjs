@@ -12,7 +12,7 @@ import {
   type WorkflowDefinition,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { BadRequestError, NotFoundError, parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type { CreateProductWorkflowResult } from "#workflows/create-products.workflow";
@@ -60,7 +60,7 @@ export function createProductTypesAdminRouter(
     const deleted = await repo.deleteType(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Product type not found");
+      throw new NotFoundError("Product type not found");
     }
 
     return respond.ok(c, { id, deleted: true });
@@ -92,7 +92,7 @@ export function createProductTagsAdminRouter(
     const deleted = await repo.deleteTag(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Product tag not found");
+      throw new NotFoundError("Product tag not found");
     }
 
     return respond.ok(c, { id, deleted: true });
@@ -200,22 +200,19 @@ export function createProductExtensionsRouter(deps: {
       .filter(Boolean);
 
     if (lines.length < 2) {
-      throw new ZayHttpError(
-        400,
-        "INVALID_CSV",
-        "CSV must contain a header row and at least one product row",
-      );
+      throw new BadRequestError("CSV must contain a header row and at least one product row", {
+        code: "INVALID_CSV",
+      });
     }
 
     if (lines.length - 1 > MAX_CSV_IMPORT_ROWS) {
-      throw new ZayHttpError(
-        400,
-        "CSV_TOO_MANY_ROWS",
-        `CSV import exceeds maximum of ${MAX_CSV_IMPORT_ROWS} rows`,
-      );
+      throw new BadRequestError(`CSV import exceeds maximum of ${MAX_CSV_IMPORT_ROWS} rows`, {
+        code: "CSV_TOO_MANY_ROWS",
+      });
     }
 
-    const headers = lines[0]!.split(",").map((h) => h.trim().toLowerCase());
+    const headerLine = lines[0] ?? "";
+    const headers = headerLine.split(",").map((h) => h.trim().toLowerCase());
     const indices: CsvHeaderIndices = {
       title: headers.indexOf("title"),
       handle: headers.indexOf("handle"),
@@ -226,7 +223,7 @@ export function createProductExtensionsRouter(deps: {
     };
 
     if (indices.title === -1) {
-      throw new ZayHttpError(400, "INVALID_CSV", 'CSV header must include "title"');
+      throw new BadRequestError('CSV header must include "title"', { code: "INVALID_CSV" });
     }
 
     const created: string[] = [];
@@ -278,7 +275,7 @@ export function createProductExtensionsRouter(deps: {
       const deleted = await deps.catalogTaxonomyRepo.deleteImage(imageId);
 
       if (!deleted) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Image not found");
+        throw new NotFoundError("Image not found");
       }
 
       return respond.ok(c, { id: imageId, deleted: true });

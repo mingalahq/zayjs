@@ -8,8 +8,7 @@ import type {
   PaymentWebhookEvent,
   ProviderRegistryLike,
 } from "@zay/types";
-import { ZAY_ERROR_CODES } from "@zay/types";
-import { ConflictError, NotFoundError, ZayHttpError } from "#http/utils";
+import { ConflictError, NotFoundError, UnauthorizedError } from "#http/utils";
 import { logNonCriticalError, zayLogger } from "#kernel/logger";
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["canceled", "error", "refunded", "partially_refunded"]);
@@ -322,11 +321,7 @@ export class PaymentService {
       const valid = await provider.verifyWebhookSignature(rawBody, headers);
 
       if (!valid) {
-        throw new ZayHttpError(
-          401,
-          ZAY_ERROR_CODES.UNAUTHORIZED,
-          "Invalid payment webhook signature.",
-        );
+        throw new UnauthorizedError("Invalid payment webhook signature.");
       }
     }
 

@@ -2,6 +2,7 @@ import type { IdempotencyRecordDTO, IdempotencyStatus } from "@zay/types";
 import { and, eq, lt, or } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { withPersistenceErrors } from "../errors.js";
+import { PersistenceError } from "../errors.js";
 import { idempotencyKeys } from "../schemas/platform.js";
 
 export interface AcquireIdempotencyInput {
@@ -117,7 +118,10 @@ export class PostgresIdempotencyRepository implements IdempotencyRepository {
         return { state: "in_progress", record: existing };
       }
 
-      throw new Error(`Failed to acquire idempotency lock for key "${input.key}" after retry`);
+      throw new PersistenceError(
+        `Failed to acquire idempotency lock for key "${input.key}" after retry.`,
+        { code: "IDEMPOTENCY_LOCK_FAILED" },
+      );
     });
   }
 

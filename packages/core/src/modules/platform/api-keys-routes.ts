@@ -2,7 +2,13 @@ import { apiKeySalesChannelLink, type LinkRegistry } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import { createApiKeySchema, type RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import {
+  NotFoundError,
+  ZayHttpError,
+  applyListQuery,
+  parseJsonBody,
+  parsePagination,
+} from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { type AuditLogService, computeFieldDiff } from "./audit-log-service.js";
 import { syncApiKeyChannelsSchema } from "./platform-schemas.js";
@@ -84,7 +90,7 @@ export function createApiKeysAdminRouter(
     const api_key = await platformService.revokeApiKey(c.req.param("id"));
 
     if (!api_key) {
-      throw new ZayHttpError(404, "NOT_FOUND", "API key not found");
+      throw new NotFoundError("API key not found");
     }
 
     if (auditLogService) {
@@ -110,7 +116,7 @@ export function createApiKeysAdminRouter(
     const apiKey = allKeys.find((k) => k.id === keyId);
 
     if (!apiKey) {
-      throw new ZayHttpError(404, "NOT_FOUND", "API key not found");
+      throw new NotFoundError("API key not found");
     }
 
     const { map: beforeMap } = await linkRegistry.findLinkedIds("api_key", "sales_channel", [

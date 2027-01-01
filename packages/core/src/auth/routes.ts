@@ -2,7 +2,13 @@ import type { ZayQueryExecutor } from "@zay/db";
 import type { RbacRepository } from "@zay/db/internal";
 import { respond } from "@zay/module-sdk";
 import { Hono, type MiddlewareHandler } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  ZayHttpError,
+  parseJsonBody,
+} from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
@@ -129,11 +135,9 @@ async function withSetupLock<T>(
     lockAcquired = Boolean(firstRow?.acquired);
 
     if (!lockAcquired) {
-      throw new ZayHttpError(
-        409,
-        "SETUP_IN_PROGRESS",
-        "Initial admin setup is already in progress.",
-      );
+      throw new ConflictError("Initial admin setup is already in progress.", {
+        code: "SETUP_IN_PROGRESS",
+      });
     }
 
     return await operation();
@@ -169,7 +173,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
     const invite = await usersService.findInviteByToken(token);
 
     if (!invite || invite.acceptedAt || new Date(invite.expiresAt).getTime() < Date.now()) {
-      throw new ZayHttpError(400, "INVALID_OR_EXPIRED_INVITE", INVALID_INVITE_MESSAGE);
+      throw new BadRequestError(INVALID_INVITE_MESSAGE, { code: "INVALID_OR_EXPIRED_INVITE" });
     }
 
     return respond.ok(c, {
@@ -187,7 +191,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
     const invite = await usersService.findInviteByToken(input.token);
 
     if (!invite || invite.acceptedAt || new Date(invite.expiresAt).getTime() < Date.now()) {
-      throw new ZayHttpError(400, "INVALID_OR_EXPIRED_INVITE", INVALID_INVITE_MESSAGE);
+      throw new BadRequestError(INVALID_INVITE_MESSAGE, { code: "INVALID_OR_EXPIRED_INVITE" });
     }
 
     const reqUrl = new URL(c.req.url);
@@ -219,7 +223,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
     const acceptedInvite = await usersService.markInviteAccepted(invite.id);
 
     if (!acceptedInvite) {
-      throw new ZayHttpError(400, "INVALID_OR_EXPIRED_INVITE", INVALID_INVITE_MESSAGE);
+      throw new BadRequestError(INVALID_INVITE_MESSAGE, { code: "INVALID_OR_EXPIRED_INVITE" });
     }
 
     const updatedUser = await usersService.updateUserRoles(signUpBody.user.id, {
@@ -293,11 +297,9 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
 
   router.post("/admin/setup", async (c) => {
     if (setupInFlight) {
-      throw new ZayHttpError(
-        409,
-        "SETUP_IN_PROGRESS",
-        "Initial admin setup is already in progress.",
-      );
+      throw new ConflictError("Initial admin setup is already in progress.", {
+        code: "SETUP_IN_PROGRESS",
+      });
     }
 
     setupInFlight = true;
@@ -307,11 +309,9 @@ export function createAuthRouter(deps: AuthRouterDeps): Hono<ZayHonoEnv> {
         const existingStaff = await usersService.listUsers();
 
         if (existingStaff.length > 0) {
-          throw new ZayHttpError(
-            403,
-            "ADMIN_EXISTS",
-            "An admin account already exists. Please sign in.",
-          );
+          throw new ForbiddenError("An admin account already exists. Please sign in.", {
+            code: "ADMIN_EXISTS",
+          });
         }
 
         const input = await parseJsonBody(c, adminSetupSchema);

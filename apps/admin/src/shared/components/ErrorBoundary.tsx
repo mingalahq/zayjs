@@ -21,7 +21,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("[ZayAdmin] Uncaught render error:", error, info.componentStack);
+    console.error("[Admin] Failed to render component", {
+      error,
+      componentStack: info.componentStack,
+    });
   }
 
   componentDidUpdate(prevProps: ErrorBoundaryProps) {

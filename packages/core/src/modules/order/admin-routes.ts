@@ -15,11 +15,14 @@ import {
 import { Hono } from "hono";
 import {
   BadRequestError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+  ZayHttpError,
   parseDateRangeQuery,
   parseJsonBody,
   parsePagination,
   toWorkflowHttpError,
-  ZayHttpError,
 } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
@@ -74,9 +77,7 @@ function resolveCapturePaymentId(
     const matched = orderPayments.find((p) => p.id === requestedPaymentId);
 
     if (!matched) {
-      throw new ZayHttpError(
-        404,
-        "NOT_FOUND",
+      throw new NotFoundError(
         `Payment "${requestedPaymentId}" does not belong to order "${orderId}"`,
       );
     }
@@ -87,7 +88,7 @@ function resolveCapturePaymentId(
   const firstId = orderPayments[0]?.id;
 
   if (!firstId) {
-    throw new ZayHttpError(400, "BAD_REQUEST", "No payment to capture");
+    throw new BadRequestError("No payment to capture");
   }
 
   return firstId;
@@ -204,7 +205,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const customerId = c.req.query("customer_id")?.trim();
 
     if (!customerId) {
-      throw new ZayHttpError(400, "VALIDATION_ERROR", "customer_id query parameter is required");
+      throw new ValidationError("customer_id query parameter is required");
     }
 
     const pagination = parsePagination(c);
@@ -220,7 +221,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const order = await deps.orderService.retrieve(c.req.param("id"));
 
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     return respond.ok(c, { order: await hydrateOrder(order, deps) });
@@ -231,7 +232,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const order = await deps.orderService.retrieve(orderId);
 
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     const events = await deps.orderService.listEvents(orderId);
@@ -244,7 +245,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const order = await deps.orderService.retrieve(orderId);
 
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     const body = await parseJsonBody(c, createOrderNoteSchema);
@@ -259,11 +260,11 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const order = await deps.orderService.retrieve(orderId);
 
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     if (order.status === "canceled" || order.status === "archived") {
-      throw new ZayHttpError(409, "CONFLICT", `Cannot capture payment for ${order.status} order`);
+      throw new ConflictError(`Cannot capture payment for ${order.status} order`);
     }
 
     const body = await parseJsonBody(c, capturePaymentSchema, {
@@ -435,14 +436,14 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const existing = await deps.orderService.retrieve(orderId);
 
     if (!existing) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     const hydratedExisting = await hydrateOrder(existing, deps);
     const restriction = getOrderCancelRestriction(hydratedExisting);
 
     if (restriction) {
-      throw new ZayHttpError(409, "CONFLICT", restriction);
+      throw new ConflictError(restriction);
     }
 
     const body = await parseJsonBody(c, cancelOrderSchema, {
@@ -452,7 +453,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const order = await deps.orderService.cancel(orderId, body.reason, actor);
 
     if (!order) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+      throw new NotFoundError("Order not found");
     }
 
     if (deps.inventoryService) {

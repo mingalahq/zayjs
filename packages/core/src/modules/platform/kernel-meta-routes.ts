@@ -11,12 +11,12 @@ import type {
 } from "@zay/types";
 import { Hono } from "hono";
 import {
+  NotFoundError,
   applyListQuery,
   applyPagination,
   matchesDateRange,
   parseDateRangeQuery,
   parsePagination,
-  ZayHttpError,
 } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
@@ -165,7 +165,7 @@ export function createWorkflowExecutionsAdminRouter(
     const execution = await workflowRepo.findById(c.req.param("id"));
 
     if (!execution) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Workflow execution not found");
+      throw new NotFoundError("Workflow execution not found");
     }
 
     return respond.ok(c, { execution });
@@ -176,7 +176,7 @@ export function createWorkflowExecutionsAdminRouter(
       const execution = await workflows.compensateExecution(c.req.param("id"));
 
       if (!execution) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Workflow execution not found");
+        throw new NotFoundError("Workflow execution not found");
       }
 
       return respond.ok(c, { execution });

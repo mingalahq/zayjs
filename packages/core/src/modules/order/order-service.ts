@@ -273,7 +273,7 @@ export class OrderService {
     const order = await this.repo.findById(orderId);
 
     if (!order) {
-      throw new Error(`Order "${orderId}" not found`);
+      throw new NotFoundError(`Order "${orderId}" not found.`);
     }
 
     const event = await this.repo.addEvent(orderId, {

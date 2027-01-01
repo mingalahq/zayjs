@@ -186,8 +186,8 @@ export function createReserveInventoryStep(inventoryService: InventoryService) {
         }
       } catch (err) {
         // Roll back any reservations already acquired in this step before rethrowing
-        for (let i = created.length - 1; i >= 0; i--) {
-          await inventoryService.deleteReservation(created[i]!.id);
+        for (const reservation of [...created].reverse()) {
+          await inventoryService.deleteReservation(reservation.id);
         }
 
         throw err;

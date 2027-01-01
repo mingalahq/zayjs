@@ -1,7 +1,14 @@
 import { respond } from "@zay/module-sdk";
 import { createRoleSchema, type RbacPrincipal, updateRoleSchema } from "@zay/types";
 import { Hono } from "hono";
-import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  applyListQuery,
+  parseJsonBody,
+  parsePagination,
+} from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
 import { type AuditLogService, computeFieldDiff } from "./audit-log-service.js";
@@ -73,11 +80,11 @@ export function createRbacAdminRouter(
     const existing = rbac.listRoles().find((r) => r.id === id);
 
     if (!existing) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Role not found");
+      throw new NotFoundError("Role not found");
     }
 
     if (existing.isSystem) {
-      throw new ZayHttpError(403, "FORBIDDEN", "Built-in system roles cannot be modified");
+      throw new ForbiddenError("Built-in system roles cannot be modified");
     }
 
     const parsed = await parseJsonBody(c, updateRoleSchema);
@@ -121,11 +128,11 @@ export function createRbacAdminRouter(
     const existing = rbac.listRoles().find((r) => r.id === id);
 
     if (!existing) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Role not found");
+      throw new NotFoundError("Role not found");
     }
 
     if (existing.isSystem) {
-      throw new ZayHttpError(400, "SYSTEM_ROLE", "Cannot delete built-in system role");
+      throw new BadRequestError("Cannot delete built-in system role", { code: "SYSTEM_ROLE" });
     }
 
     await rbac.removeRole(id);

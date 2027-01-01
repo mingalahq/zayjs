@@ -1,7 +1,7 @@
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { NotFoundError, applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { TaxService } from "./tax-service.js";
 
@@ -30,7 +30,7 @@ export function createTaxAdminRouter(
     const tax_region = await taxService.retrieveRegion(c.req.param("id"));
 
     if (!tax_region) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Tax region not found");
+      throw new NotFoundError("Tax region not found");
     }
 
     return respond.ok(c, { tax_region });
@@ -48,7 +48,7 @@ export function createTaxAdminRouter(
     const tax_region = await taxService.updateRegion(c.req.param("id"), body);
 
     if (!tax_region) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Tax region not found");
+      throw new NotFoundError("Tax region not found");
     }
 
     return respond.ok(c, { tax_region });
@@ -59,7 +59,7 @@ export function createTaxAdminRouter(
     const deleted = await taxService.deleteRegion(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Tax region not found");
+      throw new NotFoundError("Tax region not found");
     }
 
     return respond.ok(c, { id, deleted: true });
@@ -76,7 +76,7 @@ export function createTaxAdminRouter(
     const tax_rate = await taxService.updateRate(c.req.param("rateId"), body);
 
     if (!tax_rate) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Tax rate not found");
+      throw new NotFoundError("Tax rate not found");
     }
 
     return respond.ok(c, { tax_rate });
@@ -87,7 +87,7 @@ export function createTaxAdminRouter(
     const deleted = await taxService.deleteRate(rateId);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Tax rate not found");
+      throw new NotFoundError("Tax rate not found");
     }
 
     return respond.ok(c, { id: rateId, deleted: true });

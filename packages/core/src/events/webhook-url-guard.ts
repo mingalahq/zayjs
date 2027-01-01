@@ -3,7 +3,7 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { isPrivateIpv4, parseIpv4Octets } from "@zay/config";
-import { ZayHttpError } from "#http/utils";
+import { BadRequestError } from "#http/utils";
 
 const BLOCKED_HOSTNAMES = new Set(["localhost", "metadata.google.internal"]);
 
@@ -208,36 +208,36 @@ export function assertSafeWebhookUrl(rawUrl: string): URL {
   try {
     parsed = new URL(rawUrl);
   } catch {
-    throw new ZayHttpError(400, "INVALID_WEBHOOK_URL", "Invalid webhook URL");
+    throw new BadRequestError("Invalid webhook URL", { code: "INVALID_WEBHOOK_URL" });
   }
 
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new ZayHttpError(400, "INVALID_WEBHOOK_URL", "Webhook URL must use http or https");
+    throw new BadRequestError("Webhook URL must use http or https", {
+      code: "INVALID_WEBHOOK_URL",
+    });
   }
 
   const hostname = normalizeHost(parsed.hostname);
 
   if (!hostname) {
-    throw new ZayHttpError(400, "INVALID_WEBHOOK_URL", "Webhook URL must include a valid host");
+    throw new BadRequestError("Webhook URL must include a valid host", {
+      code: "INVALID_WEBHOOK_URL",
+    });
   }
 
   if (
     BLOCKED_HOSTNAMES.has(hostname) ||
     BLOCKED_SUFFIXES.some((suffix) => hostname.endsWith(suffix))
   ) {
-    throw new ZayHttpError(
-      400,
-      "INVALID_WEBHOOK_URL",
-      "Webhook URL cannot target internal or local hostnames",
-    );
+    throw new BadRequestError("Webhook URL cannot target internal or local hostnames", {
+      code: "INVALID_WEBHOOK_URL",
+    });
   }
 
   if (isIP(hostname) !== 0 && isPrivateOrReservedIp(hostname)) {
-    throw new ZayHttpError(
-      400,
-      "INVALID_WEBHOOK_URL",
-      "Webhook URL cannot target private or reserved IP addresses",
-    );
+    throw new BadRequestError("Webhook URL cannot target private or reserved IP addresses", {
+      code: "INVALID_WEBHOOK_URL",
+    });
   }
 
   return parsed;
@@ -265,27 +265,22 @@ export async function resolveSafeWebhookDestination(
   try {
     records = await lookup(hostname, { all: true });
   } catch {
-    throw new ZayHttpError(
-      400,
-      "INVALID_WEBHOOK_URL",
-      "Webhook destination hostname could not be resolved",
-    );
+    throw new BadRequestError("Webhook destination hostname could not be resolved", {
+      code: "INVALID_WEBHOOK_URL",
+    });
   }
 
   if (records.length === 0) {
-    throw new ZayHttpError(
-      400,
-      "INVALID_WEBHOOK_URL",
-      "Webhook destination hostname could not be resolved",
-    );
+    throw new BadRequestError("Webhook destination hostname could not be resolved", {
+      code: "INVALID_WEBHOOK_URL",
+    });
   }
 
   for (const record of records) {
     if (isPrivateOrReservedIp(record.address)) {
-      throw new ZayHttpError(
-        400,
-        "INVALID_WEBHOOK_URL",
+      throw new BadRequestError(
         "Webhook destination resolves to a private or reserved IP address",
+        { code: "INVALID_WEBHOOK_URL" },
       );
     }
   }

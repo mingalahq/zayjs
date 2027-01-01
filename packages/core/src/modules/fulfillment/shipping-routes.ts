@@ -1,7 +1,7 @@
 import { respond } from "@zay/module-sdk";
 import type { RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { NotFoundError, parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { ShippingService } from "./shipping-service.js";
 
@@ -28,7 +28,7 @@ export function createShippingProfilesAdminRouter(
     const deleted = await shippingService.deleteProfile(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Shipping profile not found");
+      throw new NotFoundError("Shipping profile not found");
     }
 
     return respond.ok(c, { id, deleted: true });
@@ -64,7 +64,7 @@ export function createFulfillmentSetsAdminRouter(
     const deleted = await shippingService.deleteFulfillmentSet(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Fulfillment set not found");
+      throw new NotFoundError("Fulfillment set not found");
     }
 
     return respond.ok(c, { id, deleted: true });
@@ -85,7 +85,7 @@ export function createFulfillmentSetsAdminRouter(
       const deleted = await shippingService.deleteServiceZone(zoneId);
 
       if (!deleted) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Service zone not found");
+        throw new NotFoundError("Service zone not found");
       }
 
       return respond.ok(c, { id: zoneId, deleted: true });
@@ -122,7 +122,7 @@ export function createShippingOptionsAdminRouter(
     const shipping_option = await shippingService.updateShippingOption(c.req.param("id"), body);
 
     if (!shipping_option) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Shipping option not found");
+      throw new NotFoundError("Shipping option not found");
     }
 
     return respond.ok(c, { shipping_option });
@@ -133,7 +133,7 @@ export function createShippingOptionsAdminRouter(
     const deleted = await shippingService.deleteShippingOption(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Shipping option not found");
+      throw new NotFoundError("Shipping option not found");
     }
 
     return respond.ok(c, { id, deleted: true });

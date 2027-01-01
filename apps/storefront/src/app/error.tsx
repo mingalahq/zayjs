@@ -14,7 +14,7 @@ export default function StorefrontError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[ZayStorefront] Uncaught route error:", error);
+    console.error("[Storefront] Failed to render storefront route", { error });
   }, [error]);
 
   const rawMessage = getErrorMessage(error, "Unable to load this page right now.");

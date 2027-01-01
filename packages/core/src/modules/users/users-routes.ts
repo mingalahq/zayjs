@@ -2,7 +2,13 @@ import { buildOriginUrl, PORTS } from "@zay/config";
 import { respond } from "@zay/module-sdk";
 import type { ProviderRegistryLike, RbacServiceLike } from "@zay/types";
 import { Hono } from "hono";
-import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import {
+  BadRequestError,
+  NotFoundError,
+  applyListQuery,
+  parseJsonBody,
+  parsePagination,
+} from "#http/utils";
 import { zayLogger } from "#kernel/logger";
 import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -37,7 +43,7 @@ export function createUsersAdminRouter(
     const user = await service.updateUserRoles(id, body);
 
     if (!user) {
-      throw new ZayHttpError(404, "NOT_FOUND", "User not found");
+      throw new NotFoundError("User not found");
     }
 
     await auditLogService?.recordFromContext(c, {
@@ -59,14 +65,14 @@ export function createUsersAdminRouter(
     const principal = c.get("principal");
 
     if (principal?.id === id) {
-      throw new ZayHttpError(400, "SELF_DELETE", "Cannot remove your own account");
+      throw new BadRequestError("Cannot remove your own account", { code: "SELF_DELETE" });
     }
 
     const before = await service.retrieveUser(id);
     const deleted = await service.deleteUser(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "User not found");
+      throw new NotFoundError("User not found");
     }
 
     await auditLogService?.recordFromContext(c, {
@@ -161,7 +167,7 @@ export function createInvitesAdminRouter(
     const deleted = await service.deleteInvite(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Invite not found");
+      throw new NotFoundError("Invite not found");
     }
 
     await auditLogService?.recordFromContext(c, {

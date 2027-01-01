@@ -6,7 +6,7 @@ import {
   type RbacServiceLike,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { NotFoundError, parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 
 export function createReturnReasonsAdminRouter(
@@ -33,7 +33,7 @@ export function createReturnReasonsAdminRouter(
     const deleted = await repo.deleteReturnReason(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Return reason not found");
+      throw new NotFoundError("Return reason not found");
     }
 
     return respond.ok(c, { id, deleted: true });
@@ -66,7 +66,7 @@ export function createRefundReasonsAdminRouter(
     const deleted = await repo.deleteRefundReason(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Refund reason not found");
+      throw new NotFoundError("Refund reason not found");
     }
 
     return respond.ok(c, { id, deleted: true });

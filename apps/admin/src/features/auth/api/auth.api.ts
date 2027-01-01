@@ -55,7 +55,7 @@ export const authApi = {
     } catch (err) {
       if (err instanceof ZayApiError && err.status === 403) {
         await adminSdk.auth.admin.signOut().catch((signOutErr) => {
-          console.warn("[ZayAdmin] Failed to clear non-admin session:", signOutErr);
+          console.warn("[Auth] Failed to clear non-admin session", { error: signOutErr });
         });
       }
 
@@ -101,7 +101,7 @@ export const authApi = {
 
   async signOut(): Promise<void> {
     await adminSdk.auth.admin.signOut().catch((err) => {
-      console.warn("[ZayAdmin] Sign-out request failed:", err);
+      console.warn("[Auth] Failed to sign out admin session", { error: err });
     });
   },
 };

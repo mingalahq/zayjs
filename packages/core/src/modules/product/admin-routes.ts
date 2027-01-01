@@ -7,7 +7,7 @@ import { respond } from "@zay/module-sdk";
 import { type ProductStatus, replaceVariantPricesSchema } from "@zay/types";
 import { Hono } from "hono";
 import { projectFields } from "#http/cache";
-import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { NotFoundError, parseDateRangeQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { hydrateProducts, type ProductRouteDeps } from "./hydrator.js";
@@ -76,7 +76,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     const product = await deps.productService.retrieve(c.req.param("id"));
 
     if (!product) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
+      throw new NotFoundError("Product not found");
     }
 
     const [hydrated] = await hydrateProducts([product], deps, {
@@ -124,7 +124,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     const product = await deps.productService.update(c.req.param("id"), body);
 
     if (!product) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
+      throw new NotFoundError("Product not found");
     }
 
     const [hydrated] = await hydrateProducts([product], deps, {
@@ -140,7 +140,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     const product = await deps.productService.retrieve(productId);
 
     if (!product) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
+      throw new NotFoundError("Product not found");
     }
 
     const body = await parseJsonBody(c, syncSalesChannelsSchema);
@@ -199,7 +199,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
       );
 
       if (!variant) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Variant not found");
+        throw new NotFoundError("Variant not found");
       }
 
       return respond.ok(c, { variant });
@@ -299,7 +299,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
       );
 
       if (!deleted) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Variant not found");
+        throw new NotFoundError("Variant not found");
       }
 
       return respond.ok(c, { id: c.req.param("variantId"), deleted: true });
@@ -310,7 +310,7 @@ export function createProductAdminRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     const deleted = await deps.productService.delete(c.req.param("id"));
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Product not found");
+      throw new NotFoundError("Product not found");
     }
 
     return respond.ok(c, { id: c.req.param("id"), deleted: true });

@@ -15,9 +15,8 @@ import {
   type UpdateCustomerInput,
   updateCustomerAddressSchema,
   updateCustomerSchema,
-  ZAY_ERROR_CODES,
 } from "@zay/types";
-import { ZayHttpError } from "#http/utils";
+import { ConflictError } from "#http/utils";
 
 export class CustomerService {
   constructor(
@@ -77,9 +76,7 @@ export class CustomerService {
         );
       }
 
-      throw new ZayHttpError(
-        409,
-        ZAY_ERROR_CODES.CONFLICT,
+      throw new ConflictError(
         "A customer profile with this email already exists. Verify your email or sign in with the linked account.",
       );
     }

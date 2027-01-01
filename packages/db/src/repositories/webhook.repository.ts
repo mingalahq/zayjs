@@ -3,6 +3,7 @@ import { loadEnv } from "@zay/config";
 import type { CreateWebhookInput, UpdateWebhookInput, WebhookEndpointDTO } from "@zay/types";
 import { desc, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { PersistenceError } from "../errors.js";
 import { generateEntityId } from "../id.js";
 import { webhookEndpoints } from "../schemas/platform.js";
 import { generatePrefixedToken } from "../token-utils.js";
@@ -37,16 +38,16 @@ function decryptWebhookSecret(stored: string, key: Buffer): string {
   }
 
   const parts = stored.slice(ENCRYPTED_SECRET_PREFIX.length).split(":");
+  const [ivHex, tagHex, dataHex] = parts;
 
-  if (parts.length !== 3) {
-    throw new Error("[zay:db] Malformed encrypted webhook secret");
+  if (parts.length !== 3 || !ivHex || !tagHex || !dataHex) {
+    throw new PersistenceError("Malformed encrypted webhook secret.");
   }
 
-  const [ivHex, tagHex, dataHex] = parts;
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(ivHex!, "hex"));
-  decipher.setAuthTag(Buffer.from(tagHex!, "hex"));
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(ivHex, "hex"));
+  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
 
-  return Buffer.concat([decipher.update(Buffer.from(dataHex!, "hex")), decipher.final()]).toString(
+  return Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]).toString(
     "utf8",
   );
 }

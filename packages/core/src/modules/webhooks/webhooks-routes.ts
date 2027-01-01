@@ -11,7 +11,7 @@ import { Hono } from "hono";
 import type { CronScheduler } from "#cron/scheduler";
 import type { DurableEventBus } from "#events/durable-event-bus";
 import { assertSafeWebhookUrl } from "#events/webhook-url-guard";
-import { applyListQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { NotFoundError, applyListQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { getDiagnosticMessage } from "#kernel/diagnostics";
 import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
@@ -76,7 +76,7 @@ export function createWebhooksAdminRouter(
     const updated = await webhookRepo.update(id, input);
 
     if (!updated) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Webhook not found");
+      throw new NotFoundError("Webhook not found");
     }
 
     await auditLogService?.recordFromContext(c, {
@@ -95,7 +95,7 @@ export function createWebhooksAdminRouter(
     const deleted = await webhookRepo.delete(id);
 
     if (!deleted) {
-      throw new ZayHttpError(404, "NOT_FOUND", "Webhook not found");
+      throw new NotFoundError("Webhook not found");
     }
 
     await auditLogService?.recordFromContext(c, {
@@ -188,7 +188,7 @@ export function createQueuesAdminRouter(
       const retried = await eventBus.queue.retryFailed(jobId);
 
       if (!retried) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Failed webhook job not found");
+        throw new NotFoundError("Failed webhook job not found");
       }
 
       return respond.ok(c, { jobId, retried: true });
@@ -203,7 +203,7 @@ export function createQueuesAdminRouter(
       const removed = await eventBus.queue.removeFailed(jobId);
 
       if (!removed) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Failed webhook job not found");
+        throw new NotFoundError("Failed webhook job not found");
       }
 
       return respond.ok(c, { jobId, removed: true });
