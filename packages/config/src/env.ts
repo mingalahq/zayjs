@@ -325,7 +325,7 @@ export function loadEnv(
     !isProduction,
     "ALLOW_LAN_ORIGINS",
   );
-  const allowProdSeed = parseBoolean(rawEnv.ZAY_ALLOW_PROD_SEED, false, "ZAY_ALLOW_PROD_SEED");
+  const allowProdSeed = parseBoolean(rawEnv.ALLOW_PROD_SEED, false, "ALLOW_PROD_SEED");
   const trustProxy = parseTrustProxy(rawEnv.TRUST_PROXY, isProduction);
 
   return {

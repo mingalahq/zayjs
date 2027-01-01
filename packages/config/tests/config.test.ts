@@ -260,7 +260,7 @@ describe("@zay/config", () => {
     expect(() => loadEnv({ REDIS_URL: "http://redis:6379" })).toThrow(ConfigValidationError);
     expect(() => loadEnv({ DB_POOL_MAX: "0" })).toThrow(ConfigValidationError);
     expect(() => loadEnv({ ALLOW_LAN_ORIGINS: "maybe" })).toThrow(ConfigValidationError);
-    expect(() => loadEnv({ ZAY_ALLOW_PROD_SEED: "yep" })).toThrow(ConfigValidationError);
+    expect(() => loadEnv({ ALLOW_PROD_SEED: "yep" })).toThrow(ConfigValidationError);
 
     // Production strictness on TRUST_PROXY and CORS_ORIGINS
     expect(() => loadEnv({ ...PROD_BASE_ENV, TRUST_PROXY: "invalid" })).toThrow(
@@ -299,7 +299,7 @@ describe("@zay/config", () => {
     expect(env.trustedOrigins).toContain("https://api.example.com");
   });
 
-  it("parses TRUST_PROXY, ZAY_ALLOW_PROD_SEED, hasExplicitAuthUrl, and loadProxyEnv()", () => {
+  it("parses TRUST_PROXY, ALLOW_PROD_SEED, hasExplicitAuthUrl, and loadProxyEnv()", () => {
     const defaultEnv = loadEnv({});
     expect(defaultEnv.trustProxy).toBe(false);
     expect(defaultEnv.allowProdSeed).toBe(false);
@@ -309,7 +309,7 @@ describe("@zay/config", () => {
     expect(loadEnv({ TRUST_PROXY: "2" }).trustProxy).toBe(2);
     expect(loadEnv({ TRUST_PROXY: "0" }).trustProxy).toBe(false);
     expect(loadEnv({ TRUST_PROXY: "invalid" }).trustProxy).toBe(false);
-    expect(loadEnv({ ZAY_ALLOW_PROD_SEED: "true" }).allowProdSeed).toBe(true);
+    expect(loadEnv({ ALLOW_PROD_SEED: "true" }).allowProdSeed).toBe(true);
     expect(loadEnv({ AUTH_URL: "https://api.zay.test" }).hasExplicitAuthUrl).toBe(true);
 
     const proxyEnv = loadProxyEnv({

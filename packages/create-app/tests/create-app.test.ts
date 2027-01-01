@@ -157,7 +157,7 @@ describe("create-zay-app CLI", () => {
     const seedSource = await readFile(join(targetDir, "src/scripts/seed.ts"), "utf8");
     expect(seedSource).toContain('const DEFAULT_CURRENCY = "usd"');
     expect(seedSource).toContain('toRegionCountryInput("mm", "Myanmar")');
-    expect(seedSource).toContain("ZAY_ALLOW_PROD_SEED");
+    expect(seedSource).toContain("ALLOW_PROD_SEED");
   });
 
   it("refuses to overwrite a non-empty directory unless --force is passed and preserves unrelated user files", async () => {

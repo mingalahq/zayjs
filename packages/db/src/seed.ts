@@ -1155,7 +1155,7 @@ async function seed(): Promise<void> {
 
   if (env.isProduction && !env.allowProdSeed) {
     throw new Error(
-      "[zay:seed] Refusing to run development seed in production (NODE_ENV=production). Set ZAY_ALLOW_PROD_SEED=true to override explicitly.",
+      "[zay:seed] Refusing to run development seed in production (NODE_ENV=production). Set ALLOW_PROD_SEED=true to override explicitly.",
     );
   }
 

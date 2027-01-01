@@ -15,7 +15,7 @@ async function main() {
   }
 
   if (env.isProduction && !env.allowProdSeed) {
-    throw new Error("Refusing to seed in production without ZAY_ALLOW_PROD_SEED=true.");
+    throw new Error("Refusing to seed in production without ALLOW_PROD_SEED=true.");
   }
 
   const dbClient = createDbClient(databaseUrl);
