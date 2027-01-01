@@ -15,6 +15,7 @@ import type {
   RemoteQueryFindAllOptions,
 } from "@zay/types";
 import { formatOrderNumber } from "@zay/utils";
+import { ConflictError, NotFoundError, ValidationError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 
 const NON_CANCELABLE_ORDER_STATUSES = new Set(["canceled", "completed", "archived"]);
@@ -134,11 +135,11 @@ export class OrderService {
     const order = await this.repo.findById(orderId);
 
     if (!order) {
-      throw new Error(`Order "${orderId}" not found`);
+      throw new NotFoundError(`Order "${orderId}" not found.`);
     }
 
     if (order.status === "canceled") {
-      throw new Error(`Order "${orderId}" is canceled and cannot be returned`);
+      throw new ConflictError(`Order "${orderId}" is canceled and cannot be returned.`);
     }
 
     const alreadyReturned = this.countReturnedQuantities(order.returns);
@@ -149,7 +150,7 @@ export class OrderService {
       const line = order.items.find((i) => i.id === reqItem.orderItemId);
 
       if (!line) {
-        throw new Error(`Order item "${reqItem.orderItemId}" not found`);
+        throw new NotFoundError(`Order item "${reqItem.orderItemId}" not found.`);
       }
 
       const returnedSoFar = alreadyReturned.get(line.id) ?? 0;
@@ -158,8 +159,8 @@ export class OrderService {
 
       if (reqItem.quantity > returnable) {
         const unitLabel = requireFulfilled ? "fulfilled unit(s)" : "unit(s)";
-        throw new Error(
-          `Cannot return ${reqItem.quantity} of "${line.title}" — only ${Math.max(0, returnable)} ${unitLabel} remain returnable`,
+        throw new ValidationError(
+          `Cannot return ${reqItem.quantity} of "${line.title}" — only ${Math.max(0, returnable)} ${unitLabel} remain returnable.`,
         );
       }
 
@@ -199,7 +200,9 @@ export class OrderService {
     }
 
     if (target.status !== "requested") {
-      throw new Error(`Return "${returnId}" cannot be canceled because it is ${target.status}`);
+      throw new ConflictError(
+        `Return "${returnId}" cannot be canceled because it is ${target.status}.`,
+      );
     }
 
     const canceled = await this.repo.cancelReturn(orderId, returnId);
@@ -228,7 +231,7 @@ export class OrderService {
     const restriction = getOrderCancelRestriction(existing);
 
     if (restriction) {
-      throw new Error(restriction);
+      throw new ConflictError(restriction);
     }
 
     const updated = await this.repo.updateStatuses(orderId, {

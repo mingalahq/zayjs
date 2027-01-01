@@ -208,13 +208,14 @@ export class DurableEventBus extends InMemoryEventBus {
         payload: record.payload,
         createdAt: record.createdAt,
       });
-    } catch (err) {
+    } catch (error) {
       // The outbox row is already durably committed in PostgreSQL; sweeper will retry.
-      this.onOutboxError?.(record.eventName, err);
-      this.logger.error(
-        `[zay:outbox] Failed to push committed event "${record.eventName}" to queue adapter:`,
-        err,
-      );
+      this.onOutboxError?.(record.eventName, error);
+      this.logger.error("[Outbox] Failed to push committed event to queue adapter", {
+        eventId: record.id,
+        eventName: record.eventName,
+        error,
+      });
     }
   }
 
@@ -231,12 +232,15 @@ export class DurableEventBus extends InMemoryEventBus {
           ? new Date(Date.now() + OUTBOX_INITIAL_LEASE_MS)
           : undefined;
         record = await this.outboxRepo.enqueue(eventName, payload, undefined, initialLease);
-      } catch (err) {
-        this.onOutboxError?.(eventName, err);
-        this.logger.error(`[zay:outbox] Failed to persist "${eventName}":`, err);
+      } catch (error) {
+        this.onOutboxError?.(eventName, error);
+        this.logger.error("[Outbox] Failed to persist outbox event", {
+          eventName,
+          error,
+        });
 
         if (this.isStrictEvent(eventName)) {
-          throw err;
+          throw error;
         }
       }
     }
@@ -256,9 +260,13 @@ export class DurableEventBus extends InMemoryEventBus {
           payload: record.payload,
           createdAt: record.createdAt,
         });
-      } catch (err) {
-        this.onOutboxError?.(eventName, err);
-        this.logger.error(`[zay:outbox] Failed to dispatch "${eventName}" to queue:`, err);
+      } catch (error) {
+        this.onOutboxError?.(eventName, error);
+        this.logger.error("[Outbox] Failed to dispatch outbox event to queue", {
+          eventId: record.id,
+          eventName,
+          error,
+        });
       }
     }
   }

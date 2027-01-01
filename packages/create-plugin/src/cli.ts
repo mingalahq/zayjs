@@ -5,6 +5,6 @@ runPluginCli(process.argv.slice(2))
     process.exit(exitCode);
   })
   .catch((error: unknown) => {
-    console.error("[create-zay-plugin] Failed:", error);
+    console.error("[CreatePlugin] Failed to scaffold plugin", { error });
     process.exit(1);
   });

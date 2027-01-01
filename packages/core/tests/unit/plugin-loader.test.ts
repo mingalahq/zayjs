@@ -155,10 +155,10 @@ describe("PluginLoader Unit", () => {
 
     await expect(loader.loadAll([firstPlugin, failingPlugin])).rejects.toThrow("setup failed");
     expect(providers.get("tax", "flat-rate-tax")).toBe(originalTax);
-    expect(warn).toHaveBeenCalledWith(
-      '[zay:plugin] Failed to tear down plugin "@acme/good" during rollback',
-      { error: "teardown boom" },
-    );
+    expect(warn).toHaveBeenCalledWith("[Plugin] Failed to tear down plugin during rollback", {
+      pluginName: "@acme/good",
+      error: expect.objectContaining({ message: "teardown boom" }),
+    });
   });
 
   it("invokes teardown once and rolls back all acquired resources including workflow hooks and routes on partial setup failure", async () => {

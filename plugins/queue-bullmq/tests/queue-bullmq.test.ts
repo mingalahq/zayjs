@@ -10,6 +10,7 @@ import {
   RedisRateLimitStore,
   WEBHOOK_QUEUE_NAME,
 } from "../src/index.js";
+import { redactQueueLogContext } from "../src/logger.js";
 import { withTimeout } from "../src/timeout.js";
 
 describe("@zay/queue-bullmq hardening", () => {
@@ -317,5 +318,20 @@ describe("@zay/queue-bullmq", () => {
     expect(ipv6.host).toBe("::1");
     expect(ipv6.port).toBe(6379);
     expect(ipv6.db).toBe(2);
+  });
+
+  it("redacts sensitive log fields while preserving Error objects in queue logger", () => {
+    const err = new Error("ECONNREFUSED");
+    const redacted = redactQueueLogContext({
+      queueName: "zay-webhooks",
+      password: "redis-password",
+      token: "tok_123",
+      error: err,
+    }) as Record<string, unknown>;
+
+    expect(redacted.queueName).toBe("zay-webhooks");
+    expect(redacted.password).toBe("[REDACTED]");
+    expect(redacted.token).toBe("[REDACTED]");
+    expect(redacted.error).toBe(err);
   });
 });

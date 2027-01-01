@@ -75,8 +75,8 @@ export function createDbClient<TSchema extends Record<string, unknown> = typeof 
   pool.on(
     "error",
     options?.onPoolError ??
-      ((err: Error) => {
-        console.error("[zay:db] Unexpected PostgreSQL pool error:", err);
+      ((error: Error) => {
+        console.error("[Database] Failed to maintain PostgreSQL pool connection", { error });
       }),
   );
 

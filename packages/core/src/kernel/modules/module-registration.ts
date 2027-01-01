@@ -60,7 +60,13 @@ function warnOnOverlappingTablePrefixes(
   }
 
   logger.warn(
-    `[zay:module:${wider.moduleName}] Module "${wider.moduleName}" tablePrefix "${wider.tablePrefix}" overlaps "${narrower.tablePrefix}" owned by module "${narrower.moduleName}", so "${wider.moduleName}" can read and write its tables. Set a tablePrefix that does not overlap on the module that has no tables yet; changing a prefix does not rename existing tables.`,
+    `[Module] Module "${wider.moduleName}" tablePrefix "${wider.tablePrefix}" overlaps "${narrower.tablePrefix}" owned by module "${narrower.moduleName}", so "${wider.moduleName}" can read and write its tables.`,
+    {
+      widerModule: wider.moduleName,
+      widerPrefix: wider.tablePrefix,
+      narrowerModule: narrower.moduleName,
+      narrowerPrefix: narrower.tablePrefix,
+    },
   );
 }
 

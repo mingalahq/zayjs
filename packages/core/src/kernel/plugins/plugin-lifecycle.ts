@@ -30,14 +30,14 @@ export async function invokePluginTeardownOnce(
     await record.plugin.teardown();
 
     return undefined;
-  } catch (err) {
-    const errorMessage = getDiagnosticMessage(err);
+  } catch (error) {
+    const errorMessage = getDiagnosticMessage(error);
 
     if (context === "rollback") {
-      logger.warn(
-        `[zay:plugin] Failed to tear down plugin "${record.plugin.name}" during rollback`,
-        { error: errorMessage },
-      );
+      logger.warn("[Plugin] Failed to tear down plugin during rollback", {
+        pluginName: record.plugin.name,
+        error,
+      });
     }
 
     return `${record.plugin.name}: ${errorMessage}`;
@@ -52,8 +52,10 @@ async function rollbackPluginLedger(
   const failures = await ledger.rollbackAll();
 
   for (const failure of failures) {
-    logger.warn(`[zay:plugin] Rollback failed for "${pluginName}" (${failure.label})`, {
-      error: getDiagnosticMessage(failure.error),
+    logger.warn("[Plugin] Failed to roll back plugin resource", {
+      pluginName,
+      resource: failure.label,
+      error: failure.error,
     });
   }
 }

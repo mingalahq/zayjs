@@ -9,8 +9,7 @@ import type {
   ProviderRegistryLike,
 } from "@zay/types";
 import { ZAY_ERROR_CODES } from "@zay/types";
-import { ZayHttpError } from "#http/utils";
-import { getDiagnosticMessage } from "#kernel/diagnostics";
+import { ConflictError, NotFoundError, ZayHttpError } from "#http/utils";
 import { logNonCriticalError, zayLogger } from "#kernel/logger";
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["canceled", "error", "refunded", "partially_refunded"]);
@@ -102,13 +101,13 @@ export class PaymentService {
     const payment = await this.repo.findPaymentById(paymentId);
 
     if (!payment) {
-      throw new Error(`Payment "${paymentId}" not found`);
+      throw new NotFoundError(`Payment "${paymentId}" not found.`);
     }
 
     const captureAmount = amount ?? payment.amount - payment.capturedAmount;
 
     if (captureAmount <= 0) {
-      throw new Error(`Payment "${paymentId}" has no remaining capturable amount`);
+      throw new ConflictError(`Payment "${paymentId}" has no remaining capturable amount.`);
     }
 
     // Reserve capture balance under PostgreSQL FOR UPDATE before calling the external PSP
@@ -116,7 +115,7 @@ export class PaymentService {
     const collection = await this.repo.recordCapture(paymentId, captureAmount);
 
     if (!collection) {
-      throw new Error(`Payment collection not found for "${paymentId}"`);
+      throw new NotFoundError(`Payment collection not found for "${paymentId}".`);
     }
 
     const provider = this.providers.get("payment", payment.providerId);
@@ -146,7 +145,7 @@ export class PaymentService {
     const payment = await this.repo.findPaymentById(paymentId);
 
     if (!payment) {
-      throw new Error(`Payment "${paymentId}" not found`);
+      throw new NotFoundError(`Payment "${paymentId}" not found.`);
     }
 
     // Reserve refundable balance under PostgreSQL FOR UPDATE before calling the external PSP
@@ -154,7 +153,7 @@ export class PaymentService {
     const result = await this.repo.recordRefund(paymentId, amount, reason);
 
     if (!result) {
-      throw new Error(`Failed to record refund for payment "${paymentId}"`);
+      throw new ConflictError(`Failed to record refund for payment "${paymentId}".`);
     }
 
     const provider = this.providers.get("payment", payment.providerId);
@@ -395,10 +394,10 @@ export class PaymentService {
       };
     } catch (err) {
       if (this.idempotencyRepo && webhookIdemKey) {
-        await this.idempotencyRepo.release(webhookIdemKey).catch((releaseErr) => {
-          zayLogger.error("[zay:payment] Failed to release webhook idempotency lock", {
+        await this.idempotencyRepo.release(webhookIdemKey).catch((error) => {
+          zayLogger.error("[Payment] Failed to release webhook idempotency lock", {
             key: webhookIdemKey,
-            error: getDiagnosticMessage(releaseErr),
+            error,
           });
         });
       }

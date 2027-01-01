@@ -105,8 +105,11 @@ export function createModuleDatabaseAccess(
 
           return result;
         } catch (err) {
-          await conn.query("ROLLBACK").catch((rollbackErr) => {
-            logger.warn(`[zay:module:${moduleName}] Transaction rollback failed:`, rollbackErr);
+          await conn.query("ROLLBACK").catch((error) => {
+            logger.warn("[Module] Failed to roll back module transaction", {
+              moduleName,
+              error,
+            });
           });
 
           throw err;

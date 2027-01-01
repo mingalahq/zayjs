@@ -7,11 +7,24 @@ import {
   SerializationFailureError,
   UniqueConstraintViolationError,
 } from "@zay/db";
-import { ZAY_ERROR_CODES } from "@zay/types";
+import { WorkflowExecutionError, ZAY_ERROR_CODES } from "@zay/types";
 import { getUserErrorMessage } from "@zay/utils";
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
-import { handleKernelError, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import { describe, expect, it, vi } from "vitest";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  handleKernelError,
+  NotFoundError,
+  parseJsonBody,
+  parsePagination,
+  toWorkflowHttpError,
+  UnauthorizedError,
+  ValidationError,
+  ZayHttpError,
+} from "#http/utils";
+import { logNonCriticalError, redactLogContext, zayLogger } from "#kernel/logger";
 import { createOrderAdminRouter, type OrderAdminRouteDeps } from "#modules/order/admin-routes";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
@@ -425,5 +438,142 @@ describe("ZAY_ERROR_CODES parity with @zay/utils", () => {
 
     const clampedRes = await app.request("/custom?limit=999.7&offset=4.9");
     expect(await clampedRes.json()).toMatchObject({ limit: 200, offset: 4 });
+  });
+});
+
+describe("Standardized HTTP error classes and logging", () => {
+  it("constructs semantic ZayHttpError subclasses with status, code, message, and cause", () => {
+    const rootCause = new Error("root cause");
+
+    const notFound = new NotFoundError("Product not found.", { cause: rootCause });
+    expect(notFound).toBeInstanceOf(ZayHttpError);
+    expect(notFound.name).toBe("NotFoundError");
+    expect(notFound.status).toBe(404);
+    expect(notFound.code).toBe(ZAY_ERROR_CODES.NOT_FOUND);
+    expect(notFound.message).toBe("Product not found.");
+    expect(notFound.cause).toBe(rootCause);
+
+    const validation = new ValidationError("Invalid product data.");
+    expect(validation.status).toBe(400);
+    expect(validation.code).toBe(ZAY_ERROR_CODES.VALIDATION_ERROR);
+
+    const conflict = new ConflictError("Product already exists.");
+    expect(conflict.status).toBe(409);
+    expect(conflict.code).toBe(ZAY_ERROR_CODES.CONFLICT);
+
+    const badRequest = new BadRequestError("Invalid invite token.");
+    expect(badRequest.status).toBe(400);
+    expect(badRequest.code).toBe(ZAY_ERROR_CODES.BAD_REQUEST);
+
+    const unauthorized = new UnauthorizedError();
+    expect(unauthorized.status).toBe(401);
+    expect(unauthorized.code).toBe(ZAY_ERROR_CODES.UNAUTHORIZED);
+
+    const forbidden = new ForbiddenError();
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.code).toBe(ZAY_ERROR_CODES.FORBIDDEN);
+  });
+
+  it("unwraps WorkflowExecutionError while preserving status codes and cause", () => {
+    const inventoryErr = new InsufficientInventoryError({
+      inventoryItemId: "inv_1",
+      locationId: "loc_1",
+      available: 2,
+      requested: 5,
+    });
+    const invWorkflowErr = new WorkflowExecutionError({
+      workflowName: "completeCart",
+      runId: "wfr_1",
+      failedStep: "reserve-inventory",
+      causeError: inventoryErr,
+      compensations: [],
+    });
+    const invHttp = toWorkflowHttpError(invWorkflowErr, "CHECKOUT_FAILED");
+    expect(invHttp.status).toBe(409);
+    expect(invHttp.code).toBe(ZAY_ERROR_CODES.INSUFFICIENT_INVENTORY);
+    expect(invHttp.cause).toBe(inventoryErr);
+
+    const connErr = new ConnectionError("socket closed");
+    const connWorkflowErr = new WorkflowExecutionError({
+      workflowName: "completeCart",
+      runId: "wfr_2",
+      failedStep: "persist-order",
+      causeError: connErr,
+      compensations: [],
+    });
+    const connHttp = toWorkflowHttpError(connWorkflowErr, "CHECKOUT_FAILED");
+    expect(connHttp.status).toBe(503);
+    expect(connHttp.code).toBe(ZAY_ERROR_CODES.SERVICE_UNAVAILABLE);
+    expect(connHttp.cause).toBe(connErr);
+
+    const genericCause = new Error("Shipping option is not eligible.");
+    const genericWorkflowErr = new WorkflowExecutionError({
+      workflowName: "completeCart",
+      runId: "wfr_3",
+      failedStep: "validate-shipping",
+      causeError: genericCause,
+      compensations: [],
+    });
+    const genericHttp = toWorkflowHttpError(genericWorkflowErr, "CHECKOUT_FAILED");
+    expect(genericHttp.status).toBe(400);
+    expect(genericHttp.code).toBe("CHECKOUT_FAILED");
+    expect(genericHttp.message).toBe("Shipping option is not eligible.");
+    expect(genericHttp.cause).toBe(genericCause);
+  });
+
+  it("redacts sensitive log keys while preserving original Error objects", () => {
+    const originalError = new Error("db timeout");
+    const redacted = redactLogContext({
+      orderId: "ord_123",
+      password: "secret-password",
+      nested: {
+        apiKey: "sk_live_1234567890",
+        authorization: "Bearer abc123",
+        safeField: "visible",
+      },
+      error: originalError,
+    }) as Record<string, unknown>;
+
+    expect(redacted.orderId).toBe("ord_123");
+    expect(redacted.password).toBe("[REDACTED]");
+    expect(redacted.nested).toEqual({
+      apiKey: "[REDACTED]",
+      authorization: "[REDACTED]",
+      safeField: "visible",
+    });
+    expect(redacted.error).toBe(originalError);
+  });
+
+  it("logs standardized format with original error in handleKernelError and logNonCriticalError", async () => {
+    const errorSpy = vi.spyOn(zayLogger, "error").mockImplementation(() => {});
+    const warnSpy = vi.fn();
+
+    try {
+      const app = new Hono();
+      app.onError(handleKernelError);
+      const boom = new Error("unexpected failure");
+      app.get("/boom", () => {
+        throw boom;
+      });
+
+      const response = await app.request("/boom");
+      expect(response.status).toBe(500);
+      expect(errorSpy).toHaveBeenCalledWith("[Http] Failed to handle request", {
+        requestId: undefined,
+        error: boom,
+      });
+
+      logNonCriticalError("Order", boom, {
+        info: vi.fn(),
+        warn: warnSpy,
+        error: vi.fn(),
+      });
+      expect(warnSpy).toHaveBeenCalledWith("[Order] Failed to complete non-critical operation", {
+        scope: "Order",
+        error: boom,
+      });
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

@@ -16,6 +16,15 @@ import type {
 import { RESERVED_EVENT_PREFIXES, RESERVED_PERMISSION_PREFIXES } from "@zay/utils";
 import type { ExtensionResourceLedger } from "./lifecycle.js";
 
+export class ExtensionSecurityError extends Error {
+  readonly code = "EXTENSION_SECURITY_ERROR";
+
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = "ExtensionSecurityError";
+  }
+}
+
 const RESERVED_CORE_PERMISSION_PREFIXES: ReadonlySet<string> = new Set(
   RESERVED_PERMISSION_PREFIXES,
 );
@@ -29,14 +38,16 @@ export function assertSafeExtensionPermission(ownerName: string, key: Permission
   const trimmed = key.trim();
 
   if (!trimmed || trimmed === "*" || trimmed.startsWith("*:")) {
-    throw new Error(`Extension "${ownerName}" cannot register wildcard permission "${key}"`);
+    throw new ExtensionSecurityError(
+      `Extension "${ownerName}" cannot register wildcard permission "${key}"`,
+    );
   }
 
   const colonIdx = trimmed.indexOf(":");
   const prefix = colonIdx > 0 ? trimmed.slice(0, colonIdx).toLowerCase() : trimmed.toLowerCase();
 
   if (RESERVED_CORE_PERMISSION_PREFIXES.has(prefix)) {
-    throw new Error(
+    throw new ExtensionSecurityError(
       `Extension "${ownerName}" cannot register core permission "${key}" (prefix "${prefix}:" is reserved)`,
     );
   }
@@ -44,14 +55,16 @@ export function assertSafeExtensionPermission(ownerName: string, key: Permission
 
 export function assertSafeExtensionRole(ownerName: string, role: RoleDefinition): void {
   if (role.isSystem) {
-    throw new Error(`Extension "${ownerName}" cannot register system role "${role.id}"`);
+    throw new ExtensionSecurityError(
+      `Extension "${ownerName}" cannot register system role "${role.id}"`,
+    );
   }
 
   for (const perm of role.permissions) {
     const trimmed = perm.trim();
 
     if (!trimmed || trimmed === "*" || trimmed.startsWith("*:")) {
-      throw new Error(
+      throw new ExtensionSecurityError(
         `Extension "${ownerName}" cannot grant wildcard permission "${perm}" in role "${role.id}"`,
       );
     }
@@ -60,7 +73,7 @@ export function assertSafeExtensionRole(ownerName: string, role: RoleDefinition)
     const prefix = colonIdx > 0 ? trimmed.slice(0, colonIdx).toLowerCase() : trimmed.toLowerCase();
 
     if (RESERVED_CORE_PERMISSION_PREFIXES.has(prefix)) {
-      throw new Error(
+      throw new ExtensionSecurityError(
         `Extension "${ownerName}" cannot grant core permission "${perm}" in role "${role.id}"`,
       );
     }
@@ -107,7 +120,9 @@ export function createScopedRbacFacade(
       const existing = rbac.listRoles().find((r) => r.id === role.id);
 
       if (existing?.isSystem) {
-        throw new Error(`Extension "${ownerName}" cannot overwrite system role "${role.id}"`);
+        throw new ExtensionSecurityError(
+          `Extension "${ownerName}" cannot overwrite system role "${role.id}"`,
+        );
       }
 
       rbac.registerRole(role);
@@ -147,7 +162,7 @@ export function createScopedProviderFacade(
     },
     replace<K extends ProviderKind>(kind: K, provider: ProviderMap[K]) {
       if (!options?.allowReplace) {
-        throw new Error(
+        throw new ExtensionSecurityError(
           `Extension "${ownerName}" cannot replace existing "${kind}" provider "${provider.id}". Configure provider defaults in zay.config.ts instead.`,
         );
       }
@@ -164,12 +179,12 @@ export function createScopedProviderFacade(
       return previous;
     },
     unregister<K extends ProviderKind>(kind: K, id: string) {
-      throw new Error(
+      throw new ExtensionSecurityError(
         `Extension "${ownerName}" cannot unregister "${kind}" provider "${id}" directly.`,
       );
     },
     setDefault<K extends ProviderKind>(kind: K, id: string) {
-      throw new Error(
+      throw new ExtensionSecurityError(
         `Extension "${ownerName}" cannot override default "${kind}" provider ("${id}"). Configure config.providers in zay.config.ts instead.`,
       );
     },
@@ -179,7 +194,7 @@ export function createScopedProviderFacade(
     getNotificationByChannel: (channel) => providers.getNotificationByChannel(channel),
     healthCheckAll: () => providers.healthCheckAll?.() ?? Promise.resolve(),
     shutdownAll: () => {
-      throw new Error(
+      throw new ExtensionSecurityError(
         `Extension "${ownerName}" cannot shut down global kernel providers directly.`,
       );
     },
@@ -237,7 +252,7 @@ export function createScopedEventBusFacade(
       const prefix = eventName.split(".")[0]?.trim().toLowerCase() ?? "";
 
       if (!prefix || RESERVED_CORE_EVENT_PREFIXES.has(prefix)) {
-        throw new Error(
+        throw new ExtensionSecurityError(
           `Extension "${ownerName}" cannot emit reserved core event "${eventName}". Use a module-namespaced event instead.`,
         );
       }
@@ -263,7 +278,7 @@ export function createScopedCronFacade(
       const normalized = name.trim();
 
       if (!normalized || normalized.startsWith("zay:")) {
-        throw new Error(
+        throw new ExtensionSecurityError(
           `Extension "${ownerName}" cannot schedule reserved kernel cron job "${name}"`,
         );
       }
@@ -277,7 +292,9 @@ export function createScopedCronFacade(
     },
     unschedule(name: string) {
       if (!ownedJobs.has(name)) {
-        throw new Error(`Extension "${ownerName}" cannot unschedule unowned cron job "${name}"`);
+        throw new ExtensionSecurityError(
+          `Extension "${ownerName}" cannot unschedule unowned cron job "${name}"`,
+        );
       }
 
       ownedJobs.delete(name);
@@ -285,7 +302,9 @@ export function createScopedCronFacade(
     },
     trigger(name: string) {
       if (!ownedJobs.has(name)) {
-        throw new Error(`Extension "${ownerName}" cannot trigger unowned cron job "${name}"`);
+        throw new ExtensionSecurityError(
+          `Extension "${ownerName}" cannot trigger unowned cron job "${name}"`,
+        );
       }
 
       return cron.trigger(name);
@@ -322,13 +341,13 @@ function assertSafePublicConfigRecord(
 
   for (const key of Object.keys(value as Record<string, unknown>)) {
     if (DANGEROUS_OBJECT_KEYS.has(key)) {
-      throw new Error(
+      throw new ExtensionSecurityError(
         `Extension "${ownerName}" attempted to register forbidden key "${key}" in public config`,
       );
     }
 
     if (SENSITIVE_PUBLIC_CONFIG_KEY_PATTERN.test(key)) {
-      throw new Error(
+      throw new ExtensionSecurityError(
         `Extension "${ownerName}" attempted to expose sensitive key "${path}.${key}" in public config`,
       );
     }
@@ -356,7 +375,7 @@ export function registerSafePublicConfig(
   }
 
   if (DANGEROUS_OBJECT_KEYS.has(key)) {
-    throw new Error(
+    throw new ExtensionSecurityError(
       `Extension "${ownerName}" cannot use reserved public config namespace "${key}"`,
     );
   }

@@ -174,28 +174,28 @@ export async function createZayKernel(
   const cleanupPartialBoot = async (): Promise<void> => {
     try {
       await moduleLoader.teardownAll();
-    } catch (err) {
-      logger.warn("[zay:kernel] Module teardown failed during partial boot cleanup:", err);
+    } catch (error) {
+      logger.warn("[Kernel] Failed to tear down modules during partial boot cleanup", { error });
     }
 
     for (const hook of [...container.runtimeShutdownHooks].reverse()) {
       try {
         await hook();
-      } catch (err) {
-        logger.warn("[zay:kernel] Runtime hook failed during partial boot cleanup:", err);
+      } catch (error) {
+        logger.warn("[Kernel] Failed to run shutdown hook during partial boot cleanup", { error });
       }
     }
 
     try {
       await loader.teardownAll();
-    } catch (err) {
-      logger.warn("[zay:kernel] Plugin teardown failed during partial boot cleanup:", err);
+    } catch (error) {
+      logger.warn("[Kernel] Failed to tear down plugins during partial boot cleanup", { error });
     }
 
     try {
       await container.providers.shutdownAll();
-    } catch (err) {
-      logger.warn("[zay:kernel] Provider shutdown failed during partial boot cleanup:", err);
+    } catch (error) {
+      logger.warn("[Kernel] Failed to shut down providers during partial boot cleanup", { error });
     }
   };
 
@@ -366,8 +366,11 @@ export async function createZayKernel(
           const rollbackStep = async (label: string, fn: () => Promise<void> | void) => {
             try {
               await fn();
-            } catch (rollbackErr) {
-              logger.error(`[zay:kernel] Startup rollback failed during "${label}":`, rollbackErr);
+            } catch (error) {
+              logger.error("[Kernel] Failed to roll back startup step", {
+                step: label,
+                error,
+              });
             }
           };
 

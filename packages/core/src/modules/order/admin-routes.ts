@@ -14,6 +14,7 @@ import {
 } from "@zay/types";
 import { Hono } from "hono";
 import {
+  BadRequestError,
   parseDateRangeQuery,
   parseJsonBody,
   parsePagination,
@@ -277,7 +278,13 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     try {
       collection = await deps.paymentService.capturePayment(targetPaymentId, body.amount);
     } catch (err) {
-      throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
+      if (err instanceof ZayHttpError) {
+        throw err;
+      }
+
+      throw new BadRequestError(err instanceof Error ? err.message : String(err), {
+        cause: err,
+      });
     }
 
     const updated =
@@ -406,7 +413,13 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     try {
       orderReturn = await deps.orderService.createReturn(orderId, body, actor);
     } catch (err) {
-      throw new ZayHttpError(400, "BAD_REQUEST", err instanceof Error ? err.message : String(err));
+      if (err instanceof ZayHttpError) {
+        throw err;
+      }
+
+      throw new BadRequestError(err instanceof Error ? err.message : String(err), {
+        cause: err,
+      });
     }
 
     const order = await deps.orderService.retrieve(orderId);

@@ -1,14 +1,24 @@
 import type { ProviderKind, ProviderMap, ProviderRegistryLike, ZayProviderBase } from "@zay/types";
 
-export class DuplicateProviderRegistrationError extends Error {
+export class ProviderRegistryError extends Error {
+  readonly code: string;
+
+  constructor(message: string, options?: { code?: string; cause?: unknown }) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = new.target.name;
+    this.code = options?.code ?? "PROVIDER_REGISTRY_ERROR";
+  }
+}
+
+export class DuplicateProviderRegistrationError extends ProviderRegistryError {
   readonly kind: ProviderKind;
   readonly providerId: string;
 
   constructor(kind: ProviderKind, providerId: string) {
     super(
       `Provider "${providerId}" is already registered for kind "${kind}". Use replace() to override an existing provider explicitly.`,
+      { code: "DUPLICATE_PROVIDER_REGISTRATION" },
     );
-    this.name = "DuplicateProviderRegistrationError";
     this.kind = kind;
     this.providerId = providerId;
   }
@@ -27,11 +37,11 @@ const REQUIRED_PROVIDER_METHODS: Record<ProviderKind, readonly string[]> = {
 
 function validateProviderContract<K extends ProviderKind>(kind: K, provider: ProviderMap[K]): void {
   if (!provider || typeof provider !== "object") {
-    throw new Error(`Invalid "${kind}" provider: expected an object`);
+    throw new ProviderRegistryError(`Invalid "${kind}" provider: expected an object`);
   }
 
   if (typeof provider.id !== "string" || !VALID_PROVIDER_ID_REGEX.test(provider.id)) {
-    throw new Error(
+    throw new ProviderRegistryError(
       `Invalid "${kind}" provider ID "${String(provider.id)}": must match ${VALID_PROVIDER_ID_REGEX.source}`,
     );
   }
@@ -40,7 +50,7 @@ function validateProviderContract<K extends ProviderKind>(kind: K, provider: Pro
 
   for (const methodName of REQUIRED_PROVIDER_METHODS[kind]) {
     if (typeof record[methodName] !== "function") {
-      throw new Error(
+      throw new ProviderRegistryError(
         `Invalid "${kind}" provider "${provider.id}": missing required method "${methodName}()"`,
       );
     }
@@ -115,7 +125,7 @@ export class ProviderRegistry implements ProviderRegistryLike {
 
   setDefault<K extends ProviderKind>(kind: K, id: string): void {
     if (!this.registries[kind].has(id)) {
-      throw new Error(
+      throw new ProviderRegistryError(
         `Cannot set default "${kind}" provider to "${id}": provider is not registered`,
       );
     }
@@ -127,13 +137,13 @@ export class ProviderRegistry implements ProviderRegistryLike {
     const resolvedId = id ?? this.defaults[kind];
 
     if (!resolvedId) {
-      throw new Error(`No "${kind}" provider is registered`);
+      throw new ProviderRegistryError(`No "${kind}" provider is registered`);
     }
 
     const provider = this.registries[kind].get(resolvedId);
 
     if (!provider) {
-      throw new Error(`Provider "${resolvedId}" not found for kind "${kind}"`);
+      throw new ProviderRegistryError(`Provider "${resolvedId}" not found for kind "${kind}"`);
     }
 
     return provider;
@@ -201,7 +211,7 @@ export class ProviderRegistry implements ProviderRegistryLike {
     }
 
     if (failures.length > 0) {
-      throw new Error(`Provider health check failed: ${failures.join("; ")}`);
+      throw new ProviderRegistryError(`Provider health check failed: ${failures.join("; ")}`);
     }
   }
 
@@ -225,7 +235,7 @@ export class ProviderRegistry implements ProviderRegistryLike {
     }
 
     if (failures.length > 0) {
-      throw new Error(`Provider shutdown errors: ${failures.join("; ")}`);
+      throw new ProviderRegistryError(`Provider shutdown errors: ${failures.join("; ")}`);
     }
   }
 }

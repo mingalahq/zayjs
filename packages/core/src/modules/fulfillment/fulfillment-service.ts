@@ -5,6 +5,7 @@ import type {
   ShipmentCommitmentRecord,
 } from "@zay/db/internal";
 import type { EventBusLike, FulfillmentDTO, ProviderRegistryLike } from "@zay/types";
+import { ConflictError, NotFoundError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { InventoryService } from "../inventory/inventory-service.js";
 
@@ -63,11 +64,11 @@ export class FulfillmentService {
     const existing = await this.repo.findById(id);
 
     if (!existing) {
-      throw new Error(`Fulfillment "${id}" not found`);
+      throw new NotFoundError(`Fulfillment "${id}" not found.`);
     }
 
     if (existing.status === "canceled") {
-      throw new Error(`Fulfillment "${id}" is canceled and cannot commit stock`);
+      throw new ConflictError(`Fulfillment "${id}" is canceled and cannot commit stock.`);
     }
 
     if (!this.inventoryService || !this.linkRegistry) {
@@ -157,7 +158,7 @@ export class FulfillmentService {
     }
 
     if (existing.status === "canceled") {
-      throw new Error(`Fulfillment "${id}" is canceled and cannot be shipped`);
+      throw new ConflictError(`Fulfillment "${id}" is canceled and cannot be shipped.`);
     }
 
     const alreadyShipped = existing.status === "shipped" || existing.status === "delivered";
@@ -186,7 +187,7 @@ export class FulfillmentService {
     }
 
     if (existing.status === "canceled") {
-      throw new Error(`Fulfillment "${id}" is canceled and cannot be shipped`);
+      throw new ConflictError(`Fulfillment "${id}" is canceled and cannot be shipped.`);
     }
 
     // Commit inventory BEFORE updating fulfillment status so failed commits keep
@@ -204,8 +205,8 @@ export class FulfillmentService {
     }
 
     if (existing.status !== "shipped") {
-      throw new Error(
-        `Fulfillment "${id}" must be in "shipped" status before delivery (current: "${existing.status}")`,
+      throw new ConflictError(
+        `Fulfillment "${id}" must be in "shipped" status before delivery (current: "${existing.status}").`,
       );
     }
 
@@ -233,7 +234,9 @@ export class FulfillmentService {
     }
 
     if (existing.status === "shipped" || existing.status === "delivered") {
-      throw new Error(`Fulfillment "${id}" is already ${existing.status} and cannot be canceled`);
+      throw new ConflictError(
+        `Fulfillment "${id}" is already ${existing.status} and cannot be canceled.`,
+      );
     }
 
     if (existing.externalShipmentId) {

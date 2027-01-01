@@ -129,11 +129,14 @@ export class WorkflowEngine implements WorkflowEngineLike {
             timer.unref?.();
           }),
         ]);
-      } catch (err) {
+      } catch (error) {
         if (isAfterHook) {
-          zayLogger.error(`[zay:workflow] Post-commit hook "${hookName}" failed:`, err);
+          zayLogger.error("[Workflow] Failed to execute post-commit hook", {
+            hookName,
+            error,
+          });
         } else {
-          throw err;
+          throw error;
         }
       } finally {
         if (timer) {
@@ -243,11 +246,13 @@ export class WorkflowEngine implements WorkflowEngineLike {
       }
     }
 
-    await this.executionRepo?.recordStepFailed(stepId, formatError(lastError)).catch((err) => {
-      zayLogger.error(
-        `[zay:workflow:${workflowName}] Failed to record step failure for "${step.name}":`,
-        err,
-      );
+    await this.executionRepo?.recordStepFailed(stepId, formatError(lastError)).catch((error) => {
+      zayLogger.error("[Workflow] Failed to record step failure", {
+        workflowName,
+        stepName: step.name,
+        stepId,
+        error,
+      });
     });
 
     throw lastError;
@@ -472,8 +477,12 @@ export class WorkflowEngine implements WorkflowEngineLike {
           errorMessage: formatError(causeError),
           durationMs: Date.now() - startedAt,
         })
-        .catch((err) => {
-          zayLogger.error("[zay:workflow] Failed to record workflow failure:", err);
+        .catch((error) => {
+          zayLogger.error("[Workflow] Failed to record workflow failure", {
+            workflowName: workflow.name,
+            runId,
+            error,
+          });
         });
 
       this.activeExecutions.delete(runId);

@@ -5,6 +5,6 @@ runAppCli(process.argv.slice(2))
     process.exit(exitCode);
   })
   .catch((error: unknown) => {
-    console.error("[create-zay-app] Failed:", error);
+    console.error("[CreateApp] Failed to scaffold application", { error });
     process.exit(1);
   });

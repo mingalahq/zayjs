@@ -27,6 +27,7 @@ import {
   updateProductVariantSchema,
 } from "@zay/types";
 import { slugifyHandle } from "@zay/utils";
+import { ConflictError } from "#http/utils";
 
 const HANDLE_COLLISION_ATTEMPTS = 25;
 
@@ -47,7 +48,7 @@ export class ProductService {
       const taken = await this.repo.hasHandle(kind, normalized, excludeId);
 
       if (taken) {
-        throw new Error(`${kind} handle "${normalized}" is already in use`);
+        throw new ConflictError(`${kind} handle "${normalized}" is already in use.`);
       }
 
       return normalized;

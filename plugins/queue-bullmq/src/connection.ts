@@ -99,8 +99,8 @@ export function createRedisClient(
     maxRetriesPerRequest: 1,
   });
 
-  client.on("error", (err) => {
-    logger.error("[zay:redis] Connection error:", err.message);
+  client.on("error", (error) => {
+    logger.error("[Redis] Failed to maintain Redis connection", { error });
   });
 
   return client;

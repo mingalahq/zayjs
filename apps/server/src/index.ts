@@ -55,8 +55,8 @@ function createRootApp(options: {
 }): Hono {
   const rootApp = new Hono();
 
-  rootApp.onError((err, c) => {
-    zayLogger.error("[zay:server] Unhandled error outside the kernel:", err);
+  rootApp.onError((error, c) => {
+    zayLogger.error("[Server] Failed to handle request outside kernel", { error });
 
     return respond.error(c, {
       status: 500,
@@ -113,7 +113,7 @@ function warnIfInsecureProductionDb(dbUrl: string): void {
 
     if (!isLocalDbHost && !isSecureSsl) {
       zayLogger.warn(
-        "[zay:server] Production DATABASE_URL targets a remote host without sslmode=require or sslmode=verify-full.",
+        "[Server] Production DATABASE_URL targets a remote host without sslmode=require or sslmode=verify-full",
       );
     }
   } catch {
@@ -136,7 +136,7 @@ async function bootstrap(): Promise<void> {
 
   if (env.isProduction && allowedOrigins.length === 0) {
     zayLogger.warn(
-      "[zay:server] CORS_ORIGINS is empty in production; browser clients on other origins will be rejected.",
+      "[Server] CORS_ORIGINS is empty in production; browser clients on other origins will be rejected",
     );
   }
 
@@ -149,8 +149,8 @@ async function bootstrap(): Promise<void> {
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
     queryTimeoutMs: 15_000,
-    onPoolError: (err) => {
-      zayLogger.error("[zay:server] Unexpected PostgreSQL pool error:", err);
+    onPoolError: (error) => {
+      zayLogger.error("[Server] Failed to maintain PostgreSQL pool connection", { error });
     },
   });
   const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -178,21 +178,22 @@ async function bootstrap(): Promise<void> {
 
     const activeKernel = kernel;
     const server = serve({ fetch: rootApp.fetch, port }, () => {
-      zayLogger.info(`[zay:server] Listening on ${buildOriginUrl(port)}`);
+      zayLogger.info(`[Server] Listening on ${buildOriginUrl(port)}`);
 
       if (env.allowLanOrigins) {
         for (const ip of getLanIpv4Addresses()) {
-          zayLogger.info(`[zay:server] LAN access:   ${buildOriginUrl(port, ip)}`);
+          zayLogger.info(`[Server] LAN access: ${buildOriginUrl(port, ip)}`);
         }
       }
 
-      zayLogger.info("[zay:server] Persistence: postgres");
-      zayLogger.info(
-        `[zay:server] Queue/Scale: ${activeKernel.queueMode} (role=${activeKernel.workerMode})`,
-      );
-      zayLogger.info("[zay:server] Auth:        enabled (/auth/*)");
-      zayLogger.info(`[zay:server] Loaded plugins: ${activeKernel.plugins.length}`);
-      zayLogger.info(`[zay:server] Loaded modules: ${activeKernel.customModules.length}`);
+      zayLogger.info("[Server] Server started", {
+        persistence: "postgres",
+        queueMode: activeKernel.queueMode,
+        workerMode: activeKernel.workerMode,
+        auth: "enabled",
+        loadedPlugins: activeKernel.plugins.length,
+        loadedModules: activeKernel.customModules.length,
+      });
     });
 
     if ("keepAliveTimeout" in server) {
@@ -211,45 +212,39 @@ async function bootstrap(): Promise<void> {
       logger: zayLogger,
     });
 
-    server.on("error", (err) => {
-      zayLogger.error("[zay:server] HTTP server error:", err);
+    server.on("error", (error) => {
+      zayLogger.error("[Server] Failed to run HTTP server", { error });
       void shutdown("server error", 1);
     });
     process.on("SIGINT", () => void shutdown("SIGINT"));
     process.on("SIGTERM", () => void shutdown("SIGTERM"));
-    process.on("unhandledRejection", (reason) => {
-      zayLogger.error("[zay:server] Unhandled promise rejection:", reason);
+    process.on("unhandledRejection", (error) => {
+      zayLogger.error("[Server] Unhandled promise rejection", { error });
       void shutdown("unhandledRejection", 1);
     });
-    process.on("uncaughtException", (err) => {
-      zayLogger.error("[zay:server] Uncaught exception:", err);
+    process.on("uncaughtException", (error) => {
+      zayLogger.error("[Server] Uncaught exception", { error });
       void shutdown("uncaughtException", 1);
     });
   } catch (err) {
     // Boot failed before the HTTP server took ownership of these resources.
     try {
       await kernel?.shutdown();
-    } catch (shutdownErr) {
-      zayLogger.error(
-        "[zay:server] Error while stopping the kernel after boot failure:",
-        shutdownErr,
-      );
+    } catch (error) {
+      zayLogger.error("[Server] Failed to stop kernel after boot failure", { error });
     }
 
     try {
       await dbClient.close();
-    } catch (closeErr) {
-      zayLogger.error(
-        "[zay:server] Error while closing the database after boot failure:",
-        closeErr,
-      );
+    } catch (error) {
+      zayLogger.error("[Server] Failed to close database after boot failure", { error });
     }
 
     throw err;
   }
 }
 
-bootstrap().catch((err) => {
-  zayLogger.error("[zay:server] Fatal boot error:", err);
+bootstrap().catch((error) => {
+  zayLogger.error("[Server] Failed to bootstrap server", { error });
   process.exit(1);
 });

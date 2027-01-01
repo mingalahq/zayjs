@@ -233,14 +233,14 @@ export class AuditLogService {
         ...actor,
         ...entry,
       });
-    } catch (err) {
-      zayLogger.error("[zay:audit] Failed to persist audit log entry:", {
+    } catch (error) {
+      zayLogger.error("[Audit] Failed to persist audit log entry", {
         action: entry.action,
         resourceType: entry.resourceType,
         resourceId: entry.resourceId,
         actorId: actor.actorId,
         requestId: actor.requestId,
-        err,
+        error,
       });
       return null;
     }

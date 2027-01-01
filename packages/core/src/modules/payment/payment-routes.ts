@@ -158,11 +158,13 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
       : [];
 
     for (const resId of resIds) {
-      await inventoryService.deleteReservation(resId).catch((err) => {
-        zayLogger.error(
-          `[zay:payment] Failed to release reservation "${resId}" after webhook ${result.event}:`,
-          err instanceof Error ? err.message : String(err),
-        );
+      await inventoryService.deleteReservation(resId).catch((error) => {
+        zayLogger.error("[Payment] Failed to release inventory reservation after webhook", {
+          reservationId: resId,
+          orderId,
+          webhookEvent: result.event,
+          error,
+        });
       });
     }
 
@@ -228,7 +230,7 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
     await reconcileWebhookLinkedOrders(providerId, result);
 
     if (!result.handled && result.reason) {
-      zayLogger.warn("[zay:payment] Payment webhook not handled", {
+      zayLogger.warn("[Payment] Payment webhook skipped", {
         providerId,
         reason: result.reason,
       });

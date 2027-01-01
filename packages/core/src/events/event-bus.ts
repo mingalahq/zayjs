@@ -82,7 +82,10 @@ export class InMemoryEventBus implements EventBusLike {
 
     for (const result of settled) {
       if (result.status === "rejected") {
-        this.logger.error(`[zay:events] Subscriber failed for "${key}":`, result.reason);
+        this.logger.error("[Events] Failed to execute event subscriber", {
+          eventName: key,
+          error: result.reason,
+        });
       }
     }
   }

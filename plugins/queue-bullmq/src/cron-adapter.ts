@@ -38,8 +38,11 @@ export class BullMQCronAdapter implements CronQueueAdapter {
         removeOnFail: { count: 200 },
       },
     });
-    this.queue.on("error", (err) => {
-      this.logger.error("[zay:bullmq:cron] Queue error:", err.message);
+    this.queue.on("error", (error) => {
+      this.logger.error("[Cron] Failed to process BullMQ cron queue", {
+        queueName: this.queueName,
+        error,
+      });
     });
   }
 
@@ -79,15 +82,19 @@ export class BullMQCronAdapter implements CronQueueAdapter {
       },
     );
 
-    this.worker.on("error", (err) => {
-      this.logger.error("[zay:bullmq:cron] Worker error:", err.message);
+    this.worker.on("error", (error) => {
+      this.logger.error("[Cron] Failed to run BullMQ cron worker", {
+        queueName: this.queueName,
+        error,
+      });
     });
 
-    this.worker.on("failed", (job, err) => {
-      this.logger.error(
-        `[zay:bullmq:cron] Scheduled job "${job?.name ?? "unknown"}" failed:`,
-        err.message,
-      );
+    this.worker.on("failed", (job, error) => {
+      this.logger.error("[Cron] Failed to execute scheduled job", {
+        queueName: this.queueName,
+        jobName: job?.name ?? "unknown",
+        error,
+      });
     });
   }
 

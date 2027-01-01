@@ -1,5 +1,17 @@
 export { handleKernelError } from "./error-handler.js";
-export { toWorkflowHttpError, ZayHttpError, type ZayHttpStatus } from "./errors.js";
+export {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ServiceUnavailableError,
+  toWorkflowHttpError,
+  UnauthorizedError,
+  ValidationError,
+  ZayHttpError,
+  type ZayHttpErrorOptions,
+  type ZayHttpStatus,
+} from "./errors.js";
 export {
   applyListQuery,
   applyPagination,

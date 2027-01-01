@@ -61,8 +61,11 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
         removeOnFail: { age: FAILED_JOB_RETENTION_SECONDS },
       },
     });
-    this.queue.on("error", (err) => {
-      this.logger.error("[zay:bullmq:webhooks] Queue error:", err.message);
+    this.queue.on("error", (error) => {
+      this.logger.error("[Outbox] Failed to process BullMQ webhook queue", {
+        queueName: this.queueName,
+        error,
+      });
     });
   }
 
@@ -89,15 +92,20 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
       },
     );
 
-    this.worker.on("error", (err) => {
-      this.logger.error("[zay:bullmq:webhooks] Worker error:", err.message);
+    this.worker.on("error", (error) => {
+      this.logger.error("[Outbox] Failed to run BullMQ webhook worker", {
+        queueName: this.queueName,
+        error,
+      });
     });
 
-    this.worker.on("failed", (job, err) => {
-      this.logger.error(
-        `[zay:bullmq:webhooks] Job "${job?.id ?? "unknown"}" failed (attempt ${job?.attemptsMade ?? 0}):`,
-        err.message,
-      );
+    this.worker.on("failed", (job, error) => {
+      this.logger.error("[Outbox] Failed to deliver webhook job", {
+        queueName: this.queueName,
+        jobId: job?.id ?? "unknown",
+        attempt: job?.attemptsMade ?? 0,
+        error,
+      });
     });
   }
 

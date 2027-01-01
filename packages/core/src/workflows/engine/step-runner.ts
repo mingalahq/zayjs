@@ -35,11 +35,11 @@ export async function invokeWithTimeout<T>(
         void (async () => {
           try {
             await onLateResolution(value);
-          } catch (err) {
-            zayLogger.error(
-              `[zay:workflow] Late-resolution compensation failed for timed-out step "${stepName}":`,
-              err,
-            );
+          } catch (error) {
+            zayLogger.error("[Workflow] Failed to compensate timed-out step", {
+              stepName,
+              error,
+            });
           }
         })();
       }

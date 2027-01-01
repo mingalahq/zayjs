@@ -14,6 +14,15 @@ import type { ZayHonoEnv } from "../rbac/middleware.js";
 import { getDiagnosticMessage } from "./diagnostics.js";
 import { importPackageFromWorkspace } from "./loader-utils.js";
 
+export class ModuleResolutionError extends Error {
+  readonly code = "MODULE_RESOLUTION_ERROR";
+
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = "ModuleResolutionError";
+  }
+}
+
 export class ModuleServiceRegistry implements ModuleServiceRegistryLike {
   private readonly services = new Map<string, unknown>();
 
@@ -21,11 +30,11 @@ export class ModuleServiceRegistry implements ModuleServiceRegistryLike {
     const normalized = key.trim();
 
     if (!normalized) {
-      throw new Error("Module service key cannot be empty");
+      throw new ModuleResolutionError("Module service key cannot be empty");
     }
 
     if (this.services.has(normalized)) {
-      throw new Error(`Duplicate module service key "${normalized}"`);
+      throw new ModuleResolutionError(`Duplicate module service key "${normalized}"`);
     }
 
     this.services.set(normalized, service);
@@ -37,7 +46,7 @@ export class ModuleServiceRegistry implements ModuleServiceRegistryLike {
 
   get<T = unknown>(key: string): T {
     if (!this.services.has(key)) {
-      throw new Error(`Module service "${key}" is not registered`);
+      throw new ModuleResolutionError(`Module service "${key}" is not registered`);
     }
 
     return this.services.get(key) as T;
@@ -90,7 +99,7 @@ function assertPathWithinBaseDir(candidatePath: string, baseDir: string, specifi
     : resolve(candidatePath);
 
   if (realCandidate !== realBase && !realCandidate.startsWith(`${realBase}/`)) {
-    throw new Error(
+    throw new ModuleResolutionError(
       `Local module specifier "${specifier}" resolves outside the allowed workspace baseDir`,
     );
   }
@@ -127,7 +136,7 @@ async function importLocalModule(
   baseDir: string,
 ): Promise<Record<string, unknown>> {
   if (specifier.startsWith("file://") || specifier.startsWith("data:")) {
-    throw new Error(
+    throw new ModuleResolutionError(
       `Unsupported module specifier protocol in "${specifier}". Use a workspace-relative path or npm package name.`,
     );
   }
@@ -172,14 +181,14 @@ async function importLocalModule(
   }
 
   if (isProd && tsCandidates.some((c) => existsSync(c) && statSync(c).isFile())) {
-    throw new Error(
+    throw new ModuleResolutionError(
       `Local module "${specifier}" only has TypeScript source files and cannot be loaded when NODE_ENV=production. Build it to dist/index.js first.`,
     );
   }
 
   if (sawTsOnlyError) {
     const reason = getDiagnosticMessage(sawTsOnlyError);
-    throw new Error(
+    throw new ModuleResolutionError(
       `Local TypeScript module "${specifier}" could not be executed in the current Node runtime. Build it to dist/index.js for production or run with a TypeScript loader (tsx). Cause: ${reason}`,
     );
   }
@@ -194,7 +203,7 @@ export async function resolveModuleDeclaration(
   const specifier = declaration.resolve.trim();
 
   if (!specifier) {
-    throw new Error("Module declaration `resolve` specifier cannot be empty");
+    throw new ModuleResolutionError("Module declaration `resolve` specifier cannot be empty");
   }
 
   let loadedModule: Record<string, unknown>;
@@ -205,7 +214,9 @@ export async function resolveModuleDeclaration(
       : await importPackageFromWorkspace(specifier, baseDir);
   } catch (err) {
     const reason = getDiagnosticMessage(err);
-    throw new Error(`Failed to resolve Zay module "${specifier}": ${reason}`);
+    throw new ModuleResolutionError(`Failed to resolve Zay module "${specifier}": ${reason}`, {
+      cause: err,
+    });
   }
 
   const exportedModule = loadedModule.default ?? loadedModule.module ?? loadedModule.createModule;
@@ -222,5 +233,7 @@ export async function resolveModuleDeclaration(
     return exportedModule;
   }
 
-  throw new Error(`Module "${specifier}" does not export a valid ZayModule or module factory`);
+  throw new ModuleResolutionError(
+    `Module "${specifier}" does not export a valid ZayModule or module factory`,
+  );
 }

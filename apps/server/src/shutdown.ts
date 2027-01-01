@@ -8,8 +8,8 @@ export interface ShutdownServer {
 }
 
 export interface ShutdownLogger {
-  info(message: string): void;
-  error(message: string, error?: unknown): void;
+  info(message: string, context?: unknown): void;
+  error(message: string, context?: unknown): void;
 }
 
 export interface ShutdownHandlerOptions {
@@ -58,9 +58,9 @@ export function createShutdownHandler(options: ShutdownHandlerOptions): Shutdown
       };
 
       const drainTimer = setTimeout(() => {
-        logger.error(
-          `[zay:server] Drain timed out after ${drainTimeoutMs}ms; closing connections.`,
-        );
+        logger.error("[Server] Failed to drain HTTP connections before timeout", {
+          drainTimeoutMs,
+        });
         options.server.closeAllConnections?.();
         finish();
       }, drainTimeoutMs);
@@ -68,7 +68,7 @@ export function createShutdownHandler(options: ShutdownHandlerOptions): Shutdown
       options.server.close((error) => {
         if (error) {
           // Server was not listening (for example a failed listen); nothing to drain.
-          logger.info(`[zay:server] HTTP server already stopped: ${error.message}`);
+          logger.info("[Server] HTTP server already stopped", { error });
         }
 
         finish();
@@ -79,7 +79,9 @@ export function createShutdownHandler(options: ShutdownHandlerOptions): Shutdown
 
   return async (reason, requestedExitCode = 0) => {
     if (isShuttingDown) {
-      logger.error(`[zay:server] Received "${reason}" during shutdown; forcing exit.`);
+      logger.error("[Server] Received shutdown signal while already shutting down; forcing exit", {
+        reason,
+      });
       options.exit(1);
 
       return;
@@ -87,11 +89,13 @@ export function createShutdownHandler(options: ShutdownHandlerOptions): Shutdown
 
     isShuttingDown = true;
 
-    logger.info(`[zay:server] Shutting down (${reason})...`);
+    logger.info("[Server] Shutting down server", { reason });
     let exitCode = requestedExitCode;
 
     const forceExitTimer = setTimeout(() => {
-      logger.error(`[zay:server] Shutdown exceeded ${forceExitTimeoutMs}ms; forcing exit.`);
+      logger.error("[Server] Shutdown exceeded timeout; forcing exit", {
+        forceExitTimeoutMs,
+      });
       options.exit(1);
     }, forceExitTimeoutMs);
     forceExitTimer.unref();
@@ -102,14 +106,14 @@ export function createShutdownHandler(options: ShutdownHandlerOptions): Shutdown
       await options.stopKernel();
     } catch (error) {
       exitCode = 1;
-      logger.error("[zay:server] Error while stopping the kernel:", error);
+      logger.error("[Server] Failed to stop kernel during shutdown", { error });
     }
 
     try {
       await options.closeDatabase();
     } catch (error) {
       exitCode = 1;
-      logger.error("[zay:server] Error while closing the database:", error);
+      logger.error("[Server] Failed to close database during shutdown", { error });
     }
 
     clearTimeout(forceExitTimer);

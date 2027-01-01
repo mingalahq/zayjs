@@ -42,9 +42,7 @@ function assertPositiveInteger(name: string, value: number | undefined): void {
 }
 
 function logCloseWarning(logger: QueueLogger, resource: string, error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error);
-
-  logger.warn(`[@zay/queue-bullmq] Non-critical error while closing ${resource}: ${message}`);
+  logger.warn("[QueueBullMQ] Failed to close queue resource", { resource, error });
 }
 
 /**
@@ -117,7 +115,7 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions = {}): ZayPl
 
       if (!redisUrl) {
         logger.info(
-          "[@zay/queue-bullmq] REDIS_URL not set; skipping BullMQ plugin and using local single-node adapters.",
+          "[QueueBullMQ] REDIS_URL not set; skipping BullMQ plugin and using local adapters",
         );
         return;
       }

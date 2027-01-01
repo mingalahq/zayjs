@@ -1,5 +1,3 @@
-import { getDiagnosticMessage } from "./diagnostics.js";
-
 /**
  * Pluggable structured logger contract for `@zay/core` lifecycle, loaders, and
  * background runners. Defaults to standard `console` output when omitted.
@@ -13,7 +11,7 @@ export interface ZayLogger {
 const SENSITIVE_LOG_KEY_PATTERN =
   /(?:secret|password|passwd|token|apikey|api_key|privatekey|private_key|authorization|cookie)/i;
 
-function redactLogContext(value: unknown, depth = 0): unknown {
+export function redactLogContext(value: unknown, depth = 0): unknown {
   if (depth > 6 || value === null || value === undefined || typeof value !== "object") {
     return value;
   }
@@ -70,7 +68,8 @@ export function logNonCriticalError(
   error: unknown,
   logger: ZayLogger = zayLogger,
 ): void {
-  logger.warn(`[zay:${scope}] Non-critical operation failed`, {
-    error: getDiagnosticMessage(error),
+  logger.warn(`[${scope}] Failed to complete non-critical operation`, {
+    scope,
+    error,
   });
 }

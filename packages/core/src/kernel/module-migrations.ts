@@ -15,6 +15,15 @@ import {
 
 const MIGRATION_ADVISORY_LOCK_ID = 74291834;
 
+export class ModuleMigrationError extends Error {
+  readonly code = "MODULE_MIGRATION_ERROR";
+
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = "ModuleMigrationError";
+  }
+}
+
 export interface AppliedModuleMigrationRecord {
   moduleName: string;
   migrationId: string;
@@ -33,7 +42,7 @@ export function validateModuleTableOwnership(
 ): void {
   for (const tableKey of tableKeys) {
     if (!tableKey.startsWith(tablePrefix)) {
-      throw new Error(
+      throw new ModuleMigrationError(
         `Module "${moduleName}" declared table "${tableKey}" which does not match its owned tablePrefix "${tablePrefix}"`,
       );
     }
@@ -63,7 +72,7 @@ export function prepareModuleMigrationPlan(
     databasePrefix !== undefined &&
     manifestPrefix !== databasePrefix
   ) {
-    throw new Error(
+    throw new ModuleMigrationError(
       `Module "${moduleDefinition.manifest.name}" database.tablePrefix ("${databasePrefix}") must match manifest.tablePrefix ("${manifestPrefix}")`,
     );
   }
@@ -72,7 +81,7 @@ export function prepareModuleMigrationPlan(
     manifestPrefix ?? databasePrefix ?? deriveModuleTablePrefix(moduleDefinition.manifest.name);
 
   if (!VALID_MODULE_TABLE_PREFIX.test(tablePrefix)) {
-    throw new Error(
+    throw new ModuleMigrationError(
       `Module "${moduleDefinition.manifest.name}" has invalid tablePrefix "${tablePrefix}" (must match ^mod_[a-z][a-z0-9_]*_$)`,
     );
   }
@@ -84,13 +93,13 @@ export function prepareModuleMigrationPlan(
   const seenIds = new Set<string>();
   const migrations = (moduleDefinition.database?.migrations ?? []).map((migration) => {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(migration.id)) {
-      throw new Error(
+      throw new ModuleMigrationError(
         `Module "${moduleDefinition.manifest.name}" has invalid migration ID "${migration.id}"`,
       );
     }
 
     if (seenIds.has(migration.id)) {
-      throw new Error(
+      throw new ModuleMigrationError(
         `Module "${moduleDefinition.manifest.name}" has duplicate migration ID "${migration.id}"`,
       );
     }
@@ -98,7 +107,7 @@ export function prepareModuleMigrationPlan(
     seenIds.add(migration.id);
 
     if (!migration.upSql?.trim()) {
-      throw new Error(
+      throw new ModuleMigrationError(
         `Module "${moduleDefinition.manifest.name}" migration "${migration.id}" has empty upSql`,
       );
     }
@@ -195,13 +204,13 @@ export async function applyModuleMigrations(
 
     for (const migration of moduleEntry.migrations) {
       if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(migration.id)) {
-        throw new Error(
+        throw new ModuleMigrationError(
           `Module "${moduleEntry.moduleName}" has invalid migration ID "${migration.id}"`,
         );
       }
 
       if (seen.has(migration.id)) {
-        throw new Error(
+        throw new ModuleMigrationError(
           `Module "${moduleEntry.moduleName}" has duplicate migration ID "${migration.id}"`,
         );
       }
@@ -209,7 +218,7 @@ export async function applyModuleMigrations(
       seen.add(migration.id);
 
       if (!migration.upSql?.trim()) {
-        throw new Error(
+        throw new ModuleMigrationError(
           `Module "${moduleEntry.moduleName}" migration "${migration.id}" has empty upSql`,
         );
       }
@@ -279,7 +288,7 @@ export async function applyModuleMigrations(
     const acquired = Boolean((lockRes.rows[0] as { acquired?: boolean } | undefined)?.acquired);
 
     if (!acquired) {
-      throw new Error(
+      throw new ModuleMigrationError(
         `Could not acquire module migration advisory lock (${MIGRATION_ADVISORY_LOCK_ID}); another migration is currently running`,
       );
     }
@@ -303,7 +312,7 @@ export async function applyModuleMigrations(
       const recordedChecksum = existingMap.get(key) ?? "";
 
       if (recordedChecksum && recordedChecksum !== checksum) {
-        throw new Error(
+        throw new ModuleMigrationError(
           `Migration checksum mismatch for "${moduleName}" migration "${migration.id}": historical migration SQL was modified (expected ${recordedChecksum}, got ${checksum})`,
         );
       }
@@ -332,8 +341,12 @@ export async function applyModuleMigrations(
         );
         await conn.query("COMMIT");
       } catch (err) {
-        await conn.query("ROLLBACK").catch((rollbackErr) => {
-          logger.warn("[zay:migrations] Failed to roll back migration transaction:", rollbackErr);
+        await conn.query("ROLLBACK").catch((error) => {
+          logger.warn("[Migrations] Failed to roll back migration transaction", {
+            moduleName,
+            migrationId: migration.id,
+            error,
+          });
         });
 
         throw err;
@@ -379,8 +392,11 @@ export async function applyModuleMigrations(
       if (lockAcquired) {
         await conn
           .query(`SELECT pg_advisory_unlock($1)`, [MIGRATION_ADVISORY_LOCK_ID])
-          .catch((unlockErr) => {
-            logger.warn("[zay:migrations] Failed to release migration advisory lock:", unlockErr);
+          .catch((error) => {
+            logger.warn("[Migrations] Failed to release migration advisory lock", {
+              lockId: MIGRATION_ADVISORY_LOCK_ID,
+              error,
+            });
           });
       }
     }

@@ -53,10 +53,11 @@ function handleWorkflowError(error: WorkflowExecutionError, context: Context): R
     });
   }
 
-  zayLogger.error("[zay:http] Unhandled workflow error:", {
+  zayLogger.error("[Http] Failed to execute workflow", {
     requestId,
+    workflowName: error.workflowName,
     failedStep: error.failedStep,
-    cause: error.causeError,
+    error: error.causeError ?? error,
   });
 
   return respond.error(context, {
@@ -137,7 +138,7 @@ export function handleKernelError(error: Error, context: Context): Response {
   }
 
   const requestId = extractRequestId(context);
-  zayLogger.error("[zay:http] Unhandled error:", { requestId, err: error });
+  zayLogger.error("[Http] Failed to handle request", { requestId, error });
 
   return respond.error(context, {
     status: 500,

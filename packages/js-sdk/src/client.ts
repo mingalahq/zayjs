@@ -33,8 +33,9 @@ export class ZayApiError extends Error {
     message: string;
     requestId?: string;
     details?: unknown;
+    cause?: unknown;
   }) {
-    super(options.message);
+    super(options.message, options.cause !== undefined ? { cause: options.cause } : undefined);
     this.name = "ZayApiError";
     this.status = options.status;
     this.code = options.code;

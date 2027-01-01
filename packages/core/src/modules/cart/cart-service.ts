@@ -12,6 +12,7 @@ import {
   updateCartLineItemSchema,
   updateCartSchema,
 } from "@zay/types";
+import { ConflictError, NotFoundError, ValidationError } from "#http/utils";
 import type { ShippingService } from "../fulfillment/shipping-service.js";
 import type { PricingService } from "../pricing/pricing-service.js";
 import type { ProductService } from "../product/product-service.js";
@@ -85,7 +86,7 @@ export class CartService {
     const region = await this.deps.regionService.retrieve(parsed.regionId);
 
     if (!region) {
-      throw new Error(`Region "${parsed.regionId}" not found`);
+      throw new NotFoundError(`Region "${parsed.regionId}" not found.`);
     }
 
     const raw = await this.deps.repo.create({
@@ -112,11 +113,11 @@ export class CartService {
     const product = await this.deps.productService.retrieve(productId);
 
     if (!product) {
-      throw new Error(`Product "${productId}" not found`);
+      throw new NotFoundError(`Product "${productId}" not found.`);
     }
 
     if (product.status !== "published") {
-      throw new Error(`Product "${product.title}" is not available for purchase`);
+      throw new ValidationError(`Product "${product.title}" is not available for purchase.`);
     }
 
     if (salesChannelId) {
@@ -128,7 +129,9 @@ export class CartService {
       const linkedChannels = channelMap.get(product.id) ?? [];
 
       if (linkedChannels.length > 0 && !linkedChannels.includes(salesChannelId)) {
-        throw new Error(`Product "${product.title}" is not available in this sales channel`);
+        throw new ValidationError(
+          `Product "${product.title}" is not available in this sales channel.`,
+        );
       }
     }
 
@@ -146,7 +149,9 @@ export class CartService {
     const priceSetId = map.get(variantId)?.[0];
 
     if (!priceSetId) {
-      throw new Error(`Variant "${variantId}" has no price configured for "${currencyCode}"`);
+      throw new ValidationError(
+        `Variant "${variantId}" has no price configured for "${currencyCode}".`,
+      );
     }
 
     const calc = await this.deps.pricingService.calculatePrices([priceSetId], {
@@ -156,7 +161,9 @@ export class CartService {
     const calculatedAmount = calc.get(priceSetId)?.calculatedAmount;
 
     if (calculatedAmount === null || calculatedAmount === undefined) {
-      throw new Error(`Variant "${variantId}" has no price configured for "${currencyCode}"`);
+      throw new ValidationError(
+        `Variant "${variantId}" has no price configured for "${currencyCode}".`,
+      );
     }
 
     return calculatedAmount;
@@ -175,7 +182,7 @@ export class CartService {
     const raw = await this.deps.repo.findById(cartId);
 
     if (!raw) {
-      throw new Error(`Cart "${cartId}" not found`);
+      throw new NotFoundError(`Cart "${cartId}" not found.`);
     }
 
     for (const item of raw.items) {
@@ -203,7 +210,7 @@ export class CartService {
     }
 
     if (existing.completedAt) {
-      throw new Error(`Cart "${id}" is already completed`);
+      throw new ConflictError(`Cart "${id}" is already completed.`);
     }
 
     const raw = await this.deps.repo.update(id, parsed);
@@ -225,18 +232,18 @@ export class CartService {
     const cart = await this.deps.repo.findById(cartId);
 
     if (!cart) {
-      throw new Error(`Cart "${cartId}" not found`);
+      throw new NotFoundError(`Cart "${cartId}" not found.`);
     }
 
     if (cart.completedAt) {
-      throw new Error(`Cart "${cartId}" is already completed`);
+      throw new ConflictError(`Cart "${cartId}" is already completed.`);
     }
 
     const variants = await this.deps.productService.findVariantsByIds([parsed.variantId]);
     const variant = variants[0];
 
     if (!variant) {
-      throw new Error(`Variant "${parsed.variantId}" not found`);
+      throw new NotFoundError(`Variant "${parsed.variantId}" not found.`);
     }
 
     const product = await this.assertProductPurchasable(variant.productId, cart.salesChannelId);
@@ -276,7 +283,7 @@ export class CartService {
     }
 
     if (cart.completedAt) {
-      throw new Error(`Cart "${cartId}" is already completed`);
+      throw new ConflictError(`Cart "${cartId}" is already completed.`);
     }
 
     const existingLine = cart.items.find((i) => i.id === lineId);
@@ -309,7 +316,7 @@ export class CartService {
     }
 
     if (cart.completedAt) {
-      throw new Error(`Cart "${cartId}" is already completed`);
+      throw new ConflictError(`Cart "${cartId}" is already completed.`);
     }
 
     const deleted = await this.deps.repo.deleteLineItem(cartId, lineId);
@@ -331,11 +338,11 @@ export class CartService {
     const cart = await this.retrieve(cartId);
 
     if (!cart) {
-      throw new Error(`Cart "${cartId}" not found`);
+      throw new NotFoundError(`Cart "${cartId}" not found.`);
     }
 
     if (cart.completedAt) {
-      throw new Error(`Cart "${cartId}" is already completed`);
+      throw new ConflictError(`Cart "${cartId}" is already completed.`);
     }
 
     const region = await this.deps.regionService.retrieve(cart.regionId);
@@ -343,7 +350,7 @@ export class CartService {
 
     if (parsed.shippingOptionId) {
       if (!this.deps.shippingService) {
-        throw new Error("Shipping options service is not configured");
+        throw new ValidationError("Shipping options service is not configured.");
       }
 
       const configured = await this.deps.shippingService.listShippingOptions({
@@ -355,8 +362,8 @@ export class CartService {
       const matched = configured.find((opt) => opt.id === parsed.shippingOptionId);
 
       if (!matched) {
-        throw new Error(
-          `Shipping option "${parsed.shippingOptionId}" is not eligible for this cart`,
+        throw new ValidationError(
+          `Shipping option "${parsed.shippingOptionId}" is not eligible for this cart.`,
         );
       }
 
@@ -364,8 +371,8 @@ export class CartService {
         allowedFulfillmentProviders.length > 0 &&
         !allowedFulfillmentProviders.includes(matched.providerId)
       ) {
-        throw new Error(
-          `Fulfillment provider "${matched.providerId}" is not enabled for this region`,
+        throw new ValidationError(
+          `Fulfillment provider "${matched.providerId}" is not enabled for this region.`,
         );
       }
 
@@ -385,8 +392,8 @@ export class CartService {
       allowedFulfillmentProviders.length > 0 &&
       !allowedFulfillmentProviders.includes(fulfillmentProvider.id)
     ) {
-      throw new Error(
-        `Fulfillment provider "${fulfillmentProvider.id}" is not enabled for this region`,
+      throw new ValidationError(
+        `Fulfillment provider "${fulfillmentProvider.id}" is not enabled for this region.`,
       );
     }
 
@@ -413,11 +420,11 @@ export class CartService {
     const cart = await this.deps.repo.findById(cartId);
 
     if (!cart) {
-      throw new Error(`Cart "${cartId}" not found`);
+      throw new NotFoundError(`Cart "${cartId}" not found.`);
     }
 
     if (cart.completedAt) {
-      throw new Error(`Cart "${cartId}" is already completed`);
+      throw new ConflictError(`Cart "${cartId}" is already completed.`);
     }
 
     const normalized = code.trim().toUpperCase();
@@ -428,13 +435,13 @@ export class CartService {
     }
 
     if (cart.promoCodes.length >= 3) {
-      throw new Error("Maximum number of promotion codes (3) reached for this cart");
+      throw new ValidationError("Maximum number of promotion codes (3) reached for this cart.");
     }
 
     const promo = await this.deps.promotionService.findByCode(normalized);
 
     if (!promo || !this.deps.promotionService.isEligible(promo, cart.currencyCode)) {
-      throw new Error(`Promotion code "${code}" is invalid or not eligible`);
+      throw new ValidationError(`Promotion code "${code}" is invalid or not eligible.`);
     }
 
     await this.deps.repo.setPromoCodes(cartId, [...cart.promoCodes, normalized]);
@@ -451,7 +458,7 @@ export class CartService {
     }
 
     if (cart.completedAt) {
-      throw new Error(`Cart "${cartId}" is already completed`);
+      throw new ConflictError(`Cart "${cartId}" is already completed.`);
     }
 
     const upper = code.trim().toUpperCase();

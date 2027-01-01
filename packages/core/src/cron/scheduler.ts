@@ -1,5 +1,4 @@
 import type { CronJobInfo, CronQueueAdapter, CronSchedulerLike, QueueStatsDTO } from "@zay/types";
-import { getDiagnosticMessage } from "#kernel/diagnostics";
 import { type ZayLogger, zayLogger } from "#kernel/logger";
 import type { CronSchedulerOptions } from "./types.js";
 
@@ -159,10 +158,12 @@ export class LocalCronAdapter implements CronQueueAdapter {
         }),
       ]);
       this.completed += 1;
-    } catch (err) {
+    } catch (error) {
       this.failed += 1;
-      const errorMessage = getDiagnosticMessage(err);
-      zayLogger.error(`[zay:cron] Scheduled job "${jobName}" failed:`, errorMessage);
+      zayLogger.error("[Cron] Failed to execute scheduled job", {
+        jobName,
+        error,
+      });
     } finally {
       if (timer) {
         clearTimeout(timer);
@@ -219,8 +220,11 @@ export class CronScheduler implements CronSchedulerLike {
     this.jobs.set(name, job);
 
     if (this.started) {
-      void this.adapter.upsertScheduler(name, pattern).catch((err) => {
-        this.logger.error(`[zay:cron] Failed to register scheduler "${name}":`, err);
+      void this.adapter.upsertScheduler(name, pattern).catch((error) => {
+        this.logger.error("[Cron] Failed to register scheduler", {
+          jobName: name,
+          error,
+        });
       });
     }
   }
@@ -233,12 +237,11 @@ export class CronScheduler implements CronSchedulerLike {
       void (async () => {
         try {
           await removeScheduler(name);
-        } catch (err) {
-          const errorMessage = getDiagnosticMessage(err);
-          this.logger.error(
-            `[zay:cron] Failed to remove scheduler "${name}" from adapter:`,
-            errorMessage,
-          );
+        } catch (error) {
+          this.logger.error("[Cron] Failed to remove scheduler from adapter", {
+            jobName: name,
+            error,
+          });
         }
       })();
     }

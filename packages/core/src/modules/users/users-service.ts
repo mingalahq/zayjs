@@ -9,6 +9,7 @@ import {
   type UpdateUserRolesInput,
   updateUserRolesSchema,
 } from "@zay/types";
+import { BadRequestError, ConflictError } from "#http/utils";
 
 export class UserInviteService {
   constructor(private readonly repo: UserInviteRepository) {}
@@ -58,21 +59,21 @@ export class UserInviteService {
     const invite = await this.repo.findInviteByToken(parsed.token);
 
     if (!invite) {
-      throw new Error("Invalid invite token");
+      throw new BadRequestError("Invalid invite token.");
     }
 
     if (invite.acceptedAt) {
-      throw new Error("Invite has already been accepted");
+      throw new ConflictError("Invite has already been accepted.");
     }
 
     if (new Date(invite.expiresAt).getTime() < Date.now()) {
-      throw new Error("Invite token has expired");
+      throw new BadRequestError("Invite token has expired.");
     }
 
     const accepted = await this.repo.markInviteAccepted(invite.id);
 
     if (!accepted) {
-      throw new Error("Invite has already been accepted or expired");
+      throw new ConflictError("Invite has already been accepted or expired.");
     }
 
     const user = await this.repo.createStaffUser({

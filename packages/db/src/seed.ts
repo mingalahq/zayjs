@@ -108,7 +108,7 @@ async function seed(): Promise<void> {
           },
         ])
         .onConflictDoNothing();
-      console.info("[zay:seed] Created default regions (Global USD, Myanmar MMK)");
+      console.info("[Seed] Created default regions (Global USD, Myanmar MMK)");
     }
 
     // 3. Default Sales Channel
@@ -124,7 +124,7 @@ async function seed(): Promise<void> {
         isDisabled: false,
         isDefault: true,
       });
-      console.info("[zay:seed] Created Default Storefront sales channel");
+      console.info("[Seed] Created Default Storefront sales channel");
     } else {
       defaultChannelId = existingChannels[0]!.id;
     }
@@ -145,7 +145,7 @@ async function seed(): Promise<void> {
         },
       });
       await linkStore.create(salesChannelStockLocationLink, defaultChannelId, mainWarehouseId);
-      console.info("[zay:seed] Created Main Warehouse & linked to Default Storefront");
+      console.info("[Seed] Created Main Warehouse and linked to Default Storefront");
     } else {
       mainWarehouseId = existingLocations[0]!.id;
     }
@@ -233,7 +233,7 @@ async function seed(): Promise<void> {
 
         await linkStore.create(productSalesChannelLink, productId, defaultChannelId);
         await linkStore.create(variantPriceSetLink, variantId, priceSetId);
-        console.info(`[zay:seed] Seeded product "${item.title}"`);
+        console.info(`[Seed] Seeded product "${item.title}"`);
       } else {
         const existingVars = await db
           .select()
@@ -267,7 +267,7 @@ async function seed(): Promise<void> {
           incomingQuantity: 0,
         });
         await linkStore.create(variantInventoryItemLink, variantId, invId);
-        console.info(`[zay:seed] Seeded inventory "${item.sku}" (50 stocked at Main Warehouse)`);
+        console.info(`[Seed] Seeded inventory "${item.sku}" (50 stocked at Main Warehouse)`);
       }
     }
 
@@ -287,7 +287,7 @@ async function seed(): Promise<void> {
         lastName: "Customer",
         hasAccount: false,
       });
-      console.info("[zay:seed] Seeded sample customer demo.customer@gmail.com");
+      console.info("[Seed] Seeded sample customer demo.customer@gmail.com");
     }
 
     // 7. Starter Promotion Code (WELCOME10 = 10% off)
@@ -334,7 +334,7 @@ async function seed(): Promise<void> {
         defaultSalesChannelId: defaultChannelId,
         defaultLocationId: mainWarehouseId,
       });
-      console.info("[zay:seed] Created default Store Settings");
+      console.info("[Seed] Created default Store Settings");
     }
 
     const existingKeys = await db.select().from(apiKeys).limit(1);
@@ -348,16 +348,16 @@ async function seed(): Promise<void> {
         redacted: "pk_dev_***cdef",
         createdBy: "seed",
       });
-      console.info("[zay:seed] Created default Publishable API Key");
+      console.info("[Seed] Created default Publishable API Key");
     }
 
-    console.info("[zay:seed] Seed complete.");
+    console.info("[Seed] Seed complete");
   } finally {
     await client.close();
   }
 }
 
 seed().catch((err) => {
-  console.error("[zay:seed] Failed:", err);
+  console.error("[Seed] Failed to seed database", { error: err });
   process.exit(1);
 });

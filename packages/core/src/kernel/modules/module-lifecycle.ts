@@ -26,8 +26,12 @@ export async function invokeModuleShutdownOnce(
 
   try {
     await rec.module.onShutdown?.(rec.ctx);
-  } catch (err) {
-    logger.warn(`[zay:module:${moduleName}] Shutdown failed (${options.reason}):`, err);
+  } catch (error) {
+    logger.warn("[Module] Failed to shut down module", {
+      moduleName,
+      reason: options.reason,
+      error,
+    });
   } finally {
     rec.status = options.targetStatus ?? "stopped";
   }
@@ -58,7 +62,11 @@ export async function teardownModuleRecord(
   const failures = await rec.ledger.rollbackAll();
 
   for (const failure of failures) {
-    logger.warn(`[zay:module:${name}] Rollback failed for "${failure.label}":`, failure.error);
+    logger.warn("[Module] Failed to roll back module resource", {
+      moduleName: name,
+      resource: failure.label,
+      error: failure.error,
+    });
   }
 
   deps.moduleRegistry.unregister(name);
