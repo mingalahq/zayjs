@@ -31,6 +31,12 @@ export {
   type RegionCountryInput,
   toRegionCountryInput,
 } from "./locale.js";
+export {
+  nonCriticalError,
+  redactLogContext,
+  type ZayLogger,
+  zayLogger,
+} from "./logger.js";
 export { formatOrderNumber } from "./order.js";
 export { hasPermissionMatch, matchPermission } from "./permissions.js";
 export {

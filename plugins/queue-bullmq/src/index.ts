@@ -1,9 +1,9 @@
 import { definePlugin, type ZayPlugin } from "@zay/types";
+import { type ZayLogger, zayLogger } from "@zay/utils";
 import type { Redis } from "ioredis";
 import { RedisCacheStore } from "./cache-store.js";
 import { createRedisClient } from "./connection.js";
 import { BullMQCronAdapter } from "./cron-adapter.js";
-import { defaultQueueLogger, type QueueLogger } from "./logger.js";
 import { BullMQOutboxQueue } from "./outbox-queue.js";
 import { RedisRateLimitStore } from "./rate-limit-store.js";
 import { withTimeout } from "./timeout.js";
@@ -22,7 +22,7 @@ export interface QueueBullMQPluginOptions {
   /** Cron worker concurrency (default: `5`). */
   cronConcurrency?: number;
   /** Optional structured logger (defaults to console). */
-  logger?: QueueLogger;
+  logger?: ZayLogger;
 }
 
 export * from "./cache-store.js";
@@ -45,7 +45,7 @@ function assertPositiveInteger(name: string, value: number | undefined): void {
   }
 }
 
-function logCloseWarning(logger: QueueLogger, resource: string, error: unknown): void {
+function logCloseWarning(logger: ZayLogger, resource: string, error: unknown): void {
   logger.warn("[QueueBullMQ] Failed to close queue resource", { resource, error });
 }
 
@@ -57,7 +57,7 @@ function logCloseWarning(logger: QueueLogger, resource: string, error: unknown):
  */
 export function queueBullMQPlugin(options: QueueBullMQPluginOptions = {}): ZayPlugin {
   const redisUrl = options?.redisUrl?.trim();
-  const logger = options.logger ?? defaultQueueLogger;
+  const logger = options.logger ?? zayLogger;
 
   assertPositiveInteger("attempts", options.attempts);
   assertPositiveInteger("backoffDelayMs", options.backoffDelayMs);

@@ -45,9 +45,8 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isShop = pathname === ROUTES.home || pathname.startsWith(ROUTES.products);
-  const isTrackOrder = pathname.startsWith(ROUTES.trackOrder);
-  const isCheckout = pathname.startsWith(ROUTES.checkout);
   const isAccount = pathname.startsWith(ROUTES.account) || pathname.startsWith(ROUTES.orders);
+  const isTrackOrder = pathname.startsWith(ROUTES.trackOrder);
 
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200/70 bg-white/85 backdrop-blur-md">

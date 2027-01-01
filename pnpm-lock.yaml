@@ -595,6 +595,9 @@ importers:
       '@zay/types':
         specifier: workspace:*
         version: link:../../packages/types
+      '@zay/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
       bullmq:
         specifier: ^5.34.0
         version: 5.81.6

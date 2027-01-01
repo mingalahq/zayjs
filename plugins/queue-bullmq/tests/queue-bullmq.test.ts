@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { redactLogContext } from "@zay/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   BullMQCronAdapter,
@@ -10,7 +11,6 @@ import {
   RedisRateLimitStore,
   WEBHOOK_QUEUE_NAME,
 } from "../src/index.js";
-import { redactQueueLogContext } from "../src/logger.js";
 import { withTimeout } from "../src/timeout.js";
 
 describe("@zay/queue-bullmq hardening", () => {
@@ -322,7 +322,7 @@ describe("@zay/queue-bullmq", () => {
 
   it("redacts sensitive log fields while preserving Error objects in queue logger", () => {
     const err = new Error("ECONNREFUSED");
-    const redacted = redactQueueLogContext({
+    const redacted = redactLogContext({
       queueName: "zay-webhooks",
       password: "redis-password",
       token: "tok_123",

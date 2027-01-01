@@ -4,9 +4,9 @@ import type {
   OutboxWebhookJobData,
   QueueStatsDTO,
 } from "@zay/types";
+import { type ZayLogger, zayLogger } from "@zay/utils";
 import { type ConnectionOptions, type Job, Queue, Worker } from "bullmq";
 import { parseRedisConnectionOptions } from "./connection.js";
-import { defaultQueueLogger, type QueueLogger } from "./logger.js";
 
 export interface BullMQOutboxQueueOptions {
   redisUrl: string;
@@ -15,7 +15,7 @@ export interface BullMQOutboxQueueOptions {
   attempts?: number;
   backoffDelayMs?: number;
   concurrency?: number;
-  logger?: QueueLogger;
+  logger?: ZayLogger;
 }
 
 export const WEBHOOK_QUEUE_NAME = "zay-webhooks";
@@ -35,7 +35,7 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
   private readonly attempts: number;
   private readonly backoffDelayMs: number;
   private readonly concurrency: number;
-  private readonly logger: QueueLogger;
+  private readonly logger: ZayLogger;
   private readonly queue: Queue<OutboxWebhookJobData>;
   private worker: Worker<OutboxWebhookJobData> | null = null;
 
@@ -46,7 +46,7 @@ export class BullMQOutboxQueue implements OutboxQueueAdapter {
     this.attempts = options.attempts ?? 5;
     this.backoffDelayMs = options.backoffDelayMs ?? 2_000;
     this.concurrency = options.concurrency ?? 10;
-    this.logger = options.logger ?? defaultQueueLogger;
+    this.logger = options.logger ?? zayLogger;
 
     this.queue = new Queue<OutboxWebhookJobData>(this.queueName, {
       connection: this.connection,
