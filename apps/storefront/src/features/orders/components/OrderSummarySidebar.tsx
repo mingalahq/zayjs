@@ -4,6 +4,7 @@ import { Button, Card } from "@zay/ui";
 import Link from "next/link";
 import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
+import { DownloadVoucherButton } from "./DownloadVoucherButton";
 
 export function OrderSummarySidebar({ order }: { order: OrderDTO }) {
   const refundedTotal = (order.paymentCollections ?? []).reduce(
@@ -90,6 +91,7 @@ export function OrderSummarySidebar({ order }: { order: OrderDTO }) {
             Continue
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
+          <DownloadVoucherButton order={order} />
           <Button
             render={<Link href={ROUTES.account} />}
             nativeButton={false}

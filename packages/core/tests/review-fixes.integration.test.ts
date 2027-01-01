@@ -530,4 +530,70 @@ describe("ZAYJS_REVIEW regression suite (C1-C3, H1-H17)", () => {
     expect(succeeded).toHaveLength(1);
     expect(failed).toHaveLength(1);
   });
+
+  it("Guest order lookup: POST /store/orders/lookup issues a valid guest token for matching orderNumber + email and returns 404 otherwise", async () => {
+    const kernel = await createAdminKernel();
+
+    const region = await kernel.modules.region.create({
+      name: "Myanmar",
+      currencyCode: "mmk",
+      countries: [{ iso2: "mm", iso3: "mmr", name: "Myanmar" }],
+    });
+    const order = await kernel.modules.order.create({
+      regionId: region.id,
+      email: "guest.shopper@example.com",
+      currencyCode: "mmk",
+      subtotal: 15000,
+      discountTotal: 0,
+      shippingTotal: 3000,
+      taxTotal: 0,
+      total: 18000,
+      paymentStatus: "authorized",
+      items: [
+        {
+          productId: "prod_guest_1",
+          variantId: "var_guest_1",
+          title: "Studio Mug",
+          variantTitle: "White",
+          sku: "MUG-1",
+          unitPrice: 15000,
+          quantity: 1,
+          subtotal: 15000,
+        },
+      ],
+    });
+
+    // Wrong email must return 404
+    const badRes = await kernel.app.request("/store/orders/lookup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        orderNumber: `#${String(order.displayId).padStart(4, "0")}`,
+        email: "wrong@example.com",
+      }),
+    });
+    expect(badRes.status).toBe(404);
+
+    // Matching displayId + case-insensitive email returns signed guest token
+    const okRes = await kernel.app.request("/store/orders/lookup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        orderNumber: `#${String(order.displayId).padStart(4, "0")}`,
+        email: "GUEST.SHOPPER@example.com",
+      }),
+    });
+    expect(okRes.status).toBe(200);
+    const {
+      data: { orderId, orderToken },
+    } = (await okRes.json()) as { data: { orderId: string; orderToken: string } };
+    expect(orderId).toBe(order.id);
+    expect(orderToken).toBeTruthy();
+
+    // Returned token unlocks GET /store/orders/:id
+    const detailRes = await kernel.app.request(`/store/orders/${orderId}`, {
+      headers: { "x-order-token": orderToken },
+    });
+    expect(detailRes.status).toBe(200);
+  });
 });

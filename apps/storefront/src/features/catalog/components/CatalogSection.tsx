@@ -141,18 +141,15 @@ export function CatalogSection({
         </div>
 
         {hasMore && (
-          <div className="flex flex-col items-center gap-2 pt-2">
+          <div className="flex justify-center pt-2">
             <Button
               type="button"
               variant="secondary"
               disabled={productsQuery.isFetchingNextPage}
               onClick={() => void productsQuery.fetchNextPage()}
             >
-              {productsQuery.isFetchingNextPage ? "Loading..." : "Load"}
+              {productsQuery.isFetchingNextPage ? "Loading..." : "Load more"}
             </Button>
-            <p className="text-xs tabular-nums text-neutral-500">
-              Showing {visibleProducts.length} of {totalCount} products
-            </p>
           </div>
         )}
       </div>

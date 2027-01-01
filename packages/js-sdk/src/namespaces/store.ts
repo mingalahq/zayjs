@@ -330,6 +330,14 @@ export function createStoreNamespace(client: ZayHttpClient) {
           mergedOptions,
         );
       },
+
+      lookup(payload: { orderNumber: string; email: string }, options?: ZayRequestOptions) {
+        return client.post<{ orderId: string; orderToken: string }>(
+          "/store/orders/lookup",
+          payload,
+          options,
+        );
+      },
     },
 
     customers: {

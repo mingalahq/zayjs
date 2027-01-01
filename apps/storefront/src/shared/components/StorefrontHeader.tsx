@@ -21,6 +21,7 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isShop = pathname === ROUTES.home || pathname.startsWith(ROUTES.products);
+  const isTrackOrder = pathname.startsWith(ROUTES.trackOrder);
   const isCheckout = pathname.startsWith(ROUTES.checkout);
   const isAccount = pathname.startsWith(ROUTES.account) || pathname.startsWith(ROUTES.orders);
 
@@ -64,6 +65,17 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
               }
             >
               Checkout
+            </Link>
+            <Link
+              href={ROUTES.trackOrder}
+              aria-current={isTrackOrder ? "page" : undefined}
+              className={
+                isTrackOrder
+                  ? "text-neutral-950 transition"
+                  : "text-neutral-500 transition hover:text-neutral-950"
+              }
+            >
+              Track order
             </Link>
           </nav>
         </div>
@@ -150,6 +162,13 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
               className="rounded-xl px-3 py-2 transition hover:bg-neutral-100 hover:text-neutral-950"
             >
               Checkout
+            </Link>
+            <Link
+              href={ROUTES.trackOrder}
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3 py-2 transition hover:bg-neutral-100 hover:text-neutral-950"
+            >
+              Track order
             </Link>
           </div>
         </nav>

@@ -10,7 +10,6 @@ import { formatStorePrice } from "@/shared/lib/format";
 
 interface OrdersTabProps {
   orders: OrderDTO[];
-  totalCount: number;
   isLoading: boolean;
   hasMore: boolean;
   isFetchingMore: boolean;
@@ -19,7 +18,6 @@ interface OrdersTabProps {
 
 export function OrdersTab({
   orders,
-  totalCount,
   isLoading,
   hasMore,
   isFetchingMore,
@@ -100,7 +98,7 @@ export function OrdersTab({
         </div>
 
         {hasMore && (
-          <div className="flex flex-col items-center gap-2 pt-2">
+          <div className="flex justify-center pt-2">
             <Button
               type="button"
               variant="secondary"
@@ -108,11 +106,8 @@ export function OrdersTab({
               disabled={isFetchingMore}
               onClick={onLoadMore}
             >
-              {isFetchingMore ? "Loading..." : "Load"}
+              {isFetchingMore ? "Loading..." : "Load more"}
             </Button>
-            <p className="text-xs tabular-nums text-neutral-500">
-              Showing {orders.length} of {totalCount} orders
-            </p>
           </div>
         )}
       </div>

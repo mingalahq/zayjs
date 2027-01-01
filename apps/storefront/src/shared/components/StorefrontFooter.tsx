@@ -53,6 +53,11 @@ export function StorefrontFooter({
                   Checkout
                 </Link>
               </li>
+              <li>
+                <Link href={ROUTES.trackOrder} className="transition hover:text-neutral-900">
+                  Track order
+                </Link>
+              </li>
             </ul>
           </nav>
 

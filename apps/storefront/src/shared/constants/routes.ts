@@ -7,6 +7,7 @@ export const ROUTES = {
   products: "/products",
   productDetail: (id: string) => `/products/${id}`,
   orders: "/orders",
+  trackOrder: "/track-order",
   orderDetail: (id: string, guestToken?: string) => {
     const query = guestToken ? `?token=${encodeURIComponent(guestToken)}` : "";
     return `/orders/${id}${query}`;

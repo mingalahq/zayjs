@@ -64,6 +64,14 @@ export class OrderService {
     return this.repo.findById(id);
   }
 
+  async retrieveByDisplayId(displayId: number): Promise<OrderDTO | null> {
+    if (!this.repo.findByDisplayId) {
+      return null;
+    }
+
+    return this.repo.findByDisplayId(displayId);
+  }
+
   findByIds(ids: string[]): Promise<OrderDTO[]> {
     return this.repo.findByIds(ids);
   }

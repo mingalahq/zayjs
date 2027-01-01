@@ -152,7 +152,6 @@ export function AccountView() {
         ) : (
           <OrdersTab
             orders={orders}
-            totalCount={ordersCount}
             isLoading={ordersQuery.isLoading}
             hasMore={Boolean(ordersQuery.hasNextPage)}
             isFetchingMore={ordersQuery.isFetchingNextPage}

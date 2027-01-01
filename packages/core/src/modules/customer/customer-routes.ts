@@ -1,6 +1,7 @@
 import { respond } from "@zay/module-sdk";
 import { type RbacServiceLike, updateSelfCustomerSchema } from "@zay/types";
 import { Hono } from "hono";
+import { requireCustomerAuth } from "#http/middleware/index";
 import { applyListQuery, parseDateRangeQuery, parseJsonBody, parsePagination } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { assignGroupCustomersSchema } from "./customer-schemas.js";
@@ -145,33 +146,18 @@ export function createCustomerAdminRouter(
 export function createCustomerStoreRouter(customerService: CustomerService): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
+  router.use("/me", requireCustomerAuth());
+  router.use("/me/*", requireCustomerAuth());
+
   router.get("/me", async (c) => {
-    const authUser = c.get("authUser");
-
-    if (!authUser) {
-      return respond.error(c, {
-        status: 401,
-        code: "UNAUTHORIZED",
-        message: "Sign in required",
-      });
-    }
-
+    const authUser = c.get("authUser")!;
     const customer = await customerService.ensureCustomerForAuthUser(authUser);
 
     return respond.ok(c, { customer });
   });
 
   router.patch("/me", async (c) => {
-    const authUser = c.get("authUser");
-
-    if (!authUser) {
-      return respond.error(c, {
-        status: 401,
-        code: "UNAUTHORIZED",
-        message: "Sign in required",
-      });
-    }
-
+    const authUser = c.get("authUser")!;
     const customer = await customerService.ensureCustomerForAuthUser(authUser);
     const body = await parseJsonBody(c, updateSelfCustomerSchema);
     const updated = await customerService.update(customer.id, body);
@@ -180,16 +166,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
   });
 
   router.post("/me/addresses", async (c) => {
-    const authUser = c.get("authUser");
-
-    if (!authUser) {
-      return respond.error(c, {
-        status: 401,
-        code: "UNAUTHORIZED",
-        message: "Sign in required",
-      });
-    }
-
+    const authUser = c.get("authUser")!;
     const customer = await customerService.ensureCustomerForAuthUser(authUser);
     const body = await parseJsonBody<Parameters<CustomerService["addAddress"]>[1]>(c);
     const address = await customerService.addAddress(customer.id, body);
@@ -198,16 +175,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
   });
 
   router.patch("/me/addresses/:addressId", async (c) => {
-    const authUser = c.get("authUser");
-
-    if (!authUser) {
-      return respond.error(c, {
-        status: 401,
-        code: "UNAUTHORIZED",
-        message: "Sign in required",
-      });
-    }
-
+    const authUser = c.get("authUser")!;
     const customer = await customerService.ensureCustomerForAuthUser(authUser);
     const body = await parseJsonBody<Parameters<CustomerService["updateAddress"]>[2]>(c);
     const address = await customerService.updateAddress(
@@ -228,16 +196,7 @@ export function createCustomerStoreRouter(customerService: CustomerService): Hon
   });
 
   router.delete("/me/addresses/:addressId", async (c) => {
-    const authUser = c.get("authUser");
-
-    if (!authUser) {
-      return respond.error(c, {
-        status: 401,
-        code: "UNAUTHORIZED",
-        message: "Sign in required",
-      });
-    }
-
+    const authUser = c.get("authUser")!;
     const customer = await customerService.ensureCustomerForAuthUser(authUser);
     const deleted = await customerService.deleteAddress(customer.id, c.req.param("addressId"));
 

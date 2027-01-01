@@ -25,4 +25,8 @@ export const storeOrdersApi = {
       throw err;
     }
   },
+
+  lookupOrder(input: { orderNumber: string; email: string }) {
+    return getStoreSdk().store.orders.lookup(input);
+  },
 };
