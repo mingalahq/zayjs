@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  IconHeart as Heart,
   IconLogout as LogOut,
   IconMapPin as MapPin,
   IconPackage as Package,
@@ -8,6 +9,8 @@ import {
 } from "@tabler/icons-react";
 import { Button, Card, DialogModal, Skeleton } from "@zay/ui";
 import { useState } from "react";
+import { WishlistTab } from "@/features/wishlist/components/WishlistTab";
+import { useWishlist } from "@/features/wishlist/hooks/useWishlist";
 import { QueryErrorState } from "@/shared/components/QueryErrorState";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -21,7 +24,9 @@ import { OrdersTab } from "./OrdersTab";
 import { ProfileTab } from "./ProfileTab";
 
 export function AccountView() {
-  const [activeTab, setActiveTab] = useState<"orders" | "addresses" | "profile">("orders");
+  const [activeTab, setActiveTab] = useState<"orders" | "wishlist" | "addresses" | "profile">(
+    "orders",
+  );
 
   const signOutConfirm = useDisclosure();
 
@@ -31,6 +36,7 @@ export function AccountView() {
   const user = sessionQuery.data ?? null;
 
   const ordersQuery = useCustomerOrders(user?.id);
+  const wishlistQuery = useWishlist();
   const customerQuery = useCustomerProfile(user?.id);
   const customer = customerQuery.data ?? null;
 
@@ -113,6 +119,15 @@ export function AccountView() {
         {(
           [
             { id: "orders", label: `Orders (${ordersCount})`, icon: Package },
+            ...(wishlistQuery.isAvailable
+              ? [
+                  {
+                    id: "wishlist" as const,
+                    label: `Wishlist (${wishlistQuery.count})`,
+                    icon: Heart,
+                  },
+                ]
+              : []),
             { id: "addresses", label: `Addresses (${addresses.length})`, icon: MapPin },
             { id: "profile", label: "Profile", icon: User },
           ] as const
@@ -157,6 +172,17 @@ export function AccountView() {
             isFetchingMore={ordersQuery.isFetchingNextPage}
             onLoadMore={() => void ordersQuery.fetchNextPage()}
           />
+        ))}
+
+      {activeTab === "wishlist" &&
+        (wishlistQuery.isError ? (
+          <QueryErrorState
+            title="Unable to load wishlist"
+            error={wishlistQuery.error}
+            onRetry={() => void wishlistQuery.refetch()}
+          />
+        ) : (
+          <WishlistTab items={wishlistQuery.items} isLoading={wishlistQuery.isLoading} />
         ))}
 
       {activeTab === "addresses" &&

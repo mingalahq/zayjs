@@ -34,6 +34,25 @@ zay module validate
 
 `zay module create` generates build files (`package.json`, `tsup.config.ts`, `tsconfig.json`) for `--public` modules and registers the module automatically in `zay.config.ts`. See the [CLI reference](/docs/reference/cli) for details.
 
+### Installing a Public Module (Example: `@zay/wishlist`)
+
+You can install a published or GitHub-hosted `ZayModule` into `@zay/server`, register it in `zay.config.ts`, and apply its table migrations with `zay db migrate`:
+
+```bash
+# 1. Install the module into @zay/server
+pnpm --filter @zay/server add github:mingalahq/zayjs-wishlist
+
+# 2. Register in zay.config.ts under modules:
+#    { resolve: "@zay/wishlist", options: { enabled: true, maxItemsPerCustomer: 100 } }
+
+# 3. Apply core + custom module migrations
+zay db migrate
+
+# 4. Start the server and verify
+zay dev
+curl http://localhost:9000/store/wishlist/health
+```
+
 ## 2. Define the Module
 
 ```ts

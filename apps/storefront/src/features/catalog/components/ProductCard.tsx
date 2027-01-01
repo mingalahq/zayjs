@@ -5,6 +5,7 @@ import type { ProductDTO } from "@zay/types";
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { WishlistButton } from "@/features/wishlist/components/WishlistButton";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
@@ -60,6 +61,15 @@ export function ProductCard({
             imgClassName="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-[1.04]"
           />
         </Link>
+
+        <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3">
+          <WishlistButton
+            productId={product.id}
+            productTitle={product.title}
+            variantId={firstVariant?.id ?? null}
+            variant="overlay"
+          />
+        </div>
 
         {firstVariant && activeRegionId && (
           <div

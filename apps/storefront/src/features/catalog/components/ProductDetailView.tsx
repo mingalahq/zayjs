@@ -12,6 +12,7 @@ import type { ProductDTO } from "@zay/types";
 import { Button } from "@zay/ui";
 import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { WishlistButton } from "@/features/wishlist/components/WishlistButton";
 import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
 import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
@@ -161,6 +162,13 @@ export function ProductDetailView({
                 <ShoppingBag className="h-4 w-4" />
                 {adding ? "Adding..." : "Add to bag"}
               </Button>
+
+              <WishlistButton
+                productId={product.id}
+                productTitle={product.title}
+                variantId={selectedVariant.id}
+                variant="outline"
+              />
             </div>
           )}
 

@@ -10,6 +10,10 @@ export const storeQueryKeys = {
     active: (cartId: string | null) => ["store", "cart", cartId] as const,
     all: () => ["store", "cart"] as const,
   },
+  wishlist: {
+    all: () => ["store", "wishlist"] as const,
+    items: (userId: string | undefined) => ["store", "wishlist", "items", userId] as const,
+  },
   checkout: {
     customer: () => ["store", "checkout", "customer"] as const,
     shippingOptions: (params: {

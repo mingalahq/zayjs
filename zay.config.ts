@@ -24,13 +24,13 @@ export default defineConfig({
     localStorageDir: env.storageDir,
   },
   modules: [
-    // {
-    //   resolve: "./src/modules/restaurant",
-    //   options: {
-    //     defaultTurnMinutes: 90,
-    //     maxPartySize: 12,
-    //   },
-    // },
+    {
+      resolve: "@zay/wishlist",
+      options: {
+        enabled: true,
+        maxItemsPerCustomer: 100,
+      },
+    },
   ],
   plugins: [
     {

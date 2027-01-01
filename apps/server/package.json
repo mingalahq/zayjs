@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "db:migrate:modules": "tsx --env-file-if-exists=../../.env src/migrate-modules.ts",
     "build": "tsup",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
@@ -18,6 +19,7 @@
     "@zay/db": "workspace:*",
     "@zay/queue-bullmq": "workspace:*",
     "@zay/types": "workspace:*",
+    "@zay/wishlist": "github:mingalahq/zayjs-wishlist",
     "hono": "^4.6.20"
   },
   "devDependencies": {

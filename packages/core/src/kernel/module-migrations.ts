@@ -5,6 +5,7 @@ import {
   type ModuleMigrationEntry,
   type ModuleMigrationPlan,
   type ZayModule,
+  type ZayModuleEntry,
 } from "@zay/module-sdk";
 import { type ZayLogger, zayLogger } from "./logger.js";
 import {
@@ -12,6 +13,7 @@ import {
   splitModuleSqlStatements,
   validateModuleSqlScope,
 } from "./module-db-guard.js";
+import { isModuleDeclaration, resolveModuleDeclaration } from "./module-resolver.js";
 
 export interface AppliedModuleMigrationRecord {
   moduleName: string;
@@ -400,5 +402,59 @@ export async function applyModuleMigrations(
           });
       }
     }
+  });
+}
+
+/**
+ * Resolves `zay.config.ts` `modules` entries and runs their explicit SQL migrations
+ * via `applyModuleMigrations()`.
+ */
+export async function runConfiguredModuleMigrations(
+  dbClient: ZayDbClient<Record<string, unknown>>,
+  entries: ReadonlyArray<ZayModuleEntry>,
+  options: { baseDir?: string; dryRun?: boolean; logger?: ZayLogger } = {},
+): Promise<{
+  dryRun: boolean;
+  applied: AppliedModuleMigrationRecord[];
+  skipped: Array<{ moduleName: string; migrationId: string; checksum: string }>;
+}> {
+  const baseDir = options.baseDir ?? process.cwd();
+  const migrationInputs: Array<{
+    moduleName: string;
+    migrations: ReadonlyArray<ModuleMigrationEntry>;
+    scope: ModuleDatabaseScope;
+  }> = [];
+
+  for (const entry of entries) {
+    const resolved = isModuleDeclaration(entry)
+      ? await resolveModuleDeclaration(entry, baseDir)
+      : entry;
+    const plan = prepareModuleMigrationPlan(resolved);
+    const migrations = resolved.database?.migrations ?? [];
+
+    if (migrations.length === 0) {
+      continue;
+    }
+
+    migrationInputs.push({
+      moduleName: plan.moduleName,
+      migrations,
+      scope: {
+        moduleName: plan.moduleName,
+        tablePrefix: plan.tablePrefix,
+        ownedTables: Object.keys(resolved.database?.tables ?? {}),
+        trustLevel: resolved.manifest.trustLevel ?? "scoped",
+        readAccess: [...(resolved.manifest.readAccess ?? [])],
+      },
+    });
+  }
+
+  if (migrationInputs.length === 0) {
+    return { dryRun: Boolean(options.dryRun), applied: [], skipped: [] };
+  }
+
+  return applyModuleMigrations(dbClient, migrationInputs, {
+    dryRun: options.dryRun,
+    logger: options.logger,
   });
 }

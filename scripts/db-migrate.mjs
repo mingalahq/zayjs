@@ -56,7 +56,10 @@ async function runWithAdvisoryLock() {
       return;
     }
 
-    process.exitCode = result.status ?? 1;
+    if ((result.status ?? 1) !== 0) {
+      process.exitCode = result.status ?? 1;
+      return;
+    }
   } finally {
     if (client) {
       if (lockAcquired) {
@@ -68,6 +71,25 @@ async function runWithAdvisoryLock() {
       await client.end().catch(() => undefined);
     }
   }
+
+  const moduleResult = spawnSync("pnpm", ["--filter", "@zay/server", "db:migrate:modules"], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      ...(databaseUrl ? { DATABASE_URL: databaseUrl } : {}),
+    },
+  });
+
+  if (moduleResult.error) {
+    console.error(
+      "[zay:db:migrate] Failed to run custom module migrations:",
+      moduleResult.error.message,
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  process.exitCode = moduleResult.status ?? 1;
 }
 
 runWithAdvisoryLock().catch((err) => {
