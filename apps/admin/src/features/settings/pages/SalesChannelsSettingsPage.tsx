@@ -163,7 +163,7 @@ export function SalesChannelsSettingsPage() {
                 }}
               >
                 <Link2 className="h-3.5 w-3.5" />
-                Manage Products
+                Manage
               </Button>
               {!sc.isDefault && (
                 <Button
@@ -175,7 +175,7 @@ export function SalesChannelsSettingsPage() {
                     void confirm({
                       title: "Delete Sales Channel",
                       description: `Delete "${sc.name}"? Products linked to this channel will no longer be published through it.`,
-                      confirmLabel: "Delete Channel",
+                      confirmLabel: "Delete",
                       onConfirm: async () => {
                         await deleteChannelAsync(sc.id);
                       },
@@ -353,7 +353,7 @@ export function SalesChannelsSettingsPage() {
               onClick={() => void onLink()}
             >
               <Link2 className="h-3.5 w-3.5" />
-              {linkProductMutation.isPending ? "Linking..." : "Link Product"}
+              {linkProductMutation.isPending ? "Linking..." : "Link"}
             </Button>
           </div>
 

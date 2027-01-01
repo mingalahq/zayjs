@@ -106,7 +106,7 @@ export function ReservationsPage() {
       void confirm({
         title: "Release reservation?",
         description: `Release ${reservation.quantity} reserved unit(s) of ${itemLabel} back to available stock.`,
-        confirmLabel: "Release Stock",
+        confirmLabel: "Release",
         variant: "danger",
         onConfirm: async () => {
           await releaseReservationAsync(reservation.id);

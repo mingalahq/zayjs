@@ -49,7 +49,7 @@ export function OrderFulfillmentsCard({
             onClick={onCreateShipment}
           >
             <Truck className="h-3.5 w-3.5" />
-            Create Shipment
+            Create
           </Button>
         )}
       </div>
@@ -86,7 +86,7 @@ export function OrderFulfillmentsCard({
                     {!isShipped ? (
                       <Button size="sm" disabled={isShipping} onClick={() => onOpenShip(ful)}>
                         <Send className="h-3.5 w-3.5" />
-                        Mark Shipped
+                        Ship
                       </Button>
                     ) : (
                       <Button
@@ -95,7 +95,7 @@ export function OrderFulfillmentsCard({
                         onClick={() => onMarkDelivered(ful.id)}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Mark Delivered
+                        Deliver
                       </Button>
                     )}
                     <Button

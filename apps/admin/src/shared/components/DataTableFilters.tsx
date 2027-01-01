@@ -136,7 +136,7 @@ export function DataTableFilters({
           <DropdownMenuTrigger
             render={<Button variant="outline" size="sm" className="h-7 rounded-lg px-2.5" />}
           >
-            Add filter
+            Add
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
             {availableDefinitions.map((def) => (

@@ -42,7 +42,7 @@ export function OrdersTab({
           description="Orders placed with your account appear here."
           action={
             <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
-              Browse catalog
+              Browse
             </Button>
           }
         />
@@ -90,7 +90,7 @@ export function OrdersTab({
                     variant="secondary"
                     className="shrink-0"
                   >
-                    Details
+                    View
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 </div>
@@ -108,7 +108,7 @@ export function OrdersTab({
               disabled={isFetchingMore}
               onClick={onLoadMore}
             >
-              {isFetchingMore ? "Loading..." : "Load more orders"}
+              {isFetchingMore ? "Loading..." : "Load"}
             </Button>
             <p className="text-xs tabular-nums text-neutral-500">
               Showing {orders.length} of {totalCount} orders

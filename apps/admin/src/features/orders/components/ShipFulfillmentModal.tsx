@@ -61,7 +61,7 @@ export function ShipFulfillmentModal({
           Cancel
         </Button>
         <Button type="submit" form="ship-fulfillment-form" disabled={isPending}>
-          {isPending ? "Saving..." : "Mark Shipped"}
+          {isPending ? "Saving..." : "Ship"}
         </Button>
       </div>
     </DialogModal>

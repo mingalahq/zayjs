@@ -52,7 +52,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <div className="mt-5 flex justify-center">
             <Button variant="secondary" onClick={() => this.setState({ error: null })}>
               <RotateCcw className="h-3.5 w-3.5" />
-              Try Again
+              Retry
             </Button>
           </div>
         </Card>

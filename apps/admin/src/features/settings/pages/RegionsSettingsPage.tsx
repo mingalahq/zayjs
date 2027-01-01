@@ -160,7 +160,7 @@ export function RegionsSettingsPage() {
                   void confirm({
                     title: "Delete Region",
                     description: `Delete region "${r.name}"? Checkout sessions using this region may be affected.`,
-                    confirmLabel: "Delete Region",
+                    confirmLabel: "Delete",
                     onConfirm: async () => {
                       await deleteRegionAsync(r.id);
                     },

@@ -38,7 +38,7 @@ export default function StorefrontError({
         <div className="mt-5 flex justify-center">
           <Button variant="secondary" onClick={reset}>
             <RotateCcw className="h-3.5 w-3.5" />
-            Try Again
+            Retry
           </Button>
         </div>
       </Card>

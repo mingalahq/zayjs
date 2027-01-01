@@ -180,7 +180,7 @@ export function RolesSettingsPage() {
                 variant="secondary"
                 onClick={() => openOverlay({ type: "edit", role: r })}
               >
-                {r.isSystem ? "View Matrix" : "Edit Matrix"}
+                {r.isSystem ? "View" : "Edit"}
               </Button>
               {!r.isSystem && (
                 <Button
@@ -192,7 +192,7 @@ export function RolesSettingsPage() {
                     void confirm({
                       title: "Delete Role",
                       description: `Delete custom role "${r.name}"? Staff assigned only this role will lose its permissions.`,
-                      confirmLabel: "Delete Role",
+                      confirmLabel: "Delete",
                       onConfirm: async () => {
                         await deleteRoleAsync(r.id);
                       },

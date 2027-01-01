@@ -68,7 +68,7 @@ export function RefundDrawer({
             Cancel
           </Button>
           <Button type="submit" form="refund-order-form" disabled={isPending}>
-            {isPending ? "Refunding..." : "Confirm Refund"}
+            {isPending ? "Refunding..." : "Refund"}
           </Button>
         </>
       }

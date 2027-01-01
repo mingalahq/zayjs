@@ -252,7 +252,7 @@ export function StoreSettingsPage() {
               <PermissionGate permission="settings:manage">
                 <div className="flex justify-end pt-2">
                   <Button type="submit" disabled={saveMutation.isPending}>
-                    {saveMutation.isPending ? "Saving..." : "Save Store Profile"}
+                    {saveMutation.isPending ? "Saving..." : "Save"}
                   </Button>
                 </div>
               </PermissionGate>

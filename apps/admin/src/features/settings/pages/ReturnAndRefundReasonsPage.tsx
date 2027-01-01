@@ -119,7 +119,7 @@ export function ReturnAndRefundReasonsPage() {
                       void confirm({
                         title: "Delete Return Reason",
                         description: `Delete return reason "${r.label}" (${r.value})?`,
-                        confirmLabel: "Delete Reason",
+                        confirmLabel: "Delete",
                         onConfirm: async () => {
                           await deleteReturnReason.mutateAsync(r.id);
                         },
@@ -179,7 +179,7 @@ export function ReturnAndRefundReasonsPage() {
                       void confirm({
                         title: "Delete Refund Reason",
                         description: `Delete refund reason "${r.label}"?`,
-                        confirmLabel: "Delete Reason",
+                        confirmLabel: "Delete",
                         onConfirm: async () => {
                           await deleteRefundReason.mutateAsync(r.id);
                         },

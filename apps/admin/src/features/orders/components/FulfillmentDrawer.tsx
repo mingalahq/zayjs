@@ -101,7 +101,7 @@ export function FulfillmentDrawer({
             form="create-fulfillment-form"
             disabled={isPending || selectedItems.length === 0}
           >
-            {isPending ? "Shipping..." : "Create Shipment"}
+            {isPending ? "Shipping..." : "Ship"}
           </Button>
         </>
       }

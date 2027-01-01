@@ -36,7 +36,7 @@ function getPublishButtonLabel(isPending: boolean, hasProductTitle: boolean): st
     return "Publishing...";
   }
 
-  return hasProductTitle ? "Publish & Finish" : "Finish Setup";
+  return hasProductTitle ? "Publish" : "Finish";
 }
 
 export function OnboardingPage() {
@@ -253,13 +253,13 @@ export function OnboardingPage() {
                     Cancel
                   </Button>
                   <Button type="submit" size="sm" disabled={createRegionMutation.isPending}>
-                    {createRegionMutation.isPending ? "Adding..." : "Add Region"}
+                    {createRegionMutation.isPending ? "Adding..." : "Add"}
                   </Button>
                 </div>
               </form>
             ) : (
               <Button type="button" variant="secondary" size="sm" onClick={regionDisclosure.open}>
-                + Add another region
+                + Add
               </Button>
             )}
 
@@ -310,7 +310,7 @@ export function OnboardingPage() {
                   onClick={finishOnboarding}
                   className="w-full sm:w-auto"
                 >
-                  Skip to Dashboard
+                  Skip
                 </Button>
                 <Button
                   type="submit"

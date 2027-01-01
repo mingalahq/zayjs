@@ -332,7 +332,7 @@ export function CheckoutView() {
           description="Add items from the catalog before checkout."
           action={
             <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
-              Browse catalog
+              Browse
             </Button>
           }
         />
@@ -452,8 +452,8 @@ export function CheckoutView() {
               className="mt-2 w-full py-3"
             >
               {placeOrderMutation.isPending
-                ? "Placing order..."
-                : `Place order · ${formatStorePrice(cart.total, cart.currencyCode)}`}
+                ? "Placing..."
+                : `Pay · ${formatStorePrice(cart.total, cart.currencyCode)}`}
             </Button>
           </Card>
         </form>

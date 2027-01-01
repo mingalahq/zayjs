@@ -79,7 +79,7 @@ export function OrderTimelineTable({
           )}
           <div className="flex justify-end">
             <Button type="submit" size="sm" variant="secondary" disabled={isAddingNote}>
-              {isAddingNote ? "Saving..." : "Add Note"}
+              {isAddingNote ? "Saving..." : "Add"}
             </Button>
           </div>
         </form>

@@ -91,7 +91,7 @@ export function PriceListDetailPage() {
     void confirm({
       title: "Delete Price List",
       description: `Delete "${priceList.title}" and all its configured price overrides? This cannot be undone.`,
-      confirmLabel: "Delete Price List",
+      confirmLabel: "Delete",
       onConfirm: async () => {
         await deleteMutation.mutateAsync();
         navigate(ROUTES.priceLists);
@@ -141,11 +141,11 @@ export function PriceListDetailPage() {
                 updateStatusMutation.mutate(priceList.status === "active" ? "draft" : "active")
               }
             >
-              {priceList.status === "active" ? "Move to Draft" : "Activate"}
+              {priceList.status === "active" ? "Deactivate" : "Activate"}
             </Button>
             <Button onClick={addPriceDrawer.open}>
               <Plus className="h-4 w-4" />
-              Add Variant Price
+              Add
             </Button>
             <Button
               variant="danger"
@@ -211,7 +211,7 @@ export function PriceListDetailPage() {
               form="add-price-override-form"
               disabled={addPriceMutation.isPending}
             >
-              {addPriceMutation.isPending ? "Adding..." : "Add Price"}
+              {addPriceMutation.isPending ? "Adding..." : "Add"}
             </Button>
           </>
         }

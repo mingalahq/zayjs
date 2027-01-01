@@ -164,7 +164,7 @@ export function ReturnDrawer({
             form="create-return-form"
             disabled={isPending || selectedItems.length === 0}
           >
-            {isPending ? "Creating..." : "Create Return"}
+            {isPending ? "Saving..." : "Save"}
           </Button>
         </>
       }

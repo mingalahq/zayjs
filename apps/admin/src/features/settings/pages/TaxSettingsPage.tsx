@@ -193,7 +193,7 @@ export function TaxSettingsPage() {
                   void confirm({
                     title: "Delete Tax Region",
                     description: `Delete tax region "${r.countryCode.toUpperCase()}${r.provinceCode ? ` · ${r.provinceCode}` : ""}" and all its override rates?`,
-                    confirmLabel: "Delete Tax Region",
+                    confirmLabel: "Delete",
                     onConfirm: async () => {
                       await deleteRegionAsync(r.id);
                     },
@@ -257,7 +257,7 @@ export function TaxSettingsPage() {
           void confirm({
             title: "Delete Tax Rate",
             description: `Delete override tax rate "${rate.name}" (${rate.rate}%)?`,
-            confirmLabel: "Delete Rate",
+            confirmLabel: "Delete",
             onConfirm: async () => {
               await deleteRateMutation.mutateAsync({
                 regionId: region.id,

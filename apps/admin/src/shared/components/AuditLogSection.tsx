@@ -310,7 +310,7 @@ export function AuditLogSection({
                 setSelectedLog(log);
               }}
             >
-              {changeCount > 0 ? `View diff (${changeCount})` : "View details"}
+              {changeCount > 0 ? `View (${changeCount})` : "View"}
             </Button>
           );
         },

@@ -110,7 +110,7 @@ export function CollectionsPage() {
                   void confirm({
                     title: "Delete Collection",
                     description: `Delete "${col.title}"? Products in this collection will be unlinked. This cannot be undone.`,
-                    confirmLabel: "Delete Collection",
+                    confirmLabel: "Delete",
                     onConfirm: async () => {
                       await deleteCollectionAsync(col.id);
                     },

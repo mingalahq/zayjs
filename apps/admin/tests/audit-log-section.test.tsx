@@ -75,7 +75,7 @@ describe("AuditLogSection", () => {
     expect(screen.getByText("admin@store.com")).toBeInTheDocument();
     expect(screen.queryByText("Old Name")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /View diff \(1\)/i }));
+    fireEvent.click(screen.getByRole("button", { name: /View \(1\)/i }));
 
     expect(screen.getByText("Old Name")).toBeInTheDocument();
     expect(screen.getByText("New Name")).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe("AuditLogSection", () => {
       expect(screen.getByText("Prices added")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /View diff \(1\)/i }));
+    fireEvent.click(screen.getByRole("button", { name: /View \(1\)/i }));
 
     expect(screen.getByText("priceSetId:")).toBeInTheDocument();
     expect(screen.getByText("pset_1")).toBeInTheDocument();

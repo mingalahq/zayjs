@@ -83,7 +83,7 @@ export function AcceptInvitePage() {
             />
           </Field>
           <Button type="submit" disabled={isSubmitting} className="w-full">
-            {isSubmitting ? "Creating account..." : "Accept Invite & Sign In"}
+            {isSubmitting ? "Accepting..." : "Accept"}
           </Button>
         </form>
       </>

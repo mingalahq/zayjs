@@ -40,7 +40,7 @@ export function OrderReturnsCard({
         {canCreateReturn && (
           <Button size="sm" variant="secondary" onClick={onCreateReturn}>
             <RotateCcw className="h-3.5 w-3.5" />
-            Create Return
+            Create
           </Button>
         )}
       </div>
@@ -79,7 +79,7 @@ export function OrderReturnsCard({
                       onClick={() => onOpenReceiveReturn(ret)}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Receive & Restock
+                      Receive
                     </Button>
                     <Button
                       size="sm"
@@ -102,8 +102,7 @@ export function OrderReturnsCard({
                       }
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
-                      Refund Returned Items (
-                      {formatMinorAmount(suggestedRefund, order.currencyCode)})
+                      Refund ({formatMinorAmount(suggestedRefund, order.currencyCode)})
                     </Button>
                   </div>
                 )}

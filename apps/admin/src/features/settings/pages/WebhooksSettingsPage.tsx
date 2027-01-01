@@ -231,7 +231,7 @@ export function WebhooksSettingsPage() {
                 void confirm({
                   title: "Delete Webhook Endpoint",
                   description: `Deleting "${w.url}" immediately stops all event deliveries to this endpoint. This cannot be undone.`,
-                  confirmLabel: "Delete Webhook",
+                  confirmLabel: "Delete",
                   onConfirm: async () => {
                     await deleteMutation.mutateAsync(w.id);
                   },
@@ -300,7 +300,7 @@ export function WebhooksSettingsPage() {
                 onClick={() => flushMutation.mutate()}
               >
                 <Send className="h-3.5 w-3.5" />
-                {flushMutation.isPending ? "Flushing..." : "Flush Pending"}
+                {flushMutation.isPending ? "Flushing..." : "Flush"}
               </Button>
             </PermissionGate>
           </div>

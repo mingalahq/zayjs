@@ -263,7 +263,7 @@ export function DraftOrdersPage() {
                 <div className="flex items-center justify-end gap-1.5">
                   <Button size="sm" disabled={isConverting} onClick={() => void handleConvert(d)}>
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Convert to Order
+                    Convert
                   </Button>
                   <Button
                     size="sm"

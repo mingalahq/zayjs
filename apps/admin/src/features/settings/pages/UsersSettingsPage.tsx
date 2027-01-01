@@ -195,7 +195,7 @@ export function UsersSettingsPage() {
                 void confirm({
                   title: "Remove Staff Account",
                   description: `Remove "${u.email}" from the admin team? Their active sessions will be revoked.`,
-                  confirmLabel: "Remove Staff",
+                  confirmLabel: "Remove",
                   onConfirm: async () => {
                     await deleteUserMutation.mutateAsync(u.id);
                   },
@@ -264,7 +264,7 @@ export function UsersSettingsPage() {
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                  Copy Link
+                  Copy
                 </Button>
               )}
               <Button
@@ -275,7 +275,7 @@ export function UsersSettingsPage() {
                   void confirm({
                     title: "Revoke Invitation",
                     description: `Revoke the pending staff invitation for "${inv.email}"?`,
-                    confirmLabel: "Revoke Invite",
+                    confirmLabel: "Revoke",
                     onConfirm: async () => {
                       await deleteInviteMutation.mutateAsync(inv.id);
                     },
@@ -300,7 +300,7 @@ export function UsersSettingsPage() {
           <PermissionGate permission="settings:manage">
             <Button onClick={() => overlay.open({ type: "invite" })}>
               <MailPlus className="h-4 w-4" />
-              Invite Member
+              Invite
             </Button>
           </PermissionGate>
         }
@@ -324,7 +324,7 @@ export function UsersSettingsPage() {
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
-                Copy Link
+                Copy
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setLatestInvite(null)}>
                 Dismiss
@@ -438,7 +438,7 @@ export function UsersSettingsPage() {
               disabled={updateRolesMutation.isPending || selectedRoles.length === 0}
               onClick={() => void saveRoles()}
             >
-              {updateRolesMutation.isPending ? "Saving..." : "Save Roles"}
+              {updateRolesMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

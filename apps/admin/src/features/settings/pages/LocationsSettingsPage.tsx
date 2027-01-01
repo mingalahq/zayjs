@@ -181,7 +181,7 @@ export function LocationsSettingsPage() {
                 }}
               >
                 <Link2 className="h-3.5 w-3.5" />
-                Manage Channels
+                Manage
               </Button>
               <Button
                 size="sm"
@@ -192,7 +192,7 @@ export function LocationsSettingsPage() {
                   void confirm({
                     title: "Delete Stock Location",
                     description: `Delete "${loc.name}"? Inventory levels linked to this location may be affected.`,
-                    confirmLabel: "Delete Location",
+                    confirmLabel: "Delete",
                     onConfirm: async () => {
                       await deleteLocationAsync(loc.id);
                     },
@@ -326,7 +326,7 @@ export function LocationsSettingsPage() {
               onClick={() => void onLink()}
             >
               <Link2 className="h-3.5 w-3.5" />
-              {linkChannelMutation.isPending ? "Linking..." : "Link Channel"}
+              {linkChannelMutation.isPending ? "Linking..." : "Link"}
             </Button>
           </div>
 

@@ -93,7 +93,7 @@ export function CustomerGroupsPage() {
               onClick={() => openOverlay({ type: "assign", group: g })}
             >
               <UserPlus className="h-3.5 w-3.5" />
-              Add Customer
+              Assign
             </Button>
           </PermissionGate>
         ),

@@ -89,7 +89,7 @@ export function OrderInvoiceDrawer({ open, onClose, order, storeName }: OrderInv
             onClick={() => void handleExport("print")}
           >
             <Printer className="h-4 w-4" />
-            {exporting === "print" ? "Preparing..." : "Print PDF"}
+            {exporting === "print" ? "Preparing..." : "Print"}
           </Button>
           <Button
             type="button"
@@ -97,7 +97,7 @@ export function OrderInvoiceDrawer({ open, onClose, order, storeName }: OrderInv
             onClick={() => void handleExport("download")}
           >
             <Download className="h-4 w-4" />
-            {exporting === "download" ? "Generating..." : "Download PDF"}
+            {exporting === "download" ? "Generating..." : "Download"}
           </Button>
         </>
       }

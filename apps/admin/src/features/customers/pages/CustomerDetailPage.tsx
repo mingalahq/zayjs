@@ -132,7 +132,7 @@ function CustomerAddressesCard({
         <PermissionGate permission="customers:write">
           <Button size="sm" onClick={onAddAddress}>
             <Plus className="h-3.5 w-3.5" />
-            Add Address
+            Add
           </Button>
         </PermissionGate>
       </div>
@@ -393,7 +393,7 @@ export function CustomerDetailPage() {
     void confirm({
       title: "Delete customer?",
       description: `${displayName} and their saved addresses will be permanently removed.`,
-      confirmLabel: "Delete Customer",
+      confirmLabel: "Delete",
       variant: "danger",
       onConfirm: async () => {
         await deleteMutation.mutateAsync();
@@ -414,7 +414,7 @@ export function CustomerDetailPage() {
         <PermissionGate permission="customers:write">
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Button variant="secondary" onClick={() => overlay.open({ type: "edit" })}>
-              Edit Customer
+              Edit
             </Button>
             <Button variant="danger" disabled={deleteMutation.isPending} onClick={handleDelete}>
               <Trash2 className="h-4 w-4" />

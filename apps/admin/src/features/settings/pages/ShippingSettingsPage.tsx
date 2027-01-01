@@ -233,7 +233,7 @@ export function ShippingSettingsPage() {
                     }
                   >
                     <Globe className="h-3.5 w-3.5" />
-                    Add Service Zone
+                    Add
                   </Button>
                   <Button
                     size="sm"
@@ -244,7 +244,7 @@ export function ShippingSettingsPage() {
                       void confirm({
                         title: "Delete Fulfillment Set",
                         description: `Delete "${fulfillmentSet.name}" and its service zones and shipping options?`,
-                        confirmLabel: "Delete Set",
+                        confirmLabel: "Delete",
                         onConfirm: async () => {
                           await deleteSetMutation.mutateAsync(fulfillmentSet.id);
                         },
@@ -288,7 +288,7 @@ export function ShippingSettingsPage() {
                             }
                           >
                             <Plus className="h-3.5 w-3.5" />
-                            Add Option
+                            Add
                           </Button>
                           <Button
                             size="sm"
@@ -299,7 +299,7 @@ export function ShippingSettingsPage() {
                               void confirm({
                                 title: "Delete Service Zone",
                                 description: `Delete service zone "${zone.name}" and its shipping options?`,
-                                confirmLabel: "Delete Zone",
+                                confirmLabel: "Delete",
                                 onConfirm: async () => {
                                   await deleteZoneMutation.mutateAsync({
                                     fulfillmentSetId: fulfillmentSet.id,
@@ -341,7 +341,7 @@ export function ShippingSettingsPage() {
                                     void confirm({
                                       title: "Delete Shipping Option",
                                       description: `Delete shipping option "${opt.name}"?`,
-                                      confirmLabel: "Delete Option",
+                                      confirmLabel: "Delete",
                                       onConfirm: async () => {
                                         await deleteOptionMutation.mutateAsync(opt.id);
                                       },
@@ -409,7 +409,7 @@ export function ShippingSettingsPage() {
                 disabled={createProfileMutation.isPending}
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Profile
+                Add
               </Button>
             </form>
           </PermissionGate>
@@ -451,7 +451,7 @@ export function ShippingSettingsPage() {
                         void confirm({
                           title: "Delete Shipping Profile",
                           description: `Delete shipping profile "${p.name}"?`,
-                          confirmLabel: "Delete Profile",
+                          confirmLabel: "Delete",
                           onConfirm: async () => {
                             await deleteProfileMutation.mutateAsync(p.id);
                           },

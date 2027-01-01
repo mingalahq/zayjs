@@ -77,7 +77,7 @@ export function AssignCustomerDrawer({
             Cancel
           </Button>
           <Button disabled={!selectedCustomer || isPending} onClick={() => void handleAssign()}>
-            {isPending ? "Assigning..." : "Assign Customer"}
+            {isPending ? "Assigning..." : "Assign"}
           </Button>
         </>
       }

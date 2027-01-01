@@ -31,7 +31,7 @@ export function OrderPaymentCard({
           {canWrite && order.paymentStatus === "authorized" && (
             <Button size="sm" disabled={isCapturing} onClick={onCapture}>
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Capture Payment
+              Capture
             </Button>
           )}
           {canWrite &&

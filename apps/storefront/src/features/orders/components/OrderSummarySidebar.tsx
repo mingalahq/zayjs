@@ -87,7 +87,7 @@ export function OrderSummarySidebar({ order }: { order: OrderDTO }) {
             size="lg"
             className="w-full"
           >
-            Continue shopping
+            Continue
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
@@ -97,7 +97,7 @@ export function OrderSummarySidebar({ order }: { order: OrderDTO }) {
             variant="secondary"
             className="w-full"
           >
-            View my orders
+            View
           </Button>
         </div>
       </Card>

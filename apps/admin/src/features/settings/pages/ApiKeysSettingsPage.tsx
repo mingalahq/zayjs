@@ -213,7 +213,7 @@ export function ApiKeysSettingsPage() {
               <PermissionGate permission="settings:manage">
                 <Button size="sm" variant="secondary" onClick={() => openChannelDrawer(k)}>
                   <Link2 className="h-3.5 w-3.5" />
-                  Manage Channels
+                  Manage
                 </Button>
               </PermissionGate>
             )}
@@ -239,7 +239,7 @@ export function ApiKeysSettingsPage() {
                     void confirm({
                       title: "Revoke API Key",
                       description: `Revoking "${k.title}" immediately invalidates all clients using this key. This cannot be undone.`,
-                      confirmLabel: "Revoke Key",
+                      confirmLabel: "Revoke",
                       onConfirm: async () => {
                         await revokeKeyAsync(k.id);
                       },
@@ -359,7 +359,7 @@ export function ApiKeysSettingsPage() {
               form="api-key-channels-form"
               disabled={syncChannelsMutation.isPending}
             >
-              {syncChannelsMutation.isPending ? "Saving..." : "Save Channels"}
+              {syncChannelsMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

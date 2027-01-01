@@ -10,7 +10,7 @@ function getAuthHeading(mode: AuthPanelState["mode"]): string {
   }
 
   if (mode === "signup") {
-    return "Create account";
+    return "Register";
   }
 
   return "Reset password";
@@ -37,7 +37,7 @@ function getAuthSubmitLabel(mode: AuthPanelState["mode"], isPending: boolean): s
     return "Sign in";
   }
 
-  return "Create account";
+  return "Register";
 }
 
 export function AuthPanel({ auth }: { auth: AuthPanelState }) {
@@ -80,7 +80,7 @@ export function AuthPanel({ auth }: { auth: AuthPanelState }) {
             <Input type="email" {...forgotForm.register("email")} placeholder="you@example.com" />
           </Field>
           <Button type="submit" size="lg" className="w-full" disabled={forgotMutation.isPending}>
-            {forgotMutation.isPending ? "Sending..." : "Send reset link"}
+            {forgotMutation.isPending ? "Sending..." : "Send"}
           </Button>
         </form>
       );

@@ -30,7 +30,7 @@ export function LoginPage() {
     },
   });
 
-  const idleLabel = isInitialSetup ? "Create Super Admin & Continue" : "Sign In";
+  const idleLabel = isInitialSetup ? "Create" : "Sign In";
   const submittingLabel = isInitialSetup ? "Creating account..." : "Signing in...";
   const submitLabel = isSubmitting ? submittingLabel : idleLabel;
 

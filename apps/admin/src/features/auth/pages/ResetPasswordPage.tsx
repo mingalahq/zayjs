@@ -53,7 +53,7 @@ export function ResetPasswordPage() {
               variant="secondary"
               className="w-full"
             >
-              Request new link
+              Request
             </Button>
           </div>
         ) : (
@@ -75,7 +75,7 @@ export function ResetPasswordPage() {
               />
             </Field>
             <Button type="submit" disabled={isSubmitting} className="w-full">
-              {isSubmitting ? "Updating..." : "Update Password"}
+              {isSubmitting ? "Updating..." : "Update"}
             </Button>
           </form>
         )}

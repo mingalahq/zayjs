@@ -307,7 +307,7 @@ export function InventoryPage() {
                 variant="secondary"
                 onClick={() => openOverlay({ type: "level", item })}
               >
-                Set Stock
+                Edit
               </Button>
               <Button
                 size="sm"

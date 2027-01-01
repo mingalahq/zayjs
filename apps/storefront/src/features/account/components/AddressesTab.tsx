@@ -58,7 +58,7 @@ export function AddressesTab({
           action={
             <Button size="sm" onClick={openNewAddressModal}>
               <Plus className="h-3.5 w-3.5" />
-              Add address
+              Add
             </Button>
           }
         />
@@ -126,7 +126,7 @@ export function AddressesTab({
           </div>
           <Button size="sm" onClick={openNewAddressModal}>
             <Plus className="h-3.5 w-3.5" />
-            Add address
+            Add
           </Button>
         </div>
 
@@ -136,7 +136,7 @@ export function AddressesTab({
       <DialogModal
         open={addressModalOpen}
         onClose={() => !saveAddressMutation.isPending && setAddressModalOpen(false)}
-        ariaLabel={editingAddress ? "Edit address" : "Add address"}
+        ariaLabel={editingAddress ? "Edit address" : "Add"}
         className="max-w-md"
       >
         <form
@@ -228,7 +228,7 @@ export function AddressesTab({
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={saveAddressMutation.isPending}>
-              {saveAddressMutation.isPending ? "Saving..." : "Save address"}
+              {saveAddressMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </div>
         </form>

@@ -301,7 +301,7 @@ export function OrderDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={() => overlay.open({ kind: "invoice" })}>
             <FileText className="h-4 w-4" />
-            View Invoice
+            View
           </Button>
           {canCancelOrder && (
             <Button
@@ -320,7 +320,7 @@ export function OrderDetailPage() {
               }}
             >
               <XCircle className="h-4 w-4 text-rose-500" />
-              Cancel Order
+              Cancel
             </Button>
           )}
         </div>

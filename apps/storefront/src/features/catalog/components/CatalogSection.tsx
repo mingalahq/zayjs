@@ -148,7 +148,7 @@ export function CatalogSection({
               disabled={productsQuery.isFetchingNextPage}
               onClick={() => void productsQuery.fetchNextPage()}
             >
-              {productsQuery.isFetchingNextPage ? "Loading..." : "Load more"}
+              {productsQuery.isFetchingNextPage ? "Loading..." : "Load"}
             </Button>
             <p className="text-xs tabular-nums text-neutral-500">
               Showing {visibleProducts.length} of {totalCount} products

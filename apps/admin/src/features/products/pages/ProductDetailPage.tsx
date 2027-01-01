@@ -173,7 +173,7 @@ export function ProductDetailPage() {
     void confirm({
       title: "Delete Product",
       description: `Delete "${product.title}" and all its variants? This cannot be undone.`,
-      confirmLabel: "Delete Product",
+      confirmLabel: "Delete",
       onConfirm: async () => {
         await deleteMutation.mutateAsync();
         navigate(ROUTES.products);
@@ -204,7 +204,7 @@ export function ProductDetailPage() {
             disabled={!canWrite}
             onClick={() => overlay.open({ type: "edit" })}
           >
-            Edit Details
+            Edit
           </Button>
           <Button
             variant="danger"
@@ -271,7 +271,7 @@ export function ProductDetailPage() {
               onClick={() => overlay.open({ type: "add-variant" })}
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Variant
+              Add
             </Button>
           </div>
 
@@ -311,7 +311,7 @@ export function ProductDetailPage() {
                         onClick={() => overlay.open({ type: "variant-prices", variant: v })}
                       >
                         <DollarSign className="h-3.5 w-3.5" />
-                        Edit Prices
+                        Edit
                       </Button>
                     </div>
                   </div>

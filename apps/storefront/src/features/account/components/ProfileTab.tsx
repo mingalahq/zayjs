@@ -56,7 +56,7 @@ export function ProfileTab({
 
           <div className="pt-1">
             <Button type="submit" disabled={profileMutation.isPending}>
-              {profileMutation.isPending ? "Saving..." : "Save profile"}
+              {profileMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </div>
         </form>

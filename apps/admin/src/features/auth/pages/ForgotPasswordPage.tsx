@@ -52,7 +52,7 @@ export function ForgotPasswordPage() {
               />
             </Field>
             <Button type="submit" disabled={isSubmitting} className="w-full">
-              {isSubmitting ? "Sending..." : "Send Reset Link"}
+              {isSubmitting ? "Sending..." : "Send"}
             </Button>
           </form>
         )}
