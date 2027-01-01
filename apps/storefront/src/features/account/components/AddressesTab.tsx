@@ -52,18 +52,16 @@ export function AddressesTab({
 
     if (addresses.length === 0) {
       return (
-        <Card>
-          <EmptyState
-            title="No saved addresses"
-            description="Add a shipping address for faster checkout."
-            action={
-              <Button size="sm" onClick={openNewAddressModal}>
-                <Plus className="h-3.5 w-3.5" />
-                Add address
-              </Button>
-            }
-          />
-        </Card>
+        <EmptyState
+          title="No saved addresses"
+          description="Add a shipping address for faster checkout."
+          action={
+            <Button size="sm" onClick={openNewAddressModal}>
+              <Plus className="h-3.5 w-3.5" />
+              Add address
+            </Button>
+          }
+        />
       );
     }
 

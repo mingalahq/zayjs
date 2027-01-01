@@ -327,17 +327,15 @@ export function CheckoutView() {
     return (
       <main className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6 sm:pb-20 sm:pt-4">
         <h1 className="sr-only">Checkout</h1>
-        <Card>
-          <EmptyState
-            title="Your bag is empty"
-            description="Add items from the catalog before checkout."
-            action={
-              <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
-                Browse catalog
-              </Button>
-            }
-          />
-        </Card>
+        <EmptyState
+          title="Your bag is empty"
+          description="Add items from the catalog before checkout."
+          action={
+            <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
+              Browse catalog
+            </Button>
+          }
+        />
       </main>
     );
   }

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@zay/ui/tokens.css";
 @source "../../../../packages/ui/src";
 
 @theme inline {

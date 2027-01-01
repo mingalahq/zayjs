@@ -37,17 +37,15 @@ export function OrdersTab({
 
     if (orders.length === 0) {
       return (
-        <Card>
-          <EmptyState
-            title="No orders yet"
-            description="Orders placed with your account appear here."
-            action={
-              <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
-                Browse catalog
-              </Button>
-            }
-          />
-        </Card>
+        <EmptyState
+          title="No orders yet"
+          description="Orders placed with your account appear here."
+          action={
+            <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
+              Browse catalog
+            </Button>
+          }
+        />
       );
     }
 

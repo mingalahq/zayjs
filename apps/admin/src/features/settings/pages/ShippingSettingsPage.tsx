@@ -186,20 +186,18 @@ export function ShippingSettingsPage() {
 
     if (sets.length === 0) {
       return (
-        <Card>
-          <EmptyState
-            title="No fulfillment sets configured"
-            description="Add service zones and checkout shipping rates."
-            action={
-              <PermissionGate permission="settings:manage">
-                <Button onClick={() => overlay.open({ type: "create-set" })}>
-                  <Plus className="h-4 w-4" />
-                  New Fulfillment Set
-                </Button>
-              </PermissionGate>
-            }
-          />
-        </Card>
+        <EmptyState
+          title="No fulfillment sets configured"
+          description="Add service zones and checkout shipping rates."
+          action={
+            <PermissionGate permission="settings:manage">
+              <Button onClick={() => overlay.open({ type: "create-set" })}>
+                <Plus className="h-4 w-4" />
+                New Fulfillment Set
+              </Button>
+            </PermissionGate>
+          }
+        />
       );
     }
 
