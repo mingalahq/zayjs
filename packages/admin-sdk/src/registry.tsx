@@ -17,6 +17,17 @@ import type {
   ReactAdminWidget,
 } from "./types.js";
 
+interface WidgetBoundaryProps {
+  widgetId: string;
+  zone: AdminZoneName;
+  resetKey?: unknown;
+  children: ReactNode;
+}
+
+interface WidgetBoundaryState {
+  hasError: boolean;
+}
+
 const DEFAULT_WIDGET_ORDER = 100;
 
 const DEFAULT_REGISTRY_CONTEXT: PluginRegistryContextValue = {
@@ -182,17 +193,6 @@ export function useAdminRoutes(): ReactAdminRoute[] {
   return useMemo(() => collectAdminRoutes(extensions, permissions), [extensions, permissions]);
 }
 
-interface WidgetBoundaryProps {
-  widgetId: string;
-  zone: AdminZoneName;
-  resetKey?: unknown;
-  children: ReactNode;
-}
-
-interface WidgetBoundaryState {
-  hasError: boolean;
-}
-
 class WidgetBoundary extends Component<WidgetBoundaryProps, WidgetBoundaryState> {
   constructor(props: WidgetBoundaryProps) {
     super(props);
@@ -307,5 +307,7 @@ export function PluginSlot<TContext = Record<string, unknown>>({
 }
 
 export const defineModuleAdminExtension = defineAdminExtension;
+
 export const ModuleRegistryProvider = PluginRegistryProvider;
+
 export const ModuleSlot = PluginSlot;

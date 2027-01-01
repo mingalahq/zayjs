@@ -8,11 +8,6 @@ import { type ConnectionOptions, type Job, Queue, Worker } from "bullmq";
 import { parseRedisConnectionOptions } from "./connection.js";
 import { defaultQueueLogger, type QueueLogger } from "./logger.js";
 
-export const WEBHOOK_QUEUE_NAME = "zay-webhooks";
-
-/** Failed webhook jobs stay inspectable and replayable in the DLQ for 30 days. */
-const FAILED_JOB_RETENTION_SECONDS = 30 * 24 * 60 * 60;
-
 export interface BullMQOutboxQueueOptions {
   redisUrl: string;
   queueName?: string;
@@ -22,6 +17,11 @@ export interface BullMQOutboxQueueOptions {
   concurrency?: number;
   logger?: QueueLogger;
 }
+
+export const WEBHOOK_QUEUE_NAME = "zay-webhooks";
+
+/** Failed webhook jobs stay inspectable and replayable in the DLQ for 30 days. */
+const FAILED_JOB_RETENTION_SECONDS = 30 * 24 * 60 * 60;
 
 /**
  * BullMQ-backed distributed queue & worker for Event Outbox webhook delivery.

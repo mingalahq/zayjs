@@ -5,9 +5,9 @@ import { BadRequestError, ValidationError, ZayHttpError, parseJsonBody } from "#
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import { base64UploadSchema } from "./platform-schemas.js";
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-
 type AllowedImageMime = "image/png" | "image/jpeg" | "image/webp" | "image/avif" | "image/gif";
+
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 const EXTENSION_TO_MIME: Record<string, AllowedImageMime> = {
   ".png": "image/png",

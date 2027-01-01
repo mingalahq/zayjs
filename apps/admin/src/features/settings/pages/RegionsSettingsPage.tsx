@@ -14,6 +14,8 @@ import { useListParams } from "@/shared/hooks/useListParams";
 import { useRegionMutations, useRegionsList } from "../hooks/useSettings";
 import { type RegionFormValues, regionFormSchema } from "../schemas/settings-schema";
 
+type RegionOverlay = { type: "create" } | { type: "edit"; region: RegionDTO };
+
 function buildRegionCountries(iso2Codes: string[]) {
   return iso2Codes
     .map((raw) => raw.trim().toLowerCase().slice(0, 2))
@@ -25,8 +27,6 @@ function buildRegionCountries(iso2Codes: string[]) {
       return { iso2, iso3: preset?.iso3, name, displayName: name };
     });
 }
-
-type RegionOverlay = { type: "create" } | { type: "edit"; region: RegionDTO };
 
 export function RegionsSettingsPage() {
   const confirm = useConfirm();

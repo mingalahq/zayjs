@@ -1,3 +1,26 @@
+export interface ProxyEnvConfig {
+  readonly isProduction: boolean;
+  readonly serverUrl?: string;
+  readonly publishableKey?: string;
+  /**
+   * Optional lowercase HTTP header name injected by a trusted reverse proxy
+   * (e.g. `"x-real-ip"` behind Nginx/Caddy, or `"cf-connecting-ip"` behind Cloudflare).
+   * When unset, proxies fall back to the direct socket peer address.
+   */
+  readonly trustProxyIpHeader?: string;
+}
+
+interface BrowserLocationLike {
+  protocol?: string;
+  hostname?: string;
+}
+
+interface GlobalWithWindow {
+  window?: {
+    location?: BrowserLocationLike;
+  };
+}
+
 /**
  * Browser-safe runtime URL helpers (zero Node.js imports, zero secret access).
  * Safe to import from Vite (Admin) and Next.js Client/Server Components (Storefront).
@@ -31,29 +54,6 @@ export const ADMIN_DEFAULTS = {
   currencyCode: STOREFRONT_DEFAULTS.currencyCode,
   checklistDismissedKey: "zay_admin_checklist_dismissed",
 } as const;
-
-interface BrowserLocationLike {
-  protocol?: string;
-  hostname?: string;
-}
-
-interface GlobalWithWindow {
-  window?: {
-    location?: BrowserLocationLike;
-  };
-}
-
-export interface ProxyEnvConfig {
-  readonly isProduction: boolean;
-  readonly serverUrl?: string;
-  readonly publishableKey?: string;
-  /**
-   * Optional lowercase HTTP header name injected by a trusted reverse proxy
-   * (e.g. `"x-real-ip"` behind Nginx/Caddy, or `"cf-connecting-ip"` behind Cloudflare).
-   * When unset, proxies fall back to the direct socket peer address.
-   */
-  readonly trustProxyIpHeader?: string;
-}
 
 export function formatHostWithPort(
   protocol: "http:" | "https:",

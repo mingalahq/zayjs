@@ -50,6 +50,38 @@ import {
   taxRegions,
 } from "./schemas/index.js";
 
+interface SeededProductSummary {
+  productId: string;
+  variantId: string;
+  priceSetId: string;
+  title: string;
+  variantTitle: string;
+  sku: string;
+  pricesByCurrency: Record<string, number>;
+}
+
+interface SeededCustomerSummary {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  city: string;
+  countryCode: string;
+}
+
+interface SeededRegionSummary {
+  id: string;
+  currencyCode: string;
+  iso2: string;
+}
+
+interface OrderSeedDeps {
+  defaultChannelId: string;
+  regions: SeededRegionSummary[];
+  customers: SeededCustomerSummary[];
+  products: SeededProductSummary[];
+}
+
 type Db = ZayDbClient<typeof allCoreTables>["db"];
 
 const SEED_CURRENCIES = [
@@ -350,31 +382,6 @@ const VARIANT_EDITIONS = [
   "Navy / S",
   "Sand / M",
 ] as const;
-
-interface SeededProductSummary {
-  productId: string;
-  variantId: string;
-  priceSetId: string;
-  title: string;
-  variantTitle: string;
-  sku: string;
-  pricesByCurrency: Record<string, number>;
-}
-
-interface SeededCustomerSummary {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  city: string;
-  countryCode: string;
-}
-
-interface SeededRegionSummary {
-  id: string;
-  currencyCode: string;
-  iso2: string;
-}
 
 async function seedCurrenciesAndRegions(db: Db): Promise<SeededRegionSummary[]> {
   for (const cur of SEED_CURRENCIES) {
@@ -958,13 +965,6 @@ function resolveSeedOrderStatuses(index: number): {
     fulfillmentStatus: "canceled",
     fulfilledRatio: 0,
   };
-}
-
-interface OrderSeedDeps {
-  defaultChannelId: string;
-  regions: SeededRegionSummary[];
-  customers: SeededCustomerSummary[];
-  products: SeededProductSummary[];
 }
 
 async function insertInChunks<T>(

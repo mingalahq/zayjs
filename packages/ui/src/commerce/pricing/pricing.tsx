@@ -20,6 +20,23 @@ export interface PriceDisplayProps {
   className?: string;
 }
 
+export interface DiscountBadgeProps {
+  /** Rounded to a whole percent. Zero, negative, and non-finite values render nothing. */
+  percentage?: number;
+  label?: string;
+  className?: string;
+}
+
+export interface CurrencyInputProps
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange"> {
+  /** Defaults to `$` only when `currencyCode` is unset or `USD`. */
+  currencySymbol?: string;
+  currencyCode?: string;
+  value?: string;
+  onValueChange?: (value: string) => void;
+  invalid?: boolean;
+}
+
 const PRICE_SIZE_CLASSES = {
   sm: "text-xs",
   md: "text-sm",
@@ -53,13 +70,6 @@ export function PriceDisplay({
   );
 }
 
-export interface DiscountBadgeProps {
-  /** Rounded to a whole percent. Zero, negative, and non-finite values render nothing. */
-  percentage?: number;
-  label?: string;
-  className?: string;
-}
-
 export function DiscountBadge({ percentage, label, className }: DiscountBadgeProps) {
   let text = label ?? "Sale";
 
@@ -78,16 +88,6 @@ export function DiscountBadge({ percentage, label, className }: DiscountBadgePro
       {text}
     </Badge>
   );
-}
-
-export interface CurrencyInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange"> {
-  /** Defaults to `$` only when `currencyCode` is unset or `USD`. */
-  currencySymbol?: string;
-  currencyCode?: string;
-  value?: string;
-  onValueChange?: (value: string) => void;
-  invalid?: boolean;
 }
 
 export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(

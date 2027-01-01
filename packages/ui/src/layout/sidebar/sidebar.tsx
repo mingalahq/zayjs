@@ -1,6 +1,11 @@
 import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { cn } from "#utils";
 
+export interface SidebarItemProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  active?: boolean;
+  icon?: ReactNode;
+}
+
 export function Sidebar({ className, ...props }: HTMLAttributes<HTMLElement>) {
   return (
     <aside
@@ -46,11 +51,6 @@ export function SidebarGroup({
       </nav>
     </div>
   );
-}
-
-export interface SidebarItemProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
-  active?: boolean;
-  icon?: ReactNode;
 }
 
 export function SidebarItem({

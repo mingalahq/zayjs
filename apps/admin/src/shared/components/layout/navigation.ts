@@ -30,6 +30,13 @@ export interface NavItemConfig {
   children?: Array<{ to: string; label: string }>;
 }
 
+interface CommandPaletteItemConfig {
+  label: string;
+  path: string;
+  group: string;
+  permission?: PermissionString;
+}
+
 export const CORE_NAV_ITEMS: NavItemConfig[] = [
   { to: ROUTES.home, label: "Dashboard", icon: LayoutDashboard },
   {
@@ -180,13 +187,6 @@ export const SETTINGS_NAV_ITEMS: NavItemConfig[] = [
     section: "Developer",
   },
 ];
-
-interface CommandPaletteItemConfig {
-  label: string;
-  path: string;
-  group: string;
-  permission?: PermissionString;
-}
 
 export const COMMAND_PALETTE_ITEMS: readonly CommandPaletteItemConfig[] = [
   { label: "Dashboard", path: ROUTES.home, group: "Core" },

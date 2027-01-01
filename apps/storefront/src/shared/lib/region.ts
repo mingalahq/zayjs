@@ -4,8 +4,6 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { catalogApi, type PublicStoreConfig } from "@/features/catalog/api/catalog-api";
 
-const REGION_COOKIE_NAME = STOREFRONT_DEFAULTS.regionCookieName;
-
 interface ResolvedStoreContext {
   storeName: string;
   store: PublicStoreConfig | null;
@@ -13,6 +11,8 @@ interface ResolvedStoreContext {
   activeRegion: RegionDTO | null;
   activeCurrency: string;
 }
+
+const REGION_COOKIE_NAME = STOREFRONT_DEFAULTS.regionCookieName;
 
 /**
  * Resolves active store currency & region using Admin Store Settings as the source of truth

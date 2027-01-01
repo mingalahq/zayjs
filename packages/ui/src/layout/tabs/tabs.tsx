@@ -10,6 +10,15 @@ export interface TabsProps {
   children: ReactNode;
 }
 
+export interface TabsTriggerProps extends HTMLAttributes<HTMLButtonElement> {
+  value: string;
+  disabled?: boolean;
+}
+
+export interface TabsContentProps extends HTMLAttributes<HTMLDivElement> {
+  value: string;
+}
+
 export function Tabs({ value, defaultValue, onValueChange, className, children }: TabsProps) {
   return (
     <BaseTabs.Root
@@ -39,11 +48,6 @@ export const TabsList = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement
   },
 );
 
-export interface TabsTriggerProps extends HTMLAttributes<HTMLButtonElement> {
-  value: string;
-  disabled?: boolean;
-}
-
 export const TabsTrigger = forwardRef<HTMLButtonElement, TabsTriggerProps>(function TabsTrigger(
   { className, value, disabled, ...props },
   ref,
@@ -61,10 +65,6 @@ export const TabsTrigger = forwardRef<HTMLButtonElement, TabsTriggerProps>(funct
     />
   );
 });
-
-export interface TabsContentProps extends HTMLAttributes<HTMLDivElement> {
-  value: string;
-}
 
 export const TabsContent = forwardRef<HTMLDivElement, TabsContentProps>(function TabsContent(
   { className, value, ...props },

@@ -4,25 +4,6 @@ import { Children, forwardRef, isValidElement, type ReactNode } from "react";
 import { cn } from "#utils";
 import type { ControlSize } from "../input/input.js";
 
-function collectChildLabels(nodes: ReactNode, map: Map<string, ReactNode>): void {
-  Children.forEach(nodes, (node) => {
-    if (!isValidElement(node)) {
-      return;
-    }
-
-    const props = node.props as { value?: unknown; children?: ReactNode };
-
-    if (typeof props.value === "string" && props.children !== undefined) {
-      map.set(props.value, props.children);
-      return;
-    }
-
-    if (props.children !== undefined) {
-      collectChildLabels(props.children, map);
-    }
-  });
-}
-
 export interface SelectOption {
   value: string;
   label: string;
@@ -45,6 +26,32 @@ export interface SelectProps {
   className?: string;
   size?: ControlSize;
   children?: ReactNode;
+}
+
+export interface SelectItemProps {
+  value: string;
+  disabled?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+function collectChildLabels(nodes: ReactNode, map: Map<string, ReactNode>): void {
+  Children.forEach(nodes, (node) => {
+    if (!isValidElement(node)) {
+      return;
+    }
+
+    const props = node.props as { value?: unknown; children?: ReactNode };
+
+    if (typeof props.value === "string" && props.children !== undefined) {
+      map.set(props.value, props.children);
+      return;
+    }
+
+    if (props.children !== undefined) {
+      collectChildLabels(props.children, map);
+    }
+  });
 }
 
 const SIZE_CLASSES: Record<ControlSize, string> = {
@@ -154,13 +161,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
     </BaseSelect.Root>
   );
 });
-
-export interface SelectItemProps {
-  value: string;
-  disabled?: boolean;
-  className?: string;
-  children: ReactNode;
-}
 
 export function SelectItem({ value, disabled, className, children }: SelectItemProps) {
   return (

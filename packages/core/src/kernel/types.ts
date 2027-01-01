@@ -86,16 +86,6 @@ export interface ZayCoreModules {
   auditLog: AuditLogService;
 }
 
-export interface ZayCoreWorkflows {
-  createProducts: ReturnType<typeof buildCreateProductsWorkflow>;
-  completeCart: ReturnType<typeof buildCompleteCartWorkflow>;
-  createFulfillment: ReturnType<typeof buildCreateFulfillmentWorkflow>;
-  shipFulfillment: ReturnType<typeof buildShipFulfillmentWorkflow>;
-  refundPayment: ReturnType<typeof buildRefundPaymentWorkflow>;
-  createOrderExchange: ReturnType<typeof buildCreateOrderExchangeWorkflow>;
-  createOrderClaim: ReturnType<typeof buildCreateOrderClaimWorkflow>;
-}
-
 export interface KernelContainerOptions {
   dbClient: ZayDbClient<Record<string, unknown>>;
   linkStore?: LinkStore;
@@ -182,32 +172,6 @@ export interface ZayKernelInternals {
   readonly webhookRepo: WebhookRepository;
 }
 
-export interface ZayKernel {
-  readonly state: KernelState;
-  readonly config: ZayConfig;
-  readonly app: Hono<ZayHonoEnv>;
-  readonly storeApp: Hono<ZayHonoEnv>;
-  readonly adminApp: Hono<ZayHonoEnv>;
-  readonly providers: ProviderRegistry;
-  readonly workflows: WorkflowEngine;
-  readonly coreWorkflows: ZayCoreWorkflows;
-  readonly createProductsWorkflow: ReturnType<typeof buildCreateProductsWorkflow>;
-  readonly events: DurableEventBus;
-  readonly cron: CronSchedulerLike;
-  readonly workerMode: WorkerMode;
-  readonly queueMode: string;
-  readonly rbac: RbacService;
-  readonly remoteQuery: RemoteQueryEngineLike;
-  readonly customModules: LoadedModuleSummary[];
-  readonly moduleServices: ModuleServiceRegistry;
-  readonly moduleMigrationPlans: ModuleMigrationPlan[];
-  readonly adminExtensions: ModuleAdminMetadata[];
-  readonly plugins: LoadedPluginSummary[];
-  healthCheck(): Promise<void>;
-  start(): Promise<void>;
-  shutdown(): Promise<void>;
-}
-
 export interface RouterBootstrapOptions {
   config: ZayConfig;
   container: KernelContainer;
@@ -252,4 +216,40 @@ export interface DependencySortableOptions<TEntry> {
   getVersion(entry: TEntry): string;
   getDependencies(entry: TEntry): DependencySpec | undefined;
   getOptionalDependencies(entry: TEntry): readonly string[] | undefined;
+}
+
+export interface ZayCoreWorkflows {
+  createProducts: ReturnType<typeof buildCreateProductsWorkflow>;
+  completeCart: ReturnType<typeof buildCompleteCartWorkflow>;
+  createFulfillment: ReturnType<typeof buildCreateFulfillmentWorkflow>;
+  shipFulfillment: ReturnType<typeof buildShipFulfillmentWorkflow>;
+  refundPayment: ReturnType<typeof buildRefundPaymentWorkflow>;
+  createOrderExchange: ReturnType<typeof buildCreateOrderExchangeWorkflow>;
+  createOrderClaim: ReturnType<typeof buildCreateOrderClaimWorkflow>;
+}
+
+export interface ZayKernel {
+  readonly state: KernelState;
+  readonly config: ZayConfig;
+  readonly app: Hono<ZayHonoEnv>;
+  readonly storeApp: Hono<ZayHonoEnv>;
+  readonly adminApp: Hono<ZayHonoEnv>;
+  readonly providers: ProviderRegistry;
+  readonly workflows: WorkflowEngine;
+  readonly coreWorkflows: ZayCoreWorkflows;
+  readonly createProductsWorkflow: ReturnType<typeof buildCreateProductsWorkflow>;
+  readonly events: DurableEventBus;
+  readonly cron: CronSchedulerLike;
+  readonly workerMode: WorkerMode;
+  readonly queueMode: string;
+  readonly rbac: RbacService;
+  readonly remoteQuery: RemoteQueryEngineLike;
+  readonly customModules: LoadedModuleSummary[];
+  readonly moduleServices: ModuleServiceRegistry;
+  readonly moduleMigrationPlans: ModuleMigrationPlan[];
+  readonly adminExtensions: ModuleAdminMetadata[];
+  readonly plugins: LoadedPluginSummary[];
+  healthCheck(): Promise<void>;
+  start(): Promise<void>;
+  shutdown(): Promise<void>;
 }

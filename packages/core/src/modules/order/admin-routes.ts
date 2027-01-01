@@ -44,8 +44,6 @@ import { hydrateOrder, hydrateOrders, type OrderHydrationDeps } from "./order-hy
 import { cancelOrderSchema, capturePaymentSchema } from "./order-schemas.js";
 import { getOrderCancelRestriction, type OrderService } from "./order-service.js";
 
-export { hydrateOrder, hydrateOrders, type OrderHydrationDeps };
-
 export interface OrderAdminRouteDeps {
   orderService: OrderService;
   paymentService: PaymentService;
@@ -67,6 +65,8 @@ export interface OrderAdminRouteDeps {
   /** Secret used to verify signed guest order confirmation tokens on `GET /store/orders/:id`. */
   orderTokenSecret?: string;
 }
+
+export { hydrateOrder, hydrateOrders, type OrderHydrationDeps };
 
 function resolveCapturePaymentId(
   orderPayments: Array<{ id: string }>,

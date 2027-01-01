@@ -6,6 +6,15 @@
  * narrowSymbol/LRU formatting logic from `@zay/utils` are mirrored here.
  */
 
+export interface FormatMinorUnitsOptions {
+  /**
+   * Overrides the currency-derived precision. Values other than whole numbers from 0 to 20
+   * are ignored, because scaling by them would show a wrong amount.
+   */
+  decimalDigits?: number;
+  locale?: string;
+}
+
 /** Currencies whose minor unit is the whole unit (divisor = 1). */
 export const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
   "BIF",
@@ -141,15 +150,6 @@ function isValidPrecision(digits: number | undefined): digits is number {
   return (
     digits !== undefined && Number.isInteger(digits) && digits >= 0 && digits <= MAX_DECIMAL_DIGITS
   );
-}
-
-export interface FormatMinorUnitsOptions {
-  /**
-   * Overrides the currency-derived precision. Values other than whole numbers from 0 to 20
-   * are ignored, because scaling by them would show a wrong amount.
-   */
-  decimalDigits?: number;
-  locale?: string;
 }
 
 /**

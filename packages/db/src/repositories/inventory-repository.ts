@@ -18,18 +18,6 @@ import {
   type ShipmentCommitmentRecord,
 } from "../schemas/inventory.js";
 
-type InventoryExecutor = Pick<
-  NodePgDatabase<Record<string, unknown>>,
-  "select" | "insert" | "update"
->;
-
-interface StockMovementInput {
-  inventoryItemId: string;
-  locationId: string;
-  lineItemId: string;
-  quantity: number;
-}
-
 export interface CommitShipmentInput {
   /** Idempotency key: stock is committed at most once per shipment. */
   shipmentId: string;
@@ -97,6 +85,27 @@ export interface InventoryRepository {
   restoreShipment(shipmentId: string, legacyRecords?: ShipmentCommitmentRecord[]): Promise<boolean>;
 }
 
+type InventoryExecutor = Pick<
+  NodePgDatabase<Record<string, unknown>>,
+  "select" | "insert" | "update"
+>;
+
+interface StockMovementInput {
+  inventoryItemId: string;
+  locationId: string;
+  lineItemId: string;
+  quantity: number;
+}
+
+interface PlannedReservationSplit {
+  inventoryItemId: string;
+  locationId: string;
+  quantity: number;
+  lineItemId?: string | null;
+  allowBackorder: boolean;
+  description?: string;
+}
+
 export class InsufficientInventoryError extends Error {
   readonly inventoryItemId: string;
   readonly locationId: string;
@@ -118,15 +127,6 @@ export class InsufficientInventoryError extends Error {
     this.requested = params.requested;
     this.available = params.available;
   }
-}
-
-interface PlannedReservationSplit {
-  inventoryItemId: string;
-  locationId: string;
-  quantity: number;
-  lineItemId?: string | null;
-  allowBackorder: boolean;
-  description?: string;
 }
 
 function getStockKey(itemId: string, locationId: string): string {

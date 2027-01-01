@@ -1,30 +1,6 @@
 import type { LinkRecord, ModuleEntityDescriptor, ModuleLinkDefinition } from "@zay/types";
 import { sanitizeIdentifier } from "./define-link.js";
 
-export class DuplicateLinkRegistrationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "DuplicateLinkRegistrationError";
-  }
-}
-
-export class AmbiguousLinkError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "AmbiguousLinkError";
-  }
-}
-
-function matchesEntityRef(desc: ModuleEntityDescriptor, ref: string): boolean {
-  const normalized = ref.split(".").map(sanitizeIdentifier).join(".");
-
-  if (normalized.includes(".")) {
-    return `${desc.module}.${desc.entity}` === normalized;
-  }
-
-  return desc.entity === normalized;
-}
-
 export interface LinkLookupOptions {
   /** Maximum number of link rows to read across all given IDs. */
   limit?: number;
@@ -48,6 +24,30 @@ export interface LinkStore {
     rightIds: string[],
     options?: LinkLookupOptions,
   ): Promise<LinkRecord[]>;
+}
+
+export class DuplicateLinkRegistrationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DuplicateLinkRegistrationError";
+  }
+}
+
+export class AmbiguousLinkError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AmbiguousLinkError";
+  }
+}
+
+function matchesEntityRef(desc: ModuleEntityDescriptor, ref: string): boolean {
+  const normalized = ref.split(".").map(sanitizeIdentifier).join(".");
+
+  if (normalized.includes(".")) {
+    return `${desc.module}.${desc.entity}` === normalized;
+  }
+
+  return desc.entity === normalized;
 }
 
 export class LinkRegistry {

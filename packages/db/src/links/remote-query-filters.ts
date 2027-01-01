@@ -1,5 +1,10 @@
 import type { RemoteQueryPagination, RemoteQuerySortOrder } from "@zay/types";
 
+interface FieldSpec {
+  wildcard: boolean;
+  children: Map<string, FieldSpec>;
+}
+
 const FILTER_OPERATORS = new Set([
   "$eq",
   "$ne",
@@ -301,11 +306,6 @@ export function paginateRecords(
   const limit = Math.max(0, pagination.limit);
 
   return records.slice(offset, offset + limit);
-}
-
-interface FieldSpec {
-  wildcard: boolean;
-  children: Map<string, FieldSpec>;
 }
 
 function buildFieldSpec(fields: string[]): FieldSpec {

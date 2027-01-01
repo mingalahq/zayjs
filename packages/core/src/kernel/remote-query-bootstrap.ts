@@ -29,6 +29,13 @@ import type {
 } from "@zay/types";
 import type { ZayCoreModules } from "./types.js";
 
+interface HydratedPushdownOptions {
+  source: DrizzleRemoteQueryAdapterOptions;
+  /** Order used when the request has no sort. */
+  defaultSort?: Record<string, RemoteQuerySortOrder>;
+  findByIds: RemoteQueryAdapter["findByIds"];
+}
+
 /**
  * Adapts strongly-typed domain entity arrays to the generic remote-query record shape
  * without repeating double type assertions across every adapter.
@@ -40,13 +47,6 @@ function toRemoteRecords<T extends object>(items: readonly T[]): Record<string, 
 /** Lists every top-level DTO field; the mapped type fails to compile when one is missing. */
 function dtoFields<T>(fields: Record<keyof T, true>): string[] {
   return Object.keys(fields);
-}
-
-interface HydratedPushdownOptions {
-  source: DrizzleRemoteQueryAdapterOptions;
-  /** Order used when the request has no sort. */
-  defaultSort?: Record<string, RemoteQuerySortOrder>;
-  findByIds: RemoteQueryAdapter["findByIds"];
 }
 
 /**

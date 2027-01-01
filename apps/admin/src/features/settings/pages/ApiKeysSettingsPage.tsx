@@ -26,15 +26,15 @@ import type { ApiKeyWithChannelsDTO } from "../api/settings-api";
 import { useApiKeyMutations, useApiKeysList, useSalesChannelsList } from "../hooks/useSettings";
 import { type ApiKeyFormValues, apiKeyFormSchema } from "../schemas/settings-schema";
 
-const KEY_TYPE_OPTIONS = [
-  { value: "publishable", label: "Publishable (pk_zay_*)" },
-  { value: "secret", label: "Secret (sk_zay_*)" },
-];
-
 type ApiKeyOverlay =
   | { type: "create" }
   | { type: "created"; title: string; token: string }
   | { type: "channels"; apiKey: ApiKeyWithChannelsDTO };
+
+const KEY_TYPE_OPTIONS = [
+  { value: "publishable", label: "Publishable (pk_zay_*)" },
+  { value: "secret", label: "Secret (sk_zay_*)" },
+];
 
 export function ApiKeysSettingsPage() {
   const { toast } = useToast();

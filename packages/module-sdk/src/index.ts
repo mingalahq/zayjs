@@ -10,6 +10,10 @@ import {
 import type { z } from "zod";
 import { type ResponseContextLike, respond } from "./response/index.js";
 
+export type ModuleRouteContextLike = ResponseContextLike & {
+  get(key: "principal"): RbacPrincipal | null | undefined;
+};
+
 /** Must match `version` in `package.json` (enforced by `tests/version.test.ts`). */
 export const ZAY_MODULE_SDK_VERSION = "0.1.0";
 
@@ -111,10 +115,6 @@ export function defineModule<TRouter = unknown, TConfig = Record<string, unknown
     manifest: normalizedManifest,
   };
 }
-
-export type ModuleRouteContextLike = ResponseContextLike & {
-  get(key: "principal"): RbacPrincipal | null | undefined;
-};
 
 /**
  * Framework-agnostic RBAC route guard for custom business module Admin routes.

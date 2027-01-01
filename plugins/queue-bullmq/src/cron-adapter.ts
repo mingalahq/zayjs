@@ -3,8 +3,6 @@ import { type ConnectionOptions, type Job, Queue, Worker } from "bullmq";
 import { parseRedisConnectionOptions } from "./connection.js";
 import { defaultQueueLogger, type QueueLogger } from "./logger.js";
 
-export const CRON_QUEUE_NAME = "zay-cron";
-
 export interface BullMQCronAdapterOptions {
   redisUrl: string;
   queueName?: string;
@@ -12,6 +10,8 @@ export interface BullMQCronAdapterOptions {
   concurrency?: number;
   logger?: QueueLogger;
 }
+
+export const CRON_QUEUE_NAME = "zay-cron";
 
 export class BullMQCronAdapter implements CronQueueAdapter {
   private readonly queueName: string;

@@ -11,6 +11,22 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+/** Stock movement applied for one shipment line at one location. */
+export interface ShipmentCommitmentRecord {
+  inventoryItemId: string;
+  locationId: string;
+  lineItemId: string | null;
+  /** Units shipped. */
+  quantity: number;
+  /** Units released from reservations. */
+  consumedFromReservation: number;
+  /**
+   * Units actually removed from on-hand stock; lower than `quantity` for backorders.
+   * Absent on commitments recorded before this ledger existed.
+   */
+  stockDecremented?: number;
+}
+
 export const inventoryItems = pgTable(
   "inventory_item",
   {
@@ -83,22 +99,6 @@ export const reservationItems = pgTable(
     check("ck_reservation_item_quantity_positive", sql`${table.quantity} > 0`),
   ],
 );
-
-/** Stock movement applied for one shipment line at one location. */
-export interface ShipmentCommitmentRecord {
-  inventoryItemId: string;
-  locationId: string;
-  lineItemId: string | null;
-  /** Units shipped. */
-  quantity: number;
-  /** Units released from reservations. */
-  consumedFromReservation: number;
-  /**
-   * Units actually removed from on-hand stock; lower than `quantity` for backorders.
-   * Absent on commitments recorded before this ledger existed.
-   */
-  stockDecremented?: number;
-}
 
 /**
  * One row per shipment, so the primary key guarantees stock is committed at most once.

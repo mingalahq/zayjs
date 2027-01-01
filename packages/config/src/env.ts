@@ -7,21 +7,8 @@ import {
 import { normalizeOrigin, parseOriginList } from "./origins.js";
 
 export type NodeEnv = "development" | "production" | "test";
+
 export type WorkerMode = "all" | "web" | "worker";
-
-const POSTGRES_PROTOCOLS = ["postgres:", "postgresql:"] as const;
-const REDIS_PROTOCOLS = ["redis:", "rediss:"] as const;
-
-export class ConfigValidationError extends Error {
-  readonly code = "CONFIG_VALIDATION_ERROR" as const;
-  readonly variable?: string;
-
-  constructor(message: string, variable?: string) {
-    super(message);
-    this.name = "ConfigValidationError";
-    this.variable = variable;
-  }
-}
 
 export interface EnvConfig {
   readonly nodeEnv: NodeEnv;
@@ -46,6 +33,21 @@ export interface EnvConfig {
   readonly allowLanOrigins: boolean;
   readonly allowProdSeed: boolean;
   readonly trustProxy: boolean | number | "loopback";
+}
+
+const POSTGRES_PROTOCOLS = ["postgres:", "postgresql:"] as const;
+
+const REDIS_PROTOCOLS = ["redis:", "rediss:"] as const;
+
+export class ConfigValidationError extends Error {
+  readonly code = "CONFIG_VALIDATION_ERROR" as const;
+  readonly variable?: string;
+
+  constructor(message: string, variable?: string) {
+    super(message);
+    this.name = "ConfigValidationError";
+    this.variable = variable;
+  }
 }
 
 function parsePort(value: string | undefined, fallback: number): number {

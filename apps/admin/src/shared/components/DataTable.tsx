@@ -32,13 +32,6 @@ import {
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { getErrorMessage } from "@/shared/lib/format";
 
-type DataTableSortDirection = "asc" | "desc";
-
-interface DataTableSort {
-  key: string;
-  direction: DataTableSortDirection;
-}
-
 export interface DataTableColumn<T> {
   key: string;
   header: string;
@@ -51,6 +44,13 @@ export interface DataTableColumn<T> {
   sortable?: boolean;
   sortValue?: (row: T) => string | number | Date | null | undefined;
   render: (row: T) => ReactNode;
+}
+
+type DataTableSortDirection = "asc" | "desc";
+
+interface DataTableSort {
+  key: string;
+  direction: DataTableSortDirection;
 }
 
 interface FilterPill {
@@ -88,6 +88,13 @@ interface DataTableProps<T> {
   onSortChange?: (sort: DataTableSort) => void;
 }
 
+interface DataTableTruncatedCellProps {
+  children: ReactNode;
+  tooltipText?: string | null;
+  maxWidth?: number;
+  className?: string;
+}
+
 function getReactNodeText(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") {
     return String(node);
@@ -99,13 +106,6 @@ function getReactNodeText(node: ReactNode): string {
     return getReactNodeText(node.props.children);
   }
   return "";
-}
-
-interface DataTableTruncatedCellProps {
-  children: ReactNode;
-  tooltipText?: string | null;
-  maxWidth?: number;
-  className?: string;
 }
 
 function DataTableTruncatedCell({

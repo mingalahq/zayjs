@@ -3,6 +3,11 @@ import type { Context } from "hono";
 import type { ZodType, ZodTypeDef } from "zod";
 import { BadRequestError, ZayHttpError } from "./errors.js";
 
+export interface ParsePaginationOptions {
+  defaultLimit?: number;
+  maxLimit?: number;
+}
+
 export const MUTATING_METHODS: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -47,11 +52,6 @@ async function readJsonPayload(context: Context, allowEmpty: boolean): Promise<u
       code: ZAY_ERROR_CODES.INVALID_JSON,
     });
   }
-}
-
-export interface ParsePaginationOptions {
-  defaultLimit?: number;
-  maxLimit?: number;
 }
 
 export function parsePagination(

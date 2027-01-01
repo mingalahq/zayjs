@@ -9,6 +9,12 @@ export interface PopoverProps {
   children: ReactNode;
 }
 
+export interface PopoverContentProps extends HTMLAttributes<HTMLDivElement> {
+  side?: "top" | "bottom" | "left" | "right";
+  align?: "start" | "center" | "end";
+  sideOffset?: number;
+}
+
 export function Popover({ open, defaultOpen, onOpenChange, children }: PopoverProps) {
   return (
     <BasePopover.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
@@ -18,13 +24,8 @@ export function Popover({ open, defaultOpen, onOpenChange, children }: PopoverPr
 }
 
 export const PopoverTrigger = BasePopover.Trigger;
-export const PopoverClose = BasePopover.Close;
 
-export interface PopoverContentProps extends HTMLAttributes<HTMLDivElement> {
-  side?: "top" | "bottom" | "left" | "right";
-  align?: "start" | "center" | "end";
-  sideOffset?: number;
-}
+export const PopoverClose = BasePopover.Close;
 
 export const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
   function PopoverContent(

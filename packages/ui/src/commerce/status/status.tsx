@@ -1,6 +1,20 @@
 import { Badge, type BadgeVariant } from "#data-display/badge/badge";
 import { cn } from "#utils";
 
+export interface StatusBadgeProps {
+  status: string;
+  className?: string;
+}
+
+export interface StockIndicatorProps {
+  quantity: number;
+  lowStockThreshold?: number;
+  allowBackorder?: boolean;
+  className?: string;
+}
+
+type StockStatus = "in_stock" | "low_stock" | "backorder" | "out_of_stock";
+
 const DOT_CLASSES: Record<BadgeVariant, string> = {
   success: "bg-emerald-500",
   warning: "bg-amber-500",
@@ -41,11 +55,6 @@ export function resolveStatusVariant(status: string): BadgeVariant {
   return STATUS_VARIANT_MAP[status.toLowerCase()] ?? "neutral";
 }
 
-export interface StatusBadgeProps {
-  status: string;
-  className?: string;
-}
-
 export function StatusBadge({ status, className }: StatusBadgeProps) {
   const variant = resolveStatusVariant(status);
   const label = status.replace(/_/g, " ");
@@ -69,15 +78,6 @@ export function PaymentStatus({ status, className }: StatusBadgeProps) {
 export function InventoryStatus({ status, className }: StatusBadgeProps) {
   return <StatusBadge status={status} className={className} />;
 }
-
-export interface StockIndicatorProps {
-  quantity: number;
-  lowStockThreshold?: number;
-  allowBackorder?: boolean;
-  className?: string;
-}
-
-type StockStatus = "in_stock" | "low_stock" | "backorder" | "out_of_stock";
 
 function resolveStockStatus(
   quantity: number,

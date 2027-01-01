@@ -18,6 +18,17 @@ import {
 } from "#http/utils";
 import { nonCriticalError, zayLogger } from "#kernel/logger";
 
+export interface WebhookReconcileResult {
+  handled: boolean;
+  applied?: boolean;
+  duplicate?: boolean;
+  event?: PaymentWebhookEvent;
+  paymentId?: string;
+  paymentCollectionId?: string;
+  collection?: PaymentCollectionDTO | null;
+  reason?: string;
+}
+
 const TERMINAL_PAYMENT_STATUSES = new Set(["canceled", "error", "refunded", "partially_refunded"]);
 const MAX_LOCAL_OPERATION_CACHE = 2_000;
 
@@ -56,17 +67,6 @@ function isDefinitiveProviderRejection(err: unknown): boolean {
   }
 
   return false;
-}
-
-export interface WebhookReconcileResult {
-  handled: boolean;
-  applied?: boolean;
-  duplicate?: boolean;
-  event?: PaymentWebhookEvent;
-  paymentId?: string;
-  paymentCollectionId?: string;
-  collection?: PaymentCollectionDTO | null;
-  reason?: string;
 }
 
 export class PaymentService {

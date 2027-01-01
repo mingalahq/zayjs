@@ -2,8 +2,6 @@ import type { CronJobInfo, CronQueueAdapter, CronSchedulerLike, QueueStatsDTO } 
 import { type ZayLogger, zayLogger } from "#kernel/logger";
 import type { CronSchedulerOptions } from "./types.js";
 
-export const LOCAL_CRON_QUEUE_NAME = "zay-cron";
-
 interface RegisteredCronJob {
   name: string;
   expression: string;
@@ -11,6 +9,8 @@ interface RegisteredCronJob {
   handler: () => Promise<void> | void;
   lastRunAt?: string;
 }
+
+export const LOCAL_CRON_QUEUE_NAME = "zay-cron";
 
 /**
  * Normalizes shorthand cron presets (`@hourly`, `@daily`, etc.) into standard

@@ -19,6 +19,11 @@ import type {
   ToastType,
 } from "./types.js";
 
+interface ToastContextValue {
+  activeDedupeMap: Map<string, string>;
+  defaultTimeout?: number;
+}
+
 export const TOAST_TIMEOUTS: Record<ToastType, number> = {
   success: 4000,
   info: 4000,
@@ -35,11 +40,6 @@ const POSITION_CLASSES: Record<ToastPosition, string> = {
   "bottom-right": "right-4 bottom-4 sm:right-5 sm:bottom-5",
   "bottom-left": "bottom-4 left-4 sm:bottom-5 sm:left-5",
 };
-
-interface ToastContextValue {
-  activeDedupeMap: Map<string, string>;
-  defaultTimeout?: number;
-}
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 

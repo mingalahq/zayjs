@@ -2,11 +2,24 @@ import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "#utils";
 
 export type HeadingTag = "h1" | "h2" | "h3" | "h4";
+
 export type HeadingSize = "xs" | "sm" | "md" | "lg";
 
 export interface HeadingProps extends HTMLAttributes<HTMLHeadingElement> {
   as?: HeadingTag;
   size?: HeadingSize;
+}
+
+export type TextTag = "p" | "span" | "div";
+
+export type TextSize = "xs" | "sm" | "md";
+
+export type TextTone = "default" | "muted" | "subtle" | "mono" | "danger" | "success";
+
+export interface TextProps extends HTMLAttributes<HTMLElement> {
+  as?: TextTag;
+  size?: TextSize;
+  tone?: TextTone;
 }
 
 const HEADING_SIZE_CLASSES: Record<HeadingSize, string> = {
@@ -28,16 +41,6 @@ export const Heading = forwardRef<HTMLHeadingElement, HeadingProps>(function Hea
     </Tag>
   );
 });
-
-export type TextTag = "p" | "span" | "div";
-export type TextSize = "xs" | "sm" | "md";
-export type TextTone = "default" | "muted" | "subtle" | "mono" | "danger" | "success";
-
-export interface TextProps extends HTMLAttributes<HTMLElement> {
-  as?: TextTag;
-  size?: TextSize;
-  tone?: TextTone;
-}
 
 const TEXT_SIZE_CLASSES: Record<TextSize, string> = {
   xs: "text-xs",

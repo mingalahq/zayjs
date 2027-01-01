@@ -9,14 +9,22 @@ import { MUTATING_METHODS } from "#http/utils";
 import { nonCriticalError } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
-const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);
-const PRESERVED_RESPONSE_HEADERS = ["content-type", "location", "etag", "cache-control"] as const;
+export interface IdempotencyMiddlewareOptions {
+  /** Reclaim abandoned `in_progress` locks older than this threshold (default: 60s). */
+  inProgressTimeoutMs?: number;
+  /** Reverse-proxy hop trust configuration for anonymous client IP scoping. */
+  trustProxy?: boolean | number | "loopback";
+}
 
 interface StoredIdempotencyEnvelope {
   __zayIdempotencyEnvelope: true;
   body: unknown;
   headers: Record<string, string>;
 }
+
+const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);
+
+const PRESERVED_RESPONSE_HEADERS = ["content-type", "location", "etag", "cache-control"] as const;
 
 function isStoredEnvelope(value: unknown): value is StoredIdempotencyEnvelope {
   return (
@@ -75,13 +83,6 @@ function resolveScopedIdempotencyKey(
   const digest = createHash("sha256").update(scoped).digest("hex");
 
   return `${actorPrefix.slice(0, 64)}:${digest}`;
-}
-
-export interface IdempotencyMiddlewareOptions {
-  /** Reclaim abandoned `in_progress` locks older than this threshold (default: 60s). */
-  inProgressTimeoutMs?: number;
-  /** Reverse-proxy hop trust configuration for anonymous client IP scoping. */
-  trustProxy?: boolean | number | "loopback";
 }
 
 /**

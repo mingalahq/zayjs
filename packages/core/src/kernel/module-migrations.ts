@@ -13,6 +13,13 @@ import {
   validateModuleSqlScope,
 } from "./module-db-guard.js";
 
+export interface AppliedModuleMigrationRecord {
+  moduleName: string;
+  migrationId: string;
+  checksum: string;
+  appliedAt: string;
+}
+
 const MIGRATION_ADVISORY_LOCK_ID = 74291834;
 
 export class ModuleMigrationError extends Error {
@@ -22,13 +29,6 @@ export class ModuleMigrationError extends Error {
     super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
     this.name = "ModuleMigrationError";
   }
-}
-
-export interface AppliedModuleMigrationRecord {
-  moduleName: string;
-  migrationId: string;
-  checksum: string;
-  appliedAt: string;
 }
 
 export function computeMigrationChecksum(upSql: string): string {

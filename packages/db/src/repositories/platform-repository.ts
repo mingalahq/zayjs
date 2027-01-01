@@ -12,11 +12,6 @@ import { generateEntityId } from "../id.js";
 import { apiKeys, stores } from "../schemas/platform.js";
 import { generatePrefixedToken, hashSecretToken, safeTokenEquals } from "../token-utils.js";
 
-function generateApiToken(type: ApiKeyType): { token: string; redacted: string } {
-  const prefix = type === "publishable" ? "pk_zay_" : "sk_zay_";
-  return generatePrefixedToken(prefix, 20);
-}
-
 export interface PlatformRepository {
   getStore(): Promise<StoreSettingsDTO>;
   updateStore(input: UpdateStoreInput): Promise<StoreSettingsDTO>;
@@ -24,6 +19,11 @@ export interface PlatformRepository {
   findApiKeyByToken(token: string): Promise<ApiKeyDTO | null>;
   createApiKey(input: CreateApiKeyInput, createdBy?: string | null): Promise<ApiKeyDTO>;
   revokeApiKey(id: string): Promise<ApiKeyDTO | null>;
+}
+
+function generateApiToken(type: ApiKeyType): { token: string; redacted: string } {
+  const prefix = type === "publishable" ? "pk_zay_" : "sk_zay_";
+  return generatePrefixedToken(prefix, 20);
 }
 
 export class PostgresPlatformRepository implements PlatformRepository {

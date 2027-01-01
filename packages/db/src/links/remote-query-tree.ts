@@ -5,6 +5,16 @@ import type {
   RemoteQuerySortOrder,
 } from "@zay/types";
 
+export interface LinkTreeNode {
+  /** Linked entity or embedded relation, optionally qualified as `module.entity`. */
+  segment: string;
+  filters?: Record<string, unknown>;
+  sort?: Record<string, RemoteQuerySortOrder>;
+  pagination?: RemoteQueryPagination;
+  fields?: string[];
+  children: Map<string, LinkTreeNode>;
+}
+
 export const DEFAULT_REMOTE_QUERY_LIMITS: RemoteQueryLimits = {
   maxDepth: 5,
   maxLimit: 200,
@@ -49,16 +59,6 @@ export function normalizePagination(pagination: RemoteQueryPagination): RemoteQu
   }
 
   return normalized;
-}
-
-export interface LinkTreeNode {
-  /** Linked entity or embedded relation, optionally qualified as `module.entity`. */
-  segment: string;
-  filters?: Record<string, unknown>;
-  sort?: Record<string, RemoteQuerySortOrder>;
-  pagination?: RemoteQueryPagination;
-  fields?: string[];
-  children: Map<string, LinkTreeNode>;
 }
 
 export function measureLinkTree(

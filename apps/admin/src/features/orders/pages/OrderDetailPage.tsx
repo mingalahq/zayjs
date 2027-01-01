@@ -31,8 +31,18 @@ import {
   useReturnReasons,
 } from "../hooks/useOrders";
 
+type OrderOverlay =
+  | { kind: "invoice" }
+  | { kind: "refund"; amount?: number; reason?: string }
+  | { kind: "fulfill" }
+  | { kind: "return" }
+  | { kind: "receive-return"; orderReturn: OrderReturnDTO }
+  | { kind: "ship"; fulfillment: FulfillmentDTO };
+
 const NON_CANCELABLE_ORDER_STATUSES = new Set(["canceled", "completed", "archived"]);
+
 const NON_CANCELABLE_PAYMENT_STATUSES = new Set(["captured", "partially_refunded", "refunded"]);
+
 const CANCELABLE_FULFILLMENT_STATUSES = new Set(["not_fulfilled", "canceled"]);
 
 function isOrderCancelable(order: OrderDTO): boolean {
@@ -50,14 +60,6 @@ function isOrderCancelable(order: OrderDTO): boolean {
 
   return (order.fulfillments ?? []).every((ful) => ful.status === "canceled");
 }
-
-type OrderOverlay =
-  | { kind: "invoice" }
-  | { kind: "refund"; amount?: number; reason?: string }
-  | { kind: "fulfill" }
-  | { kind: "return" }
-  | { kind: "receive-return"; orderReturn: OrderReturnDTO }
-  | { kind: "ship"; fulfillment: FulfillmentDTO };
 
 function OrderSummaryCard({
   order,

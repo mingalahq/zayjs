@@ -11,7 +11,6 @@ import {
 } from "@zay/utils";
 import { renderPluginFiles } from "./templates.js";
 
-export { NonEmptyTargetDirectoryError };
 export type PluginCliLogger = CliLogger;
 
 export interface CreatePluginOptions {
@@ -29,6 +28,15 @@ export interface CreatePluginResult {
   targetDir: string;
   files: string[];
 }
+
+export interface ParsedPluginArgs {
+  name?: string;
+  targetDir?: string;
+  force: boolean;
+  help: boolean;
+}
+
+export { NonEmptyTargetDirectoryError };
 
 export class InvalidPluginArgumentsError extends Error {
   constructor(message: string) {
@@ -57,13 +65,6 @@ const USAGE = [
   "Example (scoped): npx create-zay-plugin @acme/zay-plugin-stripe ./plugins/stripe",
   "Example (overwrite): npx create-zay-plugin zay-plugin-s3 --force",
 ].join("\n");
-
-export interface ParsedPluginArgs {
-  name?: string;
-  targetDir?: string;
-  force: boolean;
-  help: boolean;
-}
 
 /** Parses raw CLI arguments without touching the filesystem. */
 export function parsePluginArgs(argv: readonly string[]): ParsedPluginArgs {

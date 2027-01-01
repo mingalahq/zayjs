@@ -11,13 +11,7 @@ import {
 } from "@zay/utils";
 import { renderAppFiles } from "./templates.js";
 
-export { NonEmptyTargetDirectoryError };
 export type AppCliLogger = CliLogger;
-
-const SUPPORTED_CURRENCIES = new Set(CURRENCY_OPTIONS.map((option) => option.value));
-const VALID_COUNTRY_REGEX = /^[a-z]{2}$/;
-const DEFAULT_CURRENCY = "usd";
-const DEFAULT_PORT = 9000;
 
 export interface CreateAppOptions {
   /** Store application package name, e.g. `my-store` or `@acme/store`. */
@@ -42,6 +36,27 @@ export interface CreateAppResult {
   targetDir: string;
   files: string[];
 }
+
+export interface ParsedAppArgs {
+  name?: string;
+  targetDir?: string;
+  currency: string;
+  country: string;
+  port: number;
+  redis: boolean;
+  force: boolean;
+  help: boolean;
+}
+
+export { NonEmptyTargetDirectoryError };
+
+const SUPPORTED_CURRENCIES = new Set(CURRENCY_OPTIONS.map((option) => option.value));
+
+const VALID_COUNTRY_REGEX = /^[a-z]{2}$/;
+
+const DEFAULT_CURRENCY = "usd";
+
+const DEFAULT_PORT = 9000;
 
 export class InvalidAppArgumentsError extends Error {
   constructor(message: string) {
@@ -128,17 +143,6 @@ const USAGE = [
   "  npx create-zay-app my-store",
   "  npx create-zay-app yangon-shop --currency mmk --country mm --port 9000 --redis",
 ].join("\n");
-
-export interface ParsedAppArgs {
-  name?: string;
-  targetDir?: string;
-  currency: string;
-  country: string;
-  port: number;
-  redis: boolean;
-  force: boolean;
-  help: boolean;
-}
 
 function requireFlagValue(argv: readonly string[], index: number, message: string): string {
   const next = argv[index + 1];

@@ -2,6 +2,18 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "#utils";
 
+export interface TooltipProps {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children: ReactNode;
+}
+
+export interface TooltipContentProps extends HTMLAttributes<HTMLDivElement> {
+  side?: "top" | "bottom" | "left" | "right";
+  sideOffset?: number;
+}
+
 export function TooltipProvider({
   delay = 300,
   children,
@@ -10,13 +22,6 @@ export function TooltipProvider({
   children: ReactNode;
 }) {
   return <BaseTooltip.Provider delay={delay}>{children}</BaseTooltip.Provider>;
-}
-
-export interface TooltipProps {
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children: ReactNode;
 }
 
 export function Tooltip({ open, defaultOpen, onOpenChange, children }: TooltipProps) {
@@ -28,11 +33,6 @@ export function Tooltip({ open, defaultOpen, onOpenChange, children }: TooltipPr
 }
 
 export const TooltipTrigger = BaseTooltip.Trigger;
-
-export interface TooltipContentProps extends HTMLAttributes<HTMLDivElement> {
-  side?: "top" | "bottom" | "left" | "right";
-  sideOffset?: number;
-}
 
 export const TooltipContent = forwardRef<HTMLDivElement, TooltipContentProps>(
   function TooltipContent({ className, side = "top", sideOffset = 6, children, ...props }, ref) {

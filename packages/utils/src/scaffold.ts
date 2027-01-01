@@ -3,13 +3,13 @@
  * `create-zay-plugin` CLI scaffolders.
  */
 
-export const VALID_NPM_PACKAGE_NAME_REGEX =
-  /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
-
 export interface CliLogger {
   log: (message: string) => void;
   error: (message: string, ...args: unknown[]) => void;
 }
+
+export const VALID_NPM_PACKAGE_NAME_REGEX =
+  /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 
 export class NonEmptyTargetDirectoryError extends Error {
   readonly targetDir: string;

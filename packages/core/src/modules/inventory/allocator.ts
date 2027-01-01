@@ -13,6 +13,22 @@ export interface PrioritizedLocationsInput {
   stockLocationService: StockLocationService;
 }
 
+export interface AllocationLineRequest {
+  variantId: string;
+  quantity: number;
+  lineItemId?: string | null;
+  locationId?: string | null;
+}
+
+export interface BuildAtomicAllocationRequestsInput {
+  items: AllocationLineRequest[];
+  orderedLocationIds: string[];
+  linkRegistry: LinkRegistry;
+  productService?: ProductService;
+  explicitLocationId?: string | null;
+  description?: string;
+}
+
 /**
  * Returns candidate stock location IDs sorted by `SalesChannel <-> StockLocation`
  * priority metadata ascending (`priority ?? 100`), falling back to global stock locations
@@ -48,22 +64,6 @@ export async function resolvePrioritizedLocationIds(
   const allLocations = await input.stockLocationService.list();
 
   return allLocations.map((loc) => loc.id);
-}
-
-export interface AllocationLineRequest {
-  variantId: string;
-  quantity: number;
-  lineItemId?: string | null;
-  locationId?: string | null;
-}
-
-export interface BuildAtomicAllocationRequestsInput {
-  items: AllocationLineRequest[];
-  orderedLocationIds: string[];
-  linkRegistry: LinkRegistry;
-  productService?: ProductService;
-  explicitLocationId?: string | null;
-  description?: string;
 }
 
 function buildAllocationRequestForLine(

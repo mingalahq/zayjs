@@ -1,10 +1,6 @@
 import type { CacheStore } from "@zay/types";
 import { withTimeout } from "./timeout.js";
 
-const SCAN_BATCH_SIZE = 100;
-const DELETE_CHUNK_SIZE = 100;
-const DEFAULT_TTL_MS = 30_000;
-
 export interface RedisLikeClient {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, mode: "PX", ttlMs: number): Promise<unknown>;
@@ -18,6 +14,12 @@ export interface RedisLikeClient {
   ): Promise<[string, string[]]>;
   keys?(pattern: string): Promise<string[]>;
 }
+
+const SCAN_BATCH_SIZE = 100;
+
+const DELETE_CHUNK_SIZE = 100;
+
+const DEFAULT_TTL_MS = 30_000;
 
 /**
  * Distributed Redis CacheStore adapter for multi-instance deployments.

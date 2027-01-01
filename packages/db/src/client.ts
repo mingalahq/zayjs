@@ -3,14 +3,6 @@ import { Pool, type PoolConfig } from "pg";
 import { toPersistenceError } from "./errors.js";
 import { allCoreTables } from "./schemas/index.js";
 
-async function runPoolOperation<T>(operation: () => Promise<T>): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    throw toPersistenceError(error);
-  }
-}
-
 export interface ZayQueryClient {
   query(sql: string, params?: unknown[]): Promise<{ rows: unknown[] }>;
   exec?(sql: string): Promise<void>;
@@ -46,6 +38,14 @@ export interface ZayDbClient<TSchema extends Record<string, unknown> = Record<st
   readonly pool: ZayQueryExecutor;
   readonly db: NodePgDatabase<TSchema>;
   close(): Promise<void>;
+}
+
+async function runPoolOperation<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    throw toPersistenceError(error);
+  }
 }
 
 export function createDbClient<TSchema extends Record<string, unknown> = typeof allCoreTables>(

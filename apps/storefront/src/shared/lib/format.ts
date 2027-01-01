@@ -1,9 +1,6 @@
 import { STOREFRONT_DEFAULTS } from "@zay/config/client";
 import { formatCurrencyAmount, formatPersonName } from "@zay/utils";
 
-export { getErrorMessage } from "@zay/utils";
-export { formatPersonName };
-
 interface FormattableAddress {
   firstName?: string | null;
   lastName?: string | null;
@@ -15,6 +12,10 @@ interface FormattableAddress {
   countryCode?: string | null;
   phone?: string | null;
 }
+
+export { getErrorMessage } from "@zay/utils";
+
+export { formatPersonName };
 
 export function formatAddressLines(addr: FormattableAddress | null | undefined): string[] {
   if (!addr) {

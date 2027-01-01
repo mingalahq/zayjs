@@ -9,6 +9,14 @@ interface ProductImageFallbackProps {
   size?: "card" | "detail";
 }
 
+interface ProductImageProps {
+  src?: string | null;
+  title: string;
+  subtitle?: string;
+  size?: "card" | "detail";
+  imgClassName?: string;
+}
+
 export function ProductImageFallback({
   title,
   subtitle,
@@ -41,14 +49,6 @@ export function ProductImageFallback({
       )}
     </div>
   );
-}
-
-interface ProductImageProps {
-  src?: string | null;
-  title: string;
-  subtitle?: string;
-  size?: "card" | "detail";
-  imgClassName?: string;
 }
 
 export function ProductImage({

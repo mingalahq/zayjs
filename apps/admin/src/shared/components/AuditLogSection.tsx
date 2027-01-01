@@ -7,6 +7,15 @@ import { useAuditLogs } from "@/shared/hooks/useAuditLogs";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { formatDateTime } from "@/shared/lib/format";
 
+interface AuditLogSectionProps {
+  resourceType: AuditResourceType;
+  resourceId?: string;
+  title?: string;
+  emptyMessage?: string;
+  pageSize?: number;
+  enabled?: boolean;
+}
+
 const ACTION_LABELS: Record<string, string> = {
   "price_list.created": "Price list created",
   "price_list.updated": "Price list updated",
@@ -214,15 +223,6 @@ export function AuditLogDiffContent({ log }: { log: AuditLogDTO }) {
       )}
     </div>
   );
-}
-
-interface AuditLogSectionProps {
-  resourceType: AuditResourceType;
-  resourceId?: string;
-  title?: string;
-  emptyMessage?: string;
-  pageSize?: number;
-  enabled?: boolean;
 }
 
 export function AuditLogSection({

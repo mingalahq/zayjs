@@ -10,6 +10,18 @@ export interface DialogProps {
   children: ReactNode;
 }
 
+export interface DialogContentProps extends HTMLAttributes<HTMLDivElement> {
+  showCloseButton?: boolean;
+}
+
+export interface DialogModalProps {
+  open: boolean;
+  onClose: () => void;
+  ariaLabel?: string;
+  className?: string;
+  children: ReactNode;
+}
+
 export function Dialog({ open, defaultOpen, onOpenChange, children }: DialogProps) {
   return (
     <BaseDialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
@@ -19,11 +31,8 @@ export function Dialog({ open, defaultOpen, onOpenChange, children }: DialogProp
 }
 
 export const DialogTrigger = BaseDialog.Trigger;
-export const DialogClose = BaseDialog.Close;
 
-export interface DialogContentProps extends HTMLAttributes<HTMLDivElement> {
-  showCloseButton?: boolean;
-}
+export const DialogClose = BaseDialog.Close;
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(function DialogContent(
   { className, children, showCloseButton = true, ...props },
@@ -75,14 +84,6 @@ export function DialogFooter({ className, ...props }: HTMLAttributes<HTMLDivElem
       {...props}
     />
   );
-}
-
-export interface DialogModalProps {
-  open: boolean;
-  onClose: () => void;
-  ariaLabel?: string;
-  className?: string;
-  children: ReactNode;
 }
 
 /**

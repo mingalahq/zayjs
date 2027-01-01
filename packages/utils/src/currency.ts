@@ -1,3 +1,12 @@
+export interface FormatCurrencyOptions {
+  /**
+   * Overrides the currency-derived minor-unit precision. Values other than whole numbers from
+   * 0 to 20 are ignored, because scaling by them would show a wrong amount.
+   */
+  decimalDigits?: number;
+  locale?: string;
+}
+
 /**
  * Zero-decimal currencies stored in whole units (divisor = 1).
  * Includes MMK per Myanmar e-commerce convention alongside ISO-4217 zero-decimal currencies.
@@ -166,15 +175,6 @@ function isValidPrecision(digits: number | undefined): digits is number {
   return (
     digits !== undefined && Number.isInteger(digits) && digits >= 0 && digits <= MAX_DECIMAL_DIGITS
   );
-}
-
-export interface FormatCurrencyOptions {
-  /**
-   * Overrides the currency-derived minor-unit precision. Values other than whole numbers from
-   * 0 to 20 are ignored, because scaling by them would show a wrong amount.
-   */
-  decimalDigits?: number;
-  locale?: string;
 }
 
 /**

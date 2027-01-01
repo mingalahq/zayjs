@@ -7,12 +7,36 @@
  * `InsufficientInventoryError` stay separate from this hierarchy.
  */
 
+export interface PersistenceErrorOptions {
+  /** PostgreSQL SQLSTATE, Node network `errno` code, or `PERSISTENCE_ERROR`. */
+  code?: string;
+  /** Constraint that rejected the write, when reported by the driver. */
+  constraint?: string;
+  /** Table that rejected the write, when reported by the driver. */
+  table?: string;
+  /** Human-readable driver detail, when reported by the driver. */
+  detail?: string;
+  /** Original driver failure, preserved for logging and debugging. */
+  cause?: unknown;
+}
+
+type PersistenceErrorConstructor = new (
+  message: string,
+  options?: PersistenceErrorOptions,
+) => PersistenceError;
+
 const UNIQUE_VIOLATION = "23505";
+
 const FOREIGN_KEY_VIOLATION = "23503";
+
 const NOT_NULL_VIOLATION = "23502";
+
 const CHECK_VIOLATION = "23514";
+
 const SERIALIZATION_FAILURE = "40001";
+
 const DEADLOCK_DETECTED = "40P01";
+
 const CONNECTION_FAILURE = "08006";
 
 /** SQLSTATE class 08 (connection exception), admin shutdown, and Node network errno codes. */
@@ -34,19 +58,6 @@ const CONNECTION_CODES = new Set([
   "EPIPE",
   "ETIMEDOUT",
 ]);
-
-export interface PersistenceErrorOptions {
-  /** PostgreSQL SQLSTATE, Node network `errno` code, or `PERSISTENCE_ERROR`. */
-  code?: string;
-  /** Constraint that rejected the write, when reported by the driver. */
-  constraint?: string;
-  /** Table that rejected the write, when reported by the driver. */
-  table?: string;
-  /** Human-readable driver detail, when reported by the driver. */
-  detail?: string;
-  /** Original driver failure, preserved for logging and debugging. */
-  cause?: unknown;
-}
 
 /**
  * Base class for every persistence failure surfaced by `@zay/db`.
@@ -124,11 +135,6 @@ export class ConnectionError extends PersistenceError {
     super(message, { ...options, code: options.code ?? CONNECTION_FAILURE });
   }
 }
-
-type PersistenceErrorConstructor = new (
-  message: string,
-  options?: PersistenceErrorOptions,
-) => PersistenceError;
 
 const ERROR_BY_CODE: Readonly<Record<string, PersistenceErrorConstructor>> = {
   [UNIQUE_VIOLATION]: UniqueConstraintViolationError,

@@ -9,6 +9,21 @@ export interface DropdownMenuProps {
   children: ReactNode;
 }
 
+export interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement> {
+  side?: "top" | "bottom" | "left" | "right";
+  align?: "start" | "center" | "end";
+  sideOffset?: number;
+}
+
+export interface DropdownMenuItemProps {
+  onSelect?: () => void;
+  onClick?: () => void;
+  disabled?: boolean;
+  destructive?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
 export function DropdownMenu({ open, defaultOpen, onOpenChange, children }: DropdownMenuProps) {
   return (
     <BaseMenu.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
@@ -18,12 +33,6 @@ export function DropdownMenu({ open, defaultOpen, onOpenChange, children }: Drop
 }
 
 export const DropdownMenuTrigger = BaseMenu.Trigger;
-
-export interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement> {
-  side?: "top" | "bottom" | "left" | "right";
-  align?: "start" | "center" | "end";
-  sideOffset?: number;
-}
 
 export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuContentProps>(
   function DropdownMenuContent(
@@ -53,15 +62,6 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuConten
     );
   },
 );
-
-export interface DropdownMenuItemProps {
-  onSelect?: () => void;
-  onClick?: () => void;
-  disabled?: boolean;
-  destructive?: boolean;
-  className?: string;
-  children: ReactNode;
-}
 
 export function DropdownMenuItem({
   onSelect,

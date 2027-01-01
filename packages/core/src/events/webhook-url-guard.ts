@@ -5,6 +5,12 @@ import { isIP } from "node:net";
 import { isPrivateIpv4, parseIpv4Octets } from "@zay/config";
 import { BadRequestError } from "#http/utils";
 
+export interface SafeWebhookResolution {
+  url: URL;
+  address: string;
+  family: 4 | 6;
+}
+
 const BLOCKED_HOSTNAMES = new Set(["localhost", "metadata.google.internal"]);
 
 const BLOCKED_SUFFIXES = [".localhost", ".local", ".internal"];
@@ -241,12 +247,6 @@ export function assertSafeWebhookUrl(rawUrl: string): URL {
   }
 
   return parsed;
-}
-
-export interface SafeWebhookResolution {
-  url: URL;
-  address: string;
-  family: 4 | 6;
 }
 
 export async function resolveSafeWebhookDestination(

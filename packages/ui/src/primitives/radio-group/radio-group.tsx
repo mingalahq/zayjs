@@ -16,6 +16,15 @@ export interface RadioGroupProps {
   children: ReactNode;
 }
 
+export interface RadioGroupItemProps {
+  value: string;
+  id?: string;
+  label?: ReactNode;
+  description?: string;
+  disabled?: boolean;
+  className?: string;
+}
+
 export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function RadioGroup(
   {
     value,
@@ -55,15 +64,6 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
     </BaseRadioGroup>
   );
 });
-
-export interface RadioGroupItemProps {
-  value: string;
-  id?: string;
-  label?: ReactNode;
-  description?: string;
-  disabled?: boolean;
-  className?: string;
-}
 
 export const RadioGroupItem = forwardRef<HTMLButtonElement, RadioGroupItemProps>(
   function RadioGroupItem({ value, id, label, description, disabled, className }, ref) {

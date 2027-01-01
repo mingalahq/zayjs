@@ -13,6 +13,15 @@ import { resolveClientIp } from "#http/middleware/rate-limit";
 import { zayLogger } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
+export interface AuditActorContext {
+  actorId: string | null;
+  actorEmail: string | null;
+  actorType: AuditActorType;
+  requestId: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+}
+
 const DEFAULT_REDACTED_KEYS = new Set([
   "token",
   "secret",
@@ -163,15 +172,6 @@ export function computeFieldDiff(
   }
 
   return diff;
-}
-
-export interface AuditActorContext {
-  actorId: string | null;
-  actorEmail: string | null;
-  actorType: AuditActorType;
-  requestId: string | null;
-  ipAddress: string | null;
-  userAgent: string | null;
 }
 
 export function extractAuditActor(c: Context<ZayHonoEnv>): AuditActorContext {

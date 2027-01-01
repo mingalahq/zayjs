@@ -5,6 +5,21 @@ import { createRateLimitMiddleware, resolveClientIp } from "#http/middleware/rat
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { KernelContainer } from "./types.js";
 
+export interface KernelRateLimiters {
+  auth: MiddlewareHandler<ZayHonoEnv>;
+  authByAccount: MiddlewareHandler<ZayHonoEnv>;
+  storeCartCreate: MiddlewareHandler<ZayHonoEnv>;
+  storeSearch: MiddlewareHandler<ZayHonoEnv>;
+  checkout: MiddlewareHandler<ZayHonoEnv>;
+  promoApply: MiddlewareHandler<ZayHonoEnv>;
+  paymentSession: MiddlewareHandler<ZayHonoEnv>;
+  paymentWebhook: MiddlewareHandler<ZayHonoEnv>;
+  orderLookup: MiddlewareHandler<ZayHonoEnv>;
+  adminMutation: MiddlewareHandler<ZayHonoEnv>;
+  adminUpload: MiddlewareHandler<ZayHonoEnv>;
+  adminCsvImport: MiddlewareHandler<ZayHonoEnv>;
+}
+
 const TEST_ENV_DEFAULT_RATE_LIMIT_MAX = 1_000;
 
 function resolveRateLimitMax(
@@ -26,21 +41,6 @@ function resolveRateLimitMax(
   }
 
   return prodDefault;
-}
-
-export interface KernelRateLimiters {
-  auth: MiddlewareHandler<ZayHonoEnv>;
-  authByAccount: MiddlewareHandler<ZayHonoEnv>;
-  storeCartCreate: MiddlewareHandler<ZayHonoEnv>;
-  storeSearch: MiddlewareHandler<ZayHonoEnv>;
-  checkout: MiddlewareHandler<ZayHonoEnv>;
-  promoApply: MiddlewareHandler<ZayHonoEnv>;
-  paymentSession: MiddlewareHandler<ZayHonoEnv>;
-  paymentWebhook: MiddlewareHandler<ZayHonoEnv>;
-  orderLookup: MiddlewareHandler<ZayHonoEnv>;
-  adminMutation: MiddlewareHandler<ZayHonoEnv>;
-  adminUpload: MiddlewareHandler<ZayHonoEnv>;
-  adminCsvImport: MiddlewareHandler<ZayHonoEnv>;
 }
 
 export function createKernelRateLimiters(

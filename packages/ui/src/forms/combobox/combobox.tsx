@@ -8,28 +8,6 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { cn } from "#utils";
 
-function resolveSelectedOption(
-  value: string | null | undefined,
-  options: readonly ComboboxOption[],
-  selectedOption?: ComboboxOption | null,
-): ComboboxOption | null | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-
-  const matched = options.find((option) => option.value === value);
-
-  if (matched) {
-    return matched;
-  }
-
-  if (selectedOption && selectedOption.value === value) {
-    return selectedOption;
-  }
-
-  return null;
-}
-
 export interface ComboboxOption {
   value: string;
   label: string;
@@ -60,6 +38,28 @@ export interface ComboboxProps {
   inputClassName?: string;
   "aria-label"?: string;
   className?: string;
+}
+
+function resolveSelectedOption(
+  value: string | null | undefined,
+  options: readonly ComboboxOption[],
+  selectedOption?: ComboboxOption | null,
+): ComboboxOption | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  const matched = options.find((option) => option.value === value);
+
+  if (matched) {
+    return matched;
+  }
+
+  if (selectedOption && selectedOption.value === value) {
+    return selectedOption;
+  }
+
+  return null;
 }
 
 export function Combobox({

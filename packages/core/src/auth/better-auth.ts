@@ -15,6 +15,16 @@ import type {
   ZaySessionUser,
 } from "./types.js";
 
+/**
+ * Configures an isolated Better Auth instance against Zay's PostgreSQL Drizzle client
+ * with its own route prefix, cookie prefix, and user/session tables.
+ */
+export interface ZayAuthInternalOptions extends ZayAuthOptions {
+  enableBearer?: boolean;
+  sessionExpiresIn?: number;
+  sessionUpdateAge?: number;
+}
+
 const DEFAULT_RESET_PASSWORD_NOTIFICATION = {
   admin: {
     template: "admin.password_reset",
@@ -25,16 +35,6 @@ const DEFAULT_RESET_PASSWORD_NOTIFICATION = {
     subject: "Reset your account password",
   },
 } as const;
-
-/**
- * Configures an isolated Better Auth instance against Zay's PostgreSQL Drizzle client
- * with its own route prefix, cookie prefix, and user/session tables.
- */
-export interface ZayAuthInternalOptions extends ZayAuthOptions {
-  enableBearer?: boolean;
-  sessionExpiresIn?: number;
-  sessionUpdateAge?: number;
-}
 
 export function createZayAuth(options: ZayAuthInternalOptions): ZayAuthInstance {
   const env = loadEnv();

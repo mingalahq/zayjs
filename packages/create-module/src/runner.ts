@@ -12,7 +12,6 @@ import {
 } from "@zay/utils";
 import { renderModuleFiles } from "./templates.js";
 
-export { NonEmptyTargetDirectoryError };
 export type ModuleCliLogger = CliLogger;
 
 export interface CreateModuleOptions {
@@ -32,6 +31,16 @@ export interface CreateModuleResult {
   distribution: ModuleDistribution;
   files: string[];
 }
+
+export interface ParsedModuleArgs {
+  name?: string;
+  targetDir?: string;
+  distribution: ModuleDistribution;
+  force: boolean;
+  help: boolean;
+}
+
+export { NonEmptyTargetDirectoryError };
 
 export class InvalidModuleArgumentsError extends Error {
   constructor(message: string) {
@@ -60,14 +69,6 @@ const USAGE = [
   "Example (public package): npx create-zay-module @acme/zay-module-loyalty --public",
   "Example (overwrite): npx create-zay-module restaurant --force",
 ].join("\n");
-
-export interface ParsedModuleArgs {
-  name?: string;
-  targetDir?: string;
-  distribution: ModuleDistribution;
-  force: boolean;
-  help: boolean;
-}
 
 /** Parses raw CLI arguments without touching the filesystem. */
 export function parseModuleArgs(argv: readonly string[]): ParsedModuleArgs {

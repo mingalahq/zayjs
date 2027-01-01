@@ -76,6 +76,8 @@ delete(id: string): Promise<boolean>;
 - Avoid nested ternaries (`style/noNestedTernary`), useless ternaries (`complexity/noUselessTernary`), and inline ternaries inside error constructors or log calls.
 - Keep function cognitive complexity at or below 20 (`complexity/noExcessiveCognitiveComplexity` is an error).
 - Separate distinct logical steps with a single blank line (never consecutive blank lines).
+- Order module declarations consistently: `Imports → Exported interfaces/types → Internal interfaces/types → Module constants → Private helpers → Exported classes/functions/components` (keep value-derived types such as `z.infer` or `ReturnType` directly below their source).
+- Use `interface` for object shapes, DTOs, options, deps, and component props; use `type` for unions, intersections, function signatures, and inferred/utility types.
 
 ---
 

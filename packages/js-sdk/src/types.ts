@@ -48,6 +48,7 @@ export interface ResolvedAuthRuntime {
 }
 
 export type QueryParamValue = string | number | boolean | undefined | null;
+
 export type QueryParams = Record<string, QueryParamValue>;
 
 export interface ZayRequestOptions {
@@ -71,6 +72,13 @@ export interface ZayIdempotencyConfig {
   keyPrefix?: string;
 }
 
+export interface ZayResponseMeta {
+  status: number;
+  headers: Headers;
+  replayed: boolean;
+  requestId?: string;
+}
+
 export interface ZaySDKConfig {
   /** Base URL of the ZayJS server (e.g. `http://localhost:9000` or `https://api.example.com`). */
   baseUrl: string;
@@ -86,11 +94,4 @@ export interface ZaySDKConfig {
   idempotency?: ZayIdempotencyConfig;
   /** Optional default request timeout in milliseconds. */
   timeoutMs?: number;
-}
-
-export interface ZayResponseMeta {
-  status: number;
-  headers: Headers;
-  replayed: boolean;
-  requestId?: string;
 }

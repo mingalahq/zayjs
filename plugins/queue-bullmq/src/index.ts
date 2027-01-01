@@ -8,12 +8,6 @@ import { BullMQOutboxQueue } from "./outbox-queue.js";
 import { RedisRateLimitStore } from "./rate-limit-store.js";
 import { withTimeout } from "./timeout.js";
 
-export * from "./cache-store.js";
-export * from "./connection.js";
-export * from "./cron-adapter.js";
-export * from "./outbox-queue.js";
-export * from "./rate-limit-store.js";
-
 export interface QueueBullMQPluginOptions {
   /** Redis connection URL (e.g. `redis://localhost:6379` or `rediss://...`). */
   redisUrl?: string;
@@ -30,6 +24,16 @@ export interface QueueBullMQPluginOptions {
   /** Optional structured logger (defaults to console). */
   logger?: QueueLogger;
 }
+
+export * from "./cache-store.js";
+
+export * from "./connection.js";
+
+export * from "./cron-adapter.js";
+
+export * from "./outbox-queue.js";
+
+export * from "./rate-limit-store.js";
 
 function assertPositiveInteger(name: string, value: number | undefined): void {
   if (value === undefined) {

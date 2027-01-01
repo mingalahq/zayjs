@@ -11,8 +11,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "@/shared/constants/routes";
 
-const CHECKLIST_DISMISSED_KEY = ADMIN_DEFAULTS.checklistDismissedKey;
-
 interface OnboardingChecklistCardProps {
   storeConfigured: boolean;
   onboardingCompleted?: boolean;
@@ -20,6 +18,8 @@ interface OnboardingChecklistCardProps {
   productsCount: number;
   ordersCount: number;
 }
+
+const CHECKLIST_DISMISSED_KEY = ADMIN_DEFAULTS.checklistDismissedKey;
 
 export function OnboardingChecklistCard({
   storeConfigured,

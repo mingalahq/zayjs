@@ -27,6 +27,8 @@ import {
 } from "../hooks/useSettings";
 import { type CreateWebhookFormValues, createWebhookFormSchema } from "../schemas/settings-schema";
 
+type WebhookOverlay = { type: "create" } | { type: "secret"; webhook: WebhookEndpointDTO };
+
 const WEBHOOK_EVENT_PRESETS = [
   "order.*",
   "order.placed",
@@ -38,8 +40,6 @@ const WEBHOOK_EVENT_PRESETS = [
   "customer.*",
   "*",
 ] as const;
-
-type WebhookOverlay = { type: "create" } | { type: "secret"; webhook: WebhookEndpointDTO };
 
 function parseOutboxStatus(value: string): OutboxStatus | undefined {
   if (value === "pending" || value === "delivered" || value === "failed") {
