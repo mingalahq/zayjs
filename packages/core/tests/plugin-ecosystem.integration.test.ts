@@ -81,7 +81,9 @@ describe("Plugin Ecosystem & CLI Scaffolding", () => {
     const prod = await kernel.workflows.execute(kernel.createProductsWorkflow, {
       title: "Rewardable Tee",
       status: "published",
-      variants: [{ title: "M", prices: [{ currencyCode: "usd", amount: 4000 }] }],
+      variants: [
+        { title: "M", manageInventory: false, prices: [{ currencyCode: "usd", amount: 4000 }] },
+      ],
     });
     const cart = await kernel.modules.cart.create({ regionId: region.id });
     await kernel.modules.cart.addLineItem(cart.id, {

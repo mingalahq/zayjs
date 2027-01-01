@@ -174,11 +174,45 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
     });
   }
 
+  async function reconcileSingleWebhookOrder(
+    orderId: string,
+    order: NonNullable<Awaited<ReturnType<OrderService["findByIds"]>>[number]>,
+    providerId: string,
+    result: Awaited<ReturnType<PaymentService["reconcileWebhookEvent"]>>,
+    collectionStatus: NonNullable<
+      Awaited<ReturnType<PaymentService["reconcileWebhookEvent"]>>["collection"]
+    >["status"],
+  ): Promise<void> {
+    if (!result.applied) {
+      if (result.duplicate && order.paymentStatus !== collectionStatus) {
+        await orderService.updateStatuses(orderId, { paymentStatus: collectionStatus });
+      }
+      return;
+    }
+
+    if (result.event === "failed" || result.event === "canceled") {
+      await reconcileFailedWebhookOrder(orderId, order, providerId, result);
+      return;
+    }
+
+    await orderService.updateStatuses(orderId, { paymentStatus: collectionStatus });
+
+    if (result.event === "captured") {
+      await orderService
+        .addEvent(orderId, {
+          type: "payment.captured",
+          message: `Payment captured via ${providerId} webhook`,
+          metadata: { paymentId: result.paymentId },
+        })
+        .catch((err) => nonCriticalError("payment:routes", err));
+    }
+  }
+
   async function reconcileWebhookLinkedOrders(
     providerId: string,
     result: Awaited<ReturnType<PaymentService["reconcileWebhookEvent"]>>,
   ): Promise<void> {
-    if (!result.handled || !result.applied || !result.paymentCollectionId || !result.collection) {
+    if (!result.handled || !result.paymentCollectionId || !result.collection) {
       return;
     }
 
@@ -192,27 +226,14 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
     for (const orderId of orderIds) {
       const order = orderById.get(orderId);
 
-      if (!order) {
-        continue;
-      }
-
-      if (result.event === "failed" || result.event === "canceled") {
-        await reconcileFailedWebhookOrder(orderId, order, providerId, result);
-        continue;
-      }
-
-      await orderService.updateStatuses(orderId, {
-        paymentStatus: result.collection.status,
-      });
-
-      if (result.event === "captured") {
-        await orderService
-          .addEvent(orderId, {
-            type: "payment.captured",
-            message: `Payment captured via ${providerId} webhook`,
-            metadata: { paymentId: result.paymentId },
-          })
-          .catch((err) => nonCriticalError("payment:routes", err));
+      if (order) {
+        await reconcileSingleWebhookOrder(
+          orderId,
+          order,
+          providerId,
+          result,
+          result.collection.status,
+        );
       }
     }
   }
@@ -225,14 +246,30 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
       headers[key.toLowerCase()] = value;
     });
 
-    const result = await paymentService.reconcileWebhookEvent(providerId, rawBody, headers);
-    await reconcileWebhookLinkedOrders(providerId, result);
+    const result = await paymentService.reconcileWebhookEvent(
+      providerId,
+      rawBody,
+      headers,
+      (appliedResult) => reconcileWebhookLinkedOrders(providerId, appliedResult),
+    );
+
+    if (result.duplicate) {
+      await reconcileWebhookLinkedOrders(providerId, result);
+    }
 
     if (!result.handled && result.reason) {
       zayLogger.warn("[Payment] Payment webhook skipped", {
         providerId,
         reason: result.reason,
       });
+
+      if (result.reason.startsWith("No payment matched")) {
+        return respond.error(c, {
+          status: 404,
+          code: "PAYMENT_NOT_FOUND",
+          message: "Payment record not found yet; retry webhook delivery.",
+        });
+      }
     }
 
     return respond.ok(c, {

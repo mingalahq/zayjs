@@ -26,6 +26,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { PersistenceError } from "../errors.js";
 import { generateEntityId } from "../id.js";
 import { escapeLikePattern } from "../query-utils.js";
 import { orderEvents, orderItems, orderReturns, orders } from "../schemas/order.js";
@@ -119,6 +120,7 @@ export interface OrderRepository {
       items: Array<{ orderItemId: string; quantity: number }>;
       refundAmount: number;
       reason?: string;
+      requireFulfilled?: boolean;
     },
   ): Promise<OrderReturnDTO>;
   cancelReturn(orderId: string, returnId: string): Promise<boolean>;
@@ -535,15 +537,35 @@ export class PostgresOrderRepository implements OrderRepository {
       }
 
       for (const u of updates) {
-        await tx
-          .update(orderItems)
-          .set({
-            fulfilledQuantity:
-              mode === "increment"
-                ? sql`LEAST(${orderItems.quantity}, ${orderItems.fulfilledQuantity} + ${u.quantity})`
-                : sql`GREATEST(0, ${orderItems.fulfilledQuantity} - ${u.quantity})`,
-          })
-          .where(and(eq(orderItems.id, u.orderItemId), eq(orderItems.orderId, orderId)));
+        if (mode === "increment") {
+          const updated = await tx
+            .update(orderItems)
+            .set({
+              fulfilledQuantity: sql`${orderItems.fulfilledQuantity} + ${u.quantity}`,
+            })
+            .where(
+              and(
+                eq(orderItems.id, u.orderItemId),
+                eq(orderItems.orderId, orderId),
+                sql`${orderItems.fulfilledQuantity} + ${u.quantity} <= ${orderItems.quantity}`,
+              ),
+            )
+            .returning({ id: orderItems.id });
+
+          if (updated.length === 0) {
+            throw new PersistenceError(
+              `Cannot fulfill ${u.quantity} unit(s) of item "${u.orderItemId}" — exceeds remaining unfulfilled quantity.`,
+              { code: "ORDER_FULFILLMENT_EXCEEDED" },
+            );
+          }
+        } else {
+          await tx
+            .update(orderItems)
+            .set({
+              fulfilledQuantity: sql`GREATEST(0, ${orderItems.fulfilledQuantity} - ${u.quantity})`,
+            })
+            .where(and(eq(orderItems.id, u.orderItemId), eq(orderItems.orderId, orderId)));
+        }
       }
 
       const items = await tx
@@ -602,16 +624,60 @@ export class PostgresOrderRepository implements OrderRepository {
       items: Array<{ orderItemId: string; quantity: number }>;
       refundAmount: number;
       reason?: string;
+      requireFulfilled?: boolean;
     },
   ): Promise<OrderReturnDTO> {
     return this.db.transaction(async (tx) => {
+      const [orderRow] = await tx
+        .select({ id: orders.id, status: orders.status })
+        .from(orders)
+        .where(eq(orders.id, orderId))
+        .for("update")
+        .limit(1);
+
+      if (!orderRow) {
+        throw new PersistenceError(`Order "${orderId}" not found.`, {
+          code: "ORDER_NOT_FOUND",
+        });
+      }
+
+      if (orderRow.status === "canceled") {
+        throw new PersistenceError(`Order "${orderId}" is canceled and cannot be returned.`, {
+          code: "ORDER_CANCELED",
+        });
+      }
+
+      const aggregated = new Map<string, number>();
+
       for (const ri of input.items) {
-        await tx
+        aggregated.set(ri.orderItemId, (aggregated.get(ri.orderItemId) ?? 0) + ri.quantity);
+      }
+
+      const eligibleColumn = input.requireFulfilled
+        ? orderItems.fulfilledQuantity
+        : orderItems.quantity;
+
+      for (const [orderItemId, qty] of aggregated.entries()) {
+        const updated = await tx
           .update(orderItems)
           .set({
-            returnedQuantity: sql`LEAST(${orderItems.quantity}, ${orderItems.returnedQuantity} + ${ri.quantity})`,
+            returnedQuantity: sql`${orderItems.returnedQuantity} + ${qty}`,
           })
-          .where(and(eq(orderItems.id, ri.orderItemId), eq(orderItems.orderId, orderId)));
+          .where(
+            and(
+              eq(orderItems.id, orderItemId),
+              eq(orderItems.orderId, orderId),
+              sql`${orderItems.returnedQuantity} + ${qty} <= ${eligibleColumn}`,
+            ),
+          )
+          .returning({ id: orderItems.id });
+
+        if (updated.length === 0) {
+          throw new PersistenceError(
+            `Cannot return ${qty} unit(s) of item "${orderItemId}" — exceeds returnable quantity.`,
+            { code: "ORDER_RETURN_EXCEEDED" },
+          );
+        }
       }
 
       const [row] = await tx

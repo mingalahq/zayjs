@@ -309,7 +309,14 @@ describe("Enterprise Server (Idempotency, Rate Limiting, Webhooks, Outbox, OpenA
       title: "Runner Sneaker",
       handle: "runner-sneaker",
       status: "published",
-      variants: [{ title: "42", sku: "RUN-42", prices: [{ currencyCode: "usd", amount: 9500 }] }],
+      variants: [
+        {
+          title: "42",
+          sku: "RUN-42",
+          manageInventory: false,
+          prices: [{ currencyCode: "usd", amount: 9500 }],
+        },
+      ],
     });
     const variantId = createdProd.output.product.variants[0]!.id;
 

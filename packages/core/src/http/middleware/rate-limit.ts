@@ -1,3 +1,4 @@
+import { isPrivateLanHostname, loadProxyEnv } from "@zay/config";
 import { respond } from "@zay/module-sdk";
 import { type RateLimitConsumeResult, type RateLimitStore, ZAY_ERROR_CODES } from "@zay/types";
 import type { Context, MiddlewareHandler } from "hono";
@@ -11,12 +12,13 @@ export interface RateLimitOptions {
   store?: RateLimitStore | (() => RateLimitStore);
   logger?: ZayLogger;
   /**
-   * Controls whether proxy headers (`X-Forwarded-For`, `X-Real-IP`) are trusted.
-   * - `false` (default): never trusts forwarded headers; uses socket remote address or `"local"`.
+   * Controls whether proxy headers (`X-Forwarded-For`, `X-Real-IP`, or `TRUST_PROXY_IP_HEADER`) are trusted.
+   * - `false` (default in dev/test): never trusts forwarded headers; uses socket remote address or `"local"`.
+   * - `"loopback"` (default in production): trusts 1 hop only when the direct socket peer is a loopback/private proxy IP.
    * - `true`: trusts 1 proxy hop from the right of `X-Forwarded-For`.
    * - positive integer `N`: trusts `N` proxy hops from the right of `X-Forwarded-For`.
    */
-  trustProxy?: boolean | number;
+  trustProxy?: boolean | number | "loopback";
   /** Optional custom bucket key resolver; return `null` to skip rate limiting for the request. */
   keyResolver?: (c: Context<ZayHonoEnv>) => Promise<string | null> | string | null;
 }
@@ -32,15 +34,41 @@ function getSocketRemoteAddress(c: Context<ZayHonoEnv>): string | undefined {
   return undefined;
 }
 
-export function resolveClientIp(
-  c: Context<ZayHonoEnv>,
-  trustProxy: boolean | number = false,
-): string {
-  if (trustProxy === false || (typeof trustProxy === "number" && trustProxy <= 0)) {
-    return getSocketRemoteAddress(c) ?? "local";
+function isLoopbackOrPrivatePeer(remoteAddress: string | undefined): boolean {
+  if (!remoteAddress) {
+    return false;
   }
 
-  const hops = trustProxy === true ? 1 : Math.floor(trustProxy);
+  const normalized = remoteAddress.toLowerCase().replace(/^::ffff:/, "");
+
+  return isPrivateLanHostname(normalized);
+}
+
+export function resolveClientIp(
+  c: Context<ZayHonoEnv>,
+  trustProxy: boolean | number | "loopback" = false,
+): string {
+  const socketIp = getSocketRemoteAddress(c);
+
+  if (trustProxy === false || (typeof trustProxy === "number" && trustProxy <= 0)) {
+    return socketIp ?? "local";
+  }
+
+  if (trustProxy === "loopback" && !isLoopbackOrPrivatePeer(socketIp)) {
+    return socketIp ?? "local";
+  }
+
+  const customIpHeader = loadProxyEnv().trustProxyIpHeader;
+
+  if (customIpHeader) {
+    const customIp = c.req.header(customIpHeader)?.trim();
+
+    if (customIp) {
+      return customIp;
+    }
+  }
+
+  const hops = trustProxy === true || trustProxy === "loopback" ? 1 : Math.floor(trustProxy);
   const forwardedHeader = c.req.header("x-forwarded-for");
 
   if (forwardedHeader) {
@@ -65,7 +93,7 @@ export function resolveClientIp(
     return realIp;
   }
 
-  return getSocketRemoteAddress(c) ?? "local";
+  return socketIp ?? "local";
 }
 
 /**

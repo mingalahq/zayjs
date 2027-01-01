@@ -1,4 +1,8 @@
-import type { AllocateReservationItemInput, LinkRegistry } from "@zay/db/internal";
+import {
+  type AllocateReservationItemInput,
+  InsufficientInventoryError,
+  type LinkRegistry,
+} from "@zay/db/internal";
 import type { ProductVariantDTO } from "@zay/types";
 import type { ProductService } from "../product/product-service.js";
 import type { StockLocationService } from "../stock-location/stock-location-service.js";
@@ -62,6 +66,59 @@ export interface BuildAtomicAllocationRequestsInput {
   description?: string;
 }
 
+function buildAllocationRequestForLine(
+  line: AllocationLineRequest,
+  variant: ProductVariantDTO | undefined,
+  invItemId: string | undefined,
+  orderedLocationIds: string[],
+  explicitLocationId: string | null | undefined,
+  description: string | undefined,
+): AllocateReservationItemInput | null {
+  if (line.quantity <= 0 || variant?.manageInventory === false) {
+    return null;
+  }
+
+  if (!invItemId) {
+    if (variant?.allowBackorder === true) {
+      return null;
+    }
+
+    throw new InsufficientInventoryError({
+      inventoryItemId: line.variantId,
+      locationId: "unassigned",
+      requested: line.quantity,
+      available: 0,
+    });
+  }
+
+  const preferredLoc = line.locationId ?? explicitLocationId ?? null;
+  const candidateLocationIds = preferredLoc
+    ? [preferredLoc, ...orderedLocationIds.filter((id) => id !== preferredLoc)]
+    : [...orderedLocationIds];
+
+  if (candidateLocationIds.length === 0) {
+    if (variant?.allowBackorder === true) {
+      return null;
+    }
+
+    throw new InsufficientInventoryError({
+      inventoryItemId: invItemId,
+      locationId: "unassigned",
+      requested: line.quantity,
+      available: 0,
+    });
+  }
+
+  return {
+    inventoryItemId: invItemId,
+    candidateLocationIds,
+    quantity: line.quantity,
+    lineItemId: line.lineItemId,
+    allowBackorder: variant?.allowBackorder ?? false,
+    description,
+  };
+}
+
 /**
  * Resolves `product_variant -> inventory_item` links and constructs candidate warehouse
  * lists so `InventoryService.allocateAndReserve()` can lock and allocate stock atomically
@@ -85,39 +142,18 @@ export async function buildAtomicAllocationRequests(
   const requests: AllocateReservationItemInput[] = [];
 
   for (const line of input.items) {
-    if (line.quantity <= 0) {
-      continue;
+    const req = buildAllocationRequestForLine(
+      line,
+      variantMap.get(line.variantId),
+      variantInvMap.get(line.variantId)?.[0],
+      input.orderedLocationIds,
+      input.explicitLocationId,
+      input.description,
+    );
+
+    if (req) {
+      requests.push(req);
     }
-
-    const variant = variantMap.get(line.variantId);
-
-    if (variant && variant.manageInventory === false) {
-      continue;
-    }
-
-    const invItemId = variantInvMap.get(line.variantId)?.[0];
-
-    if (!invItemId) {
-      continue;
-    }
-
-    const preferredLoc = line.locationId ?? input.explicitLocationId ?? null;
-    const candidateLocationIds = preferredLoc
-      ? [preferredLoc, ...input.orderedLocationIds.filter((id) => id !== preferredLoc)]
-      : [...input.orderedLocationIds];
-
-    if (candidateLocationIds.length === 0) {
-      continue;
-    }
-
-    requests.push({
-      inventoryItemId: invItemId,
-      candidateLocationIds,
-      quantity: line.quantity,
-      lineItemId: line.lineItemId,
-      allowBackorder: variant?.allowBackorder ?? false,
-      description: input.description,
-    });
   }
 
   return requests;

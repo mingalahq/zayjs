@@ -3,7 +3,7 @@ import { IconMapPin as MapPin, IconPlus as Plus, IconTrash as Trash2 } from "@ta
 import { PermissionGate, useCanPermission } from "@zay/admin-sdk";
 import type { OrderDTO, OrderEventDTO } from "@zay/types";
 import { Badge, Button, Card, Drawer, Field, Input, Select, StatusBadge } from "@zay/ui";
-import { COUNTRY_OPTIONS, formatOrderNumber } from "@zay/utils";
+import { COUNTRY_OPTIONS, DEFAULT_COUNTRY_CODE, formatOrderNumber } from "@zay/utils";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
@@ -320,7 +320,7 @@ export function CustomerDetailPage() {
       address1: "",
       city: "",
       postalCode: "",
-      countryCode: "us",
+      countryCode: DEFAULT_COUNTRY_CODE,
     },
   });
 
@@ -337,7 +337,7 @@ export function CustomerDetailPage() {
         address1: "",
         city: "",
         postalCode: "",
-        countryCode: "us",
+        countryCode: DEFAULT_COUNTRY_CODE,
       });
     }
   }, [addrForm, isAddressOpen]);

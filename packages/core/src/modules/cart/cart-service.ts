@@ -13,6 +13,7 @@ import {
   updateCartSchema,
 } from "@zay/types";
 import { ConflictError, NotFoundError, ValidationError } from "#http/utils";
+import type { CustomerService } from "../customer/customer-service.js";
 import type { ShippingService } from "../fulfillment/shipping-service.js";
 import type { PricingService } from "../pricing/pricing-service.js";
 import type { ProductService } from "../product/product-service.js";
@@ -25,6 +26,7 @@ export interface CartServiceDeps {
   productService: ProductService;
   pricingService: PricingService;
   promotionService: PromotionService;
+  customerService?: CustomerService;
   shippingService?: ShippingService;
   linkRegistry: LinkRegistry;
   providers: ProviderRegistryLike;
@@ -34,10 +36,67 @@ export interface CartServiceDeps {
 export class CartService {
   constructor(private readonly deps: CartServiceDeps) {}
 
+  private async resolveCustomerGroupIds(customerId: string | null): Promise<string[]> {
+    if (!customerId || !this.deps.customerService) {
+      return [];
+    }
+
+    const customer = await this.deps.customerService.retrieve(customerId);
+    return (customer?.groups ?? []).map((g) => g.id);
+  }
+
+  private async loadProductCategoryMap(productIds: string[]): Promise<Map<string, string[]>> {
+    const uniqueIds = Array.from(new Set(productIds));
+
+    if (uniqueIds.length === 0 || !this.deps.productService.findCategoryIdsByProductIds) {
+      return new Map();
+    }
+
+    return this.deps.productService.findCategoryIdsByProductIds(uniqueIds);
+  }
+
+  private buildTaxableLineItems(
+    raw: RawCartRecord,
+    subtotal: number,
+    discountedSubtotal: number,
+    categoryMap: Map<string, string[]>,
+  ) {
+    if (discountedSubtotal <= 0 || raw.items.length === 0 || subtotal <= 0) {
+      return [];
+    }
+
+    let remainingNet = discountedSubtotal;
+
+    return raw.items.map((item, idx) => {
+      const lineGross = item.unitPrice * item.quantity;
+      const isLast = idx === raw.items.length - 1;
+      const lineNet = isLast
+        ? Math.max(0, remainingNet)
+        : Math.max(0, Math.round((lineGross * discountedSubtotal) / subtotal));
+      remainingNet -= lineNet;
+
+      return {
+        id: item.id,
+        productId: item.productId,
+        categoryIds: categoryMap.get(item.productId) ?? [],
+        amount: lineNet,
+        quantity: 1,
+      };
+    });
+  }
+
   private async calculateCart(raw: RawCartRecord): Promise<CartDTO> {
-    const region = await this.deps.regionService.retrieve(raw.regionId);
+    const [region, customerGroupIds, categoryMap] = await Promise.all([
+      this.deps.regionService.retrieve(raw.regionId),
+      this.resolveCustomerGroupIds(raw.customerId),
+      this.loadProductCategoryMap(raw.items.map((item) => item.productId)),
+    ]);
+
     const subtotal = raw.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     const shippingTotal = raw.shippingMethods.reduce((sum, m) => sum + m.amount, 0);
+    const allCategoryIds = Array.from(
+      new Set(raw.items.flatMap((item) => categoryMap.get(item.productId) ?? [])),
+    );
 
     const { discountTotal } = await this.deps.promotionService.calculateDiscount(
       raw.promoCodes,
@@ -48,7 +107,14 @@ export class CartService {
         regionId: raw.regionId,
         salesChannelId: raw.salesChannelId,
         customerId: raw.customerId,
+        customerGroupIds,
         productIds: raw.items.map((item) => item.productId),
+        categoryIds: allCategoryIds,
+        items: raw.items.map((item) => ({
+          productId: item.productId,
+          categoryIds: categoryMap.get(item.productId) ?? [],
+          lineTotal: item.unitPrice * item.quantity,
+        })),
       },
     );
 
@@ -57,12 +123,10 @@ export class CartService {
     const taxResult = await taxProvider.calculateTaxLines({
       currencyCode: raw.currencyCode,
       countryCode: raw.shippingAddress?.countryCode ?? region?.countries[0]?.iso2 ?? "us",
+      provinceCode: raw.shippingAddress?.province ?? null,
       regionId: raw.regionId,
       taxInclusive: region?.taxInclusive ?? false,
-      items:
-        discountedSubtotal > 0
-          ? [{ id: "cart_subtotal", amount: discountedSubtotal, quantity: 1 }]
-          : [],
+      items: this.buildTaxableLineItems(raw, subtotal, discountedSubtotal, categoryMap),
       shippingAmount: shippingTotal,
     });
 
@@ -140,29 +204,34 @@ export class CartService {
 
   private async resolveVariantUnitPrice(
     variantId: string,
-    currencyCode: string,
+    cart: Pick<RawCartRecord, "currencyCode" | "regionId" | "salesChannelId" | "customerId">,
     quantity: number,
   ): Promise<number> {
-    const { map } = await this.deps.linkRegistry.findLinkedIds("product_variant", "price_set", [
-      variantId,
+    const [{ map }, customerGroupIds] = await Promise.all([
+      this.deps.linkRegistry.findLinkedIds("product_variant", "price_set", [variantId]),
+      this.resolveCustomerGroupIds(cart.customerId),
     ]);
     const priceSetId = map.get(variantId)?.[0];
 
     if (!priceSetId) {
       throw new ValidationError(
-        `Variant "${variantId}" has no price configured for "${currencyCode}".`,
+        `Variant "${variantId}" has no price configured for "${cart.currencyCode}".`,
       );
     }
 
     const calc = await this.deps.pricingService.calculatePrices([priceSetId], {
-      currencyCode,
+      currencyCode: cart.currencyCode,
       quantity,
+      regionId: cart.regionId,
+      salesChannelId: cart.salesChannelId,
+      customerId: cart.customerId,
+      customerGroupIds,
     });
     const calculatedAmount = calc.get(priceSetId)?.calculatedAmount;
 
     if (calculatedAmount === null || calculatedAmount === undefined) {
       throw new ValidationError(
-        `Variant "${variantId}" has no price configured for "${currencyCode}".`,
+        `Variant "${variantId}" has no price configured for "${cart.currencyCode}".`,
       );
     }
 
@@ -174,9 +243,116 @@ export class CartService {
     return raw ? this.calculateCart(raw) : null;
   }
 
+  private assertProviderAllowedForRegion(
+    providerId: string,
+    allowedFulfillmentProviders: string[],
+  ): void {
+    if (
+      allowedFulfillmentProviders.length > 0 &&
+      !allowedFulfillmentProviders.includes(providerId)
+    ) {
+      throw new ValidationError(
+        `Fulfillment provider "${providerId}" is not enabled for this region.`,
+      );
+    }
+  }
+
+  private async resolveShippingOptionQuote(
+    cart: CartDTO,
+    shippingOptionId: string,
+    allowedFulfillmentProviders: string[],
+    itemCount: number,
+  ): Promise<{ providerId: string; name: string; amount: number; shippingOptionId: string }> {
+    const configured = this.deps.shippingService
+      ? await this.deps.shippingService.listShippingOptions({
+          currencyCode: cart.currencyCode,
+          countryCode: cart.shippingAddress?.countryCode,
+          subtotal: cart.subtotal,
+          isReturn: false,
+        })
+      : [];
+    const matched = configured.find((opt) => opt.id === shippingOptionId);
+
+    if (matched) {
+      this.assertProviderAllowedForRegion(matched.providerId, allowedFulfillmentProviders);
+
+      return {
+        providerId: matched.providerId,
+        name: matched.name,
+        amount: matched.amount,
+        shippingOptionId: matched.id,
+      };
+    }
+
+    if (configured.length === 0 && shippingOptionId.startsWith("so_")) {
+      const providerId = shippingOptionId.slice(3);
+
+      if (!this.deps.providers.list().fulfillment.includes(providerId)) {
+        throw new ValidationError(
+          `Shipping option "${shippingOptionId}" is not eligible for this cart.`,
+        );
+      }
+
+      this.assertProviderAllowedForRegion(providerId, allowedFulfillmentProviders);
+      const provider = this.deps.providers.get("fulfillment", providerId);
+      const rate = await provider.calculateRate({
+        destinationCountry: cart.shippingAddress?.countryCode ?? "us",
+        itemCount: Math.max(1, itemCount),
+        subtotal: cart.subtotal,
+        currencyCode: cart.currencyCode,
+      });
+
+      return {
+        providerId: provider.id,
+        name:
+          provider.id === "flat-rate" ? "Standard Flat-Rate Shipping" : `${provider.id} Shipping`,
+        amount: rate.amount,
+        shippingOptionId,
+      };
+    }
+
+    throw new ValidationError(
+      `Shipping option "${shippingOptionId}" is not eligible for this cart.`,
+    );
+  }
+
+  private async resolveShippingQuote(
+    cart: CartDTO,
+    input: { shippingOptionId?: string; providerId?: string; name?: string },
+  ): Promise<{ providerId: string; name: string; amount: number; shippingOptionId?: string }> {
+    const region = await this.deps.regionService.retrieve(cart.regionId);
+    const allowedFulfillmentProviders = region?.fulfillmentProviderIds ?? [];
+    const itemCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+
+    if (input.shippingOptionId) {
+      return this.resolveShippingOptionQuote(
+        cart,
+        input.shippingOptionId,
+        allowedFulfillmentProviders,
+        itemCount,
+      );
+    }
+
+    const fulfillmentProvider = this.deps.providers.get("fulfillment", input.providerId);
+    this.assertProviderAllowedForRegion(fulfillmentProvider.id, allowedFulfillmentProviders);
+
+    const rate = await fulfillmentProvider.calculateRate({
+      destinationCountry: cart.shippingAddress?.countryCode ?? "us",
+      itemCount: Math.max(1, itemCount),
+      subtotal: cart.subtotal,
+      currencyCode: cart.currencyCode,
+    });
+
+    return {
+      providerId: fulfillmentProvider.id,
+      name: input.name ?? `${fulfillmentProvider.id} Shipping`,
+      amount: rate.amount,
+    };
+  }
+
   /**
-   * Re-validates product availability and refreshes every line item's unit price
-   * from current DB pricing rules prior to checkout payment authorization.
+   * Re-validates product availability, refreshes every line item's unit price,
+   * and re-validates / re-quotes shipping methods prior to checkout payment authorization.
    */
   async refreshPricesForCheckout(cartId: string): Promise<CartDTO> {
     const raw = await this.deps.repo.findById(cartId);
@@ -187,18 +363,50 @@ export class CartService {
 
     for (const item of raw.items) {
       await this.assertProductPurchasable(item.productId, raw.salesChannelId);
-      const currentPrice = await this.resolveVariantUnitPrice(
-        item.variantId,
-        raw.currencyCode,
-        item.quantity,
-      );
+      const currentPrice = await this.resolveVariantUnitPrice(item.variantId, raw, item.quantity);
 
       if (currentPrice !== item.unitPrice) {
         await this.deps.repo.updateLineItem(cartId, item.id, item.quantity, currentPrice);
       }
     }
 
-    return (await this.retrieve(cartId))!;
+    const repricedCart = (await this.retrieve(cartId))!;
+
+    if (repricedCart.shippingMethods.length === 0) {
+      if (repricedCart.shippingAddress) {
+        throw new ValidationError("A shipping method must be selected before checkout.");
+      }
+
+      return repricedCart;
+    }
+
+    const selected = repricedCart.shippingMethods[0]!;
+    const storedOptionId =
+      typeof repricedCart.metadata?.shippingOptionId === "string"
+        ? repricedCart.metadata.shippingOptionId
+        : undefined;
+
+    const refreshedShipping = await this.resolveShippingQuote(repricedCart, {
+      shippingOptionId: storedOptionId,
+      providerId: storedOptionId ? undefined : selected.providerId,
+      name: selected.name,
+    });
+
+    if (
+      refreshedShipping.amount !== selected.amount ||
+      refreshedShipping.providerId !== selected.providerId ||
+      refreshedShipping.name !== selected.name
+    ) {
+      await this.deps.repo.setShippingMethod(cartId, {
+        providerId: refreshedShipping.providerId,
+        name: refreshedShipping.name,
+        amount: refreshedShipping.amount,
+      });
+
+      return (await this.retrieve(cartId))!;
+    }
+
+    return repricedCart;
   }
 
   async update(id: string, rawInput: UpdateCartInput): Promise<CartDTO | null> {
@@ -249,11 +457,7 @@ export class CartService {
     const product = await this.assertProductPurchasable(variant.productId, cart.salesChannelId);
     const existingLine = cart.items.find((i) => i.variantId === variant.id);
     const cumulativeQty = (existingLine?.quantity ?? 0) + parsed.quantity;
-    const unitPrice = await this.resolveVariantUnitPrice(
-      variant.id,
-      cart.currencyCode,
-      cumulativeQty,
-    );
+    const unitPrice = await this.resolveVariantUnitPrice(variant.id, cart, cumulativeQty);
 
     await this.deps.repo.addLineItem(cartId, {
       productId: product.id,
@@ -292,11 +496,7 @@ export class CartService {
       return null;
     }
 
-    const unitPrice = await this.resolveVariantUnitPrice(
-      existingLine.variantId,
-      cart.currencyCode,
-      quantity,
-    );
+    const unitPrice = await this.resolveVariantUnitPrice(existingLine.variantId, cart, quantity);
     const updated = await this.deps.repo.updateLineItem(cartId, lineId, quantity, unitPrice);
 
     if (!updated) {
@@ -345,70 +545,21 @@ export class CartService {
       throw new ConflictError(`Cart "${cartId}" is already completed.`);
     }
 
-    const region = await this.deps.regionService.retrieve(cart.regionId);
-    const allowedFulfillmentProviders = region?.fulfillmentProviderIds ?? [];
-
-    if (parsed.shippingOptionId) {
-      if (!this.deps.shippingService) {
-        throw new ValidationError("Shipping options service is not configured.");
-      }
-
-      const configured = await this.deps.shippingService.listShippingOptions({
-        currencyCode: cart.currencyCode,
-        countryCode: cart.shippingAddress?.countryCode,
-        subtotal: cart.subtotal,
-        isReturn: false,
-      });
-      const matched = configured.find((opt) => opt.id === parsed.shippingOptionId);
-
-      if (!matched) {
-        throw new ValidationError(
-          `Shipping option "${parsed.shippingOptionId}" is not eligible for this cart.`,
-        );
-      }
-
-      if (
-        allowedFulfillmentProviders.length > 0 &&
-        !allowedFulfillmentProviders.includes(matched.providerId)
-      ) {
-        throw new ValidationError(
-          `Fulfillment provider "${matched.providerId}" is not enabled for this region.`,
-        );
-      }
-
-      await this.deps.repo.setShippingMethod(cartId, {
-        providerId: matched.providerId,
-        name: matched.name,
-        amount: matched.amount,
-      });
-      await this.deps.events?.emit("cart.updated", { cartId });
-
-      return (await this.retrieve(cartId))!;
-    }
-
-    const fulfillmentProvider = this.deps.providers.get("fulfillment", parsed.providerId);
-
-    if (
-      allowedFulfillmentProviders.length > 0 &&
-      !allowedFulfillmentProviders.includes(fulfillmentProvider.id)
-    ) {
-      throw new ValidationError(
-        `Fulfillment provider "${fulfillmentProvider.id}" is not enabled for this region.`,
-      );
-    }
-
-    const rate = await fulfillmentProvider.calculateRate({
-      destinationCountry: cart.shippingAddress?.countryCode ?? "us",
-      itemCount: cart.items.reduce((sum, i) => sum + i.quantity, 0),
-      subtotal: cart.subtotal,
-      currencyCode: cart.currencyCode,
-    });
+    const quote = await this.resolveShippingQuote(cart, parsed);
 
     await this.deps.repo.setShippingMethod(cartId, {
-      providerId: fulfillmentProvider.id,
-      name: parsed.name,
-      amount: rate.amount,
+      providerId: quote.providerId,
+      name: quote.name,
+      amount: quote.amount,
     });
+
+    const nextMetadata = { ...(cart.metadata ?? {}) };
+    if (quote.shippingOptionId) {
+      nextMetadata.shippingOptionId = quote.shippingOptionId;
+    } else {
+      delete nextMetadata.shippingOptionId;
+    }
+    await this.deps.repo.update(cartId, { metadata: nextMetadata });
 
     await this.deps.events?.emit("cart.updated", { cartId });
 

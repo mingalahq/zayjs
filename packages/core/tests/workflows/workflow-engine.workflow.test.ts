@@ -241,16 +241,46 @@ describe("WorkflowEngine (Durable Checkpoints + Saga Compensations + Recovery)",
     const summary = await restartedEngine.recoverStaleRuns(0);
     expect(summary).toEqual({
       scanned: 1,
-      recovered: 1,
-      failed: 0,
+      recovered: 0,
+      failed: 1,
       skipped: 0,
       executionIds: ["wfr_crashed_1"],
     });
     expect(compensatedLog).toEqual(["void:tx_5000", "release:alloc_2"]);
 
     const run = await repo.findById("wfr_crashed_1");
-    expect(run?.status).toBe("compensated");
+    expect(run?.status).toBe("failed");
+    expect(run?.errorMessage).toContain("reconciliation required");
     expect(run?.steps?.map((s) => s.status)).toEqual(["compensated", "compensated", "running"]);
+
+    // A stale execution with no in-flight "running" step (crashed cleanly between steps)
+    // compensates fully and transitions to "compensated".
+    compensatedLog.length = 0;
+    await repo.recordStart({ id: "wfr_crashed_clean", workflowName: "crashedCheckout" });
+    await repo.recordStepStart({
+      id: "wfr_crashed_clean:0:allocate-stock",
+      executionId: "wfr_crashed_clean",
+      stepName: "allocate-stock",
+      stepIndex: 0,
+      inputSnapshot: 3,
+      attempt: 1,
+    });
+    await repo.recordStepComplete("wfr_crashed_clean:0:allocate-stock", {
+      outputSnapshot: "alloc_3",
+      compensateInput: "alloc_3",
+    });
+
+    const cleanSummary = await restartedEngine.recoverStaleRuns(0);
+    expect(cleanSummary).toEqual({
+      scanned: 1,
+      recovered: 1,
+      failed: 0,
+      skipped: 0,
+      executionIds: ["wfr_crashed_clean"],
+    });
+    expect(compensatedLog).toEqual(["release:alloc_3"]);
+    const cleanRun = await repo.findById("wfr_crashed_clean");
+    expect(cleanRun?.status).toBe("compensated");
   });
 
   it("resumes interrupted workflows skipping already-completed steps and supports admin compensate endpoint", async () => {

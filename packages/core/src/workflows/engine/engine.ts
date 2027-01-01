@@ -579,14 +579,21 @@ export class WorkflowEngine implements WorkflowEngineLike {
     stack: CompletedStepRecord[];
     executedSteps: string[];
     missingSteps: string[];
+    inFlightSteps: string[];
   } {
     const executedStatuses = new Set(["completed", "compensating", "comp_failed", "compensated"]);
     const compensatableStatuses = new Set(["completed", "compensating", "comp_failed"]);
     const stack: CompletedStepRecord[] = [];
     const executedSteps: string[] = [];
     const missingSteps: string[] = [];
+    const inFlightSteps: string[] = [];
 
     for (const row of persistedSteps) {
+      if (row.status === "running") {
+        inFlightSteps.push(row.stepName);
+        continue;
+      }
+
       if (executedStatuses.has(row.status)) {
         executedSteps.push(row.stepName);
       }
@@ -608,7 +615,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
       }
     }
 
-    return { stack, executedSteps, missingSteps };
+    return { stack, executedSteps, missingSteps, inFlightSteps };
   }
 
   /**
@@ -652,7 +659,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
 
       const startedAt = new Date(run.createdAt).getTime();
       const persistedSteps = await this.executionRepo.listSteps(executionId);
-      const { stack, executedSteps, missingSteps } = this.buildCompensationPlan(
+      const { stack, executedSteps, missingSteps, inFlightSteps } = this.buildCompensationPlan(
         persistedSteps,
         this.stepsByWorkflow.get(run.workflowName),
       );
@@ -665,11 +672,14 @@ export class WorkflowEngine implements WorkflowEngineLike {
       const compensations = await this.runCompensations(stack, ctx);
       const finalCompensations = this.mergeCompensationOutcomes(run.compensations, compensations);
       const allOk =
-        missingSteps.length === 0 && finalCompensations.every((c) => c.status === "compensated");
-      const errorMessage =
-        missingSteps.length > 0
-          ? `Missing step definitions for compensation: ${missingSteps.join(", ")}`
-          : (run.errorMessage ?? "Recovered from interrupted workflow execution");
+        missingSteps.length === 0 &&
+        inFlightSteps.length === 0 &&
+        finalCompensations.every((c) => c.status === "compensated");
+      const errorMessage = this.resolveCompensationErrorMessage(
+        missingSteps,
+        inFlightSteps,
+        run.errorMessage,
+      );
 
       await this.executionRepo.recordFinish(run.id, {
         status: allOk ? "compensated" : "failed",
@@ -683,6 +693,22 @@ export class WorkflowEngine implements WorkflowEngineLike {
     } finally {
       this.activeCompensations.delete(executionId);
     }
+  }
+
+  private resolveCompensationErrorMessage(
+    missingSteps: string[],
+    inFlightSteps: string[],
+    priorError?: string | null,
+  ): string {
+    if (missingSteps.length > 0) {
+      return `Missing step definitions for compensation: ${missingSteps.join(", ")}`;
+    }
+
+    if (inFlightSteps.length > 0) {
+      return `In-flight step(s) interrupted before completion (reconciliation required): ${inFlightSteps.join(", ")}`;
+    }
+
+    return priorError ?? "Recovered from interrupted workflow execution";
   }
 
   private mergeCompensationOutcomes(

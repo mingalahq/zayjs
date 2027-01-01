@@ -15,6 +15,7 @@ import { Hono } from "hono";
 import {
   BadRequestError,
   ConflictError,
+  ForbiddenError,
   NotFoundError,
   ValidationError,
   parseJsonBody,
@@ -310,12 +311,15 @@ export function createOrderAdvancedRouter(deps: {
   router.post("/:id/exchanges", requirePermission(deps.rbac, "orders:write"), async (c) => {
     const orderId = c.req.param("id");
     const body = await parseJsonBody(c, createOrderExchangeSchema);
-    const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
+    const principal = c.get("principal");
+    const actor = principal?.email ?? principal?.id ?? null;
+    const canRefund = deps.rbac.hasPermission(principal, "orders:refund");
 
     try {
       const result = await deps.workflows.execute(deps.coreWorkflows.createOrderExchange, {
         orderId,
         actor,
+        canRefund,
         ...body,
       });
 
@@ -406,7 +410,13 @@ export function createOrderAdvancedRouter(deps: {
   router.post("/:id/claims", requirePermission(deps.rbac, "orders:write"), async (c) => {
     const orderId = c.req.param("id");
     const body = await parseJsonBody(c, createOrderClaimSchema);
-    const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
+    const principal = c.get("principal");
+
+    if (body.type === "refund" && !deps.rbac.hasPermission(principal, "orders:refund")) {
+      throw new ForbiddenError('Missing required permission "orders:refund".');
+    }
+
+    const actor = principal?.email ?? principal?.id ?? null;
 
     try {
       const result = await deps.workflows.execute(deps.coreWorkflows.createOrderClaim, {

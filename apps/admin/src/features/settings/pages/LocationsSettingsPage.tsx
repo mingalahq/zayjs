@@ -18,7 +18,7 @@ import {
   Select,
   StatusBadge,
 } from "@zay/ui";
-import { COUNTRY_OPTIONS } from "@zay/utils";
+import { COUNTRY_OPTIONS, DEFAULT_COUNTRY_CODE } from "@zay/utils";
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -66,12 +66,12 @@ export function LocationsSettingsPage() {
 
   const form = useForm<StockLocationFormValues>({
     resolver: zodResolver(stockLocationFormSchema),
-    defaultValues: { name: "", address1: "", city: "", countryCode: "us" },
+    defaultValues: { name: "", address1: "", city: "", countryCode: DEFAULT_COUNTRY_CODE },
   });
 
   useEffect(() => {
     if (isCreateOpen) {
-      form.reset({ name: "", address1: "", city: "", countryCode: "us" });
+      form.reset({ name: "", address1: "", city: "", countryCode: DEFAULT_COUNTRY_CODE });
     }
   }, [isCreateOpen, form]);
 
@@ -83,7 +83,7 @@ export function LocationsSettingsPage() {
           ? {
               address1: vals.address1,
               city: vals.city,
-              countryCode: vals.countryCode.toLowerCase() || "us",
+              countryCode: vals.countryCode.toLowerCase() || DEFAULT_COUNTRY_CODE,
             }
           : null,
     });

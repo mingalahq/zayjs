@@ -9,6 +9,7 @@ import type {
   PaymentCollectionDTO,
   WorkflowRunHelper,
 } from "@zay/types";
+import { ForbiddenError } from "#http/utils";
 import { nonCriticalError } from "#kernel/logger";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 import {
@@ -272,6 +273,11 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
       returnTotal += line.unitPrice * totalQty;
     }
 
+    if (order.subtotal > 0 && order.discountTotal > 0) {
+      const netSubtotal = Math.max(0, order.subtotal - order.discountTotal);
+      returnTotal = Math.max(0, Math.round((returnTotal * netSubtotal) / order.subtotal));
+    }
+
     return returnTotal;
   }
 
@@ -333,21 +339,31 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
     return exchange;
   }
 
+  function assertExchangeCanProceed(
+    order: OrderDTO | null,
+    orderId: string,
+  ): asserts order is OrderDTO {
+    if (!order) {
+      throw new Error(`Order "${orderId}" not found`);
+    }
+
+    if (order.status === "canceled" || order.status === "archived") {
+      throw new Error(`Cannot create exchange for ${order.status} order "${order.id}"`);
+    }
+  }
+
   return createWorkflow(
     "createOrderExchange",
     async (
-      input: CreateOrderExchangeInput & { orderId: string; actor?: string | null },
+      input: CreateOrderExchangeInput & {
+        orderId: string;
+        actor?: string | null;
+        canRefund?: boolean;
+      },
       helper,
     ): Promise<OrderExchangeDTO> => {
       const order = await deps.orderService.retrieve(input.orderId);
-
-      if (!order) {
-        throw new Error(`Order "${input.orderId}" not found`);
-      }
-
-      if (order.status === "canceled" || order.status === "archived") {
-        throw new Error(`Cannot create exchange for ${order.status} order "${order.id}"`);
-      }
+      assertExchangeCanProceed(order, input.orderId);
 
       const returnTotal = calculateValidatedReturnTotal(order, input.returnItems);
 
@@ -357,6 +373,10 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         0,
       );
       const differenceAmount = replacementTotal - returnTotal;
+
+      if (differenceAmount < 0 && input.autoSettlePayment !== false && input.canRefund === false) {
+        throw new ForbiddenError('Missing required permission "orders:refund".');
+      }
       const { reservations, orderedLocations } = await reserveAndFulfillReplacementItems(
         order,
         resolvedNewItems,

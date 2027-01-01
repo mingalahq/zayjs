@@ -38,6 +38,7 @@ export interface PaymentOperationResult {
   status: PaymentStatus;
   amount: number;
   currencyCode: string;
+  operationId?: string;
   raw?: Record<string, unknown>;
 }
 
@@ -63,6 +64,12 @@ export interface PaymentWebhookResult {
   event: PaymentWebhookEvent;
   externalTransactionId: string;
   amount?: number;
+  /** Optional provider operation ID (capture/refund ID) to prevent double-counting local operations. */
+  operationId?: string;
+  /** Optional cumulative captured amount reported by the provider. */
+  totalCaptured?: number;
+  /** Optional cumulative refunded amount reported by the provider. */
+  totalRefunded?: number;
   raw?: Record<string, unknown>;
 }
 
@@ -71,7 +78,12 @@ export interface PaymentProvider extends ZayProviderBase {
   initiateSession?(input: PaymentSessionInput): Promise<PaymentSessionResult>;
   authorize(input: PaymentAuthorizeInput): Promise<PaymentOperationResult>;
   capture(transactionId: string, amount?: number): Promise<PaymentOperationResult>;
-  refund(transactionId: string, amount: number, reason?: string): Promise<PaymentOperationResult>;
+  refund(
+    transactionId: string,
+    amount: number,
+    reason?: string,
+    idempotencyKey?: string,
+  ): Promise<PaymentOperationResult>;
   cancel(transactionId: string): Promise<PaymentOperationResult>;
   getStatus(transactionId: string): Promise<PaymentStatus>;
   verifyWebhookSignature?(
@@ -128,11 +140,15 @@ export interface TaxLineItemInput {
   amount: number;
   quantity: number;
   taxCode?: string;
+  productId?: string;
+  categoryIds?: string[];
+  productTypeId?: string | null;
 }
 
 export interface TaxCalculationInput {
   currencyCode: string;
   countryCode: string;
+  provinceCode?: string | null;
   regionId?: string;
   taxInclusive?: boolean;
   items: TaxLineItemInput[];

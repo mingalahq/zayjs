@@ -34,6 +34,60 @@ function pickLowest(candidates: PriceDTO[]): PriceDTO | null {
   return candidates.reduce((best, curr) => (curr.amount < best.amount ? curr : best));
 }
 
+function resolveContextValuesForPriceRule(key: string, context: PriceContext): string[] | null {
+  switch (key) {
+    case "customer_group_id":
+    case "customerGroupId":
+    case "customerGroupIds":
+      return (context.customerGroupIds ?? []).map((v) => v.toLowerCase());
+    case "region_id":
+    case "regionId":
+      return context.regionId ? [context.regionId.toLowerCase()] : [];
+    case "sales_channel_id":
+    case "salesChannelId":
+      return context.salesChannelId ? [context.salesChannelId.toLowerCase()] : [];
+    case "customer_id":
+    case "customerId":
+      return context.customerId ? [context.customerId.toLowerCase()] : [];
+    default:
+      return null;
+  }
+}
+
+function matchesPriceRules(
+  rules: Record<string, unknown> | null | undefined,
+  context: PriceContext,
+): boolean {
+  if (!rules) {
+    return true;
+  }
+
+  const entries = Object.entries(rules);
+
+  if (entries.length === 0) {
+    return true;
+  }
+
+  for (const [key, expectedRaw] of entries) {
+    const actualValues = resolveContextValuesForPriceRule(key, context);
+
+    // Fail closed for unrecognized or unsatisfied rule keys
+    if (!actualValues || actualValues.length === 0) {
+      return false;
+    }
+
+    const expectedValues = (Array.isArray(expectedRaw) ? expectedRaw : [expectedRaw]).map((v) =>
+      String(v).toLowerCase(),
+    );
+
+    if (!actualValues.some((val) => expectedValues.includes(val))) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 /**
  * Isolated Pricing Engine with price-list & rule resolution semantics:
  * - PriceSet holds multi-currency + quantity-tiered base prices.
@@ -141,6 +195,68 @@ export class PricingService {
     return { activeOverrideCandidates, activeSaleCandidates };
   }
 
+  private calculatePriceForSet(
+    set: PriceSetDTO,
+    currencyCode: string,
+    quantity: number,
+    context: PriceContext,
+    activeListMap: Map<string, PriceListDTO>,
+  ): CalculatedPriceDTO {
+    const currencyPrices = set.prices.filter(
+      (p) =>
+        p.currencyCode.toLowerCase() === currencyCode &&
+        matchesQuantityTier(p, quantity) &&
+        matchesPriceRules(p.rules, context),
+    );
+
+    const baseCandidates = currencyPrices.filter((p) => p.priceListId === null);
+    const bestBase = pickLowest(baseCandidates);
+    const { activeOverrideCandidates, activeSaleCandidates } =
+      this.partitionActivePriceListCandidates(currencyPrices, activeListMap);
+
+    if (activeOverrideCandidates.length > 0) {
+      const bestOverride = activeOverrideCandidates.reduce((best, curr) =>
+        curr.price.amount < best.price.amount ? curr : best,
+      );
+
+      return {
+        priceSetId: set.id,
+        currencyCode,
+        calculatedAmount: bestOverride.price.amount,
+        originalAmount: bestOverride.price.amount,
+        priceListId: bestOverride.list.id,
+        priceListType: "override",
+      };
+    }
+
+    const bestSale =
+      activeSaleCandidates.length > 0
+        ? activeSaleCandidates.reduce((best, curr) =>
+            curr.price.amount < best.price.amount ? curr : best,
+          )
+        : null;
+
+    if (bestSale && (bestBase === null || bestSale.price.amount <= bestBase.amount)) {
+      return {
+        priceSetId: set.id,
+        currencyCode,
+        calculatedAmount: bestSale.price.amount,
+        originalAmount: bestBase ? bestBase.amount : bestSale.price.amount,
+        priceListId: bestSale.list.id,
+        priceListType: "sale",
+      };
+    }
+
+    return {
+      priceSetId: set.id,
+      currencyCode,
+      calculatedAmount: bestBase ? bestBase.amount : null,
+      originalAmount: bestBase ? bestBase.amount : null,
+      priceListId: null,
+      priceListType: null,
+    };
+  }
+
   async calculatePrices(
     priceSetIds: string[],
     context: PriceContext,
@@ -163,61 +279,16 @@ export class PricingService {
     const activeListMap = new Map<string, PriceListDTO>();
 
     for (const pl of activeLists) {
-      activeListMap.set(pl.id, pl);
+      if (matchesPriceRules(pl.rules, context)) {
+        activeListMap.set(pl.id, pl);
+      }
     }
 
     for (const set of sets) {
-      const currencyPrices = set.prices.filter(
-        (p) => p.currencyCode.toLowerCase() === currencyCode && matchesQuantityTier(p, quantity),
+      result.set(
+        set.id,
+        this.calculatePriceForSet(set, currencyCode, quantity, context, activeListMap),
       );
-
-      const baseCandidates = currencyPrices.filter((p) => p.priceListId === null);
-      const bestBase = pickLowest(baseCandidates);
-      const { activeOverrideCandidates, activeSaleCandidates } =
-        this.partitionActivePriceListCandidates(currencyPrices, activeListMap);
-
-      if (activeOverrideCandidates.length > 0) {
-        const bestOverride = activeOverrideCandidates.reduce((best, curr) =>
-          curr.price.amount < best.price.amount ? curr : best,
-        );
-        result.set(set.id, {
-          priceSetId: set.id,
-          currencyCode,
-          calculatedAmount: bestOverride.price.amount,
-          originalAmount: bestOverride.price.amount,
-          priceListId: bestOverride.list.id,
-          priceListType: "override",
-        });
-        continue;
-      }
-
-      const bestSale =
-        activeSaleCandidates.length > 0
-          ? activeSaleCandidates.reduce((best, curr) =>
-              curr.price.amount < best.price.amount ? curr : best,
-            )
-          : null;
-
-      if (bestSale && (bestBase === null || bestSale.price.amount <= bestBase.amount)) {
-        result.set(set.id, {
-          priceSetId: set.id,
-          currencyCode,
-          calculatedAmount: bestSale.price.amount,
-          originalAmount: bestBase ? bestBase.amount : bestSale.price.amount,
-          priceListId: bestSale.list.id,
-          priceListType: "sale",
-        });
-        continue;
-      }
-
-      result.set(set.id, {
-        priceSetId: set.id,
-        currencyCode,
-        calculatedAmount: bestBase ? bestBase.amount : null,
-        originalAmount: bestBase ? bestBase.amount : null,
-        priceListId: null,
-        priceListType: null,
-      });
     }
 
     return result;

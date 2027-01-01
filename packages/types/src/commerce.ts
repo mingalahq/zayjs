@@ -143,6 +143,10 @@ export interface PriceListDTO {
 export interface PriceContext {
   currencyCode: string;
   quantity?: number;
+  regionId?: string | null;
+  salesChannelId?: string | null;
+  customerId?: string | null;
+  customerGroupIds?: string[];
   now?: Date;
 }
 

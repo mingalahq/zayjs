@@ -116,6 +116,7 @@ describe("OrderService.createReturn quantity guards", () => {
       items: [{ orderItemId: "oi_1", quantity: 2 }],
       refundAmount: 136_000,
       reason: "Changed mind",
+      requireFulfilled: true,
     });
   });
 });

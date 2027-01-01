@@ -95,6 +95,7 @@ export function createZayAuth(options: ZayAuthInternalOptions): ZayAuthInstance 
           type: "string",
           required: false,
           defaultValue: defaultRole,
+          input: false,
         },
       },
     },

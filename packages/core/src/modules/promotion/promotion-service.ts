@@ -12,6 +12,12 @@ import {
 } from "@zay/types";
 import { ZodError } from "zod";
 
+export interface PromotionEvaluationItem {
+  productId: string;
+  categoryIds?: string[];
+  lineTotal: number;
+}
+
 export interface PromotionEvaluationContext {
   currencyCode: string;
   regionId?: string | null;
@@ -20,7 +26,46 @@ export interface PromotionEvaluationContext {
   productIds?: string[];
   categoryIds?: string[];
   customerGroupIds?: string[];
+  items?: PromotionEvaluationItem[];
   now?: Date;
+}
+
+function matchesItemRule(rule: PromotionRuleDTO, item: PromotionEvaluationItem): boolean {
+  const ruleValues = rule.values.map((v) => v.toLowerCase());
+  const targets =
+    rule.attribute === "product_id"
+      ? [item.productId.toLowerCase()]
+      : (item.categoryIds ?? []).map((id) => id.toLowerCase());
+
+  if (rule.operator === "ne") {
+    return targets.every((t) => !ruleValues.includes(t));
+  }
+
+  return targets.some((t) => ruleValues.includes(t));
+}
+
+function computeDiscountableBase(
+  rules: PromotionRuleDTO[],
+  remaining: number,
+  ctx: PromotionEvaluationContext,
+): number {
+  const itemRules = rules.filter(
+    (r) => r.attribute === "product_id" || r.attribute === "category_id",
+  );
+
+  if (itemRules.length === 0 || !ctx.items || ctx.items.length === 0) {
+    return remaining;
+  }
+
+  let eligibleTotal = 0;
+
+  for (const item of ctx.items) {
+    if (itemRules.every((rule) => matchesItemRule(rule, item))) {
+      eligibleTotal += Math.max(0, item.lineTotal);
+    }
+  }
+
+  return Math.min(remaining, eligibleTotal);
 }
 
 function matchesRule(rule: PromotionRuleDTO, ctx: PromotionEvaluationContext): boolean {
@@ -284,10 +329,12 @@ export class PromotionService {
 
       seenPromoIds.add(promo.id);
 
+      const rules = this.campaignRepo ? await this.campaignRepo.listRules(promo.id) : [];
+      const discountableBase = computeDiscountableBase(rules, remaining, evalCtx);
       const discount =
         promo.valueType === "percentage"
-          ? Math.round((remaining * Math.min(100, promo.value)) / 100)
-          : Math.min(remaining, promo.value);
+          ? Math.round((discountableBase * Math.min(100, promo.value)) / 100)
+          : Math.min(discountableBase, promo.value);
 
       if (discount > 0) {
         totalDiscount += discount;

@@ -45,7 +45,7 @@ export interface EnvConfig {
   readonly trustedOrigins: readonly string[];
   readonly allowLanOrigins: boolean;
   readonly allowProdSeed: boolean;
-  readonly trustProxy: boolean | number;
+  readonly trustProxy: boolean | number | "loopback";
 }
 
 function parsePort(value: string | undefined, fallback: number): number {
@@ -79,12 +79,19 @@ function parseBoolean(value: string | undefined, fallback: boolean, variable: st
   );
 }
 
-function parseTrustProxy(value: string | undefined, isProduction: boolean): boolean | number {
+function parseTrustProxy(
+  value: string | undefined,
+  isProduction: boolean,
+): boolean | number | "loopback" {
   if (value === undefined || value.trim() === "") {
-    return false;
+    return isProduction ? "loopback" : false;
   }
 
   const normalized = value.trim().toLowerCase();
+
+  if (normalized === "loopback" || normalized === "private") {
+    return "loopback";
+  }
 
   if (normalized === "true" || normalized === "yes") {
     return true;
@@ -102,7 +109,7 @@ function parseTrustProxy(value: string | undefined, isProduction: boolean): bool
 
   if (isProduction) {
     throw new ConfigValidationError(
-      '[zay:config] Invalid TRUST_PROXY value in production. Expected "true", "false", or a positive integer hop count.',
+      '[zay:config] Invalid TRUST_PROXY value in production. Expected "true", "false", "loopback", or a positive integer hop count.',
       "TRUST_PROXY",
     );
   }

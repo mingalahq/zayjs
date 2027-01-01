@@ -35,6 +35,7 @@ import { generateEntityId } from "../id.js";
 import { escapeLikePattern } from "../query-utils.js";
 import {
   productCategories,
+  productCategoryProducts,
   productCollections,
   productOptions,
   products,
@@ -78,6 +79,7 @@ export interface ProductRepository {
   findById(id: string): Promise<ProductDTO | null>;
   findByIds(ids: string[]): Promise<ProductDTO[]>;
   findVariantsByIds(variantIds: string[]): Promise<ProductVariantDTO[]>;
+  findCategoryIdsByProductIds?(productIds: string[]): Promise<Map<string, string[]>>;
   create(input: CreateProductInput & { handle: string }): Promise<ProductDTO>;
   update(id: string, input: UpdateProductInput): Promise<ProductDTO | null>;
   hardDelete(id: string): Promise<boolean>;
@@ -779,5 +781,29 @@ export class PostgresProductRepository implements ProductRepository {
       .returning({ id: productCategories.id });
 
     return rows.length > 0;
+  }
+
+  async findCategoryIdsByProductIds(productIds: string[]): Promise<Map<string, string[]>> {
+    const map = new Map<string, string[]>();
+
+    if (productIds.length === 0) {
+      return map;
+    }
+
+    const rows = await this.db
+      .select({
+        productId: productCategoryProducts.productId,
+        categoryId: productCategoryProducts.productCategoryId,
+      })
+      .from(productCategoryProducts)
+      .where(inArray(productCategoryProducts.productId, productIds));
+
+    for (const row of rows) {
+      const existing = map.get(row.productId) ?? [];
+      existing.push(row.categoryId);
+      map.set(row.productId, existing);
+    }
+
+    return map;
   }
 }

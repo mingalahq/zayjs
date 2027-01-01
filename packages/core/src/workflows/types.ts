@@ -6,6 +6,7 @@ import type {
   ProviderRegistryLike,
 } from "@zay/types";
 import type { CartService } from "#modules/cart/cart-service";
+import type { CustomerService } from "#modules/customer/customer-service";
 import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
 import type { InventoryService } from "#modules/inventory/inventory-service";
 import type { OrderService } from "#modules/order/order-service";
@@ -58,6 +59,7 @@ export interface CompleteCartWorkflowDeps {
   paymentService: PaymentService;
   orderService: OrderService;
   promotionService: PromotionService;
+  customerService?: CustomerService;
   productService?: ProductService;
   regionService?: RegionService;
   linkRegistry: LinkRegistry;

@@ -18,25 +18,9 @@ import type { AuthRouterDeps } from "./types.js";
 export async function resolveAdminRoles(
   rbacRepo: RbacRepository,
   userId: string,
-  fallbackRole?: string | null,
+  _fallbackRole?: string | null,
 ): Promise<string[]> {
-  // Propagate DB/infrastructure failures instead of silently falling back to stale session roles
-  const assigned = await rbacRepo.getUserRoleIds(userId);
-
-  if (assigned.length > 0) {
-    return assigned;
-  }
-
-  if (
-    fallbackRole &&
-    fallbackRole !== "customer" &&
-    fallbackRole !== "revoked" &&
-    fallbackRole !== "none"
-  ) {
-    return [fallbackRole];
-  }
-
-  return [];
+  return rbacRepo.getUserRoleIds(userId);
 }
 
 function resolveRoleLabel(rbac: RbacService, roles: string[]): string {

@@ -200,18 +200,18 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
         input.locationId,
       );
 
-      const fulfillment = await helper.runStep(createShipmentStep, {
-        order,
-        providerId: input.providerId ?? "flat-rate",
-        locationId: resolvedLocationId,
-        snapshots,
-      });
-
       const updatedOrder =
         (await helper.runStep(incrementFulfilledQuantitiesStep, {
           orderId: order.id,
           updates: aggregatedUpdates,
         })) ?? order;
+
+      const fulfillment = await helper.runStep(createShipmentStep, {
+        order: updatedOrder,
+        providerId: input.providerId ?? "flat-rate",
+        locationId: resolvedLocationId,
+        snapshots,
+      });
 
       await deps.events
         .emit("fulfillment.created", {
@@ -222,7 +222,7 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
 
       return { order: updatedOrder, fulfillment };
     },
-    [createShipmentStep, incrementFulfilledQuantitiesStep],
+    [incrementFulfilledQuantitiesStep, createShipmentStep],
   );
 }
 

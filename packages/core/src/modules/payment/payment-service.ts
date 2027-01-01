@@ -6,12 +6,57 @@ import type {
   PaymentRecordDTO,
   PaymentRefundDTO,
   PaymentWebhookEvent,
+  PaymentWebhookResult,
   ProviderRegistryLike,
 } from "@zay/types";
-import { ConflictError, NotFoundError, UnauthorizedError } from "#http/utils";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+  ZayHttpError,
+} from "#http/utils";
 import { nonCriticalError, zayLogger } from "#kernel/logger";
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["canceled", "error", "refunded", "partially_refunded"]);
+const MAX_LOCAL_OPERATION_CACHE = 2_000;
+
+function isDefinitiveProviderRejection(err: unknown): boolean {
+  if (err instanceof ZayHttpError) {
+    return err.status >= 400 && err.status < 500 && err.status !== 429;
+  }
+
+  if (typeof err === "object" && err !== null) {
+    const record = err as { status?: unknown; statusCode?: unknown; retryable?: unknown };
+    if (record.retryable === false) {
+      return true;
+    }
+
+    const code = typeof record.status === "number" ? record.status : record.statusCode;
+    if (typeof code === "number" && code >= 400 && code < 500 && code !== 408 && code !== 429) {
+      return true;
+    }
+  }
+
+  if (err instanceof Error) {
+    if (err.name === "AbortError" || err.name === "TimeoutError") {
+      return false;
+    }
+
+    if (
+      /timeout|timed out|econnreset|etimedout|econnrefused|network|fetch failed/i.test(err.message)
+    ) {
+      return false;
+    }
+
+    // Explicit business/validation rejections from custom providers (e.g. declined/invalid amount)
+    if (/declined|invalid|rejected|insufficient|not found|already refunded/i.test(err.message)) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export interface WebhookReconcileResult {
   handled: boolean;
@@ -25,12 +70,45 @@ export interface WebhookReconcileResult {
 }
 
 export class PaymentService {
+  private readonly localOperationIds = new Set<string>();
+
   constructor(
     private readonly repo: PaymentRepository,
     private readonly providers: ProviderRegistryLike,
     private readonly events?: EventBusLike,
     private readonly idempotencyRepo?: IdempotencyRepository,
   ) {}
+
+  private rememberLocalOperation(
+    paymentId: string,
+    kind: "captured" | "refunded",
+    operationId?: string,
+  ): void {
+    if (!operationId) {
+      return;
+    }
+
+    const key = `${paymentId}:${kind}:${operationId}`;
+    if (this.localOperationIds.size >= MAX_LOCAL_OPERATION_CACHE) {
+      const oldest = this.localOperationIds.values().next().value;
+      if (oldest) {
+        this.localOperationIds.delete(oldest);
+      }
+    }
+    this.localOperationIds.add(key);
+  }
+
+  private hasLocalOperation(
+    paymentId: string,
+    kind: "captured" | "refunded",
+    operationId?: string,
+  ): boolean {
+    if (!operationId) {
+      return false;
+    }
+
+    return this.localOperationIds.has(`${paymentId}:${kind}:${operationId}`);
+  }
 
   findCollectionsByIds(ids: string[]): Promise<PaymentCollectionDTO[]> {
     return this.repo.findCollectionsByIds(ids);
@@ -56,6 +134,12 @@ export class PaymentService {
       currencyCode: input.currencyCode,
       referenceId: input.referenceId,
     });
+
+    if (authRes.status !== "authorized" && authRes.status !== "captured") {
+      throw new BadRequestError(`Payment authorization failed with status "${authRes.status}".`, {
+        code: "PAYMENT_AUTHORIZATION_FAILED",
+      });
+    }
 
     const collection = await this.repo.createCollection({
       currencyCode: input.currencyCode,
@@ -94,6 +178,32 @@ export class PaymentService {
     await this.repo.markCollectionCanceled(collectionId);
   }
 
+  /**
+   * Voids an authorized payment collection or refunds captured funds during checkout rollback.
+   * Propagates provider failures so workflow compensation records `comp_failed` for retry.
+   */
+  async voidOrRefundCollection(
+    collectionId: string,
+    providerId: string,
+    externalTransactionId: string,
+  ): Promise<"refunded" | "canceled"> {
+    const collection = await this.loadCollectionById(collectionId);
+    const payment =
+      collection?.payments.find((p) => p.externalTransactionId === externalTransactionId) ??
+      collection?.payments[0];
+
+    if (payment && payment.capturedAmount > payment.refundedAmount) {
+      const refundable = payment.capturedAmount - payment.refundedAmount;
+      await this.refundPayment(payment.id, refundable, "Checkout rollback");
+      return "refunded";
+    }
+
+    const provider = this.providers.get("payment", providerId);
+    await provider.cancel(externalTransactionId);
+    await this.repo.markCollectionCanceled(collectionId);
+    return "canceled";
+  }
+
   async capturePayment(paymentId: string, amount?: number): Promise<PaymentCollectionDTO> {
     const payment = await this.repo.findPaymentById(paymentId);
 
@@ -118,7 +228,8 @@ export class PaymentService {
     const provider = this.providers.get("payment", payment.providerId);
 
     try {
-      await provider.capture(payment.externalTransactionId, captureAmount);
+      const captureRes = await provider.capture(payment.externalTransactionId, captureAmount);
+      this.rememberLocalOperation(paymentId, "captured", captureRes.operationId);
     } catch (err) {
       await this.repo
         .revertCapture(paymentId, captureAmount)
@@ -156,11 +267,29 @@ export class PaymentService {
     const provider = this.providers.get("payment", payment.providerId);
 
     try {
-      await provider.refund(payment.externalTransactionId, amount, reason);
+      const refundRes = await provider.refund(
+        payment.externalTransactionId,
+        amount,
+        reason,
+        result.refund.id,
+      );
+      this.rememberLocalOperation(paymentId, "refunded", refundRes.operationId);
     } catch (err) {
-      await this.repo
-        .revertRefund(paymentId, result.refund.id, amount)
-        .catch((revertErr) => nonCriticalError("payment:revert-refund", revertErr));
+      if (isDefinitiveProviderRejection(err)) {
+        await this.repo
+          .revertRefund(paymentId, result.refund.id, amount)
+          .catch((revertErr) => nonCriticalError("payment:revert-refund", revertErr));
+      } else {
+        zayLogger.warn(
+          "[Payment] Refund outcome ambiguous; keeping balance reserved for reconciliation",
+          {
+            paymentId,
+            refundId: result.refund.id,
+            amount,
+            error: err,
+          },
+        );
+      }
       throw err;
     }
 
@@ -174,9 +303,12 @@ export class PaymentService {
 
   private async applyCapturedWebhook(
     payment: PaymentRecordDTO,
-    requestedAmount?: number,
+    event: Pick<PaymentWebhookResult, "amount" | "operationId" | "totalCaptured">,
   ): Promise<{ collection: PaymentCollectionDTO | null; applied: boolean }> {
-    if (TERMINAL_PAYMENT_STATUSES.has(payment.status)) {
+    if (
+      TERMINAL_PAYMENT_STATUSES.has(payment.status) ||
+      this.hasLocalOperation(payment.id, "captured", event.operationId)
+    ) {
       return {
         collection: await this.loadCollectionById(payment.paymentCollectionId),
         applied: false,
@@ -184,7 +316,11 @@ export class PaymentService {
     }
 
     const remaining = Math.max(0, payment.amount - payment.capturedAmount);
-    const amount = Math.min(remaining, requestedAmount ?? remaining);
+    const requestedDelta =
+      event.totalCaptured !== undefined
+        ? Math.max(0, event.totalCaptured - payment.capturedAmount)
+        : (event.amount ?? remaining);
+    const amount = Math.min(remaining, requestedDelta);
 
     if (amount <= 0) {
       return {
@@ -199,12 +335,45 @@ export class PaymentService {
     return { collection, applied: true };
   }
 
+  private async applyRefundedWebhook(
+    payment: PaymentRecordDTO,
+    event: Pick<PaymentWebhookResult, "amount" | "operationId" | "totalRefunded">,
+  ): Promise<{ collection: PaymentCollectionDTO | null; applied: boolean }> {
+    if (this.hasLocalOperation(payment.id, "refunded", event.operationId)) {
+      return {
+        collection: await this.loadCollectionById(payment.paymentCollectionId),
+        applied: false,
+      };
+    }
+
+    const refundable = Math.max(0, payment.capturedAmount - payment.refundedAmount);
+    const requestedDelta =
+      event.totalRefunded !== undefined
+        ? Math.max(0, event.totalRefunded - payment.refundedAmount)
+        : (event.amount ?? refundable);
+    const amount = Math.min(refundable, requestedDelta);
+
+    if (amount <= 0) {
+      return {
+        collection: await this.loadCollectionById(payment.paymentCollectionId),
+        applied: false,
+      };
+    }
+
+    const refunded = await this.repo.recordRefund(payment.id, amount, "Provider webhook refund");
+    return { collection: refunded?.collection ?? null, applied: Boolean(refunded) };
+  }
+
   private async applyWebhookTransition(
     payment: PaymentRecordDTO,
-    event: { event: string; amount?: number },
+    event: PaymentWebhookResult,
   ): Promise<{ collection: PaymentCollectionDTO | null; applied: boolean }> {
     if (event.event === "captured") {
-      return this.applyCapturedWebhook(payment, event.amount);
+      return this.applyCapturedWebhook(payment, event);
+    }
+
+    if (event.event === "refunded") {
+      return this.applyRefundedWebhook(payment, event);
     }
 
     if (event.event === "authorized") {
@@ -251,25 +420,6 @@ export class PaymentService {
       };
     }
 
-    if (event.event === "refunded") {
-      const refundable = Math.max(0, payment.capturedAmount - payment.refundedAmount);
-      const amount = Math.min(refundable, event.amount ?? refundable);
-
-      if (amount > 0) {
-        const refunded = await this.repo.recordRefund(
-          payment.id,
-          amount,
-          "Provider webhook refund",
-        );
-        return { collection: refunded?.collection ?? null, applied: Boolean(refunded) };
-      }
-
-      return {
-        collection: await this.loadCollectionById(payment.paymentCollectionId),
-        applied: false,
-      };
-    }
-
     return { collection: null, applied: false };
   }
 
@@ -308,6 +458,7 @@ export class PaymentService {
     providerId: string,
     rawBody: string,
     headers: Record<string, string | undefined>,
+    onApplied?: (result: WebhookReconcileResult) => Promise<void>,
   ): Promise<WebhookReconcileResult> {
     const provider = this.providers.get("payment", providerId);
 
@@ -368,15 +519,7 @@ export class PaymentService {
 
     try {
       const { collection, applied } = await this.applyWebhookTransition(payment, event);
-
-      if (this.idempotencyRepo && webhookIdemKey) {
-        await this.idempotencyRepo.complete(webhookIdemKey, 200, {
-          handled: true,
-          event: event.event,
-        });
-      }
-
-      return {
+      const result: WebhookReconcileResult = {
         handled: true,
         applied,
         duplicate: false,
@@ -385,6 +528,19 @@ export class PaymentService {
         paymentCollectionId: payment.paymentCollectionId,
         collection,
       };
+
+      if (onApplied) {
+        await onApplied(result);
+      }
+
+      if (this.idempotencyRepo && webhookIdemKey) {
+        await this.idempotencyRepo.complete(webhookIdemKey, 200, {
+          handled: true,
+          event: event.event,
+        });
+      }
+
+      return result;
     } catch (err) {
       if (this.idempotencyRepo && webhookIdemKey) {
         await this.idempotencyRepo.release(webhookIdemKey).catch((error) => {

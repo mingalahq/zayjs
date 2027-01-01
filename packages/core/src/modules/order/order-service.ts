@@ -1,8 +1,9 @@
-import type {
-  AddOrderEventInput,
-  CreateOrderSnapshotInput,
-  OrderListFilters,
-  OrderRepository,
+import {
+  type AddOrderEventInput,
+  type CreateOrderSnapshotInput,
+  type OrderListFilters,
+  type OrderRepository,
+  PersistenceError,
 } from "@zay/db/internal";
 import type {
   EventBusLike,
@@ -92,11 +93,19 @@ export class OrderService {
     return this.repo.updateStatuses(id, patch);
   }
 
-  incrementFulfilledQuantities(
+  async incrementFulfilledQuantities(
     orderId: string,
     updates: Array<{ orderItemId: string; quantity: number }>,
   ): Promise<OrderDTO | null> {
-    return this.repo.incrementFulfilledQuantities(orderId, updates);
+    try {
+      return await this.repo.incrementFulfilledQuantities(orderId, updates);
+    } catch (err) {
+      if (err instanceof PersistenceError && err.code === "ORDER_FULFILLMENT_EXCEEDED") {
+        throw new ConflictError(err.message, { cause: err });
+      }
+
+      throw err;
+    }
   }
 
   decrementFulfilledQuantities(
@@ -125,28 +134,15 @@ export class OrderService {
     return alreadyReturned;
   }
 
-  async createReturn(
-    orderId: string,
-    input: { items: Array<{ orderItemId: string; quantity: number }>; reason?: string },
-    actor?: string | null,
-    options: { requireFulfilled?: boolean } = {},
-  ): Promise<OrderReturnDTO> {
-    const requireFulfilled = options.requireFulfilled ?? true;
-    const order = await this.repo.findById(orderId);
-
-    if (!order) {
-      throw new NotFoundError(`Order "${orderId}" not found.`);
-    }
-
-    if (order.status === "canceled") {
-      throw new ConflictError(`Order "${orderId}" is canceled and cannot be returned.`);
-    }
-
+  private calculateReturnRefundAmount(
+    order: OrderDTO,
+    items: Array<{ orderItemId: string; quantity: number }>,
+    requireFulfilled: boolean,
+  ): number {
     const alreadyReturned = this.countReturnedQuantities(order.returns);
-
     let refundAmount = 0;
 
-    for (const reqItem of input.items) {
+    for (const reqItem of items) {
       const line = order.items.find((i) => i.id === reqItem.orderItemId);
 
       if (!line) {
@@ -168,11 +164,63 @@ export class OrderService {
       refundAmount += line.unitPrice * reqItem.quantity;
     }
 
-    const orderReturn = await this.repo.createReturn(orderId, {
-      items: input.items,
-      refundAmount,
-      reason: input.reason,
-    });
+    if (order.subtotal > 0 && order.discountTotal > 0) {
+      const netSubtotal = Math.max(0, order.subtotal - order.discountTotal);
+      return Math.max(0, Math.round((refundAmount * netSubtotal) / order.subtotal));
+    }
+
+    return refundAmount;
+  }
+
+  private mapReturnPersistenceError(err: unknown): never {
+    if (err instanceof PersistenceError) {
+      if (err.code === "ORDER_RETURN_EXCEEDED") {
+        throw new ValidationError(err.message, { cause: err });
+      }
+
+      if (err.code === "ORDER_CANCELED") {
+        throw new ConflictError(err.message, { cause: err });
+      }
+
+      if (err.code === "ORDER_NOT_FOUND") {
+        throw new NotFoundError(err.message, { cause: err });
+      }
+    }
+
+    throw err;
+  }
+
+  async createReturn(
+    orderId: string,
+    input: { items: Array<{ orderItemId: string; quantity: number }>; reason?: string },
+    actor?: string | null,
+    options: { requireFulfilled?: boolean } = {},
+  ): Promise<OrderReturnDTO> {
+    const requireFulfilled = options.requireFulfilled ?? true;
+    const order = await this.repo.findById(orderId);
+
+    if (!order) {
+      throw new NotFoundError(`Order "${orderId}" not found.`);
+    }
+
+    if (order.status === "canceled") {
+      throw new ConflictError(`Order "${orderId}" is canceled and cannot be returned.`);
+    }
+
+    const refundAmount = this.calculateReturnRefundAmount(order, input.items, requireFulfilled);
+
+    let orderReturn: OrderReturnDTO;
+
+    try {
+      orderReturn = await this.repo.createReturn(orderId, {
+        items: input.items,
+        refundAmount,
+        reason: input.reason,
+        requireFulfilled,
+      });
+    } catch (err) {
+      this.mapReturnPersistenceError(err);
+    }
 
     await this.repo
       .addEvent(orderId, {

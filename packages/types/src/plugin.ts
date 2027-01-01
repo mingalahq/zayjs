@@ -107,7 +107,7 @@ export interface ZayConfig {
       windowMs?: number;
       maxRequests?: number;
       authMax?: number;
-      trustProxy?: boolean | number;
+      trustProxy?: boolean | number | "loopback";
     };
     maxBodyBytes?: number;
     logRequests?: boolean;

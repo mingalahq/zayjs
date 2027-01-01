@@ -88,6 +88,8 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     const hydrated = await hydrateProducts(page.items, deps, {
       currencyCode,
       quantity,
+      regionId: regionId ?? null,
+      salesChannelId: scopedChannels?.[0] ?? null,
     });
 
     const fields = c.req.query("fields");
@@ -129,6 +131,8 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
     const [hydrated] = await hydrateProducts([product], deps, {
       currencyCode,
       quantity,
+      regionId: regionId ?? null,
+      salesChannelId: scopedChannels?.[0] ?? null,
     });
 
     return respond.ok(c, { product: hydrated });

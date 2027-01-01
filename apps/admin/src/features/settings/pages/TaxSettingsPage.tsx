@@ -7,6 +7,7 @@ import {
 import { PermissionGate } from "@zay/admin-sdk";
 import type { TaxRegionDTO } from "@zay/types";
 import { Badge, Button, PageHeader } from "@zay/ui";
+import { DEFAULT_COUNTRY_CODE } from "@zay/utils";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -44,7 +45,7 @@ export function TaxSettingsPage() {
   const regionForm = useForm<TaxRegionFormValues>({
     resolver: zodResolver(taxRegionFormSchema),
     defaultValues: {
-      countryCode: "US",
+      countryCode: DEFAULT_COUNTRY_CODE,
       provinceCode: "",
       defaultRate: 5,
       isTaxInclusive: false,
@@ -66,7 +67,7 @@ export function TaxSettingsPage() {
   useEffect(() => {
     if (regionDrawerOpen) {
       regionForm.reset({
-        countryCode: "US",
+        countryCode: DEFAULT_COUNTRY_CODE,
         provinceCode: "",
         defaultRate: 5,
         isTaxInclusive: false,

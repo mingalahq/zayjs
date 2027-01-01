@@ -70,6 +70,25 @@ export class TaxService {
   }
 }
 
+function matchesTaxRule(
+  rule: { reference: string; referenceId: string },
+  item: TaxCalculationInput["items"][number],
+): boolean {
+  if (rule.reference === "product") {
+    return item.productId === rule.referenceId || item.id === rule.referenceId;
+  }
+
+  if (rule.reference === "product_category") {
+    return Boolean(item.categoryIds?.includes(rule.referenceId));
+  }
+
+  if (rule.reference === "product_type") {
+    return Boolean(item.productTypeId && item.productTypeId === rule.referenceId);
+  }
+
+  return rule.referenceId === item.id || Boolean(item.taxCode && rule.referenceId === item.taxCode);
+}
+
 /**
  * Region-aware TaxProvider reading configured Tax Regions & Override Rates from DB,
  * falling back transparently to the built-in FlatRateTaxProvider when a country has no Tax Region.
@@ -89,7 +108,7 @@ export class DatabaseTaxProvider implements TaxProvider {
       return this.fallback.calculateTaxLines(input);
     }
 
-    const region = await this.taxService.findRegionByCountry(countryCode);
+    const region = await this.taxService.findRegionByCountry(countryCode, input.provinceCode);
 
     if (!region) {
       return this.fallback.calculateTaxLines(input);
@@ -102,12 +121,7 @@ export class DatabaseTaxProvider implements TaxProvider {
 
     const lines = input.items.map((item) => {
       const override = region.rates.find(
-        (r) =>
-          !r.isDefault &&
-          r.rules.some(
-            (rule) =>
-              rule.referenceId === item.id || (item.taxCode && rule.referenceId === item.taxCode),
-          ),
+        (r) => !r.isDefault && r.rules.some((rule) => matchesTaxRule(rule, item)),
       );
       const effectivePct = override ? override.rate : defaultRatePct;
       const rateDecimal = effectivePct / 100;

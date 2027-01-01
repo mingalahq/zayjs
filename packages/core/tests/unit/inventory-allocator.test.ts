@@ -1,9 +1,10 @@
-import type { LinkRegistry } from "@zay/db/internal";
+import { InsufficientInventoryError, type LinkRegistry } from "@zay/db/internal";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildAtomicAllocationRequests,
   resolvePrioritizedLocationIds,
 } from "#modules/inventory/allocator";
+import type { ProductService } from "#modules/product/product-service";
 import type { StockLocationService } from "#modules/stock-location/stock-location-service";
 
 describe("inventory allocator", () => {
@@ -74,7 +75,7 @@ describe("inventory allocator", () => {
   });
 
   describe("buildAtomicAllocationRequests", () => {
-    it("builds requests with explicitLocationId prioritized first and skips zero-qty or unlinked items", async () => {
+    it("builds requests with explicitLocationId prioritized first and skips zero-qty or unmanaged items", async () => {
       const linkRegistry = {
         findLinkedIds: vi.fn().mockResolvedValue({
           map: new Map<string, string[]>([
@@ -83,6 +84,12 @@ describe("inventory allocator", () => {
           ]),
         }),
       } as unknown as LinkRegistry;
+      const productService = {
+        findVariantsByIds: vi.fn().mockResolvedValue([
+          { id: "var_1", manageInventory: true, allowBackorder: false },
+          { id: "var_2", manageInventory: false, allowBackorder: false },
+        ]),
+      } as unknown as ProductService;
 
       const requests = await buildAtomicAllocationRequests({
         items: [
@@ -93,6 +100,7 @@ describe("inventory allocator", () => {
         orderedLocationIds: ["loc_1", "loc_2"],
         explicitLocationId: "loc_2",
         linkRegistry,
+        productService,
         description: "cart:cart_1",
       });
 
@@ -106,6 +114,30 @@ describe("inventory allocator", () => {
           description: "cart:cart_1",
         },
       ]);
+    });
+
+    it("rejects managed variants that have no linked inventory item or no candidate locations", async () => {
+      const linkRegistry = {
+        findLinkedIds: vi.fn().mockResolvedValue({
+          map: new Map<string, string[]>([["var_unlinked", []]]),
+        }),
+      } as unknown as LinkRegistry;
+      const productService = {
+        findVariantsByIds: vi
+          .fn()
+          .mockResolvedValue([
+            { id: "var_unlinked", manageInventory: true, allowBackorder: false },
+          ]),
+      } as unknown as ProductService;
+
+      await expect(
+        buildAtomicAllocationRequests({
+          items: [{ variantId: "var_unlinked", lineItemId: "li_1", quantity: 1 }],
+          orderedLocationIds: ["loc_1"],
+          linkRegistry,
+          productService,
+        }),
+      ).rejects.toBeInstanceOf(InsufficientInventoryError);
     });
   });
 });

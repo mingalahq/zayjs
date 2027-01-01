@@ -124,6 +124,20 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
   const reservePromotionsStep = createStep(
     "reserve-promotions-step",
     async (cart: CartDTO) => {
+      const uniqueProductIds = Array.from(new Set(cart.items.map((i) => i.productId)));
+      const [customer, categoriesByProductId] = await Promise.all([
+        cart.customerId && deps.customerService
+          ? deps.customerService.retrieve(cart.customerId)
+          : Promise.resolve(null),
+        uniqueProductIds.length > 0 && deps.productService?.findCategoryIdsByProductIds
+          ? deps.productService.findCategoryIdsByProductIds(uniqueProductIds)
+          : Promise.resolve(new Map<string, string[]>()),
+      ]);
+      const customerGroupIds = (customer?.groups ?? []).map((g) => g.id);
+      const allCategoryIds = Array.from(
+        new Set(cart.items.flatMap((i) => categoriesByProductId.get(i.productId) ?? [])),
+      );
+
       const { appliedPromotions, discountByPromotionId } =
         await deps.promotionService.calculateDiscount(
           cart.promoCodes,
@@ -134,7 +148,14 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
             regionId: cart.regionId,
             salesChannelId: cart.salesChannelId,
             customerId: cart.customerId,
+            customerGroupIds,
             productIds: cart.items.map((item) => item.productId),
+            categoryIds: allCategoryIds,
+            items: cart.items.map((item) => ({
+              productId: item.productId,
+              categoryIds: categoriesByProductId.get(item.productId) ?? [],
+              lineTotal: item.unitPrice * item.quantity,
+            })),
           },
         );
 
@@ -331,7 +352,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         }
 
         await deps.paymentService
-          .cancelCollection(collection.id, payment.providerId, payment.externalTransactionId)
+          .voidOrRefundCollection(collection.id, payment.providerId, payment.externalTransactionId)
           .catch((cleanupErr) => nonCriticalError("workflow:complete-cart", cleanupErr));
 
         throw err;
@@ -344,13 +365,13 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
       await deps.linkRegistry
         .dismissLink(cartPaymentCollectionLink, comp.cartId, comp.collectionId)
         .catch((err) => nonCriticalError("workflow:complete-cart", err));
-      await deps.paymentService.cancelCollection(
+      const rolledBackStatus = await deps.paymentService.voidOrRefundCollection(
         comp.collectionId,
         comp.providerId,
         comp.externalTransactionId,
       );
       await deps.orderService.updateStatuses(comp.orderId, {
-        paymentStatus: "canceled",
+        paymentStatus: rolledBackStatus,
       });
     },
   );

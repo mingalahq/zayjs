@@ -43,7 +43,7 @@ function normalizeQueryString(rawUrl: string): string {
 function resolveScopedIdempotencyKey(
   c: Context<ZayHonoEnv>,
   rawKey: string,
-  trustProxy: boolean | number = false,
+  trustProxy: boolean | number | "loopback" = false,
 ): string {
   const principal = c.get("principal");
   const authUser = c.get("authUser");
@@ -81,7 +81,7 @@ export interface IdempotencyMiddlewareOptions {
   /** Reclaim abandoned `in_progress` locks older than this threshold (default: 60s). */
   inProgressTimeoutMs?: number;
   /** Reverse-proxy hop trust configuration for anonymous client IP scoping. */
-  trustProxy?: boolean | number;
+  trustProxy?: boolean | number | "loopback";
 }
 
 /**

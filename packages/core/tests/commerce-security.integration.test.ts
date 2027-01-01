@@ -52,7 +52,7 @@ async function createPricedProduct(
     title: opts.title,
     handle: opts.handle,
     status: opts.status ?? "published",
-    variants: [{ title: "Default", sku: opts.sku }],
+    variants: [{ title: "Default", sku: opts.sku, manageInventory: false }],
   });
   const variant = product.variants[0]!;
   const priceSet = await kernel.modules.pricing.createPriceSet([

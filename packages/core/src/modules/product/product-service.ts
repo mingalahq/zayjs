@@ -99,6 +99,14 @@ export class ProductService {
     return this.repo.findVariantsByIds(variantIds);
   }
 
+  async findCategoryIdsByProductIds(productIds: string[]): Promise<Map<string, string[]>> {
+    if (!this.repo.findCategoryIdsByProductIds || productIds.length === 0) {
+      return new Map();
+    }
+
+    return this.repo.findCategoryIdsByProductIds(productIds);
+  }
+
   async create(rawInput: CreateProductInput): Promise<ProductDTO> {
     const parsed = createProductSchema.parse(rawInput);
     const handle = await this.resolveUniqueHandle("product", parsed.handle, parsed.title);

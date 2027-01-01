@@ -8,6 +8,7 @@ import {
 } from "@zay/db/internal";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveAdminRoles } from "#auth/routes";
+import { BadRequestError } from "#http/utils";
 import { validateModuleSqlScope } from "#kernel/module-db-guard";
 import { applyModuleMigrations } from "#kernel/module-migrations";
 import type { ZayKernel } from "#kernel/types";
@@ -95,7 +96,7 @@ describe("Area 3: Database & Data Integrity hardening", () => {
       title: "Atomic Tee",
       handle: "atomic-tee",
       status: "published",
-      variants: [{ title: "M", sku: "ATOM-M" }],
+      variants: [{ title: "M", sku: "ATOM-M", manageInventory: false }],
     });
     const variant = product.variants[0]!;
     const priceSet = await kernel.modules.pricing.createPriceSet([
@@ -159,14 +160,23 @@ describe("Area 3: Database & Data Integrity hardening", () => {
     expect(outcomes.filter((o) => o.status === "rejected")).toHaveLength(1);
     expect(refundSpy).toHaveBeenCalledTimes(1);
 
-    // If PSP throws, DB refundable balance must revert cleanly
+    // Definitive 4xx PSP rejection reverts the reserved balance cleanly
+    refundSpy.mockRejectedValueOnce(new BadRequestError("Card refund rejected"));
+    await expect(
+      kernel.modules.payment.refundPayment(payment.id, 1000, "definitive-fail"),
+    ).rejects.toThrow("Card refund rejected");
+
+    const afterDefinitiveFailure = await kernel.modules.payment.findPaymentById(payment.id);
+    expect(afterDefinitiveFailure?.refundedAmount).toBe(4000);
+
+    // Ambiguous network/timeout failure keeps balance reserved to prevent double refunds
     refundSpy.mockRejectedValueOnce(new Error("PSP gateway timeout"));
     await expect(kernel.modules.payment.refundPayment(payment.id, 1000, "fail")).rejects.toThrow(
       "PSP gateway timeout",
     );
 
-    const afterFailedRefund = await kernel.modules.payment.findPaymentById(payment.id);
-    expect(afterFailedRefund?.refundedAmount).toBe(4000);
+    const afterAmbiguousFailure = await kernel.modules.payment.findPaymentById(payment.id);
+    expect(afterAmbiguousFailure?.refundedAmount).toBe(5000);
     refundSpy.mockRestore();
   });
 

@@ -110,18 +110,31 @@ export function createDraftOrdersAdminRouter(deps: {
     return respond.created(c, { draft_order });
   });
 
-  async function reserveDraftOrderInventory(draft: DraftOrderDTO): Promise<string[]> {
+  async function reserveDraftOrderInventory(
+    draft: DraftOrderDTO,
+  ): Promise<Array<{ reservationId: string; itemIndex: number }>> {
     if (!deps.inventoryService || !deps.stockLocationService) {
       return [];
     }
 
-    const variantLines = draft.items
-      .filter((item): item is typeof item & { variantId: string } => Boolean(item.variantId))
-      .map((item) => ({
+    const indexByLineKey = new Map<string, number>();
+    const variantLines: Array<{ variantId: string; quantity: number; lineItemId: string }> = [];
+
+    for (let idx = 0; idx < draft.items.length; idx++) {
+      const item = draft.items[idx]!;
+
+      if (!item.variantId) {
+        continue;
+      }
+
+      const lineKey = item.id || `draft_idx_${idx}`;
+      indexByLineKey.set(lineKey, idx);
+      variantLines.push({
         variantId: item.variantId,
         quantity: item.quantity,
-        lineItemId: item.id,
-      }));
+        lineItemId: lineKey,
+      });
+    }
 
     if (variantLines.length === 0) {
       return [];
@@ -146,7 +159,16 @@ export function createDraftOrdersAdminRouter(deps: {
       }
 
       const reservations = await deps.inventoryService.allocateAndReserve(allocationReqs);
-      return reservations.map((r) => r.id);
+
+      return reservations.map((r, idx) => ({
+        reservationId: r.id,
+        itemIndex:
+          (r.lineItemId ? indexByLineKey.get(r.lineItemId) : undefined) ??
+          (allocationReqs[idx]?.lineItemId
+            ? indexByLineKey.get(allocationReqs[idx]!.lineItemId!)
+            : undefined) ??
+          idx,
+      }));
     } catch (err) {
       if (err instanceof InsufficientInventoryError) {
         throw new ConflictError(err.message, { code: "INSUFFICIENT_INVENTORY" });
@@ -207,7 +229,8 @@ export function createDraftOrdersAdminRouter(deps: {
       });
     }
 
-    const reservationIds = await reserveDraftOrderInventory(draft);
+    const reservationBindings = await reserveDraftOrderInventory(draft);
+    const reservationIds = reservationBindings.map((b) => b.reservationId);
 
     let collection: Awaited<ReturnType<PaymentService["authorizeCollection"]>>["collection"];
     let payment: Awaited<ReturnType<PaymentService["authorizeCollection"]>>["payment"];
@@ -260,6 +283,17 @@ export function createDraftOrdersAdminRouter(deps: {
         })),
         metadata: { draftOrderId: draft.id, note: draft.note, reservationIds },
       });
+
+      for (const binding of reservationBindings) {
+        const orderItem = createdOrder.items[binding.itemIndex];
+
+        if (orderItem) {
+          await deps.inventoryService?.rebindReservationLineItem(
+            binding.reservationId,
+            orderItem.id,
+          );
+        }
+      }
 
       await deps.linkRegistry.createLink(
         orderPaymentCollectionLink,

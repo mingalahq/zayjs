@@ -209,6 +209,11 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
       });
     }
 
+    if (order.subtotal > 0 && order.discountTotal > 0) {
+      const netSubtotal = Math.max(0, order.subtotal - order.discountTotal);
+      computedValue = Math.max(0, Math.round((computedValue * netSubtotal) / order.subtotal));
+    }
+
     return { computedValue, fallbackReplacementInputs };
   }
 

@@ -221,32 +221,40 @@ export class PostgresPricingRepository implements PricingRepository {
 
   async createPriceList(input: CreatePriceListInput): Promise<PriceListDTO> {
     const id = generateEntityId("plist");
-    const [inserted] = await this.db
-      .insert(priceLists)
-      .values({
-        id,
-        title: input.title,
-        description: input.description ?? null,
-        type: input.type ?? "sale",
-        status: input.status ?? "active",
-        startsAt: input.startsAt ? new Date(input.startsAt) : null,
-        endsAt: input.endsAt ? new Date(input.endsAt) : null,
-        rules: input.rules ?? null,
-      })
-      .returning();
+    const inserted = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(priceLists)
+        .values({
+          id,
+          title: input.title,
+          description: input.description ?? null,
+          type: input.type ?? "sale",
+          status: input.status ?? "active",
+          startsAt: input.startsAt ? new Date(input.startsAt) : null,
+          endsAt: input.endsAt ? new Date(input.endsAt) : null,
+          rules: input.rules ?? null,
+        })
+        .returning();
 
-    for (const p of input.prices ?? []) {
-      await this.db.insert(prices).values({
-        id: generateEntityId("price"),
-        priceSetId: p.priceSetId,
-        priceListId: id,
-        currencyCode: p.currencyCode.toLowerCase(),
-        amount: p.amount,
-        minQuantity: p.minQuantity ?? null,
-        maxQuantity: p.maxQuantity ?? null,
-        rules: p.rules ?? null,
-      });
-    }
+      const priceEntries = input.prices ?? [];
+
+      if (priceEntries.length > 0) {
+        await tx.insert(prices).values(
+          priceEntries.map((p) => ({
+            id: generateEntityId("price"),
+            priceSetId: p.priceSetId,
+            priceListId: id,
+            currencyCode: p.currencyCode.toLowerCase(),
+            amount: p.amount,
+            minQuantity: p.minQuantity ?? null,
+            maxQuantity: p.maxQuantity ?? null,
+            rules: p.rules ?? null,
+          })),
+        );
+      }
+
+      return row;
+    });
 
     const hydrated = await this.hydratePriceLists(inserted ? [inserted] : []);
 
@@ -300,23 +308,37 @@ export class PostgresPricingRepository implements PricingRepository {
     priceListId: string,
     entries: Array<PriceInput & { priceSetId: string }>,
   ): Promise<PriceListDTO | null> {
-    const existing = await this.findPriceListById(priceListId);
+    const exists = await this.db.transaction(async (tx) => {
+      const [found] = await tx
+        .select({ id: priceLists.id })
+        .from(priceLists)
+        .where(and(eq(priceLists.id, priceListId), isNull(priceLists.deletedAt)))
+        .limit(1);
 
-    if (!existing) {
+      if (!found) {
+        return false;
+      }
+
+      if (entries.length > 0) {
+        await tx.insert(prices).values(
+          entries.map((p) => ({
+            id: generateEntityId("price"),
+            priceSetId: p.priceSetId,
+            priceListId,
+            currencyCode: p.currencyCode.toLowerCase(),
+            amount: p.amount,
+            minQuantity: p.minQuantity ?? null,
+            maxQuantity: p.maxQuantity ?? null,
+            rules: p.rules ?? null,
+          })),
+        );
+      }
+
+      return true;
+    });
+
+    if (!exists) {
       return null;
-    }
-
-    for (const p of entries) {
-      await this.db.insert(prices).values({
-        id: generateEntityId("price"),
-        priceSetId: p.priceSetId,
-        priceListId,
-        currencyCode: p.currencyCode.toLowerCase(),
-        amount: p.amount,
-        minQuantity: p.minQuantity ?? null,
-        maxQuantity: p.maxQuantity ?? null,
-        rules: p.rules ?? null,
-      });
     }
 
     return this.findPriceListById(priceListId);

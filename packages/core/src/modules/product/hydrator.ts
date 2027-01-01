@@ -28,7 +28,15 @@ export interface ProductRouteDeps {
 export async function hydrateProducts(
   products: ProductDTO[],
   deps: Pick<ProductRouteDeps, "linkRegistry" | "pricingService" | "salesChannelService">,
-  priceOptions?: { currencyCode?: string; quantity?: number; includePriceSets?: boolean },
+  priceOptions?: {
+    currencyCode?: string;
+    quantity?: number;
+    regionId?: string | null;
+    salesChannelId?: string | null;
+    customerId?: string | null;
+    customerGroupIds?: string[];
+    includePriceSets?: boolean;
+  },
 ): Promise<ProductDTO[]> {
   if (products.length === 0) {
     return [];
@@ -58,6 +66,10 @@ export async function hydrateProducts(
     calculatedByPriceSet = await deps.pricingService.calculatePrices(allPriceSetIds, {
       currencyCode: priceOptions.currencyCode,
       quantity: priceOptions.quantity ?? 1,
+      regionId: priceOptions.regionId,
+      salesChannelId: priceOptions.salesChannelId,
+      customerId: priceOptions.customerId,
+      customerGroupIds: priceOptions.customerGroupIds,
     });
   }
 
