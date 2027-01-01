@@ -25,7 +25,7 @@ export function OrderInvoiceDrawer({ open, onClose, order, storeName }: OrderInv
   );
   const netTotal = Math.max(0, order.total - refundedTotal);
 
-  async function handleExport(mode: "download" | "print") {
+  const handleExport = async (mode: "download" | "print") => {
     if (exporting) {
       return;
     }
@@ -71,7 +71,7 @@ export function OrderInvoiceDrawer({ open, onClose, order, storeName }: OrderInv
     } finally {
       setExporting(null);
     }
-  }
+  };
 
   return (
     <Drawer

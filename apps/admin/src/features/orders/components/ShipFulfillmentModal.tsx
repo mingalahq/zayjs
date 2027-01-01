@@ -27,10 +27,10 @@ export function ShipFulfillmentModal({
     }
   }, [form, fulfillment]);
 
-  async function handleSubmit(values: ShipFulfillmentFormValues) {
+  const handleSubmit = async (values: ShipFulfillmentFormValues) => {
     await onConfirm(values.trackingNumber?.trim() || undefined);
     onClose();
-  }
+  };
 
   return (
     <DialogModal open={Boolean(fulfillment)} onClose={onClose} ariaLabel="Mark Shipment as Shipped">

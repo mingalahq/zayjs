@@ -53,7 +53,7 @@ export function StoreSettingsPage() {
     });
   }, [form, storeQuery.data]);
 
-  function onSubmit(vals: StoreFormValues) {
+  const onSubmit = (vals: StoreFormValues) => {
     const defaultCode = vals.defaultCurrencyCode.toLowerCase();
     const supported = Array.from(
       new Set([defaultCode, ...vals.supportedCurrencyCodes.map((c) => c.toLowerCase())]),
@@ -66,7 +66,7 @@ export function StoreSettingsPage() {
       defaultSalesChannelId: vals.defaultSalesChannelId || null,
       defaultLocationId: vals.defaultLocationId || null,
     });
-  }
+  };
 
   const regionOptions = [
     { value: "", label: "None" },

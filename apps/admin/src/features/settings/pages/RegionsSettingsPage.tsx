@@ -71,7 +71,7 @@ export function RegionsSettingsPage() {
     });
   }, [drawerOpen, editing, form]);
 
-  async function onSubmit(vals: RegionFormValues) {
+  const onSubmit = async (vals: RegionFormValues) => {
     await saveMutation.mutateAsync({
       id: editing?.id,
       payload: {
@@ -83,7 +83,7 @@ export function RegionsSettingsPage() {
       },
     });
     overlay.close();
-  }
+  };
 
   const openOverlay = overlay.open;
   const { mutateAsync: deleteRegionAsync, isPending: isDeletingRegion } = deleteMutation;

@@ -111,7 +111,7 @@ export function PromotionsPage() {
 
   const rows = data?.promotions ?? [];
 
-  async function onSubmit(vals: PromotionFormValues) {
+  const onSubmit = async (vals: PromotionFormValues) => {
     const parsedLimit = vals.usageLimit
       ? Math.max(1, Number.parseInt(vals.usageLimit, 10) || 1)
       : null;
@@ -130,7 +130,7 @@ export function PromotionsPage() {
       },
     });
     overlay.close();
-  }
+  };
 
   const watchValueType = form.watch("valueType");
 

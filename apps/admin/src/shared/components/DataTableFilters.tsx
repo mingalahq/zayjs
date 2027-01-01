@@ -73,12 +73,12 @@ export function DataTableFilters({
   const hasAnyActive =
     definitions.some((def) => isDefinitionActive(def, values)) || draftKeys.length > 0;
 
-  function handleAddFilter(key: string) {
+  const handleAddFilter = (key: string) => {
     setDraftKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
     setAutoOpenKey(key);
-  }
+  };
 
-  function handleRemoveFilter(def: DataTableFilterDefinition) {
+  const handleRemoveFilter = (def: DataTableFilterDefinition) => {
     setDraftKeys((prev) => prev.filter((k) => k !== def.key));
     const updates: Record<string, null> = {};
 
@@ -87,13 +87,13 @@ export function DataTableFilters({
     }
 
     onChange(updates);
-  }
+  };
 
-  function handleClearAll() {
+  const handleClearAll = () => {
     setDraftKeys([]);
     setAutoOpenKey(null);
     onClearAll();
-  }
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">

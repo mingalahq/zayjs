@@ -358,12 +358,12 @@ export function CustomerDetailPage() {
     activityList.setOffset,
   );
 
-  async function onUpdate(vals: EditCustomerFormValues) {
+  const onUpdate = async (vals: EditCustomerFormValues) => {
     await updateMutation.mutateAsync(toCustomerUpdatePayload(vals));
     overlay.close();
-  }
+  };
 
-  async function onAddAddress(vals: CustomerAddressFormValues) {
+  const onAddAddress = async (vals: CustomerAddressFormValues) => {
     await addAddressMutation.mutateAsync({
       addressName: vals.addressName || null,
       address1: vals.address1,
@@ -373,7 +373,7 @@ export function CustomerDetailPage() {
       isDefaultShipping: (customer?.addresses.length ?? 0) === 0,
     });
     overlay.close();
-  }
+  };
 
   if (isLoading) {
     return <CustomerDetailLoadingSkeleton />;
@@ -389,7 +389,7 @@ export function CustomerDetailPage() {
 
   const displayName = formatPersonName(customer.firstName, customer.lastName, customer.email);
 
-  function handleDelete() {
+  const handleDelete = () => {
     void confirm({
       title: "Delete customer?",
       description: `${displayName} and their saved addresses will be permanently removed.`,
@@ -400,7 +400,7 @@ export function CustomerDetailPage() {
         navigate(ROUTES.customers);
       },
     });
-  }
+  };
 
   return (
     <div className="space-y-6">

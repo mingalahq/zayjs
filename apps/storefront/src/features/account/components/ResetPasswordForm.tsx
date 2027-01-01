@@ -26,9 +26,9 @@ export function ResetPasswordForm() {
     defaultValues: { password: "", confirmPassword: "" },
   });
 
-  function onSubmit(values: ResetPasswordFormValues) {
+  const onSubmit = (values: ResetPasswordFormValues) => {
     resetMutation.mutate({ token, newPassword: values.password });
-  }
+  };
 
   return (
     <main className="mx-auto max-w-md px-4 py-10 sm:px-6 sm:py-16">

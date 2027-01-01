@@ -88,13 +88,13 @@ export function ReservationsPage() {
     }
   }, [createDrawer.isOpen, form, locations]);
 
-  async function onCreate(vals: ReservationFormValues) {
+  const onCreate = async (vals: ReservationFormValues) => {
     await createMutation.mutateAsync({
       ...vals,
       description: vals.description || null,
     });
     createDrawer.close();
-  }
+  };
 
   const { mutateAsync: releaseReservationAsync, isPending: isReleasing } = releaseMutation;
 

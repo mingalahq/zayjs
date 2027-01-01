@@ -52,7 +52,7 @@ export function AuthPanel({ auth }: { auth: AuthPanelState }) {
     forgotMutation,
   } = auth;
 
-  function renderForm() {
+  const renderForm = () => {
     if (mode === "forgot") {
       if (forgotSentEmail) {
         return (
@@ -113,7 +113,7 @@ export function AuthPanel({ auth }: { auth: AuthPanelState }) {
         </Button>
       </form>
     );
-  }
+  };
 
   return (
     <main className="mx-auto max-w-md px-4 py-10 sm:px-6 sm:py-16">

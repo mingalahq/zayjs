@@ -97,16 +97,16 @@ export function useOnboarding() {
     }
   }, [existingStore, form]);
 
-  function handleRegionCountryChange(countryCode: string) {
+  const handleRegionCountryChange = (countryCode: string) => {
     form.setValue("regionCountry", countryCode);
     const suggestedCurrency = getSuggestedCurrencyForCountry(countryCode);
 
     if (suggestedCurrency) {
       form.setValue("regionCurrency", suggestedCurrency);
     }
-  }
+  };
 
-  async function finishOnboarding() {
+  const finishOnboarding = async () => {
     try {
       await updateStoreMutation.mutateAsync({
         metadata: {
@@ -119,9 +119,9 @@ export function useOnboarding() {
     } catch {
       // Handled by mutation onError toast
     }
-  }
+  };
 
-  async function handleSaveStore(e: React.FormEvent) {
+  const handleSaveStore = async (e: React.FormEvent) => {
     e.preventDefault();
     const { storeName, defaultCurrency } = form.getValues();
     const trimmedName = storeName.trim();
@@ -155,9 +155,9 @@ export function useOnboarding() {
     } catch {
       // Handled by mutation onError toast
     }
-  }
+  };
 
-  async function handleCreateRegion(e: React.FormEvent) {
+  const handleCreateRegion = async (e: React.FormEvent) => {
     e.preventDefault();
     const { regionName, regionCurrency, regionCountry } = form.getValues();
     const trimmed = regionName.trim();
@@ -182,9 +182,9 @@ export function useOnboarding() {
     } catch {
       // Handled by mutation onError toast
     }
-  }
+  };
 
-  async function handleCreateProduct(e: React.FormEvent) {
+  const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     const { productTitle, productPrice, productSku, defaultCurrency } = form.getValues();
     const title = productTitle.trim();
@@ -235,7 +235,7 @@ export function useOnboarding() {
     } catch {
       // Handled by mutation onError toast
     }
-  }
+  };
 
   const defaultCurrency = form.watch("defaultCurrency");
   const productTitle = form.watch("productTitle");

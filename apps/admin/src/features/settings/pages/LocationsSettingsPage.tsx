@@ -74,7 +74,7 @@ export function LocationsSettingsPage() {
     }
   }, [isCreateOpen, form]);
 
-  async function onCreate(vals: StockLocationFormValues) {
+  const onCreate = async (vals: StockLocationFormValues) => {
     await createMutation.mutateAsync({
       name: vals.name,
       address:
@@ -87,9 +87,9 @@ export function LocationsSettingsPage() {
           : null,
     });
     overlay.close();
-  }
+  };
 
-  async function onLink() {
+  const onLink = async () => {
     if (!linkLocation || !selectedChannelId) {
       return;
     }
@@ -99,9 +99,9 @@ export function LocationsSettingsPage() {
       channelId: selectedChannelId,
     });
     setSelectedChannelId("");
-  }
+  };
 
-  async function onUnlink(channelId: string) {
+  const onUnlink = async (channelId: string) => {
     if (!linkLocation) {
       return;
     }
@@ -110,7 +110,7 @@ export function LocationsSettingsPage() {
       locationId: linkLocation.id,
       channelId,
     });
-  }
+  };
 
   const openOverlay = overlay.open;
   const { mutateAsync: deleteLocationAsync, isPending: isDeletingLocation } = deleteMutation;

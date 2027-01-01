@@ -142,7 +142,7 @@ export function WebhooksSettingsPage() {
 
   const selectedEvents = form.watch("events");
 
-  async function onCreate(values: CreateWebhookFormValues) {
+  const onCreate = async (values: CreateWebhookFormValues) => {
     const result = await createMutation.mutateAsync({
       url: values.url,
       description: values.description || null,
@@ -151,13 +151,13 @@ export function WebhooksSettingsPage() {
     });
     setCopiedSecret(false);
     overlay.open({ type: "secret", webhook: result.webhook });
-  }
+  };
 
-  function copySigningSecret(secret: string) {
+  const copySigningSecret = (secret: string) => {
     void navigator.clipboard.writeText(secret);
     setCopiedSecret(true);
     toast.info("Signing secret copied to clipboard.");
-  }
+  };
 
   const webhookColumns: DataTableColumn<PublicWebhookDTO>[] = [
     {

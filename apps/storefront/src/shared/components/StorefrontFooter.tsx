@@ -19,12 +19,12 @@ export function StorefrontFooter({
 }) {
   const router = useRouter();
 
-  function handleRegionChange(nextRegionId: string) {
+  const handleRegionChange = (nextRegionId: string) => {
     const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
     // biome-ignore lint/suspicious/noDocumentCookie: synchronous region cookie update before router.refresh() is required across all browsers
     document.cookie = `${STOREFRONT_DEFAULTS.regionCookieName}=${encodeURIComponent(nextRegionId)}; path=/; max-age=31536000; SameSite=Lax${secureFlag}`;
     router.refresh();
-  }
+  };
 
   return (
     <footer className="mt-14 border-t border-neutral-200/70 bg-neutral-50/70 sm:mt-20">

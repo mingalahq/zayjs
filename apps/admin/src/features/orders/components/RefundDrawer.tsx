@@ -48,13 +48,13 @@ export function RefundDrawer({
     }
   }, [open, initialAmount, initialReason, reset]);
 
-  async function onSubmit(values: RefundOrderFormValues) {
+  const onSubmit = async (values: RefundOrderFormValues) => {
     await onSubmitRefund({
       amount: values.amount,
       reason: values.reason?.trim() || "Admin refund",
     });
     onClose();
-  }
+  };
 
   return (
     <Drawer

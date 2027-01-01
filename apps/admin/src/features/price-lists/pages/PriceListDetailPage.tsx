@@ -72,7 +72,7 @@ export function PriceListDetailPage() {
 
   const priceList = detailQuery.data?.price_list;
 
-  async function onAddPrice(vals: AddPriceOverrideFormValues) {
+  const onAddPrice = async (vals: AddPriceOverrideFormValues) => {
     await addPriceMutation.mutateAsync([
       {
         priceSetId: vals.priceSetId,
@@ -81,9 +81,9 @@ export function PriceListDetailPage() {
       },
     ]);
     addPriceDrawer.close();
-  }
+  };
 
-  function handleDelete() {
+  const handleDelete = () => {
     if (!priceList) {
       return;
     }
@@ -97,7 +97,7 @@ export function PriceListDetailPage() {
         navigate(ROUTES.priceLists);
       },
     });
-  }
+  };
 
   if (detailQuery.isLoading) {
     return <PriceListDetailLoadingSkeleton />;

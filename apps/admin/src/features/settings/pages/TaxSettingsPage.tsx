@@ -78,7 +78,7 @@ export function TaxSettingsPage() {
     ? (query.data?.tax_regions.find((r) => r.id === ratesTarget.id) ?? ratesTarget)
     : null;
 
-  async function onCreateRegion(vals: TaxRegionFormValues) {
+  const onCreateRegion = async (vals: TaxRegionFormValues) => {
     await createRegionMutation.mutateAsync({
       countryCode: vals.countryCode.toLowerCase(),
       provinceCode: vals.provinceCode?.trim() || null,
@@ -86,9 +86,9 @@ export function TaxSettingsPage() {
       isTaxInclusive: vals.isTaxInclusive,
     });
     overlay.close();
-  }
+  };
 
-  async function onCreateRate(vals: TaxRateFormValues) {
+  const onCreateRate = async (vals: TaxRateFormValues) => {
     if (!activeRegion) {
       return;
     }
@@ -120,7 +120,7 @@ export function TaxSettingsPage() {
       ruleReference: "none",
       ruleReferenceId: "",
     });
-  }
+  };
 
   const openOverlay = overlay.open;
   const { mutateAsync: deleteRegionAsync, isPending: isDeletingRegion } = deleteRegionMutation;

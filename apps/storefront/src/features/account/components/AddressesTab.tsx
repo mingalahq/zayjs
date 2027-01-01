@@ -41,7 +41,7 @@ export function AddressesTab({
 
   const addresses = customer?.addresses ?? [];
 
-  function renderAddressList() {
+  const renderAddressList = () => {
     if (isLoading) {
       return (
         <Card className="space-y-3">
@@ -107,7 +107,7 @@ export function AddressesTab({
         ))}
       </div>
     );
-  }
+  };
 
   return (
     <>

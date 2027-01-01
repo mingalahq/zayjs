@@ -91,7 +91,7 @@ export function ApiKeysSettingsPage() {
     [channelForm, openOverlay],
   );
 
-  async function saveKeyChannels(vals: { channelIds: string[] }) {
+  const saveKeyChannels = async (vals: { channelIds: string[] }) => {
     if (!channelTarget) {
       return;
     }
@@ -102,9 +102,9 @@ export function ApiKeysSettingsPage() {
     const remove = Array.from(prev).filter((id) => !next.has(id));
     await syncChannelsMutation.mutateAsync({ id: channelTarget.id, add, remove });
     overlay.close();
-  }
+  };
 
-  async function onCreate(vals: ApiKeyFormValues) {
+  const onCreate = async (vals: ApiKeyFormValues) => {
     try {
       const result = await createMutation.mutateAsync(vals);
 
@@ -120,7 +120,7 @@ export function ApiKeysSettingsPage() {
     } catch {
       // Handled by mutation onError toast
     }
-  }
+  };
 
   const copyToken = useCallback(
     (key: ApiKeyWithChannelsDTO) => {

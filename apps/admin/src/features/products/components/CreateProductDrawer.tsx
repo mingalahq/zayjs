@@ -62,7 +62,7 @@ export function CreateProductDrawer({
     }
   }, [open, reset]);
 
-  async function handleNextStep() {
+  const handleNextStep = async () => {
     if (step === 1) {
       const ok = await trigger(["title", "subtitle", "description", "thumbnail"]);
 
@@ -72,9 +72,9 @@ export function CreateProductDrawer({
     }
 
     setStep((prev) => (prev < 3 ? ((prev + 1) as 1 | 2 | 3) : prev));
-  }
+  };
 
-  async function onSubmit(values: CreateProductFormValues) {
+  const onSubmit = async (values: CreateProductFormValues) => {
     const result = await createMutation.mutateAsync({
       title: values.title,
       subtitle: values.subtitle || null,
@@ -94,7 +94,7 @@ export function CreateProductDrawer({
     });
     onClose();
     onCreated(result.product.id);
-  }
+  };
 
   const selectedChannels = watch("salesChannelIds");
   const collectionOptions = [

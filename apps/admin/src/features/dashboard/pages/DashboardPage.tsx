@@ -186,9 +186,9 @@ export function DashboardPage() {
     !productsQuery.isLoading &&
     !ordersQuery.isLoading;
 
-  function renderRecentOrdersBody() {
+  const renderRecentOrdersBody = () => {
     return <RecentOrdersBody isLoading={ordersQuery.isLoading} orders={orders} />;
-  }
+  };
 
   return (
     <div className="space-y-6">

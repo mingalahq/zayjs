@@ -44,11 +44,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const safeIndex = filtered.length > 0 ? Math.min(activeIndex, filtered.length - 1) : 0;
 
-  function handleSelect(path: string) {
+  const handleSelect = (path: string) => {
     navigate(path);
     setQuery("");
     onClose();
-  }
+  };
 
   return (
     <DialogModal open={open} onClose={onClose} ariaLabel="Quick jump command palette">

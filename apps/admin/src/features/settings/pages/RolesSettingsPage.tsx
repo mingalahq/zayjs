@@ -81,10 +81,10 @@ export function RolesSettingsPage() {
     });
   }, [drawerOpen, editing, form]);
 
-  async function onSubmit(vals: RoleFormValues) {
+  const onSubmit = async (vals: RoleFormValues) => {
     await saveMutation.mutateAsync({ id: editing?.id, ...vals });
     overlay.close();
-  }
+  };
 
   const selectedPerms = form.watch("permissions");
   const allPerms = permsQuery.data?.permissions ?? [];
@@ -98,7 +98,7 @@ export function RolesSettingsPage() {
     hasPermissionMatch(selectedPerms, perm.key),
   ).length;
 
-  function togglePermission(permKey: string, next: boolean) {
+  const togglePermission = (permKey: string, next: boolean) => {
     if (isSystemRole) {
       return;
     }
@@ -114,7 +114,7 @@ export function RolesSettingsPage() {
     form.setValue("permissions", removePermissionFromSelection(selectedPerms, allPerms, permKey), {
       shouldDirty: true,
     });
-  }
+  };
 
   const openOverlay = overlay.open;
   const { mutateAsync: deleteRoleAsync, isPending: isDeletingRole } = deleteMutation;

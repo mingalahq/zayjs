@@ -31,15 +31,15 @@ export function ReturnAndRefundReasonsPage() {
   const { createReturnReason, deleteReturnReason, createRefundReason, deleteRefundReason } =
     useReasonMutations();
 
-  async function onAddReturn(values: ReturnReasonFormValues) {
+  const onAddReturn = async (values: ReturnReasonFormValues) => {
     await createReturnReason.mutateAsync(values);
     returnReasonForm.reset();
-  }
+  };
 
-  async function onAddRefund(values: RefundReasonFormValues) {
+  const onAddRefund = async (values: RefundReasonFormValues) => {
     await createRefundReason.mutateAsync(values);
     refundReasonForm.reset();
-  }
+  };
 
   return (
     <div className="space-y-6">

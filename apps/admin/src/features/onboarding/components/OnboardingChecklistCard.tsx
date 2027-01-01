@@ -70,10 +70,10 @@ export function OnboardingChecklistCard({
     return null;
   }
 
-  function handleDismiss() {
+  const handleDismiss = () => {
     window.localStorage.setItem(CHECKLIST_DISMISSED_KEY, "true");
     setDismissed(true);
-  }
+  };
 
   return (
     <Card className="space-y-4">

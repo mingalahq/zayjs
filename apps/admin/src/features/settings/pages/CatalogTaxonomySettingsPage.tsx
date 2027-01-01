@@ -29,15 +29,15 @@ export function CatalogTaxonomySettingsPage() {
   const { typesQuery, tagsQuery } = useProductTypesAndTags();
   const { createType, deleteType, createTag, deleteTag } = useCatalogTaxonomyMutations();
 
-  async function addType(values: ProductTypeFormValues) {
+  const addType = async (values: ProductTypeFormValues) => {
     await createType.mutateAsync(values.value);
     productTypeForm.reset();
-  }
+  };
 
-  async function addTag(values: ProductTagFormValues) {
+  const addTag = async (values: ProductTagFormValues) => {
     await createTag.mutateAsync(values.value);
     productTagForm.reset();
-  }
+  };
 
   return (
     <div className="space-y-6">

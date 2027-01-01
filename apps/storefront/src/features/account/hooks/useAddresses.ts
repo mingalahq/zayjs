@@ -84,7 +84,7 @@ export function useAddressEditor(customer: CustomerDTO | null) {
     onSaved: modal.close,
   });
 
-  function openNewAddressModal() {
+  const openNewAddressModal = () => {
     addressForm.reset({
       addressName: "",
       firstName: customer?.firstName ?? "",
@@ -99,9 +99,9 @@ export function useAddressEditor(customer: CustomerDTO | null) {
       isDefaultShipping: (customer?.addresses.length ?? 0) === 0,
     });
     modal.open(null);
-  }
+  };
 
-  function openEditAddressModal(addr: CustomerAddressDTO) {
+  const openEditAddressModal = (addr: CustomerAddressDTO) => {
     addressForm.reset({
       addressName: addr.addressName ?? "",
       firstName: addr.firstName ?? "",
@@ -116,7 +116,7 @@ export function useAddressEditor(customer: CustomerDTO | null) {
       isDefaultShipping: addr.isDefaultShipping,
     });
     modal.open(addr);
-  }
+  };
 
   return {
     addressForm,

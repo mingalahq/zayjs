@@ -50,14 +50,14 @@ export function CollectionsPage() {
     reset({ title: editing?.title ?? "", handle: editing?.handle ?? "" });
   }, [isDrawerOpen, editing, reset]);
 
-  async function onSubmit(values: CollectionFormValues) {
+  const onSubmit = async (values: CollectionFormValues) => {
     await saveMutation.mutateAsync({
       id: editing?.id,
       title: values.title,
       handle: values.handle ? values.handle.toLowerCase() : undefined,
     });
     overlay.close();
-  }
+  };
 
   const openOverlay = overlay.open;
   const { mutateAsync: deleteCollectionAsync, isPending: isDeletingCollection } = deleteMutation;

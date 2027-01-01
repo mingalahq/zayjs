@@ -132,7 +132,7 @@ export function DraftOrdersPage() {
     },
   });
 
-  async function onCreate(vals: DraftOrderFormValues) {
+  const onCreate = async (vals: DraftOrderFormValues) => {
     const region = regions.find((r) => r.id === vals.regionId) ?? regions[0];
     await createMutation.mutateAsync({
       regionId: vals.regionId,
@@ -150,7 +150,7 @@ export function DraftOrdersPage() {
     });
     createDrawer.close();
     form.reset();
-  }
+  };
 
   const { mutateAsync: convertDraftAsync, isPending: isConverting } = convertMutation;
   const { mutateAsync: cancelDraftAsync, isPending: isCanceling } = cancelMutation;

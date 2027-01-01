@@ -130,7 +130,7 @@ export function ProductDetailPage() {
 
   const product = data?.product;
 
-  async function handleQuickThumbnailUpload(file: File | undefined) {
+  const handleQuickThumbnailUpload = async (file: File | undefined) => {
     if (!file) {
       return;
     }
@@ -145,7 +145,7 @@ export function ProductDetailPage() {
     } finally {
       setUploadingThumbnail(false);
     }
-  }
+  };
 
   if (isLoading) {
     return <ProductDetailLoadingSkeleton />;
@@ -165,7 +165,7 @@ export function ProductDetailPage() {
     Boolean(product.thumbnail),
   );
 
-  function handleDelete() {
+  const handleDelete = () => {
     if (!product) {
       return;
     }
@@ -179,7 +179,7 @@ export function ProductDetailPage() {
         navigate(ROUTES.products);
       },
     });
-  }
+  };
 
   return (
     <div className="space-y-6">

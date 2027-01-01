@@ -73,7 +73,7 @@ export function FulfillmentDrawer({
     .filter(([, qty]) => qty > 0)
     .map(([orderItemId, quantity]) => ({ orderItemId, quantity }));
 
-  async function onSubmit(values: CreateFulfillmentFormValues) {
+  const onSubmit = async (values: CreateFulfillmentFormValues) => {
     const items = Object.entries(values.quantities)
       .filter(([, qty]) => qty > 0)
       .map(([orderItemId, quantity]) => ({ orderItemId, quantity }));
@@ -83,7 +83,7 @@ export function FulfillmentDrawer({
       items,
     });
     onClose();
-  }
+  };
 
   return (
     <Drawer

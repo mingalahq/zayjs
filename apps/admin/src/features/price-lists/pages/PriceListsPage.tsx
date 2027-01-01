@@ -164,7 +164,7 @@ export function PriceListsPage() {
     }
   }, [createDrawer.isOpen, form]);
 
-  async function onCreate(vals: CreatePriceListFormValues) {
+  const onCreate = async (vals: CreatePriceListFormValues) => {
     const result = await createMutation.mutateAsync({
       title: vals.title,
       description: vals.description || null,
@@ -175,7 +175,7 @@ export function PriceListsPage() {
     });
     createDrawer.close();
     navigate(ROUTES.priceListDetail(result.price_list.id));
-  }
+  };
 
   return (
     <div className="space-y-6">

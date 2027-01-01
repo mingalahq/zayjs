@@ -25,7 +25,7 @@ export function OrdersTab({
   isFetchingMore,
   onLoadMore,
 }: OrdersTabProps) {
-  function renderOrdersContent() {
+  const renderOrdersContent = () => {
     if (isLoading) {
       return (
         <Card className="space-y-3">
@@ -117,7 +117,7 @@ export function OrdersTab({
         )}
       </div>
     );
-  }
+  };
 
   return (
     <section

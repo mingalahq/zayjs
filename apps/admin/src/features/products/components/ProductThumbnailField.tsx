@@ -25,7 +25,7 @@ export function ProductThumbnailField({
   const [uploading, setUploading] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  async function handleFileUpload(file: File | undefined) {
+  const handleFileUpload = async (file: File | undefined) => {
     if (!file) {
       return;
     }
@@ -44,7 +44,7 @@ export function ProductThumbnailField({
     } finally {
       setUploading(false);
     }
-  }
+  };
 
   const trimmed = value.trim();
 

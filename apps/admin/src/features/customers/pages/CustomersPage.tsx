@@ -174,7 +174,7 @@ export function CustomersPage() {
     }
   }, [createDrawer.isOpen, form]);
 
-  async function onCreate(vals: CreateCustomerFormValues) {
+  const onCreate = async (vals: CreateCustomerFormValues) => {
     const result = await createMutation.mutateAsync({
       email: vals.email,
       firstName: vals.firstName || null,
@@ -184,7 +184,7 @@ export function CustomersPage() {
     });
     createDrawer.close();
     navigate(ROUTES.customerDetail(result.customer.id));
-  }
+  };
 
   return (
     <div className="space-y-6">

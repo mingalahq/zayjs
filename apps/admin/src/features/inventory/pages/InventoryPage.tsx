@@ -124,7 +124,7 @@ export function InventoryPage() {
     });
   }, [levelForm, levelItem, locations]);
 
-  async function onCreateItem(vals: CreateInventoryItemFormValues) {
+  const onCreateItem = async (vals: CreateInventoryItemFormValues) => {
     await createItemMutation.mutateAsync({
       title: vals.title || null,
       sku: vals.sku || null,
@@ -132,16 +132,16 @@ export function InventoryPage() {
       ...(vals.variantId ? { variantId: vals.variantId } : {}),
     });
     overlay.close();
-  }
+  };
 
-  async function onSaveLevel(vals: StockLevelFormValues) {
+  const onSaveLevel = async (vals: StockLevelFormValues) => {
     if (!levelItem) {
       return;
     }
 
     await upsertLevelMutation.mutateAsync({ itemId: levelItem.id, ...vals });
     overlay.close();
-  }
+  };
 
   const { mutate: adjustStock } = adjustMutation;
   const { mutate: deleteItem } = deleteMutation;

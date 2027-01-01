@@ -77,16 +77,16 @@ export function SalesChannelsSettingsPage() {
     }
   }, [isCreateOpen, form]);
 
-  async function onCreate(vals: SalesChannelFormValues) {
+  const onCreate = async (vals: SalesChannelFormValues) => {
     await createMutation.mutateAsync({
       name: vals.name,
       description: vals.description || null,
       isDefault: vals.isDefault,
     });
     overlay.close();
-  }
+  };
 
-  async function onLink() {
+  const onLink = async () => {
     if (!linkChannel || !selectedProductId) {
       return;
     }
@@ -97,9 +97,9 @@ export function SalesChannelsSettingsPage() {
     });
     setSelectedProductOption(null);
     setProductSearch("");
-  }
+  };
 
-  async function onUnlink(productId: string) {
+  const onUnlink = async (productId: string) => {
     if (!linkChannel) {
       return;
     }
@@ -108,7 +108,7 @@ export function SalesChannelsSettingsPage() {
       channelId: linkChannel.id,
       productId,
     });
-  }
+  };
 
   const openOverlay = overlay.open;
   const { mutateAsync: deleteChannelAsync, isPending: isDeletingChannel } = deleteMutation;

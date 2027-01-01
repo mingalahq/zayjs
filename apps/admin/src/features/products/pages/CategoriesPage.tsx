@@ -74,7 +74,7 @@ export function CategoriesPage() {
     });
   }, [isDrawerOpen, editing, reset]);
 
-  async function onSubmit(values: CategoryFormValues) {
+  const onSubmit = async (values: CategoryFormValues) => {
     await saveMutation.mutateAsync({
       id: editing?.id,
       name: values.name,
@@ -84,7 +84,7 @@ export function CategoriesPage() {
       isInternal: values.isInternal,
     });
     overlay.close();
-  }
+  };
 
   const parentOptions = [
     { value: "", label: "None (Top-level)" },

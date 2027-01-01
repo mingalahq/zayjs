@@ -89,12 +89,12 @@ export function ShippingSettingsPage() {
   const sets = setsQuery.data?.fulfillment_sets ?? [];
   const locations = locationsQuery.data?.stock_locations ?? [];
 
-  async function onCreateProfile(vals: ShippingProfileFormValues) {
+  const onCreateProfile = async (vals: ShippingProfileFormValues) => {
     await createProfileMutation.mutateAsync(vals);
     profileForm.reset({ name: "", type: "custom" });
-  }
+  };
 
-  async function onCreateSet(vals: FulfillmentSetFormValues) {
+  const onCreateSet = async (vals: FulfillmentSetFormValues) => {
     await createSetMutation.mutateAsync({
       name: vals.name,
       type: vals.type,
@@ -102,9 +102,9 @@ export function ShippingSettingsPage() {
     });
     overlay.close();
     fulfillmentSetForm.reset({ name: "", type: "shipping", stockLocationId: "" });
-  }
+  };
 
-  async function onCreateZone(vals: ServiceZoneFormValues) {
+  const onCreateZone = async (vals: ServiceZoneFormValues) => {
     if (!zoneTarget) {
       return;
     }
@@ -126,9 +126,9 @@ export function ShippingSettingsPage() {
     });
     overlay.close();
     zoneForm.reset({ name: "", countryCodes: ["mm", "us"] });
-  }
+  };
 
-  async function onCreateOption(vals: ShippingOptionFormValues) {
+  const onCreateOption = async (vals: ShippingOptionFormValues) => {
     if (!optionTarget) {
       return;
     }
@@ -146,7 +146,7 @@ export function ShippingSettingsPage() {
       amount: 0,
       currencyCode: ADMIN_DEFAULTS.currencyCode,
     });
-  }
+  };
 
   const renderFulfillmentSets = () => {
     if (setsQuery.isLoading) {

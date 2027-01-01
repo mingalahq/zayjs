@@ -26,7 +26,7 @@ export function ProductCard({
   const price = firstVariant?.calculatedPrice;
   const variantCount = product.variants.length;
 
-  async function handleQuickAdd() {
+  const handleQuickAdd = async () => {
     if (!firstVariant || !activeRegionId || adding) {
       return;
     }
@@ -42,7 +42,7 @@ export function ProductCard({
     } finally {
       setAdding(false);
     }
-  }
+  };
 
   return (
     <article className="group flex flex-col">

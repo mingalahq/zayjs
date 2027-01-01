@@ -132,7 +132,7 @@ export function CheckoutView() {
   const activeShippingOption: StoreShippingOptionDTO | null =
     shippingOptions.find((o) => o.id === selectedOptionId) ?? shippingOptions[0] ?? null;
 
-  function applySavedAddress(addr: CustomerAddressDTO) {
+  const applySavedAddress = (addr: CustomerAddressDTO) => {
     setSelectedAddressId(addr.id);
 
     if (customer?.email) {
@@ -142,23 +142,23 @@ export function CheckoutView() {
     checkoutForm.setValue("address1", addr.address1, { shouldValidate: true });
     checkoutForm.setValue("city", addr.city, { shouldValidate: true });
     checkoutForm.setValue("countryCode", addr.countryCode, { shouldValidate: true });
-  }
+  };
 
-  function handleSelectShipping(opt: StoreShippingOptionDTO) {
+  const handleSelectShipping = (opt: StoreShippingOptionDTO) => {
     setSelectedOptionId(opt.id);
     selectShippingMutation.mutate(opt);
-  }
+  };
 
-  async function onApplyPromo(vals: PromoCodeFormValues) {
+  const onApplyPromo = async (vals: PromoCodeFormValues) => {
     try {
       await applyPromo(vals.code);
       promoForm.reset({ code: "" });
     } catch {
       // Handled by cart mutation onError toast
     }
-  }
+  };
 
-  function renderShippingOptions() {
+  const renderShippingOptions = () => {
     if (shippingOptionsQuery.isLoading) {
       return (
         <div className="space-y-2">
@@ -237,9 +237,9 @@ export function CheckoutView() {
         })}
       </div>
     );
-  }
+  };
 
-  function renderPaymentProviders() {
+  const renderPaymentProviders = () => {
     if (paymentProvidersQuery.isError) {
       return (
         <QueryErrorState
@@ -291,7 +291,7 @@ export function CheckoutView() {
         </div>
       </div>
     );
-  }
+  };
 
   if (isLoading) {
     return (

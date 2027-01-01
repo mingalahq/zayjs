@@ -118,7 +118,7 @@ export function CurrencyChipSelect({
     }));
   }, [normalized]);
 
-  function handleAdd(code: string | null) {
+  const handleAdd = (code: string | null) => {
     if (!code) {
       return;
     }
@@ -131,15 +131,15 @@ export function CurrencyChipSelect({
 
     onChange([...normalized, lower]);
     setPickerValue(null);
-  }
+  };
 
-  function handleRemove(code: string) {
+  const handleRemove = (code: string) => {
     if (lockedSet.has(code)) {
       return;
     }
 
     onChange(normalized.filter((c) => c !== code));
-  }
+  };
 
   return (
     <Combobox
@@ -210,7 +210,7 @@ export function CountryChipSelect({
     }));
   }, [normalized]);
 
-  function handleAdd(code: string | null) {
+  const handleAdd = (code: string | null) => {
     if (!code) {
       return;
     }
@@ -223,11 +223,11 @@ export function CountryChipSelect({
 
     onChange([...normalized, lower]);
     setPickerValue(null);
-  }
+  };
 
-  function handleRemove(code: string) {
+  const handleRemove = (code: string) => {
     onChange(normalized.filter((c) => c !== code));
-  }
+  };
 
   return (
     <div className="space-y-2.5">

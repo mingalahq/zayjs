@@ -74,7 +74,7 @@ export function DateRangeFilterChip({
           | DateFilterPresetKey
           | "");
 
-  function handlePresetSelect(nextPreset: DateFilterPresetKey) {
+  const handlePresetSelect = (nextPreset: DateFilterPresetKey) => {
     if (nextPreset === "custom") {
       setShowCustom(true);
       onChange({
@@ -93,7 +93,7 @@ export function DateRangeFilterChip({
       [`${definition.key}_before`]: range.before,
     });
     setOpen(false);
-  }
+  };
 
   return (
     <FilterChipShell

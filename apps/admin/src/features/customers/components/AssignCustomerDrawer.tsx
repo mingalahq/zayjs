@@ -45,7 +45,7 @@ export function AssignCustomerDrawer({
     };
   });
 
-  async function handleAssign() {
+  const handleAssign = async () => {
     if (!group || !selectedCustomer) {
       return;
     }
@@ -53,9 +53,9 @@ export function AssignCustomerDrawer({
     await onAssign(group.id, selectedCustomer.value);
     setSelectedCustomer(null);
     setCustomerSearch("");
-  }
+  };
 
-  function handleCustomerChange(nextId: string | null) {
+  const handleCustomerChange = (nextId: string | null) => {
     if (!nextId) {
       setSelectedCustomer(null);
       return;
@@ -63,7 +63,7 @@ export function AssignCustomerDrawer({
 
     const matched = customerOptions.find((o) => o.value === nextId) ?? null;
     setSelectedCustomer(matched);
-  }
+  };
 
   return (
     <Drawer

@@ -75,7 +75,7 @@ export function CatalogSection({
   const hasMore = Boolean(productsQuery.hasNextPage);
   const activeFilters = collections.length > 0;
 
-  function renderCatalogContent() {
+  const renderCatalogContent = () => {
     if (offline) {
       return (
         <div className="rounded-2xl bg-neutral-50 py-6">
@@ -157,7 +157,7 @@ export function CatalogSection({
         )}
       </div>
     );
-  }
+  };
 
   return (
     <section

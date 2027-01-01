@@ -71,7 +71,7 @@ export function EditProductDrawer({
     }
   }, [open, product, reset]);
 
-  async function onSubmit(values: EditProductFormValues) {
+  const onSubmit = async (values: EditProductFormValues) => {
     await onSave({
       title: values.title,
       subtitle: values.subtitle || null,
@@ -80,7 +80,7 @@ export function EditProductDrawer({
       status: values.status,
     });
     onClose();
-  }
+  };
 
   return (
     <Drawer
@@ -177,14 +177,14 @@ export function AddVariantDrawer({
     }
   }, [open, reset]);
 
-  async function onSubmit(values: AddVariantFormValues) {
+  const onSubmit = async (values: AddVariantFormValues) => {
     await onCreate({
       title: values.title,
       sku: values.sku || null,
       prices: buildPricesPayload(values.prices),
     });
     onClose();
-  }
+  };
 
   return (
     <Drawer
@@ -278,14 +278,14 @@ export function VariantPricesDrawer({
     reset({ prices: initial });
   }, [existingVariantPrices, reset, variant]);
 
-  async function onSubmit(values: VariantPricesFormValues) {
+  const onSubmit = async (values: VariantPricesFormValues) => {
     if (!variant) {
       return;
     }
 
     await onSavePrices(variant.id, buildPricesPayload(values.prices));
     onClose();
-  }
+  };
 
   return (
     <Drawer

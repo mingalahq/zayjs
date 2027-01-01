@@ -52,10 +52,10 @@ export function OrderTimelineTable({
     defaultValues: { message: "" },
   });
 
-  async function handleSubmit(values: OrderNoteFormValues) {
+  const handleSubmit = async (values: OrderNoteFormValues) => {
     await onAddNote(values.message);
     form.reset({ message: "" });
-  }
+  };
 
   return (
     <Card className="space-y-4">

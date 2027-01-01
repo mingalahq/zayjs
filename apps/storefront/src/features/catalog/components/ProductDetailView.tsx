@@ -35,7 +35,7 @@ export function ProductDetailView({
     product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
   const priceAmount = selectedVariant?.calculatedPrice?.calculatedAmount;
 
-  async function handleAddToBag() {
+  const handleAddToBag = async () => {
     if (!selectedVariant || !activeRegionId || adding) {
       return;
     }
@@ -51,7 +51,7 @@ export function ProductDetailView({
     } finally {
       setAdding(false);
     }
-  }
+  };
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">

@@ -59,13 +59,13 @@ export function ReceiveReturnModal({
     });
   }, [orderReturn, defaultLocationId, locations, reset]);
 
-  async function onSubmit(values: ReceiveReturnFormValues) {
+  const onSubmit = async (values: ReceiveReturnFormValues) => {
     await onConfirm({
       restock: values.restock,
       locationId: values.restock ? values.locationId : undefined,
     });
     onClose();
-  }
+  };
 
   return (
     <DialogModal open={Boolean(orderReturn)} onClose={onClose} ariaLabel="Receive Returned Items">

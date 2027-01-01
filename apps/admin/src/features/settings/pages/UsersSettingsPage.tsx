@@ -85,7 +85,7 @@ export function UsersSettingsPage() {
     wasInviteOpenRef.current = inviteOpen;
   }, [inviteOpen, form, roles]);
 
-  async function onCreateInvite(vals: InviteFormValues) {
+  const onCreateInvite = async (vals: InviteFormValues) => {
     const result = await createInviteMutation.mutateAsync(vals);
 
     if (result.invite.token) {
@@ -98,14 +98,14 @@ export function UsersSettingsPage() {
     }
 
     overlay.close();
-  }
+  };
 
-  function openRoleDrawer(user: StaffUserDTO) {
+  const openRoleDrawer = (user: StaffUserDTO) => {
     setSelectedRoles(user.roles);
     overlay.open({ type: "roles", user });
-  }
+  };
 
-  async function saveRoles() {
+  const saveRoles = async () => {
     if (!roleTarget || selectedRoles.length === 0) {
       return;
     }
@@ -115,9 +115,9 @@ export function UsersSettingsPage() {
       roleIds: selectedRoles,
     });
     overlay.close();
-  }
+  };
 
-  function copyInviteToken(inv: { id: string; token: string }) {
+  const copyInviteToken = (inv: { id: string; token: string }) => {
     const rawToken = inv.token || sessionInviteTokens[inv.id] || "";
 
     if (!rawToken) {
@@ -132,7 +132,7 @@ export function UsersSettingsPage() {
     setCopiedId(inv.id);
     toast.info("Invitation link copied to clipboard.");
     window.setTimeout(() => setCopiedId(null), 2000);
-  }
+  };
 
   const userColumns: DataTableColumn<StaffUserDTO>[] = [
     {

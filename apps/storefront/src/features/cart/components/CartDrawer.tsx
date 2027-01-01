@@ -20,7 +20,7 @@ export function CartDrawer() {
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
   const items = cart?.items ?? [];
 
-  async function handleUpdateQuantity(itemId: string, quantity: number) {
+  const handleUpdateQuantity = async (itemId: string, quantity: number) => {
     if (updatingItemId) {
       return;
     }
@@ -31,7 +31,7 @@ export function CartDrawer() {
     } finally {
       setUpdatingItemId(null);
     }
-  }
+  };
 
   return (
     <Drawer

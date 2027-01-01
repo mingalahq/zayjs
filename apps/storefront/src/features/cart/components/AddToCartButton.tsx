@@ -17,7 +17,7 @@ export function AddToCartButton({
   const { addToCart } = useCart();
   const [pending, setPending] = useState(false);
 
-  async function handleAdd() {
+  const handleAdd = async () => {
     setPending(true);
 
     try {
@@ -25,7 +25,7 @@ export function AddToCartButton({
     } finally {
       setPending(false);
     }
-  }
+  };
 
   return (
     <Button size="sm" disabled={pending} onClick={() => void handleAdd()} className="w-full">

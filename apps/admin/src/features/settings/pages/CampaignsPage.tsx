@@ -36,7 +36,7 @@ export function CampaignsPage() {
     },
   });
 
-  async function onCreate(vals: CampaignFormValues) {
+  const onCreate = async (vals: CampaignFormValues) => {
     await createMutation.mutateAsync({
       name: vals.name,
       campaignIdentifier: vals.campaignIdentifier,
@@ -46,7 +46,7 @@ export function CampaignsPage() {
     });
     createDrawer.close();
     form.reset();
-  }
+  };
 
   const { mutate: deleteCampaign } = deleteMutation;
 

@@ -40,15 +40,15 @@ export function CustomerGroupsPage() {
     }
   }, [isCreateOpen, form]);
 
-  async function onCreateGroup(vals: CustomerGroupFormValues) {
+  const onCreateGroup = async (vals: CustomerGroupFormValues) => {
     await createGroupMutation.mutateAsync(vals.name);
     overlay.close();
-  }
+  };
 
-  async function onAssignCustomer(groupId: string, customerId: string) {
+  const onAssignCustomer = async (groupId: string, customerId: string) => {
     await assignMutation.mutateAsync({ groupId, customerId });
     overlay.close();
-  }
+  };
 
   const openOverlay = overlay.open;
   const columns = useMemo<DataTableColumn<CustomerGroupDTO>[]>(

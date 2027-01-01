@@ -130,7 +130,7 @@ export function ReturnDrawer({
     0,
   );
 
-  async function onSubmit(values: CreateReturnFormValues) {
+  const onSubmit = async (values: CreateReturnFormValues) => {
     const items = returnableLines
       .map((line) => ({
         orderItemId: line.orderItemId,
@@ -146,7 +146,7 @@ export function ReturnDrawer({
       reason: values.reason || undefined,
     });
     onClose();
-  }
+  };
 
   return (
     <Drawer
