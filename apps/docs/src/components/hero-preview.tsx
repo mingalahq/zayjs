@@ -51,7 +51,7 @@ const { order } = await zay.store.carts.complete(cart.id, withIdempotency(key));
 
 export default () =>
   definePlugin({
-    name: "@acme/order-alerts",
+    name: "@mgl/order-alerts",
     version: "1.0.0",
     setup(ctx) {
       ctx.events.subscribe("order.placed", async ({ orderId }) => {

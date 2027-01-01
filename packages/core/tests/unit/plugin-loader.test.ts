@@ -77,16 +77,16 @@ describe("PluginLoader Unit", () => {
     const { loader } = createTestPluginLoader();
 
     const base = definePlugin({
-      name: "@acme/base",
+      name: "@mgl/base",
       version: "1.2.0",
       setup() {
         order.push("base");
       },
     });
     const ext = definePlugin({
-      name: "@acme/ext",
+      name: "@mgl/ext",
       version: "1.0.0",
-      dependencies: { "@acme/base": "^1.0.0" },
+      dependencies: { "@mgl/base": "^1.0.0" },
       setup() {
         order.push("ext");
       },
@@ -94,26 +94,26 @@ describe("PluginLoader Unit", () => {
 
     const summaries = await loader.loadAll([ext, base]);
     expect(order).toEqual(["base", "ext"]);
-    expect(summaries.map((s) => s.name)).toEqual(["@acme/base", "@acme/ext"]);
+    expect(summaries.map((s) => s.name)).toEqual(["@mgl/base", "@mgl/ext"]);
 
     const { loader: badVersionLoader } = createTestPluginLoader();
     await expect(
       badVersionLoader.loadAll([
         base,
         definePlugin({
-          name: "@acme/incompatible",
+          name: "@mgl/incompatible",
           version: "1.0.0",
-          dependencies: { "@acme/base": "^2.0.0" },
+          dependencies: { "@mgl/base": "^2.0.0" },
           setup() {},
         }),
       ]),
-    ).rejects.toThrow(/requires dependency "@acme\/base"/);
+    ).rejects.toThrow(/requires dependency "@mgl\/base"/);
 
     const { loader: cyclicLoader } = createTestPluginLoader();
     await expect(
       cyclicLoader.loadAll([
-        definePlugin({ name: "@acme/a", version: "1.0.0", dependencies: ["@acme/b"], setup() {} }),
-        definePlugin({ name: "@acme/b", version: "1.0.0", dependencies: ["@acme/a"], setup() {} }),
+        definePlugin({ name: "@mgl/a", version: "1.0.0", dependencies: ["@mgl/b"], setup() {} }),
+        definePlugin({ name: "@mgl/b", version: "1.0.0", dependencies: ["@mgl/a"], setup() {} }),
       ]),
     ).rejects.toThrow(/Circular plugin dependency detected/);
   });
@@ -134,7 +134,7 @@ describe("PluginLoader Unit", () => {
     providers.register("tax", originalTax);
 
     const firstPlugin = definePlugin({
-      name: "@acme/good",
+      name: "@mgl/good",
       version: "1.0.0",
       setup(ctx) {
         ctx.providers.replace?.("tax", overrideTax);
@@ -145,9 +145,9 @@ describe("PluginLoader Unit", () => {
     });
 
     const failingPlugin = definePlugin({
-      name: "@acme/broken",
+      name: "@mgl/broken",
       version: "1.0.0",
-      dependencies: ["@acme/good"],
+      dependencies: ["@mgl/good"],
       setup() {
         throw new Error("setup failed");
       },
@@ -156,7 +156,7 @@ describe("PluginLoader Unit", () => {
     await expect(loader.loadAll([firstPlugin, failingPlugin])).rejects.toThrow("setup failed");
     expect(providers.get("tax", "flat-rate-tax")).toBe(originalTax);
     expect(warn).toHaveBeenCalledWith("[Plugin] Failed to tear down plugin during rollback", {
-      pluginName: "@acme/good",
+      pluginName: "@mgl/good",
       error: expect.objectContaining({ message: "teardown boom" }),
     });
   });
@@ -179,7 +179,7 @@ describe("PluginLoader Unit", () => {
     let eventCalls = 0;
 
     const partialPlugin = definePlugin<Hono<ZayHonoEnv>>({
-      name: "@acme/partial",
+      name: "@mgl/partial",
       version: "1.0.0",
       setup(ctx) {
         ctx.registerTables({ partial_table: { __table: true } });
@@ -214,7 +214,7 @@ describe("PluginLoader Unit", () => {
 
     expect(teardownCalls).toBe(1);
     expect(loader.list()).toHaveLength(0);
-    expect(lifecycleTracker.getPhase("@acme/partial", "plugin")).toBe("shutdown");
+    expect(lifecycleTracker.getPhase("@mgl/partial", "plugin")).toBe("shutdown");
     expect(mergedTables.partial_table).toBeUndefined();
     expect(publicPluginConfig.partial).toBeUndefined();
     expect(cron.unschedule).toHaveBeenCalledWith("partial:job");
@@ -245,7 +245,7 @@ describe("PluginLoader Unit", () => {
     let hookCalls = 0;
 
     const slowTeardownPlugin = definePlugin<Hono<ZayHonoEnv>>({
-      name: "@acme/slow-teardown",
+      name: "@mgl/slow-teardown",
       version: "1.0.0",
       setup(ctx) {
         ctx.workflows.onHook("slow:before", () => {
@@ -259,13 +259,13 @@ describe("PluginLoader Unit", () => {
     });
 
     await loader.loadOne(slowTeardownPlugin);
-    expect(lifecycleTracker.getPhase("@acme/slow-teardown", "plugin")).toBe("ready");
+    expect(lifecycleTracker.getPhase("@mgl/slow-teardown", "plugin")).toBe("ready");
 
     await Promise.all([loader.teardownAll(), loader.teardownAll()]);
 
     expect(teardownCalls).toBe(1);
     expect(loader.list()).toHaveLength(0);
-    expect(lifecycleTracker.getPhase("@acme/slow-teardown", "plugin")).toBe("shutdown");
+    expect(lifecycleTracker.getPhase("@mgl/slow-teardown", "plugin")).toBe("shutdown");
 
     const wf = createWorkflow("slow", async () => "done");
     await workflows.execute(wf, {});
@@ -276,7 +276,7 @@ describe("PluginLoader Unit", () => {
     const { loader } = createTestPluginLoader();
 
     const first = definePlugin<Hono<ZayHonoEnv>>({
-      name: "@acme/route-owner",
+      name: "@mgl/route-owner",
       version: "1.0.0",
       setup(ctx) {
         const router = new Hono<ZayHonoEnv>();
@@ -287,7 +287,7 @@ describe("PluginLoader Unit", () => {
     });
 
     const collidingStore = definePlugin<Hono<ZayHonoEnv>>({
-      name: "@acme/store-collider",
+      name: "@mgl/store-collider",
       version: "1.0.0",
       setup(ctx) {
         ctx.mountStoreRouter("/shared", new Hono<ZayHonoEnv>());
@@ -295,7 +295,7 @@ describe("PluginLoader Unit", () => {
     });
 
     const collidingAdmin = definePlugin<Hono<ZayHonoEnv>>({
-      name: "@acme/admin-collider",
+      name: "@mgl/admin-collider",
       version: "1.0.0",
       setup(ctx) {
         ctx.mountAdminRouter("/shared", new Hono<ZayHonoEnv>());

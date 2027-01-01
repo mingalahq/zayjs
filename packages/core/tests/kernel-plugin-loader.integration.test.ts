@@ -17,7 +17,7 @@ describe("createZayKernel & PluginLoader Integration", () => {
     );
 
     const loyaltyPlugin = definePlugin<Hono<ZayHonoEnv>>({
-      name: "@acme/zay-loyalty",
+      name: "@mgl/zay-loyalty",
       version: "1.0.0",
       description: "Sample clean-room loyalty plugin",
       links: [loyaltyLink],
@@ -86,7 +86,7 @@ describe("createZayKernel & PluginLoader Integration", () => {
         cronJobs: Array<{ name: string }>;
       };
     };
-    expect(meta.plugins.map((p) => p.name)).toContain("@acme/zay-loyalty");
+    expect(meta.plugins.map((p) => p.name)).toContain("@mgl/zay-loyalty");
     expect(meta.links.map((l) => l.tableName)).toContain("link_customer_loyalty_account");
     expect(meta.cronJobs.map((j) => j.name)).toContain("loyalty:sync");
 
@@ -105,7 +105,7 @@ describe("createZayKernel & PluginLoader Integration", () => {
     let leakedEventCalls = 0;
 
     const goodPlugin = definePlugin({
-      name: "@acme/good-plugin",
+      name: "@mgl/good-plugin",
       version: "1.0.0",
       permissions: [{ key: "good:read", description: "Good read" }],
       setup(ctx) {
@@ -117,9 +117,9 @@ describe("createZayKernel & PluginLoader Integration", () => {
     });
 
     const failingPlugin = definePlugin({
-      name: "@acme/failing-plugin",
+      name: "@mgl/failing-plugin",
       version: "1.0.0",
-      dependencies: ["@acme/good-plugin"],
+      dependencies: ["@mgl/good-plugin"],
       permissions: [{ key: "failing:write", description: "Should roll back" }],
       setup(ctx) {
         ctx.registerTables({ failing_tbl: { __table: true } });
@@ -152,7 +152,7 @@ describe("createZayKernel & PluginLoader Integration", () => {
   it("cleans up already-loaded plugins if a later kernel bootstrap stage fails", async () => {
     let pluginTornDown = false;
     const p1 = definePlugin({
-      name: "@acme/boot-cleanup-plugin",
+      name: "@mgl/boot-cleanup-plugin",
       version: "1.0.0",
       setup() {},
       teardown() {

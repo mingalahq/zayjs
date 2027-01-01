@@ -88,7 +88,7 @@ describe("reserved extension namespaces", () => {
       expect(isReservedExtensionNamespace(name)).toBe(true);
     }
 
-    expect(isReservedExtensionNamespace("acme-orders")).toBe(false);
+    expect(isReservedExtensionNamespace("mgl-orders")).toBe(false);
     expect(isReservedExtensionNamespace("plugin-orders")).toBe(false);
     expect(isReservedExtensionNamespace("loyalty")).toBe(false);
   });

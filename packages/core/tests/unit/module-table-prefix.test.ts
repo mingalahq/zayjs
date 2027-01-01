@@ -33,7 +33,7 @@ function createRecordingDbClient() {
   return { dbClient, query };
 }
 
-const collidingModules = ["@acme/foo-bar", "@acme-foo/bar"] as const;
+const collidingModules = ["@mgl/foo-bar", "@mgl-foo/bar"] as const;
 
 describe("module table prefixes", () => {
   it("rejects colliding modules at load time and explains how to fix it", async () => {
@@ -42,7 +42,7 @@ describe("module table prefixes", () => {
     );
 
     await expect(createLoader().loadAll(modules)).rejects.toThrow(
-      /"@acme-foo\/bar" tablePrefix "mod_acme_foo_bar_" collides with module "@acme\/foo-bar"\. Set a unique manifest\.tablePrefix/,
+      /"@mgl-foo\/bar" tablePrefix "mod_mgl_foo_bar_" collides with module "@mgl\/foo-bar"\. Set a unique manifest\.tablePrefix/,
     );
   });
 
@@ -51,13 +51,13 @@ describe("module table prefixes", () => {
       { manifest: { name: collidingModules[0], version: "1.0.0" } },
       {
         manifest: { name: collidingModules[1], version: "1.0.0" },
-        database: { tablePrefix: "mod_acmefoo_bar_" },
+        database: { tablePrefix: "mod_mglfoo_bar_" },
       },
     ]);
 
     expect(summaries.map((summary) => summary.migrationPlan.tablePrefix)).toEqual([
-      "mod_acme_foo_bar_",
-      "mod_acmefoo_bar_",
+      "mod_mgl_foo_bar_",
+      "mod_mglfoo_bar_",
     ]);
   });
 
@@ -74,7 +74,7 @@ describe("module table prefixes", () => {
     const modules = collidingModules.map((moduleName) => ({
       moduleName,
       migrations: [
-        { id: "0001_init", upSql: "CREATE TABLE IF NOT EXISTS mod_acme_foo_bar_items (id TEXT)" },
+        { id: "0001_init", upSql: "CREATE TABLE IF NOT EXISTS mod_mgl_foo_bar_items (id TEXT)" },
       ],
     }));
 
@@ -113,27 +113,27 @@ describe("overlapping module table prefixes", () => {
     return { loadedNames: summaries.map((summary) => summary.name), warnings };
   }
 
-  it.each([[["acme", "acme-foo"]], [["acme-foo", "acme"]]])(
+  it.each([[["mgl", "mgl-foo"]], [["mgl-foo", "mgl"]]])(
     "loads %j and warns once, naming the module with wider access",
     async (names) => {
       const { loadedNames, warnings } = await loadModules(names);
 
-      expect([...loadedNames].sort()).toEqual(["acme", "acme-foo"]);
+      expect([...loadedNames].sort()).toEqual(["mgl", "mgl-foo"]);
       expect(warnings).toHaveLength(1);
       expect(warnings[0]).toContain(
-        'Module "acme" tablePrefix "mod_acme_" overlaps "mod_acme_foo_" owned by module "acme-foo", so "acme" can read and write its tables.',
+        'Module "mgl" tablePrefix "mod_mgl_" overlaps "mod_mgl_foo_" owned by module "mgl-foo", so "mgl" can read and write its tables.',
       );
     },
   );
 
   it("warns once for each overlapping pair", async () => {
-    const { warnings } = await loadModules(["acme", "acme-foo", "acme-foo-bar"]);
+    const { warnings } = await loadModules(["mgl", "mgl-foo", "mgl-foo-bar"]);
 
     expect(warnings).toHaveLength(3);
   });
 
   it("does not warn when prefixes only look similar", async () => {
-    const { warnings } = await loadModules(["acme", "acmefoo", "loyalty"]);
+    const { warnings } = await loadModules(["mgl", "mglfoo", "loyalty"]);
 
     expect(warnings).toEqual([]);
   });

@@ -50,10 +50,10 @@ describe("Unicode Handles & Standardized Plugin Contracts", () => {
     const teardownOrder: string[] = [];
 
     const pluginB = definePlugin<Hono<ZayHonoEnv>>({
-      name: "@acme/b-analytics",
+      name: "@mgl/b-analytics",
       version: "1.0.0",
       compatibility: { core: "^0.1.0" },
-      dependencies: { "@acme/a-base": "^1.0.0" },
+      dependencies: { "@mgl/a-base": "^1.0.0" },
       capabilities: ["analytics"],
       setup() {
         initOrder.push("b");
@@ -64,7 +64,7 @@ describe("Unicode Handles & Standardized Plugin Contracts", () => {
     });
 
     const pluginA = definePlugin<Hono<ZayHonoEnv>>({
-      name: "@acme/a-base",
+      name: "@mgl/a-base",
       version: "1.2.0",
       compatibility: { core: "^0.1.0" },
       capabilities: ["base"],
@@ -99,9 +99,9 @@ describe("Unicode Handles & Standardized Plugin Contracts", () => {
         plugins: Array<{ name: string; capabilities: string[]; dependencies: string[] }>;
       };
     };
-    const bMeta = meta.plugins.find((p) => p.name === "@acme/b-analytics");
+    const bMeta = meta.plugins.find((p) => p.name === "@mgl/b-analytics");
     expect(bMeta?.capabilities).toEqual(["analytics"]);
-    expect(bMeta?.dependencies).toEqual(["@acme/a-base"]);
+    expect(bMeta?.dependencies).toEqual(["@mgl/a-base"]);
 
     await kernel.shutdown();
     expect(teardownOrder).toEqual(["b", "a"]);
@@ -109,7 +109,7 @@ describe("Unicode Handles & Standardized Plugin Contracts", () => {
 
   it("rejects incompatible core versions, missing dependencies, SemVer mismatches, and cycles", async () => {
     const incompatible = definePlugin({
-      name: "@acme/future",
+      name: "@mgl/future",
       version: "1.0.0",
       compatibility: { core: ">=2.0.0" },
       setup() {},
@@ -119,9 +119,9 @@ describe("Unicode Handles & Standardized Plugin Contracts", () => {
     ).rejects.toThrow(/requires @zay\/core matching/i);
 
     const missingDep = definePlugin({
-      name: "@acme/orphan",
+      name: "@mgl/orphan",
       version: "1.0.0",
-      dependencies: ["@acme/nonexistent"],
+      dependencies: ["@mgl/nonexistent"],
       setup() {},
     });
     await expect(
@@ -129,14 +129,14 @@ describe("Unicode Handles & Standardized Plugin Contracts", () => {
     ).rejects.toThrow(/missing plugin dependency/i);
 
     const mismatchBase = definePlugin({
-      name: "@acme/base",
+      name: "@mgl/base",
       version: "0.5.0",
       setup() {},
     });
     const mismatchConsumer = definePlugin({
-      name: "@acme/consumer",
+      name: "@mgl/consumer",
       version: "1.0.0",
-      dependencies: { "@acme/base": "^1.0.0" },
+      dependencies: { "@mgl/base": "^1.0.0" },
       setup() {},
     });
     await expect(
@@ -144,18 +144,18 @@ describe("Unicode Handles & Standardized Plugin Contracts", () => {
         { plugins: [mismatchBase, mismatchConsumer] },
         { silentNotifications: true },
       ),
-    ).rejects.toThrow(/requires dependency "@acme\/base" \(\^1\.0\.0\), found "0\.5\.0"/);
+    ).rejects.toThrow(/requires dependency "@mgl\/base" \(\^1\.0\.0\), found "0\.5\.0"/);
 
     const cycle1 = definePlugin({
-      name: "@acme/cycle-1",
+      name: "@mgl/cycle-1",
       version: "1.0.0",
-      dependencies: ["@acme/cycle-2"],
+      dependencies: ["@mgl/cycle-2"],
       setup() {},
     });
     const cycle2 = definePlugin({
-      name: "@acme/cycle-2",
+      name: "@mgl/cycle-2",
       version: "1.0.0",
-      dependencies: ["@acme/cycle-1"],
+      dependencies: ["@mgl/cycle-1"],
       setup() {},
     });
     await expect(

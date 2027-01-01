@@ -13,21 +13,21 @@ Both use the exact same `defineModule` contract and never edit `packages/core` o
 
 ```bash
 # Scaffold and register a module
-zay module create loyalty --private
-zay module create @acme/zay-module-loyalty --public
+zay module create wishlist --private
+zay module create @mgl/zay-module-wishlist --public
 
 # Inspect and validate module contracts
-zay module inspect loyalty
+zay module inspect wishlist
 zay module validate
 ```
 
 Add components to an existing module:
 
 ```bash
-zay generate service loyalty
+zay generate service wishlist
 zay generate workflow create-order
 zay generate subscriber order-created
-zay generate api loyalty
+zay generate api wishlist
 zay generate admin-page loyalty
 ```
 

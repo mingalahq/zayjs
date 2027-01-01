@@ -8,7 +8,7 @@ In a monolithic backend, foreign keys tend to tangle unrelated domains together.
 ## Isolation Rules
 
 - Core modules: commerce tables live in `packages/db/src/schemas/<module>.ts` and are owned only by the services in `packages/core/src/modules/<module>/`. Catalog, inventory, cart, order, and customer schemas stay self-contained.
-- Custom modules: developer-built features (such as restaurants, bookings, reviews, or loyalty) own their `mod_<slug>_*` tables declared in `defineModule(...)`. Runtime `ctx.db` scope enforcement keeps them away from core schemas.
+- Custom modules: developer-built features (such as member vouchers, bookings, reviews, or wishlists) own their `mod_<slug>_*` tables declared in `defineModule(...)`. Runtime `ctx.db` scope enforcement keeps them away from core schemas.
 - No cross-module joins: domain services and custom modules never run cross-module SQL `JOIN`s or add cross-domain `FOREIGN KEY` constraints. Relationships go through `defineLink(...)` pivot tables managed by `LinkRegistry`.
 
 ## Querying Across Modules

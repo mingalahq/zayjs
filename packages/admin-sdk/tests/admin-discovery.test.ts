@@ -38,13 +38,13 @@ describe("Admin Extension Discovery & Module RBAC Rendering", () => {
         `export default { moduleName: "restaurant", widgets: [] };`,
       );
 
-      await mkdir(join(tempRoot, "node_modules/@acme/zay-module-loyalty"), {
+      await mkdir(join(tempRoot, "node_modules/@mgl/zay-module-loyalty"), {
         recursive: true,
       });
       await writeFile(
-        join(tempRoot, "node_modules/@acme/zay-module-loyalty/package.json"),
+        join(tempRoot, "node_modules/@mgl/zay-module-loyalty/package.json"),
         JSON.stringify({
-          name: "@acme/zay-module-loyalty",
+          name: "@mgl/zay-module-loyalty",
           version: "1.0.0",
           exports: { ".": "./index.js", "./admin": "./admin.js" },
         }),
@@ -55,7 +55,7 @@ describe("Admin Extension Discovery & Module RBAC Rendering", () => {
         `export default {
           modules: [
             { resolve: "./src/modules/restaurant" },
-            { resolve: "@acme/zay-module-loyalty" },
+            { resolve: "@mgl/zay-module-loyalty" },
           ],
         };`,
       );
@@ -86,7 +86,7 @@ describe("Admin Extension Discovery & Module RBAC Rendering", () => {
       });
 
       expect(targets).toContain(join(tempRoot, "src/modules/restaurant/src/admin.tsx"));
-      expect(targets).toContain("@acme/zay-module-loyalty/admin");
+      expect(targets).toContain("@mgl/zay-module-loyalty/admin");
       expect(targets).toContain(join(adminSrcDir, "extensions/custom-banner.tsx"));
     } finally {
       await rm(tempRoot, { recursive: true, force: true });

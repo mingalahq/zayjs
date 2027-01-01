@@ -45,7 +45,7 @@ The loader rejects a module at boot when the running `@zay/core` or `@zay/module
 Merchants install the published package and enable it in `zay.config.ts`:
 
 ```bash
-pnpm add @acme/zay-module-loyalty
+pnpm add @mgl/zay-module-wishlist
 ```
 
 ```ts
@@ -54,7 +54,7 @@ import { defineConfig } from "@zay/types";
 export default defineConfig({
   modules: [
     {
-      resolve: "@acme/zay-module-loyalty",
+      resolve: "@mgl/zay-module-wishlist",
       options: { pointsPerUnit: 10 },
     },
   ],

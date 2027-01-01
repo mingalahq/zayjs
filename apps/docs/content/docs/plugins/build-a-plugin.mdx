@@ -3,11 +3,11 @@ title: Build a Plugin
 description: "Build a ZayPlugin with definePlugin from @zay/types that registers a provider, subscribes to events and adds an Admin widget."
 ---
 
-<Callout type="info" title="Building a business feature (Restaurant, Booking, Loyalty, Reviews)?">
+<Callout type="info" title="Building a business feature (Member Voucher, Booking, Wishlist, Reviews)?">
   Use `@zay/module-sdk` and `zay module create` to build a [Custom Module](/docs/custom-modules) instead. `ZayPlugin` is strictly for infrastructure and third-party provider integrations.
 </Callout>
 
-This walkthrough builds a hypothetical `@acme/order-sms` plugin. The plugin:
+This walkthrough builds a hypothetical `@mgl/order-sms` plugin. The plugin:
 
 - registers an SMS `NotificationProvider`,
 - subscribes to the `order.placed` event,
@@ -20,7 +20,7 @@ To scaffold a plugin package with `src/index.ts` and `src/admin.tsx`, run `zay p
 ## Plugin Layout
 
 <Files>
-  <Folder name="@acme/order-sms" defaultOpen>
+  <Folder name="@mgl/order-sms" defaultOpen>
     <Folder name="src" defaultOpen>
       <File name="index.ts" />
       <File name="admin.tsx" />
@@ -38,7 +38,7 @@ Export the backend entry (`.`) and the Admin entry (`./admin`) from `package.jso
 
 ```json
 {
-  "name": "@acme/order-sms",
+  "name": "@mgl/order-sms",
   "version": "1.0.0",
   "type": "module",
   "exports": {
@@ -68,7 +68,7 @@ export interface OrderSmsOptions {
 
 export default function orderSmsPlugin(options: OrderSmsOptions) {
   const smsProvider: NotificationProvider = {
-    id: "acme-sms",
+    id: "mgl-sms",
     channels: ["sms"],
     async send(input) {
       console.info(`[SMS:${options.senderId}] -> ${input.to}: ${input.template}`);
@@ -77,7 +77,7 @@ export default function orderSmsPlugin(options: OrderSmsOptions) {
   };
 
   return definePlugin({
-    name: "@acme/order-sms",
+    name: "@mgl/order-sms",
     version: "1.0.0",
     compatibility: { core: ">=0.1.0 <1.0.0" },
     capabilities: ["notification", "sms"],
@@ -106,7 +106,7 @@ Export an Admin extension from `src/admin.tsx`. The `requiredPermission` hides t
 import { defineAdminExtension } from "@zay/admin-sdk";
 
 export default defineAdminExtension({
-  pluginName: "@acme/order-sms",
+  pluginName: "@mgl/order-sms",
   widgets: [
     {
       id: "order-sms.status",
@@ -131,7 +131,7 @@ Add the plugin to `plugins` in `zay.config.ts` and read secrets from `process.en
 ```ts
 plugins: [
   {
-    resolve: "@acme/order-sms",
+    resolve: "@mgl/order-sms",
     options: { apiKey: process.env.SMS_API_KEY!, senderId: "ZayShop" },
   },
 ],

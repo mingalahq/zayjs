@@ -92,7 +92,7 @@ import { definePlugin, type SearchProvider } from "@zay/types";
 
 export function customSearchPlugin() {
   const searchProvider: SearchProvider = {
-    id: "acme-search",
+    id: "mgl-search",
     capabilities: ["typo-tolerance", "facets"],
     async indexDocuments(indexName, documents) {},
     async deleteDocuments(indexName, ids) {},
@@ -102,7 +102,7 @@ export function customSearchPlugin() {
   };
 
   return definePlugin({
-    name: "@acme/search",
+    name: "@mgl/search",
     version: "0.1.0",
     setup(ctx) {
       ctx.providers.register("search", searchProvider);

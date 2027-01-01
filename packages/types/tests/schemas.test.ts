@@ -88,11 +88,11 @@ describe("@zay/types module, plugin, and product contracts", () => {
 
   it("returns identity objects from definePlugin and defineConfig", () => {
     const plugin = definePlugin({
-      name: "@acme/storage-s3",
+      name: "@mgl/storage-s3",
       version: "0.1.0",
       setup() {},
     });
-    expect(plugin.name).toBe("@acme/storage-s3");
+    expect(plugin.name).toBe("@mgl/storage-s3");
 
     const cfg = defineConfig({ modules: [{ resolve: "./src/modules/loyalty" }] });
     expect(cfg.modules).toHaveLength(1);
@@ -106,7 +106,7 @@ describe("@zay/types module, plugin, and product contracts", () => {
     ).toThrow();
     expect(() =>
       definePlugin({
-        name: "@acme/storage-s3",
+        name: "@mgl/storage-s3",
         version: "   ",
         setup() {},
       }),

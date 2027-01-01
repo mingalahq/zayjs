@@ -24,7 +24,7 @@ describe("ZayUI Phase 3 Forms & Data Display", () => {
     render(
       <Form>
         <Field label="Store Name" required error="Store name is required">
-          <Input placeholder="Acme" />
+          <Input placeholder="MGL" />
         </Field>
         <NumberInput
           defaultValue={2}

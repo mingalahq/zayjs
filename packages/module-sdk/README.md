@@ -5,7 +5,7 @@ Official SDK for building **private** and **public** custom business modules on 
 ## Ownership Model
 
 - **ZayCore** owns `@zay/core`, core commerce modules, and official infrastructure plugins (`@zay/queue-bullmq`).
-- **ZayJS Developers** build custom business capabilities (e.g. Restaurant, Booking, Loyalty, Subscription, Rental) using `defineModule()` from `@zay/module-sdk`.
+- **ZayJS Developers** build custom business capabilities (e.g. Member Voucher, Wishlist, Booking, Subscription, Rental) using `defineModule()` from `@zay/module-sdk`.
 
 Private and public modules share the exact same runtime contract and lifecycle.
 
@@ -32,7 +32,7 @@ import { defineModule, respond } from "@zay/module-sdk";
 
 export default defineModule({
   manifest: {
-    name: "restaurant",
+    name: "member-voucher",
     version: "0.1.0",
     description: "Table reservations and menu management",
     distribution: "private",
@@ -46,7 +46,7 @@ export default defineModule({
     router.get("/health", (c) =>
       respond.ok(c, { ok: true, turnMinutes: ctx.config.defaultTurnMinutes }),
     );
-    ctx.mountStoreRouter("restaurant", router);
+    ctx.mountStoreRouter("member-voucher", router);
   },
 });
 ```

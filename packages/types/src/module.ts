@@ -33,7 +33,7 @@ export interface ModuleCompatibility {
 export type ModuleDependencies = string[] | Record<string, string>;
 
 export interface ModuleManifest {
-  /** Unique module identifier (e.g. `"restaurant"` or `"@acme/zay-module-loyalty"`). */
+  /** Unique module identifier (e.g. `"member-voucher"` or `"@mgl/zay-module-wishlist"`). */
   readonly name: string;
   /** SemVer version of this module. */
   readonly version: string;
@@ -233,7 +233,7 @@ export interface ZayModule<TRouter = unknown, TConfig = Record<string, unknown>>
 }
 
 export interface ZayModuleDeclaration {
-  /** Local path (e.g. `"./src/modules/restaurant"`) or package name (e.g. `"@acme/zay-module-loyalty"`). */
+  /** Local path (e.g. `"./src/modules/member-voucher"`) or package name (e.g. `"@mgl/zay-module-wishlist"`). */
   resolve: string;
   /** Module options validated against `module.configSchema` (if provided). */
   options?: Record<string, unknown>;

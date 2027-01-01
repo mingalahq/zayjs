@@ -13,7 +13,7 @@ ZayJS separates three kinds of extensions:
 | --- | --- | --- |
 | Core modules (`@zay/core`) | ZayCore | `products`, `orders`, `carts`, `inventory`, `customers` |
 | Official plugins (`ZayPlugin`) | ZayCore | `@zay/queue-bullmq`, storage, payment and notification adapters |
-| Custom modules (`ZayModule`) | ZayJS developers | Loyalty, Restaurant, Booking, Subscriptions, Reviews |
+| Custom modules (`ZayModule`) | ZayJS developers | Wishlist, Member Voucher, Booking, Subscriptions, Reviews |
 
 Private project modules (`distribution: "private"`) and shareable npm modules (`distribution: "public"`) use the same runtime contract: `defineModule` from `@zay/module-sdk`.
 
@@ -26,7 +26,7 @@ Use the [ZayJS CLI](/docs/reference/cli):
 zay module create loyalty --private
 
 # Public shareable module in ./modules/loyalty
-zay module create @acme/zay-module-loyalty --public
+zay module create @mgl/zay-module-loyalty --public
 
 # Validate manifest, contract, and SDK boundaries
 zay module validate

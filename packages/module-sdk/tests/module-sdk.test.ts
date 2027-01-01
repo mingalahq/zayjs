@@ -15,15 +15,13 @@ import {
 describe("@zay/module-sdk", () => {
   it("derives deterministic table prefixes for local and scoped package modules", () => {
     expect(deriveModuleTablePrefix("restaurant")).toBe("mod_restaurant_");
-    expect(deriveModuleTablePrefix("@acme/zay-module-loyalty")).toBe(
-      "mod_acme_zay_module_loyalty_",
-    );
+    expect(deriveModuleTablePrefix("@mgl/zay-module-loyalty")).toBe("mod_mgl_zay_module_loyalty_");
   });
 
   it.each([
     ["restaurant", "mod_restaurant_"],
     ["zay-module-loyalty", "mod_zay_module_loyalty_"],
-    ["@acme/loyalty", "mod_acme_loyalty_"],
+    ["@mgl/loyalty", "mod_mgl_loyalty_"],
     ["loyalty2", "mod_loyalty2_"],
     ["foo.bar", "mod_foo_bar_"],
     ["foo--bar", "mod_foo_bar_"],
@@ -34,13 +32,13 @@ describe("@zay/module-sdk", () => {
   });
 
   it("keeps colliding names on their published prefix and lets either set its own", () => {
-    expect(deriveModuleTablePrefix("@acme/foo-bar")).toBe("mod_acme_foo_bar_");
-    expect(deriveModuleTablePrefix("@acme-foo/bar")).toBe("mod_acme_foo_bar_");
+    expect(deriveModuleTablePrefix("@mgl/foo-bar")).toBe("mod_mgl_foo_bar_");
+    expect(deriveModuleTablePrefix("@mgl-foo/bar")).toBe("mod_mgl_foo_bar_");
 
     const mod = defineModule({
-      manifest: { name: "@acme-foo/bar", version: "1.0.0", tablePrefix: "mod_acmefoo_bar_" },
+      manifest: { name: "@mgl-foo/bar", version: "1.0.0", tablePrefix: "mod_mglfoo_bar_" },
     });
-    expect(mod.manifest.tablePrefix).toBe("mod_acmefoo_bar_");
+    expect(mod.manifest.tablePrefix).toBe("mod_mglfoo_bar_");
   });
 
   it("derives a valid prefix for names that start with a digit", () => {

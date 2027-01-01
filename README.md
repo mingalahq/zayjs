@@ -63,7 +63,7 @@ zay db migrate
 ## Ownership & Extension Model
 
 - **ZayCore Foundation:** Owns the kernel, core commerce domains (`Products`, `Orders`, `Customers`, `Inventory`), `@zay/module-sdk`, and official infrastructure plugins (`@zay/queue-bullmq`).
-- **Custom Business Modules (`ZayModule`):** Developers build business capabilities (Wishlist, Loyalty, Restaurant, Booking, Subscriptions) with `zay module create` and `@zay/module-sdk`. Private (`src/modules/*`) and public (`@org/*`) modules share the exact same runtime contract.
+- **Custom Business Modules (`ZayModule`):** Developers build business capabilities (Wishlist, Member Voucher, Booking, Subscriptions) with `zay module create` and `@zay/module-sdk`. Private (`src/modules/*`) and public (`@org/*`) modules share the exact same runtime contract.
 - **Infrastructure Plugins (`ZayPlugin`):** Swap storage, payment, notification, or queue adapters via `zay plugin create` and `definePlugin` from `@zay/types`.
 
 ```mermaid

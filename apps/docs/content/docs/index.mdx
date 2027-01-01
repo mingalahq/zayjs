@@ -60,7 +60,7 @@ The default `.env` expects a local PostgreSQL database named `zay_dev`. For the 
 ## What You Get
 
 - Modular database: core commerce schemas live in `@zay/db` without cross-domain foreign keys. Custom modules own their own `mod_<slug>_*` tables and auditable SQL migrations.
-- Custom modules: build features such as restaurants, bookings, loyalty, or subscriptions with `@zay/module-sdk` and `zay module create`, without editing framework files.
+- Custom modules: build features such as member vouchers, bookings, wishlists, or subscriptions with `@zay/module-sdk` and `zay module create`, without editing framework files.
 - Plugins and providers: enable the official `@zay/queue-bullmq` plugin and choose payment, storage, notification, and other providers in `zay.config.ts`.
 - Safe checkouts: multi-step Saga workflows in `@zay/core` persist step checkpoints and run compensations in reverse order when payment, inventory, or fulfillment fails.
 - Web and mobile clients: separate Better Auth instances isolate Admin and customer sessions. Clients can use HTTP-only cookies (web), Bearer tokens (mobile), or secret API keys (server scripts).

@@ -77,7 +77,7 @@ export const myConfig = defineConfig({
 
 export function myGatewayPlugin(provider: PaymentProvider) {
   return definePlugin({
-    name: "@acme/payment-gateway",
+    name: "@mgl/payment-gateway",
     version: "1.0.0",
     setup(ctx) {
       ctx.providers.register("payment", provider);

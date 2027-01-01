@@ -37,10 +37,10 @@ export * from "@zay/types";
 
 /**
  * Derive a deterministic SQL table prefix for a custom business module.
- * Example: `"restaurant"` -> `"mod_restaurant_"`,
- * `"@acme/zay-module-loyalty"` -> `"mod_acme_zay_module_loyalty_"`.
+ * Example: `"member-voucher"` -> `"mod_member_voucher_"`,
+ * `"@mgl/zay-module-wishlist"` -> `"mod_mgl_zay_module_wishlist_"`.
  *
- * Different names can derive the same prefix (`"@acme/foo-bar"` and `"@acme-foo/bar"`). The result
+ * Different names can derive the same prefix (`"@mgl/foo-bar"` and `"@mgl-foo/bar"`). The result
  * names physical tables, so it must stay stable for published modules. Core rejects colliding
  * modules; resolve a collision by setting an explicit `tablePrefix`.
  */

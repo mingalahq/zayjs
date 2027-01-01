@@ -50,7 +50,7 @@ export function ProfileTab({
               label="Company (optional)"
               error={profileForm.formState.errors.companyName?.message}
             >
-              <Input {...profileForm.register("companyName")} placeholder="Acme Co." />
+              <Input {...profileForm.register("companyName")} placeholder="MGL Co." />
             </Field>
           </div>
 

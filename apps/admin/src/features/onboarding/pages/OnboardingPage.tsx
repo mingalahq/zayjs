@@ -132,7 +132,7 @@ export function OnboardingPage() {
 
             <form onSubmit={(e) => void handleSaveStore(e)} className="space-y-4">
               <Field label="Store Name" required>
-                <Input {...form.register("storeName")} placeholder="Acme Essentials" />
+                <Input {...form.register("storeName")} placeholder="MGL Essentials" />
               </Field>
 
               <Field label="Default Currency">

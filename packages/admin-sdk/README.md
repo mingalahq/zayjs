@@ -18,7 +18,7 @@ Admin UI extension registry and RBAC permission helpers for `@zay/admin`, ZayJS 
 import { defineAdminExtension, PermissionGate, PluginSlot } from "@zay/admin-sdk";
 
 export const adminExtension = defineAdminExtension({
-  pluginName: "@acme/order-sms",
+  pluginName: "@mgl/order-sms",
   widgets: [
     {
       id: "order-sms.status",

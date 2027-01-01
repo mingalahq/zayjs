@@ -13,7 +13,7 @@ Business features belong in [Custom Modules](/docs/custom-modules), not plugins.
 | --- | --- | --- |
 | Core | Fundamental commerce functionality (`products`, `orders`, `carts`, `inventory`) | ZayCore |
 | Official plugin | Infrastructure integration (`@zay/queue-bullmq`) | ZayCore |
-| Custom module (private) | Project-specific business features (`restaurant`, `booking`, `loyalty`) | Project developer |
+| Custom module (private) | Project-specific business features (`member-voucher`, `booking`, `wishlist`) | Project developer |
 | Custom module (public) | Reusable business features published as npm or workspace packages | Module author |
 
 ## Official and Custom Plugins
@@ -108,7 +108,7 @@ Plugins extend ZayJS through the `ctx` object passed to `setup(ctx)`:
     import { defineAdminExtension } from "@zay/admin-sdk";
 
     export default defineAdminExtension({
-      pluginName: "@acme/order-sms",
+      pluginName: "@mgl/order-sms",
       widgets: [
         {
           id: "order-sms.status",
@@ -130,7 +130,7 @@ Each plugin declares its name, version, `@zay/core` SemVer compatibility, peer d
 
 ```ts
 export default definePlugin({
-  name: "@acme/storage-s3",
+  name: "@mgl/storage-s3",
   version: "1.0.0",
   compatibility: { core: ">=0.1.0 <1.0.0" },
   dependencies: { "@zay/queue-bullmq": "^0.1.0" },

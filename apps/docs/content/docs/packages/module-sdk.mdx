@@ -7,7 +7,7 @@ description: "Reference for @zay/module-sdk: defineModule, manifest and config v
 
 ## Responsibilities
 
-- One module contract: private project modules (`src/modules/<slug>`) and public reusable packages (`@acme/zay-module-*`) use the same `defineModule(...)` runtime contract.
+- One module contract: private project modules (`src/modules/<slug>`) and public reusable packages (`@mgl/zay-module-*`) use the same `defineModule(...)` runtime contract.
 - Validation and isolation: validates the `ModuleManifest`, the optional Zod `configSchema`, and the `mod_<slug>_*` table prefix before `ModuleLoader` boots the module.
 - Standard HTTP responses: `respond` (`ok`, `created`, `accepted`, `noContent`, `list`, `error`) and `requireModulePermission(...)` give custom module routes the same envelopes and RBAC behavior as core routes.
 
@@ -36,7 +36,7 @@ All exports come from the `@zay/module-sdk` root entry point.
 | `defineModule(moduleDef)` | Validates `manifest` with `moduleManifestSchema`, defaults `distribution` (`"private"`) and `tablePrefix` (`database.tablePrefix`, or `mod_<slug>_`), and returns a typed `ZayModule`. |
 | `validateModuleManifest(manifest)` | Parses and normalizes `ModuleManifest` fields and derives deterministic `tablePrefix` values. |
 | `validateModuleConfig(schema, rawConfig, moduleName)` | Validates module `options` against an optional Zod schema; throws `ModuleConfigValidationError` on invalid input. |
-| `deriveModuleTablePrefix(moduleName)` | Maps `"loyalty"` to `"mod_loyalty_"` and `"@acme/zay-module-loyalty"` to `"mod_acme_zay_module_loyalty_"`. Different names can derive the same prefix; see [Prefix Collisions](/docs/custom-modules/database#prefix-collisions). |
+| `deriveModuleTablePrefix(moduleName)` | Maps `"wishlist"` to `"mod_wishlist_"` and `"@mgl/zay-module-wishlist"` to `"mod_mgl_zay_module_wishlist_"`. Different names can derive the same prefix; see [Prefix Collisions](/docs/custom-modules/database#prefix-collisions). |
 | `requireModulePermission(rbac, permission)` | Hono middleware returning `401 UNAUTHORIZED` when `principal` is missing or `403 FORBIDDEN` when lacking `permission`. |
 | `respond` | Response builders (`ok`, `created`, `accepted`, `noContent`, `list`, `error`) returning `{ data }`, `{ data, metadata }`, or `{ error }`. |
 

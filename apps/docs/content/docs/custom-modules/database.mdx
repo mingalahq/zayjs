@@ -25,13 +25,13 @@ The prefix must match `^mod_[a-z][a-z0-9_]*_$`. ZayJS uses `manifest.tablePrefix
 
 ### Prefix Collisions
 
-Different names can derive the same prefix. For example, `@acme/foo-bar` and `@acme-foo/bar` both become `mod_acme_foo_bar_`. ZayJS refuses to load two such modules together, or to migrate them in one `applyModuleMigrations` call. To fix a collision, set a unique `tablePrefix` on the module that has no tables yet.
+Different names can derive the same prefix. For example, `@mgl/foo-bar` and `@mgl-foo/bar` both become `mod_mgl_foo_bar_`. ZayJS refuses to load two such modules together, or to migrate them in one `applyModuleMigrations` call. To fix a collision, set a unique `tablePrefix` on the module that has no tables yet.
 
 <Callout type="warn" title="Changing a prefix does not rename tables">
   Set `tablePrefix` before the first release and keep it stable. If a module already has tables, changing its prefix requires your own rename migration.
 </Callout>
 
-Also avoid a prefix that begins with another module's prefix, such as `mod_acme_` and `mod_acme_foo_`. ZayJS checks ownership by prefix, so the module with the shorter prefix can also read and write the other module's tables. ZayJS logs a warning at startup when loaded modules overlap this way.
+Also avoid a prefix that begins with another module's prefix, such as `mod_mgl_` and `mod_mgl_foo_`. ZayJS checks ownership by prefix, so the module with the shorter prefix can also read and write the other module's tables. ZayJS logs a warning at startup when loaded modules overlap this way.
 
 ## 2. Declare SQL Migrations
 

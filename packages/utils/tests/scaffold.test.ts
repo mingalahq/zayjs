@@ -51,7 +51,7 @@ describe("assertDirectoryWritable", () => {
 describe("package names and identifiers", () => {
   it.each([
     ["my-store", "my-store", "MyStore", "myStore"],
-    ["@acme/zay-module-loyalty", "loyalty", "Loyalty", "loyalty"],
+    ["@mgl/zay-module-loyalty", "loyalty", "Loyalty", "loyalty"],
     ["zay-module-gift.card_v2", "gift-card-v2", "GiftCardV2", "giftCardV2"],
     ["123", "123", "Mod123", "mod123"],
     ["4ever-young", "4ever-young", "Mod4everYoung", "mod4everYoung"],
@@ -71,11 +71,11 @@ describe("package names and identifiers", () => {
   });
 
   it("validates npm package names", () => {
-    for (const name of ["a", "my-store", "@acme/my.pkg_v2"]) {
+    for (const name of ["a", "my-store", "@mgl/my.pkg_v2"]) {
       expect(VALID_NPM_PACKAGE_NAME_REGEX.test(name)).toBe(true);
     }
 
-    for (const name of ["", "@", "@acme/", "My-Store", "a b", "../up", "a/b", ".hidden", "_x"]) {
+    for (const name of ["", "@", "@mgl/", "My-Store", "a b", "../up", "a/b", ".hidden", "_x"]) {
       expect(VALID_NPM_PACKAGE_NAME_REGEX.test(name)).toBe(false);
     }
   });

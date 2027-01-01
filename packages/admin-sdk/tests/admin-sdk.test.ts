@@ -72,7 +72,7 @@ describe("@zay/admin-sdk", () => {
 
   it("collects, sorts, and permission-filters zone widgets and routes", () => {
     const ext = defineAdminExtension({
-      pluginName: "@acme/zay-sample",
+      pluginName: "@mgl/zay-sample",
       widgets: [
         { id: "second", zone: "order.details.after", order: 20, component: DummyWidget },
         { id: "first", zone: "order.details.after", order: 10, component: DummyWidget },
@@ -136,14 +136,14 @@ describe("@zay/admin-sdk", () => {
 
   it("deduplicates authorized widgets by id and routes by normalized path across extensions", () => {
     const extA = defineAdminExtension({
-      pluginName: "@acme/ext-a",
+      pluginName: "@mgl/ext-a",
       widgets: [
         { id: "shared-widget", zone: "dashboard.after", order: 10, component: DummyWidget },
       ],
       routes: [{ id: "r1", path: "/Shared//", label: "First", component: DummyWidget }],
     });
     const extB = defineAdminExtension({
-      pluginName: "@acme/ext-b",
+      pluginName: "@mgl/ext-b",
       widgets: [{ id: "shared-widget", zone: "dashboard.after", order: 5, component: DummyWidget }],
       routes: [{ id: "r2", path: "shared/", label: "Second", component: DummyWidget }],
     });
@@ -172,7 +172,7 @@ describe("@zay/admin-sdk", () => {
 
   it("does not allow unauthorized registrations to block subsequent authorized duplicates", () => {
     const restrictedExt = defineAdminExtension({
-      pluginName: "@acme/restricted",
+      pluginName: "@mgl/restricted",
       widgets: [
         {
           id: "shared-banner",
@@ -193,7 +193,7 @@ describe("@zay/admin-sdk", () => {
       ],
     });
     const publicExt = defineAdminExtension({
-      pluginName: "@acme/public",
+      pluginName: "@mgl/public",
       widgets: [
         {
           id: "shared-banner",
