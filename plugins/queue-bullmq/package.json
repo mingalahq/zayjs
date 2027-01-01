@@ -26,7 +26,7 @@
   "dependencies": {
     "@zay/types": "workspace:*",
     "@zay/utils": "workspace:*",
-    "bullmq": "^5.34.0",
+    "bullmq": "^6.9.7",
     "ioredis": "^5.4.2"
   },
   "devDependencies": {
