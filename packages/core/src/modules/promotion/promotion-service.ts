@@ -183,6 +183,26 @@ export class PromotionService {
     return true;
   }
 
+  private isCampaignWithinWindowAndBudget(
+    campaign: {
+      startsAt?: string | null;
+      endsAt?: string | null;
+      budgetLimit: number | null;
+      budgetUsed: number;
+    },
+    nowMs: number,
+  ): boolean {
+    if (campaign.startsAt && new Date(campaign.startsAt).getTime() > nowMs) {
+      return false;
+    }
+
+    if (campaign.endsAt && new Date(campaign.endsAt).getTime() < nowMs) {
+      return false;
+    }
+
+    return campaign.budgetLimit === null || campaign.budgetUsed < campaign.budgetLimit;
+  }
+
   async isEligibleWithContext(
     promo: PromotionDTO,
     ctx: PromotionEvaluationContext,
@@ -193,37 +213,21 @@ export class PromotionService {
       return false;
     }
 
-    if (this.campaignRepo) {
-      if (promo.campaignId) {
-        const campaign = await this.campaignRepo.findCampaignById(promo.campaignId);
+    if (!this.campaignRepo) {
+      return true;
+    }
 
-        if (campaign) {
-          const ts = now.getTime();
+    if (promo.campaignId) {
+      const campaign = await this.campaignRepo.findCampaignById(promo.campaignId);
 
-          if (campaign.startsAt && new Date(campaign.startsAt).getTime() > ts) {
-            return false;
-          }
-
-          if (campaign.endsAt && new Date(campaign.endsAt).getTime() < ts) {
-            return false;
-          }
-
-          if (campaign.budgetLimit !== null && campaign.budgetUsed >= campaign.budgetLimit) {
-            return false;
-          }
-        }
-      }
-
-      const rules = await this.campaignRepo.listRules(promo.id);
-
-      for (const rule of rules) {
-        if (!matchesRule(rule, ctx)) {
-          return false;
-        }
+      if (campaign && !this.isCampaignWithinWindowAndBudget(campaign, now.getTime())) {
+        return false;
       }
     }
 
-    return true;
+    const rules = await this.campaignRepo.listRules(promo.id);
+
+    return rules.every((rule) => matchesRule(rule, ctx));
   }
 
   async calculateDiscount(

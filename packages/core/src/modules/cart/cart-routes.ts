@@ -272,6 +272,41 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
   return router;
 }
 
+async function resolveShippingOptionContext(
+  regionService: RegionService,
+  params: { regionId?: string; countryParam?: string; currencyParam?: string },
+): Promise<{
+  currencyCode: string;
+  countryCode?: string;
+  allowedFulfillmentProviders: string[] | null;
+}> {
+  let currencyCode = params.currencyParam ?? "usd";
+  let countryCode = params.countryParam;
+  let allowedFulfillmentProviders: string[] | null = null;
+
+  if (!params.regionId) {
+    return { currencyCode, countryCode, allowedFulfillmentProviders };
+  }
+
+  const region = await regionService.retrieve(params.regionId);
+
+  if (!region) {
+    throw new ZayHttpError(404, "NOT_FOUND", "Region not found");
+  }
+
+  currencyCode = region.currencyCode.toLowerCase();
+
+  if (region.fulfillmentProviderIds.length > 0) {
+    allowedFulfillmentProviders = region.fulfillmentProviderIds;
+  }
+
+  if (!countryCode && region.countries[0]?.iso2) {
+    countryCode = region.countries[0].iso2.toLowerCase();
+  }
+
+  return { currencyCode, countryCode, allowedFulfillmentProviders };
+}
+
 export function createShippingOptionsStoreRouter(
   regionService: RegionService,
   providers: ProviderRegistryLike,
@@ -280,32 +315,14 @@ export function createShippingOptionsStoreRouter(
   const router = new Hono<ZayHonoEnv>();
 
   router.get("/", async (c) => {
-    const regionId = c.req.query("region_id")?.trim();
-    const countryParam = c.req.query("country_code")?.trim().toLowerCase();
     const subtotalParam = c.req.query("subtotal");
     const subtotal = subtotalParam !== undefined ? Number(subtotalParam) : undefined;
-
-    let currencyCode = c.req.query("currency_code")?.trim().toLowerCase() ?? "usd";
-    let countryCode = countryParam;
-    let allowedFulfillmentProviders: string[] | null = null;
-
-    if (regionId) {
-      const region = await regionService.retrieve(regionId);
-
-      if (!region) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Region not found");
-      }
-
-      currencyCode = region.currencyCode.toLowerCase();
-
-      if (region.fulfillmentProviderIds.length > 0) {
-        allowedFulfillmentProviders = region.fulfillmentProviderIds;
-      }
-
-      if (!countryCode && region.countries[0]?.iso2) {
-        countryCode = region.countries[0].iso2.toLowerCase();
-      }
-    }
+    const { currencyCode, countryCode, allowedFulfillmentProviders } =
+      await resolveShippingOptionContext(regionService, {
+        regionId: c.req.query("region_id")?.trim(),
+        countryParam: c.req.query("country_code")?.trim().toLowerCase(),
+        currencyParam: c.req.query("currency_code")?.trim().toLowerCase(),
+      });
 
     if (shippingService) {
       const configured = await shippingService.listShippingOptions({

@@ -64,6 +64,40 @@ function isInList(col: PgColumn, values: unknown[]): SQL {
   return values.includes(null) ? sql`(${isNull(col)} OR ${matchesValue})` : matchesValue;
 }
 
+function buildOperatorClause(key: string, col: PgColumn, op: string, val: unknown): SQL {
+  switch (op) {
+    case "$eq":
+      return val === null ? isNull(col) : eq(col, val);
+    case "$ne":
+      return val === null ? isNotNull(col) : (or(ne(col, val), isNull(col)) as SQL);
+    case "$in":
+      return isInList(col, val as unknown[]);
+    case "$nin":
+      return not(isInList(col, val as unknown[]));
+    case "$gt":
+      return gt(col, val);
+    case "$gte":
+      return gte(col, val);
+    case "$lt":
+      return lt(col, val);
+    case "$lte":
+      return lte(col, val);
+    case "$contains":
+      return ilike(col, `%${escapeLikePattern(String(val))}%`);
+    default:
+      throw new RemoteQueryFilterError(`Filter "${key}" uses unsupported operator "${op}"`);
+  }
+}
+
+function isOperatorMap(condition: unknown): condition is Record<string, unknown> {
+  return (
+    typeof condition === "object" &&
+    condition !== null &&
+    !Array.isArray(condition) &&
+    !(condition instanceof Date)
+  );
+}
+
 function buildWhereConditions(
   entity: string,
   filters: Record<string, unknown> | undefined,
@@ -75,7 +109,7 @@ function buildWhereConditions(
 
   assertValidFilters(filters);
 
-  const clauses: Array<SQL | undefined> = [];
+  const clauses: SQL[] = [];
 
   for (const [key, condition] of Object.entries(filters)) {
     if (condition === undefined) {
@@ -84,51 +118,16 @@ function buildWhereConditions(
 
     const col = requireColumn(columns, entity, key);
 
-    if (
-      typeof condition === "object" &&
-      condition !== null &&
-      !Array.isArray(condition) &&
-      !(condition instanceof Date)
-    ) {
-      for (const [op, val] of Object.entries(condition as Record<string, unknown>)) {
-        switch (op) {
-          case "$eq":
-            clauses.push(val === null ? isNull(col) : eq(col, val));
-            break;
-          case "$ne":
-            clauses.push(val === null ? isNotNull(col) : or(ne(col, val), isNull(col)));
-            break;
-          case "$in":
-            clauses.push(isInList(col, val as unknown[]));
-            break;
-          case "$nin":
-            clauses.push(not(isInList(col, val as unknown[])));
-            break;
-          case "$gt":
-            clauses.push(gt(col, val));
-            break;
-          case "$gte":
-            clauses.push(gte(col, val));
-            break;
-          case "$lt":
-            clauses.push(lt(col, val));
-            break;
-          case "$lte":
-            clauses.push(lte(col, val));
-            break;
-          case "$contains":
-            clauses.push(ilike(col, `%${escapeLikePattern(String(val))}%`));
-            break;
-          default:
-            throw new RemoteQueryFilterError(`Filter "${key}" uses unsupported operator "${op}"`);
-        }
+    if (isOperatorMap(condition)) {
+      for (const [op, val] of Object.entries(condition)) {
+        clauses.push(buildOperatorClause(key, col, op, val));
       }
     } else {
       clauses.push(condition === null ? isNull(col) : eq(col, condition));
     }
   }
 
-  return clauses.filter((clause) => clause !== undefined);
+  return clauses;
 }
 
 /**

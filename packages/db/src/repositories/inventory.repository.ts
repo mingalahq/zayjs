@@ -120,26 +120,59 @@ export class InsufficientInventoryError extends Error {
   }
 }
 
-function computeAllocationSplits(
-  inputs: AllocateReservationItemInput[],
-  availableMap: Map<string, number>,
-): Array<{
+interface PlannedReservationSplit {
   inventoryItemId: string;
   locationId: string;
   quantity: number;
   lineItemId?: string | null;
   allowBackorder: boolean;
   description?: string;
-}> {
-  const getKey = (itemId: string, locId: string) => `${itemId}::${locId}`;
-  const planned: Array<{
-    inventoryItemId: string;
-    locationId: string;
-    quantity: number;
-    lineItemId?: string | null;
-    allowBackorder: boolean;
-    description?: string;
-  }> = [];
+}
+
+function getStockKey(itemId: string, locationId: string): string {
+  return `${itemId}::${locationId}`;
+}
+
+function takeSplitAllocations(
+  req: AllocateReservationItemInput,
+  availableMap: Map<string, number>,
+): PlannedReservationSplit[] {
+  const splits: PlannedReservationSplit[] = [];
+  let remaining = req.quantity;
+
+  for (const locId of req.candidateLocationIds) {
+    if (remaining <= 0) {
+      break;
+    }
+
+    const key = getStockKey(req.inventoryItemId, locId);
+    const avail = Math.max(0, availableMap.get(key) ?? 0);
+
+    if (avail === 0) {
+      continue;
+    }
+
+    const take = Math.min(avail, remaining);
+    availableMap.set(key, avail - take);
+    splits.push({
+      inventoryItemId: req.inventoryItemId,
+      locationId: locId,
+      quantity: take,
+      lineItemId: req.lineItemId,
+      allowBackorder: Boolean(req.allowBackorder),
+      description: req.description,
+    });
+    remaining -= take;
+  }
+
+  return splits;
+}
+
+function computeAllocationSplits(
+  inputs: AllocateReservationItemInput[],
+  availableMap: Map<string, number>,
+): PlannedReservationSplit[] {
+  const planned: PlannedReservationSplit[] = [];
 
   for (const req of inputs) {
     if (req.quantity <= 0 || req.candidateLocationIds.length === 0) {
@@ -147,12 +180,12 @@ function computeAllocationSplits(
     }
 
     const fullFitLocation = req.candidateLocationIds.find(
-      (locId) => (availableMap.get(getKey(req.inventoryItemId, locId)) ?? 0) >= req.quantity,
+      (locId) => (availableMap.get(getStockKey(req.inventoryItemId, locId)) ?? 0) >= req.quantity,
     );
 
     if (fullFitLocation) {
-      const k = getKey(req.inventoryItemId, fullFitLocation);
-      availableMap.set(k, (availableMap.get(k) ?? 0) - req.quantity);
+      const key = getStockKey(req.inventoryItemId, fullFitLocation);
+      availableMap.set(key, (availableMap.get(key) ?? 0) - req.quantity);
       planned.push({
         inventoryItemId: req.inventoryItemId,
         locationId: fullFitLocation,
@@ -165,40 +198,17 @@ function computeAllocationSplits(
     }
 
     const totalAvail = req.candidateLocationIds.reduce(
-      (sum, locId) => sum + Math.max(0, availableMap.get(getKey(req.inventoryItemId, locId)) ?? 0),
+      (sum, locId) =>
+        sum + Math.max(0, availableMap.get(getStockKey(req.inventoryItemId, locId)) ?? 0),
       0,
     );
 
     if (totalAvail >= req.quantity) {
-      let remaining = req.quantity;
-
-      for (const locId of req.candidateLocationIds) {
-        if (remaining <= 0) {
-          break;
-        }
-
-        const k = getKey(req.inventoryItemId, locId);
-        const avail = Math.max(0, availableMap.get(k) ?? 0);
-
-        if (avail === 0) {
-          continue;
-        }
-
-        const take = Math.min(avail, remaining);
-        availableMap.set(k, avail - take);
-        planned.push({
-          inventoryItemId: req.inventoryItemId,
-          locationId: locId,
-          quantity: take,
-          lineItemId: req.lineItemId,
-          allowBackorder: Boolean(req.allowBackorder),
-          description: req.description,
-        });
-        remaining -= take;
-      }
-
+      planned.push(...takeSplitAllocations(req, availableMap));
       continue;
     }
+
+    const getKey = getStockKey;
 
     const primaryLoc = req.candidateLocationIds[0]!;
     const primaryKey = getKey(req.inventoryItemId, primaryLoc);

@@ -156,71 +156,47 @@ function getValueAtPath(record: Record<string, unknown>, path: string): unknown 
   return current;
 }
 
+function matchesContains(value: unknown, target: unknown): boolean {
+  if (typeof value === "string") {
+    return value.toLowerCase().includes(String(target).toLowerCase());
+  }
+
+  if (Array.isArray(value)) {
+    return value.includes(target);
+  }
+
+  return false;
+}
+
+function matchesSingleOperator(value: unknown, op: string, target: unknown): boolean {
+  switch (op) {
+    case "$eq":
+      return value === target;
+    case "$ne":
+      return value !== target;
+    case "$in":
+      return Array.isArray(target) && target.includes(value);
+    case "$nin":
+      return Array.isArray(target) && !target.includes(value);
+    case "$gt":
+      return value !== null && value !== undefined && compareScalars(value, target) > 0;
+    case "$gte":
+      return value !== null && value !== undefined && compareScalars(value, target) >= 0;
+    case "$lt":
+      return value !== null && value !== undefined && compareScalars(value, target) < 0;
+    case "$lte":
+      return value !== null && value !== undefined && compareScalars(value, target) <= 0;
+    case "$contains":
+      return matchesContains(value, target);
+    default:
+      return true;
+  }
+}
+
 function matchesOperators(value: unknown, ops: Record<string, unknown>): boolean {
   for (const [op, target] of Object.entries(ops)) {
-    switch (op) {
-      case "$eq":
-        if (value !== target) {
-          return false;
-        }
-
-        break;
-      case "$ne":
-        if (value === target) {
-          return false;
-        }
-
-        break;
-      case "$in":
-        if (!Array.isArray(target) || !target.includes(value)) {
-          return false;
-        }
-
-        break;
-      case "$nin":
-        if (!Array.isArray(target) || target.includes(value)) {
-          return false;
-        }
-
-        break;
-      case "$gt":
-        if (value === null || value === undefined || compareScalars(value, target) <= 0) {
-          return false;
-        }
-
-        break;
-      case "$gte":
-        if (value === null || value === undefined || compareScalars(value, target) < 0) {
-          return false;
-        }
-
-        break;
-      case "$lt":
-        if (value === null || value === undefined || compareScalars(value, target) >= 0) {
-          return false;
-        }
-
-        break;
-      case "$lte":
-        if (value === null || value === undefined || compareScalars(value, target) > 0) {
-          return false;
-        }
-
-        break;
-      case "$contains":
-        if (typeof value === "string") {
-          if (!value.toLowerCase().includes(String(target).toLowerCase())) {
-            return false;
-          }
-        } else if (Array.isArray(value)) {
-          if (!value.includes(target)) {
-            return false;
-          }
-        } else {
-          return false;
-        }
-
-        break;
+    if (!matchesSingleOperator(value, op, target)) {
+      return false;
     }
   }
 

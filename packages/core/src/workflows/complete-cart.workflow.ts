@@ -76,6 +76,52 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
     },
   );
 
+  async function reserveCampaignBudgetForPromo(
+    promo: { id: string; campaignId?: string | null },
+    discountByPromotionId: Map<string, number>,
+  ): Promise<{ campaignId: string; delta: number } | null> {
+    if (!promo.campaignId) {
+      return null;
+    }
+
+    const campaign = await deps.promotionService.retrieveCampaign(promo.campaignId);
+
+    if (!campaign) {
+      return null;
+    }
+
+    const delta = campaign.budgetType === "spend" ? (discountByPromotionId.get(promo.id) ?? 0) : 1;
+
+    if (delta <= 0) {
+      return null;
+    }
+
+    const budgetOk = await deps.promotionService.reserveCampaignBudget(campaign.id, delta);
+
+    if (!budgetOk) {
+      throw new Error(`Campaign "${campaign.name}" has reached its budget limit`);
+    }
+
+    return { campaignId: campaign.id, delta };
+  }
+
+  async function releasePromotionReservationsBestEffort(
+    campaignDeltas: Array<{ campaignId: string; delta: number }>,
+    promoIds: string[],
+  ): Promise<void> {
+    for (const entry of [...campaignDeltas].reverse()) {
+      await deps.promotionService
+        .releaseCampaignBudget(entry.campaignId, entry.delta)
+        .catch((compErr) => logNonCriticalError("workflow:complete-cart", compErr));
+    }
+
+    for (const id of [...promoIds].reverse()) {
+      await deps.promotionService
+        .decrementUsage(id)
+        .catch((compErr) => logNonCriticalError("workflow:complete-cart", compErr));
+    }
+  }
+
   const reservePromotionsStep = createStep(
     "reserve-promotions-step",
     async (cart: CartDTO) => {
@@ -106,41 +152,17 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
 
           reservedPromoIds.push(promo.id);
 
-          if (promo.campaignId) {
-            const campaign = await deps.promotionService.retrieveCampaign(promo.campaignId);
+          const reservedCampaign = await reserveCampaignBudgetForPromo(
+            promo,
+            discountByPromotionId,
+          );
 
-            if (campaign) {
-              const delta =
-                campaign.budgetType === "spend" ? (discountByPromotionId.get(promo.id) ?? 0) : 1;
-
-              if (delta > 0) {
-                const budgetOk = await deps.promotionService.reserveCampaignBudget(
-                  campaign.id,
-                  delta,
-                );
-
-                if (!budgetOk) {
-                  throw new Error(`Campaign "${campaign.name}" has reached its budget limit`);
-                }
-
-                reservedCampaignDeltas.push({ campaignId: campaign.id, delta });
-              }
-            }
+          if (reservedCampaign) {
+            reservedCampaignDeltas.push(reservedCampaign);
           }
         }
       } catch (err) {
-        for (const entry of [...reservedCampaignDeltas].reverse()) {
-          await deps.promotionService
-            .releaseCampaignBudget(entry.campaignId, entry.delta)
-            .catch((compErr) => logNonCriticalError("workflow:complete-cart", compErr));
-        }
-
-        for (const id of [...reservedPromoIds].reverse()) {
-          await deps.promotionService
-            .decrementUsage(id)
-            .catch((compErr) => logNonCriticalError("workflow:complete-cart", compErr));
-        }
-
+        await releasePromotionReservationsBestEffort(reservedCampaignDeltas, reservedPromoIds);
         throw err;
       }
 

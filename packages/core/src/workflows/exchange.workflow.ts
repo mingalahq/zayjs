@@ -7,6 +7,7 @@ import type {
   OrderExchangeDTO,
   OrderReturnDTO,
   PaymentCollectionDTO,
+  WorkflowRunHelper,
 } from "@zay/types";
 import { logNonCriticalError } from "#kernel/logger";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
@@ -234,6 +235,104 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
     },
   );
 
+  function calculateValidatedReturnTotal(
+    order: OrderDTO,
+    returnItems: CreateOrderExchangeInput["returnItems"],
+  ): number {
+    const aggregatedReturnQty = new Map<string, number>();
+
+    for (const reqRet of returnItems) {
+      if (reqRet.quantity <= 0) {
+        throw new Error(`Return quantity must be positive for order item "${reqRet.orderItemId}"`);
+      }
+
+      aggregatedReturnQty.set(
+        reqRet.orderItemId,
+        (aggregatedReturnQty.get(reqRet.orderItemId) ?? 0) + reqRet.quantity,
+      );
+    }
+
+    let returnTotal = 0;
+
+    for (const [orderItemId, totalQty] of aggregatedReturnQty.entries()) {
+      const line = order.items.find((i) => i.id === orderItemId);
+
+      if (!line) {
+        throw new Error(`Order item "${orderItemId}" not found`);
+      }
+
+      const remainingReturnable = line.quantity - line.returnedQuantity;
+
+      if (totalQty > remainingReturnable) {
+        throw new Error(
+          `Cannot return ${totalQty} of "${line.title}" (${remainingReturnable} returnable remaining)`,
+        );
+      }
+
+      returnTotal += line.unitPrice * totalQty;
+    }
+
+    return returnTotal;
+  }
+
+  async function reserveAndFulfillReplacementItems(
+    order: OrderDTO,
+    resolvedNewItems: OrderExchangeAdditionalItemDTO[],
+    input: CreateOrderExchangeInput & { orderId: string; actor?: string | null },
+    helper: WorkflowRunHelper,
+  ): Promise<{
+    reservations: Array<{ id: string; locationId: string }>;
+    orderedLocations: string[];
+  }> {
+    const orderedLocations = await resolvePrioritizedLocationIds({
+      salesChannelId: order.salesChannelId,
+      linkRegistry: deps.linkRegistry,
+      stockLocationService: deps.stockLocationService,
+    });
+    const reservationRequests = await buildAtomicAllocationRequests({
+      items: resolvedNewItems.map((item, idx) => ({
+        variantId: item.variantId,
+        quantity: item.quantity,
+        lineItemId: `exch_item_${idx}_${item.variantId}`,
+        locationId: item.locationId,
+      })),
+      orderedLocationIds: orderedLocations,
+      linkRegistry: deps.linkRegistry,
+      productService: deps.productService,
+      explicitLocationId: input.locationId,
+      description: `Exchange for Order ${order.id}`,
+    });
+
+    const reservations =
+      reservationRequests.length > 0 ? await helper.runStep(reserveStep, reservationRequests) : [];
+
+    return { reservations, orderedLocations };
+  }
+
+  async function refundExchangeDifferenceIfNeeded(
+    orderId: string,
+    exchange: OrderExchangeDTO,
+    differenceAmount: number,
+    autoSettlePayment: boolean | undefined,
+    helper: WorkflowRunHelper,
+  ): Promise<OrderExchangeDTO> {
+    if (differenceAmount >= 0 || !(autoSettlePayment ?? true)) {
+      return exchange;
+    }
+
+    const refundResult = await helper.runStep(refundDifferenceStep, {
+      orderId,
+      exchangeId: exchange.id,
+      refundAmount: Math.abs(differenceAmount),
+    });
+
+    if (refundResult.refundId) {
+      return { ...exchange, refundId: refundResult.refundId };
+    }
+
+    return exchange;
+  }
+
   return createWorkflow(
     "createOrderExchange",
     async (
@@ -250,40 +349,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         throw new Error(`Cannot create exchange for ${order.status} order "${order.id}"`);
       }
 
-      const aggregatedReturnQty = new Map<string, number>();
-
-      for (const reqRet of input.returnItems) {
-        if (reqRet.quantity <= 0) {
-          throw new Error(
-            `Return quantity must be positive for order item "${reqRet.orderItemId}"`,
-          );
-        }
-
-        aggregatedReturnQty.set(
-          reqRet.orderItemId,
-          (aggregatedReturnQty.get(reqRet.orderItemId) ?? 0) + reqRet.quantity,
-        );
-      }
-
-      let returnTotal = 0;
-
-      for (const [orderItemId, totalQty] of aggregatedReturnQty.entries()) {
-        const line = order.items.find((i) => i.id === orderItemId);
-
-        if (!line) {
-          throw new Error(`Order item "${orderItemId}" not found`);
-        }
-
-        const remainingReturnable = line.quantity - line.returnedQuantity;
-
-        if (totalQty > remainingReturnable) {
-          throw new Error(
-            `Cannot return ${totalQty} of "${line.title}" (${remainingReturnable} returnable remaining)`,
-          );
-        }
-
-        returnTotal += line.unitPrice * totalQty;
-      }
+      const returnTotal = calculateValidatedReturnTotal(order, input.returnItems);
 
       const resolvedNewItems = await resolveAdditionalItems(input.additionalItems, order, deps);
       const replacementTotal = resolvedNewItems.reduce(
@@ -291,30 +357,12 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         0,
       );
       const differenceAmount = replacementTotal - returnTotal;
-
-      const orderedLocations = await resolvePrioritizedLocationIds({
-        salesChannelId: order.salesChannelId,
-        linkRegistry: deps.linkRegistry,
-        stockLocationService: deps.stockLocationService,
-      });
-      const reservationRequests = await buildAtomicAllocationRequests({
-        items: resolvedNewItems.map((item, idx) => ({
-          variantId: item.variantId,
-          quantity: item.quantity,
-          lineItemId: `exch_item_${idx}_${item.variantId}`,
-          locationId: item.locationId,
-        })),
-        orderedLocationIds: orderedLocations,
-        linkRegistry: deps.linkRegistry,
-        productService: deps.productService,
-        explicitLocationId: input.locationId,
-        description: `Exchange for Order ${order.id}`,
-      });
-
-      const reservations =
-        reservationRequests.length > 0
-          ? await helper.runStep(reserveStep, reservationRequests)
-          : [];
+      const { reservations, orderedLocations } = await reserveAndFulfillReplacementItems(
+        order,
+        resolvedNewItems,
+        input,
+        helper,
+      );
 
       const orderReturn = (await helper.runStep(createReturnStep, {
         orderId: order.id,
@@ -346,7 +394,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         paymentProviderId: input.paymentProviderId,
       });
 
-      let exchange = await helper.runStep(persistExchangeStep, {
+      const createdExchange = await helper.runStep(persistExchangeStep, {
         orderId: order.id,
         status: fulfillment ? "shipped" : "awaiting_return",
         returnId: orderReturn.id,
@@ -360,17 +408,13 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
         reservationIds: reservations.map((r) => r.id),
       });
 
-      if (differenceAmount < 0 && (input.autoSettlePayment ?? true)) {
-        const refundResult = await helper.runStep(refundDifferenceStep, {
-          orderId: order.id,
-          exchangeId: exchange.id,
-          refundAmount: Math.abs(differenceAmount),
-        });
-
-        if (refundResult.refundId) {
-          exchange = { ...exchange, refundId: refundResult.refundId };
-        }
-      }
+      const exchange = await refundExchangeDifferenceIfNeeded(
+        order.id,
+        createdExchange,
+        differenceAmount,
+        input.autoSettlePayment,
+        helper,
+      );
 
       await deps.orderService
         .addEvent(order.id, {

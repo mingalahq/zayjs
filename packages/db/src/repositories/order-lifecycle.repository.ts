@@ -460,6 +460,60 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
     }));
   }
 
+  private async applyOrderChangeAction(
+    tx: Parameters<Parameters<NodePgDatabase<Record<string, unknown>>["transaction"]>[0]>[0],
+    orderId: string,
+    action: OrderChangeActionDTO,
+  ): Promise<void> {
+    if (action.type === "item_add") {
+      const qty = action.quantity ?? 1;
+      const unitPrice = action.unitPrice ?? 0;
+      await tx.insert(orderItems).values({
+        id: generateEntityId("ordi"),
+        orderId,
+        productId: action.productId ?? "custom",
+        variantId: action.variantId ?? "custom",
+        title: action.title ?? "Custom Item",
+        variantTitle: action.variantTitle ?? null,
+        sku: action.sku ?? null,
+        unitPrice,
+        quantity: qty,
+        subtotal: unitPrice * qty,
+      });
+
+      return;
+    }
+
+    if (action.type === "item_update" && action.orderItemId) {
+      const itemScope = and(eq(orderItems.id, action.orderItemId), eq(orderItems.orderId, orderId));
+      const [item] = await tx.select().from(orderItems).where(itemScope).limit(1);
+
+      if (!item || action.quantity === undefined) {
+        return;
+      }
+
+      if (action.quantity <= 0) {
+        await tx.delete(orderItems).where(itemScope);
+      } else {
+        await tx
+          .update(orderItems)
+          .set({
+            quantity: action.quantity,
+            subtotal: item.unitPrice * action.quantity,
+          })
+          .where(itemScope);
+      }
+
+      return;
+    }
+
+    if (action.type === "item_remove" && action.orderItemId) {
+      await tx
+        .delete(orderItems)
+        .where(and(eq(orderItems.id, action.orderItemId), eq(orderItems.orderId, orderId)));
+    }
+  }
+
   async applyOrderChange(
     orderId: string,
     actions: OrderChangeActionDTO[],
@@ -480,46 +534,7 @@ export class PostgresOrderLifecycleRepository implements OrderLifecycleRepositor
       const prevSubtotal = orderRow.subtotal;
 
       for (const action of actions) {
-        if (action.type === "item_add") {
-          const qty = action.quantity ?? 1;
-          const unitPrice = action.unitPrice ?? 0;
-          await tx.insert(orderItems).values({
-            id: generateEntityId("ordi"),
-            orderId,
-            productId: action.productId ?? "custom",
-            variantId: action.variantId ?? "custom",
-            title: action.title ?? "Custom Item",
-            variantTitle: action.variantTitle ?? null,
-            sku: action.sku ?? null,
-            unitPrice,
-            quantity: qty,
-            subtotal: unitPrice * qty,
-          });
-        } else if (action.type === "item_update" && action.orderItemId) {
-          const itemScope = and(
-            eq(orderItems.id, action.orderItemId),
-            eq(orderItems.orderId, orderId),
-          );
-          const [item] = await tx.select().from(orderItems).where(itemScope).limit(1);
-
-          if (item && action.quantity !== undefined) {
-            if (action.quantity <= 0) {
-              await tx.delete(orderItems).where(itemScope);
-            } else {
-              await tx
-                .update(orderItems)
-                .set({
-                  quantity: action.quantity,
-                  subtotal: item.unitPrice * action.quantity,
-                })
-                .where(itemScope);
-            }
-          }
-        } else if (action.type === "item_remove" && action.orderItemId) {
-          await tx
-            .delete(orderItems)
-            .where(and(eq(orderItems.id, action.orderItemId), eq(orderItems.orderId, orderId)));
-        }
+        await this.applyOrderChangeAction(tx, orderId, action);
       }
 
       const [agg] = await tx

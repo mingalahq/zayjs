@@ -41,6 +41,127 @@ function formatOrderTotalsByCurrency(orders: OrderDTO[], defaultCurrency: string
     .join(" · ");
 }
 
+function RecentOrdersBody({
+  isLoading,
+  orders,
+}: {
+  isLoading: boolean;
+  orders: Array<{
+    id: string;
+    displayId: number;
+    email?: string | null;
+    createdAt: string;
+    paymentStatus: string;
+    fulfillmentStatus: string;
+    total: number;
+    currencyCode: string;
+  }>;
+}) {
+  if (isLoading) {
+    return (
+      <output
+        className="block divide-y divide-slate-100"
+        aria-busy="true"
+        aria-label="Loading recent orders"
+      >
+        {[0, 1, 2, 3, 4].map((idx) => (
+          <div
+            key={idx}
+            className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          >
+            <div className="min-w-0 space-y-1.5">
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-3 w-32" />
+            </div>
+            <div className="flex items-center gap-2 sm:shrink-0 sm:gap-3">
+              <Skeleton className="h-5 w-16 rounded-full" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+          </div>
+        ))}
+      </output>
+    );
+  }
+
+  if (orders.length === 0) {
+    return (
+      <p className="py-6 text-center text-xs text-slate-400">
+        No orders placed yet. Complete a checkout on the Storefront to see orders live.
+      </p>
+    );
+  }
+
+  return (
+    <div className="divide-y divide-slate-100">
+      {orders.map((order) => (
+        <Link
+          key={order.id}
+          to={`/orders/${order.id}`}
+          className="flex flex-col gap-2 py-3 text-sm transition hover:bg-slate-50/60 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+        >
+          <div className="min-w-0">
+            <p className="truncate font-medium text-slate-900">
+              {formatOrderNumber(order.displayId)} · {order.email ?? "Guest"}
+            </p>
+            <p className="text-xs text-slate-400">{formatDateTime(order.createdAt)}</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:shrink-0 sm:justify-end sm:gap-3">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <StatusBadge status={order.paymentStatus} />
+              <StatusBadge status={order.fulfillmentStatus} />
+            </div>
+            <span className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
+              {formatMinorAmount(order.total, order.currencyCode)}
+            </span>
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function DashboardStatCard({
+  to,
+  label,
+  isLoading,
+  value,
+  subtitle,
+  tabularSubtitle = false,
+}: {
+  to: string;
+  label: string;
+  isLoading: boolean;
+  value: number;
+  subtitle: string;
+  tabularSubtitle?: boolean;
+}) {
+  return (
+    <Link to={to} className="group block">
+      <Card className="h-full transition hover:border-slate-300 hover:shadow-xs">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-medium text-slate-500">{label}</p>
+          <ArrowRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-600" />
+        </div>
+        {isLoading ? (
+          <Skeleton className="mt-2 h-7 w-16" />
+        ) : (
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
+        )}
+        <p
+          className={
+            tabularSubtitle
+              ? "mt-1 text-xs tabular-nums text-slate-500"
+              : "mt-1 text-xs text-slate-500"
+          }
+        >
+          {subtitle}
+        </p>
+      </Card>
+    </Link>
+  );
+}
+
 export function DashboardPage() {
   const canOrders = useCanPermission("orders:read");
   const canProducts = useCanPermission("products:read");
@@ -65,68 +186,7 @@ export function DashboardPage() {
     !ordersQuery.isLoading;
 
   function renderRecentOrdersBody() {
-    if (ordersQuery.isLoading) {
-      return (
-        <output
-          className="block divide-y divide-slate-100"
-          aria-busy="true"
-          aria-label="Loading recent orders"
-        >
-          {[0, 1, 2, 3, 4].map((idx) => (
-            <div
-              key={idx}
-              className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-            >
-              <div className="min-w-0 space-y-1.5">
-                <Skeleton className="h-4 w-48" />
-                <Skeleton className="h-3 w-32" />
-              </div>
-              <div className="flex items-center gap-2 sm:shrink-0 sm:gap-3">
-                <Skeleton className="h-5 w-16 rounded-full" />
-                <Skeleton className="h-5 w-20 rounded-full" />
-                <Skeleton className="h-4 w-20" />
-              </div>
-            </div>
-          ))}
-        </output>
-      );
-    }
-
-    if (orders.length === 0) {
-      return (
-        <p className="py-6 text-center text-xs text-slate-400">
-          No orders placed yet. Complete a checkout on the Storefront to see orders live.
-        </p>
-      );
-    }
-
-    return (
-      <div className="divide-y divide-slate-100">
-        {orders.map((order) => (
-          <Link
-            key={order.id}
-            to={`/orders/${order.id}`}
-            className="flex flex-col gap-2 py-3 text-sm transition hover:bg-slate-50/60 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-          >
-            <div className="min-w-0">
-              <p className="truncate font-medium text-slate-900">
-                {formatOrderNumber(order.displayId)} · {order.email ?? "Guest"}
-              </p>
-              <p className="text-xs text-slate-400">{formatDateTime(order.createdAt)}</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 sm:shrink-0 sm:justify-end sm:gap-3">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <StatusBadge status={order.paymentStatus} />
-                <StatusBadge status={order.fulfillmentStatus} />
-              </div>
-              <span className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
-                {formatMinorAmount(order.total, order.currencyCode)}
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
-    );
+    return <RecentOrdersBody isLoading={ordersQuery.isLoading} orders={orders} />;
   }
 
   return (
@@ -147,64 +207,34 @@ export function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {canOrders && (
-          <Link to="/orders" className="group block">
-            <Card className="h-full transition hover:border-slate-300 hover:shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-slate-500">Orders</p>
-                <ArrowRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-600" />
-              </div>
-              {ordersQuery.isLoading ? (
-                <Skeleton className="mt-2 h-7 w-16" />
-              ) : (
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
-                  {ordersQuery.data?.count ?? 0}
-                </p>
-              )}
-              <p className="mt-1 text-xs tabular-nums text-slate-500">
-                Last {orders.length}: {recentTotalsSummary}
-              </p>
-            </Card>
-          </Link>
+          <DashboardStatCard
+            to="/orders"
+            label="Orders"
+            isLoading={ordersQuery.isLoading}
+            value={ordersQuery.data?.count ?? 0}
+            subtitle={`Last ${orders.length}: ${recentTotalsSummary}`}
+            tabularSubtitle
+          />
         )}
 
         {canProducts && (
-          <Link to="/products" className="group block">
-            <Card className="h-full transition hover:border-slate-300 hover:shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-slate-500">Products</p>
-                <ArrowRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-600" />
-              </div>
-              {productsQuery.isLoading ? (
-                <Skeleton className="mt-2 h-7 w-16" />
-              ) : (
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
-                  {productsQuery.data?.count ?? 0}
-                </p>
-              )}
-              <p className="mt-1 text-xs text-slate-500">
-                {channelsQuery.data?.sales_channels.length ?? 0} sales channel(s)
-              </p>
-            </Card>
-          </Link>
+          <DashboardStatCard
+            to="/products"
+            label="Products"
+            isLoading={productsQuery.isLoading}
+            value={productsQuery.data?.count ?? 0}
+            subtitle={`${channelsQuery.data?.sales_channels.length ?? 0} sales channel(s)`}
+          />
         )}
 
         {canSettings && (
-          <Link to="/settings/regions" className="group block">
-            <Card className="h-full transition hover:border-slate-300 hover:shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-slate-500">Regions</p>
-                <ArrowRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-600" />
-              </div>
-              {regionsQuery.isLoading ? (
-                <Skeleton className="mt-2 h-7 w-16" />
-              ) : (
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
-                  {regionsQuery.data?.regions.length ?? 0}
-                </p>
-              )}
-              <p className="mt-1 text-xs text-slate-500">Multi-currency &amp; tax rules</p>
-            </Card>
-          </Link>
+          <DashboardStatCard
+            to="/settings/regions"
+            label="Regions"
+            isLoading={regionsQuery.isLoading}
+            value={regionsQuery.data?.regions.length ?? 0}
+            subtitle="Multi-currency & tax rules"
+          />
         )}
 
         {canSettings && (

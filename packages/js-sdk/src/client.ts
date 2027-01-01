@@ -218,21 +218,24 @@ export class ZayHttpClient {
     return scope === "admin" ? this.authRuntime.adminTokenStorage : this.authRuntime.tokenStorage;
   }
 
-  private async executeRequest<T>(
-    method: string,
-    path: string,
-    body: unknown,
-    options: ZayRequestOptions,
-    signal: AbortSignal | undefined,
-  ): Promise<{ data: T; meta: ZayResponseMeta }> {
-    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-    const queryString = buildQueryString(options.query);
-    let url = `${this.baseUrl}${normalizedPath}`;
+  private buildRequestUrl(normalizedPath: string, query: ZayRequestOptions["query"]): string {
+    const queryString = buildQueryString(query);
 
-    if (queryString) {
-      url += normalizedPath.includes("?") ? `&${queryString.slice(1)}` : queryString;
+    if (!queryString) {
+      return `${this.baseUrl}${normalizedPath}`;
     }
 
+    const separator = normalizedPath.includes("?") ? `&${queryString.slice(1)}` : queryString;
+
+    return `${this.baseUrl}${normalizedPath}${separator}`;
+  }
+
+  private buildRequestHeaders(
+    upperMethod: string,
+    body: unknown,
+    isFormData: boolean,
+    options: ZayRequestOptions,
+  ): Headers {
     const headers = new Headers(this.defaultHeaders);
 
     if (options.headers) {
@@ -241,13 +244,9 @@ export class ZayHttpClient {
       }
     }
 
-    const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
-
     if (body !== undefined && !isFormData && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
-
-    const upperMethod = method.toUpperCase();
 
     if (MUTATING_METHODS.has(upperMethod)) {
       const explicitKey = options.idempotencyKey?.trim();
@@ -258,6 +257,64 @@ export class ZayHttpClient {
         headers.set(IDEMPOTENCY_HEADER, createIdempotencyKey(this.idempotencyConfig.keyPrefix));
       }
     }
+
+    return headers;
+  }
+
+  private async toApiError(
+    response: Response,
+    requestId: string | undefined,
+  ): Promise<ZayApiError> {
+    const rawError: unknown = await response.json().catch(() => undefined);
+    const errorBody = (
+      rawError && typeof rawError === "object" && !Array.isArray(rawError) ? rawError : {}
+    ) as {
+      error?:
+        | string
+        | {
+            code?: string;
+            message?: string;
+            details?: unknown;
+            request_id?: string;
+          };
+      code?: string;
+      message?: string;
+      requestId?: string;
+      request_id?: string;
+      details?: unknown;
+    };
+    const nestedError =
+      typeof errorBody.error === "object" && errorBody.error !== null ? errorBody.error : undefined;
+    const stringError = typeof errorBody.error === "string" ? errorBody.error : undefined;
+    const code = nestedError?.code ?? stringError ?? errorBody.code ?? `HTTP_${response.status}`;
+    const message =
+      nestedError?.message ??
+      errorBody.message ??
+      stringError ??
+      getErrorMessage(errorBody, response.statusText || `Request failed (${response.status})`);
+
+    return new ZayApiError({
+      status: response.status,
+      code,
+      message,
+      requestId:
+        nestedError?.request_id ?? errorBody.requestId ?? errorBody.request_id ?? requestId,
+      details: nestedError?.details ?? errorBody.details,
+    });
+  }
+
+  private async executeRequest<T>(
+    method: string,
+    path: string,
+    body: unknown,
+    options: ZayRequestOptions,
+    signal: AbortSignal | undefined,
+  ): Promise<{ data: T; meta: ZayResponseMeta }> {
+    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+    const url = this.buildRequestUrl(normalizedPath, options.query);
+    const upperMethod = method.toUpperCase();
+    const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+    const headers = this.buildRequestHeaders(upperMethod, body, isFormData, options);
 
     const { credentials } = await applyAuthToRequest(normalizedPath, headers, this.authRuntime);
 
@@ -275,65 +332,30 @@ export class ZayHttpClient {
         : {}),
     };
 
-    const res = await this.fetchImpl(url, init);
-    const requestId = res.headers.get("X-Request-Id") ?? undefined;
-    const replayed = res.headers.get(IDEMPOTENCY_REPLAYED_HEADER) === "true";
+    const response = await this.fetchImpl(url, init);
+    const requestId = response.headers.get("X-Request-Id") ?? undefined;
+    const replayed = response.headers.get(IDEMPOTENCY_REPLAYED_HEADER) === "true";
 
-    if (!res.ok) {
-      const rawErr: unknown = await res.json().catch(() => undefined);
-      const errBody = (
-        rawErr && typeof rawErr === "object" && !Array.isArray(rawErr) ? rawErr : {}
-      ) as {
-        error?:
-          | string
-          | {
-              code?: string;
-              message?: string;
-              details?: unknown;
-              request_id?: string;
-            };
-        code?: string;
-        message?: string;
-        requestId?: string;
-        request_id?: string;
-        details?: unknown;
-      };
-      const nestedError =
-        typeof errBody.error === "object" && errBody.error !== null ? errBody.error : undefined;
-      const code =
-        nestedError?.code ??
-        (typeof errBody.error === "string" ? errBody.error : undefined) ??
-        errBody.code ??
-        `HTTP_${res.status}`;
-      const message =
-        nestedError?.message ??
-        errBody.message ??
-        (typeof errBody.error === "string" ? errBody.error : undefined) ??
-        getErrorMessage(errBody, res.statusText || `Request failed (${res.status})`);
-
-      throw new ZayApiError({
-        status: res.status,
-        code,
-        message,
-        requestId: nestedError?.request_id ?? errBody.requestId ?? errBody.request_id ?? requestId,
-        details: nestedError?.details ?? errBody.details,
-      });
+    if (!response.ok) {
+      throw await this.toApiError(response, requestId);
     }
 
     // A cancelled sign-in must not store its token later.
     assertNotAborted(signal);
-    await captureAuthTokenFromResponse(res, this.authRuntime, normalizedPath);
+    await captureAuthTokenFromResponse(response, this.authRuntime, normalizedPath);
 
     const meta: ZayResponseMeta = {
-      status: res.status,
-      headers: res.headers,
+      status: response.status,
+      headers: response.headers,
       replayed,
       requestId,
     };
 
-    if (res.status === 204) {
+    if (response.status === 204) {
       return { data: undefined as T, meta };
     }
+
+    const res = response;
 
     const text = await res.text();
     let parsed: unknown;

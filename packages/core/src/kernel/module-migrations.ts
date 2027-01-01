@@ -216,66 +216,143 @@ export async function applyModuleMigrations(
     }
   }
 
-  return withDedicatedConnection(dbClient.pool, async (conn) => {
-    let lockAcquired = false;
+  async function loadExistingMigrationChecksums(
+    conn: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> },
+    dryRun: boolean,
+  ): Promise<Map<string, string>> {
+    let existingRows: Array<{
+      module_name: string;
+      migration_id: string;
+      checksum?: string;
+    }> = [];
 
-    if (!dryRun) {
-      const lockRes = await conn.query(`SELECT pg_try_advisory_lock($1) AS acquired`, [
-        MIGRATION_ADVISORY_LOCK_ID,
-      ]);
-      const acquired = Boolean((lockRes.rows[0] as { acquired?: boolean } | undefined)?.acquired);
+    if (dryRun) {
+      const regRes = await conn.query(`SELECT to_regclass('zay_module_migrations') AS tbl`);
+      const row = regRes.rows[0] as { tbl?: string | null } | undefined;
 
-      if (!acquired) {
-        throw new Error(
-          `Could not acquire module migration advisory lock (${MIGRATION_ADVISORY_LOCK_ID}); another migration is currently running`,
-        );
-      }
-
-      lockAcquired = true;
-    }
-
-    try {
-      let existingRows: Array<{
-        module_name: string;
-        migration_id: string;
-        checksum?: string;
-      }> = [];
-
-      if (dryRun) {
-        const regRes = await conn.query(`SELECT to_regclass('zay_module_migrations') AS tbl`);
-        const row = regRes.rows[0] as { tbl?: string | null } | undefined;
-
-        if (row?.tbl) {
-          const existing = await conn.query(
-            `SELECT module_name, migration_id, checksum FROM zay_module_migrations`,
-          );
-          existingRows = existing.rows as typeof existingRows;
-        }
-      } else {
-        await conn.query(`
-          CREATE TABLE IF NOT EXISTS zay_module_migrations (
-            module_name TEXT NOT NULL,
-            migration_id TEXT NOT NULL,
-            checksum TEXT NOT NULL DEFAULT '',
-            applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            PRIMARY KEY (module_name, migration_id)
-          )
-        `);
-        await conn.query(
-          `ALTER TABLE zay_module_migrations ADD COLUMN IF NOT EXISTS checksum TEXT NOT NULL DEFAULT ''`,
-        );
-
+      if (row?.tbl) {
         const existing = await conn.query(
           `SELECT module_name, migration_id, checksum FROM zay_module_migrations`,
         );
         existingRows = existing.rows as typeof existingRows;
       }
+    } else {
+      await conn.query(`
+      CREATE TABLE IF NOT EXISTS zay_module_migrations (
+        module_name TEXT NOT NULL,
+        migration_id TEXT NOT NULL,
+        checksum TEXT NOT NULL DEFAULT '',
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (module_name, migration_id)
+      )
+    `);
+      await conn.query(
+        `ALTER TABLE zay_module_migrations ADD COLUMN IF NOT EXISTS checksum TEXT NOT NULL DEFAULT ''`,
+      );
 
-      const existingMap = new Map<string, string>();
+      const existing = await conn.query(
+        `SELECT module_name, migration_id, checksum FROM zay_module_migrations`,
+      );
+      existingRows = existing.rows as typeof existingRows;
+    }
 
-      for (const row of existingRows) {
-        existingMap.set(`${row.module_name}::${row.migration_id}`, row.checksum ?? "");
+    const existingMap = new Map<string, string>();
+
+    for (const row of existingRows) {
+      existingMap.set(`${row.module_name}::${row.migration_id}`, row.checksum ?? "");
+    }
+
+    return existingMap;
+  }
+
+  async function acquireMigrationLock(
+    conn: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> },
+    dryRun: boolean,
+  ): Promise<boolean> {
+    if (dryRun) {
+      return false;
+    }
+
+    const lockRes = await conn.query(`SELECT pg_try_advisory_lock($1) AS acquired`, [
+      MIGRATION_ADVISORY_LOCK_ID,
+    ]);
+    const acquired = Boolean((lockRes.rows[0] as { acquired?: boolean } | undefined)?.acquired);
+
+    if (!acquired) {
+      throw new Error(
+        `Could not acquire module migration advisory lock (${MIGRATION_ADVISORY_LOCK_ID}); another migration is currently running`,
+      );
+    }
+
+    return true;
+  }
+  async function executeSingleMigration(
+    conn: {
+      query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }>;
+      exec?: (sql: string) => Promise<void>;
+    },
+    moduleName: string,
+    migration: { id: string; upSql: string },
+    effectiveScope: ModuleDatabaseScope,
+    existingMap: Map<string, string>,
+  ): Promise<void> {
+    const key = `${moduleName}::${migration.id}`;
+    const checksum = computeMigrationChecksum(migration.upSql);
+
+    if (existingMap.has(key)) {
+      const recordedChecksum = existingMap.get(key) ?? "";
+
+      if (recordedChecksum && recordedChecksum !== checksum) {
+        throw new Error(
+          `Migration checksum mismatch for "${moduleName}" migration "${migration.id}": historical migration SQL was modified (expected ${recordedChecksum}, got ${checksum})`,
+        );
       }
+
+      skipped.push({ moduleName, migrationId: migration.id, checksum });
+      return;
+    }
+
+    for (const stmt of splitModuleSqlStatements(migration.upSql)) {
+      validateModuleSqlScope(stmt, effectiveScope);
+    }
+
+    if (!dryRun) {
+      await conn.query("BEGIN");
+
+      try {
+        if (typeof conn.exec === "function") {
+          await conn.exec(migration.upSql);
+        } else {
+          await conn.query(migration.upSql);
+        }
+
+        await conn.query(
+          `INSERT INTO zay_module_migrations (module_name, migration_id, checksum) VALUES ($1, $2, $3)`,
+          [moduleName, migration.id, checksum],
+        );
+        await conn.query("COMMIT");
+      } catch (err) {
+        await conn.query("ROLLBACK").catch((rollbackErr) => {
+          logger.warn("[zay:migrations] Failed to roll back migration transaction:", rollbackErr);
+        });
+
+        throw err;
+      }
+    }
+
+    applied.push({
+      moduleName,
+      migrationId: migration.id,
+      checksum,
+      appliedAt: new Date().toISOString(),
+    });
+  }
+
+  return withDedicatedConnection(dbClient.pool, async (conn) => {
+    const lockAcquired = await acquireMigrationLock(conn, dryRun);
+
+    try {
+      const existingMap = await loadExistingMigrationChecksums(conn, dryRun);
 
       for (const moduleEntry of modules) {
         const effectiveScope: ModuleDatabaseScope = moduleEntry.scope ?? {
@@ -287,63 +364,13 @@ export async function applyModuleMigrations(
         };
 
         for (const migration of moduleEntry.migrations) {
-          const key = `${moduleEntry.moduleName}::${migration.id}`;
-          const checksum = computeMigrationChecksum(migration.upSql);
-
-          if (existingMap.has(key)) {
-            const recordedChecksum = existingMap.get(key) ?? "";
-
-            if (recordedChecksum && recordedChecksum !== checksum) {
-              throw new Error(
-                `Migration checksum mismatch for "${moduleEntry.moduleName}" migration "${migration.id}": historical migration SQL was modified (expected ${recordedChecksum}, got ${checksum})`,
-              );
-            }
-
-            skipped.push({
-              moduleName: moduleEntry.moduleName,
-              migrationId: migration.id,
-              checksum,
-            });
-            continue;
-          }
-
-          for (const stmt of splitModuleSqlStatements(migration.upSql)) {
-            validateModuleSqlScope(stmt, effectiveScope);
-          }
-
-          if (!dryRun) {
-            await conn.query("BEGIN");
-
-            try {
-              if (typeof conn.exec === "function") {
-                await conn.exec(migration.upSql);
-              } else {
-                await conn.query(migration.upSql);
-              }
-
-              await conn.query(
-                `INSERT INTO zay_module_migrations (module_name, migration_id, checksum) VALUES ($1, $2, $3)`,
-                [moduleEntry.moduleName, migration.id, checksum],
-              );
-              await conn.query("COMMIT");
-            } catch (err) {
-              await conn.query("ROLLBACK").catch((rollbackErr) => {
-                logger.warn(
-                  "[zay:migrations] Failed to roll back migration transaction:",
-                  rollbackErr,
-                );
-              });
-
-              throw err;
-            }
-          }
-
-          applied.push({
-            moduleName: moduleEntry.moduleName,
-            migrationId: migration.id,
-            checksum,
-            appliedAt: new Date().toISOString(),
-          });
+          await executeSingleMigration(
+            conn,
+            moduleEntry.moduleName,
+            migration,
+            effectiveScope,
+            existingMap,
+          );
         }
       }
 

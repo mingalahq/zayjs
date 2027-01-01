@@ -198,6 +198,41 @@ function extractRawErrorDetails(error: unknown): {
  * - Detects network connectivity failures.
  * - Redacts SQL/database errors, stack traces, internal paths, and credentials.
  */
+function resolveErrorCodeMessage(code: string, message: string | undefined): string | undefined {
+  const normalizedCode = code.trim().toUpperCase();
+  const mappedByCode = ERROR_CODE_MESSAGES[normalizedCode];
+
+  if (!mappedByCode) {
+    return undefined;
+  }
+
+  if (
+    CODES_WITH_SPECIFIC_MESSAGES.has(normalizedCode) &&
+    message &&
+    !isInternalErrorMessage(message)
+  ) {
+    return message;
+  }
+
+  return mappedByCode;
+}
+
+function resolveHttpStatusMessage(status: number, message: string | undefined): string | undefined {
+  if (status >= 500) {
+    return "Something went wrong on our side. Please try again.";
+  }
+
+  if (status === 401 || status === 403 || status === 429) {
+    return HTTP_STATUS_MESSAGES[status];
+  }
+
+  if (message && !isInternalErrorMessage(message)) {
+    return message;
+  }
+
+  return HTTP_STATUS_MESSAGES[status];
+}
+
 export function getUserErrorMessage(
   error: unknown,
   fallback = "Something went wrong. Please try again.",
@@ -205,18 +240,9 @@ export function getUserErrorMessage(
   const { code, status, message } = extractRawErrorDetails(error);
 
   if (code) {
-    const normalizedCode = code.trim().toUpperCase();
-    const mappedByCode = ERROR_CODE_MESSAGES[normalizedCode];
+    const mappedByCode = resolveErrorCodeMessage(code, message);
 
     if (mappedByCode) {
-      if (
-        CODES_WITH_SPECIFIC_MESSAGES.has(normalizedCode) &&
-        message &&
-        !isInternalErrorMessage(message)
-      ) {
-        return message;
-      }
-
       return mappedByCode;
     }
   }
@@ -227,34 +253,14 @@ export function getUserErrorMessage(
   }
 
   if (typeof status === "number") {
-    if (status >= 500) {
-      return "Something went wrong on our side. Please try again.";
-    }
-
-    if (status === 401 || status === 403 || status === 429) {
-      const mappedByStatus = HTTP_STATUS_MESSAGES[status];
-
-      if (mappedByStatus) {
-        return mappedByStatus;
-      }
-    }
-
-    if (message && !isInternalErrorMessage(message)) {
-      return message;
-    }
-
-    const mappedByStatus = HTTP_STATUS_MESSAGES[status];
+    const mappedByStatus = resolveHttpStatusMessage(status, message);
 
     if (mappedByStatus) {
       return mappedByStatus;
     }
   }
 
-  if (message) {
-    if (isInternalErrorMessage(message)) {
-      return fallback;
-    }
-
+  if (message && !isInternalErrorMessage(message)) {
     return message;
   }
 

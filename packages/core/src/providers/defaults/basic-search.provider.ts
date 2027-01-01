@@ -4,6 +4,47 @@ import type { SearchDocument, SearchProvider, SearchQuery, SearchResult } from "
  * Built-in zero-dependency SearchProvider fallback.
  * Replaceable by any external search plugin (Meilisearch, Algolia, Typesense, Postgres tsvector).
  */
+function matchesFilterValue(fieldValue: unknown, expected: unknown): boolean {
+  if (Array.isArray(expected)) {
+    return Array.isArray(fieldValue)
+      ? expected.some((item) => fieldValue.includes(item))
+      : expected.includes(fieldValue);
+  }
+
+  if (Array.isArray(fieldValue)) {
+    return fieldValue.includes(expected);
+  }
+
+  return fieldValue === expected;
+}
+
+function matchesSearchDocument(
+  doc: SearchDocument,
+  filters: Record<string, unknown>,
+  needle: string,
+): boolean {
+  for (const [key, expected] of Object.entries(filters)) {
+    if (expected === undefined || expected === null || expected === "") {
+      continue;
+    }
+
+    if (!matchesFilterValue(doc[key], expected)) {
+      return false;
+    }
+  }
+
+  if (!needle) {
+    return true;
+  }
+
+  const haystack = Object.values(doc)
+    .filter((v) => typeof v === "string")
+    .join(" ")
+    .toLowerCase();
+
+  return haystack.includes(needle);
+}
+
 export class BasicSearchProvider implements SearchProvider {
   readonly id = "basic-search";
   private readonly indices = new Map<string, Map<string, SearchDocument>>();
@@ -42,42 +83,9 @@ export class BasicSearchProvider implements SearchProvider {
     const needle = query.q?.trim().toLowerCase() ?? "";
     const filters = query.filters ?? {};
 
-    const matched = Array.from(idx.values()).filter((doc) => {
-      for (const [key, expected] of Object.entries(filters)) {
-        if (expected === undefined || expected === null || expected === "") {
-          continue;
-        }
-
-        const fieldValue = doc[key];
-
-        if (Array.isArray(expected)) {
-          if (Array.isArray(fieldValue)) {
-            if (!expected.some((item) => fieldValue.includes(item))) {
-              return false;
-            }
-          } else if (!expected.includes(fieldValue)) {
-            return false;
-          }
-        } else if (Array.isArray(fieldValue)) {
-          if (!fieldValue.includes(expected)) {
-            return false;
-          }
-        } else if (fieldValue !== expected) {
-          return false;
-        }
-      }
-
-      if (!needle) {
-        return true;
-      }
-
-      const haystack = Object.values(doc)
-        .filter((v) => typeof v === "string")
-        .join(" ")
-        .toLowerCase();
-
-      return haystack.includes(needle);
-    });
+    const matched = Array.from(idx.values()).filter((doc) =>
+      matchesSearchDocument(doc, filters, needle),
+    );
 
     return {
       hits: matched.slice(offset, offset + limit),

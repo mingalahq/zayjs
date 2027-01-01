@@ -33,6 +33,80 @@ type ProductDetailOverlay =
   | { type: "add-variant" }
   | { type: "variant-prices"; variant: ProductVariantDTO };
 
+function resolveThumbnailUploadLabel(uploading: boolean, hasThumbnail: boolean): string {
+  if (uploading) {
+    return "Uploading...";
+  }
+
+  return hasThumbnail ? "Replace Image" : "Upload Image";
+}
+
+function ProductThumbnailSection({
+  thumbnail,
+  title,
+  failedSrc,
+  onError,
+  canWrite,
+  isBusy,
+  uploadLabel,
+  onSelectFile,
+}: {
+  thumbnail: string | null | undefined;
+  title: string;
+  failedSrc: string | null;
+  onError: (src: string | null) => void;
+  canWrite: boolean;
+  isBusy: boolean;
+  uploadLabel: string;
+  onSelectFile: (file: File | undefined) => void;
+}) {
+  const showImage = Boolean(thumbnail && failedSrc !== thumbnail);
+
+  return (
+    <div className="min-w-0 space-y-3">
+      <h3 className="text-xs font-medium text-slate-500">Thumbnail</h3>
+      <div className="flex flex-col items-start gap-3">
+        {showImage ? (
+          <div className="h-40 w-40 shrink-0 overflow-hidden rounded-xl border border-slate-100">
+            <img
+              src={thumbnail ?? ""}
+              alt={title}
+              onError={() => onError(thumbnail ?? null)}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="flex h-40 w-40 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400">
+            <ImageIcon className="h-5 w-5" />
+            <span>{thumbnail ? "Image unavailable" : "No product image yet"}</span>
+          </div>
+        )}
+        {canWrite && (
+          <label
+            className={`inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-200 ${
+              isBusy ? "pointer-events-none opacity-60" : "cursor-pointer"
+            }`}
+          >
+            <Upload className="h-3.5 w-3.5" />
+            {uploadLabel}
+            <input
+              type="file"
+              accept="image/*"
+              disabled={isBusy}
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                onSelectFile(file);
+              }}
+            />
+          </label>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -53,6 +127,25 @@ export function ProductDetailPage() {
   const { updateMutation, deleteMutation, addVariantMutation, replacePricesMutation } =
     useProductDetailActions(id ?? "");
 
+  const product = data?.product;
+
+  async function handleQuickThumbnailUpload(file: File | undefined) {
+    if (!file) {
+      return;
+    }
+
+    setUploadingThumbnail(true);
+
+    try {
+      const uploaded = await uploadAdminFile(file, "products");
+      await updateMutation.mutateAsync({ thumbnail: uploaded.url });
+    } catch (err) {
+      toast.error("Unable to upload image.", { description: getErrorMessage(err) });
+    } finally {
+      setUploadingThumbnail(false);
+    }
+  }
+
   if (isLoading) {
     return <ProductDetailLoadingSkeleton />;
   }
@@ -61,21 +154,15 @@ export function ProductDetailPage() {
     return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
   }
 
-  const product = data?.product;
-
   if (!product) {
     return <NotFoundCard label="Product not found." />;
   }
 
   const salesChannels = product.salesChannels ?? [];
-
-  let thumbnailUploadLabel = "Upload Image";
-
-  if (uploadingThumbnail) {
-    thumbnailUploadLabel = "Uploading...";
-  } else if (product.thumbnail) {
-    thumbnailUploadLabel = "Replace Image";
-  }
+  const thumbnailUploadLabel = resolveThumbnailUploadLabel(
+    uploadingThumbnail,
+    Boolean(product.thumbnail),
+  );
 
   function handleDelete() {
     if (!product) {
@@ -91,26 +178,6 @@ export function ProductDetailPage() {
         navigate("/products");
       },
     });
-  }
-
-  async function handleQuickThumbnailUpload(file: File | undefined) {
-    if (!file) {
-      return;
-    }
-
-    setUploadingThumbnail(true);
-
-    try {
-      const uploaded = await uploadAdminFile(file, "products");
-
-      await updateMutation.mutateAsync({ thumbnail: uploaded.url });
-    } catch (err) {
-      toast.error("Unable to upload image.", {
-        description: getErrorMessage(err),
-      });
-    } finally {
-      setUploadingThumbnail(false);
-    }
   }
 
   return (
@@ -159,49 +226,16 @@ export function ProductDetailPage() {
         <Card className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">General Information</h2>
           <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_2fr]">
-            <div className="min-w-0 space-y-3">
-              <h3 className="text-xs font-medium text-slate-500">Thumbnail</h3>
-              <div className="flex flex-col items-start gap-3">
-                {product.thumbnail && failedThumbnailSrc !== product.thumbnail ? (
-                  <div className="h-40 w-40 shrink-0 overflow-hidden rounded-xl border border-slate-100">
-                    <img
-                      src={product.thumbnail}
-                      alt={product.title}
-                      onError={() => setFailedThumbnailSrc(product.thumbnail ?? null)}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex h-40 w-40 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400">
-                    <ImageIcon className="h-5 w-5" />
-                    <span>{product.thumbnail ? "Image unavailable" : "No product image yet"}</span>
-                  </div>
-                )}
-                {canWrite && (
-                  <label
-                    className={`inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-200 ${
-                      uploadingThumbnail || updateMutation.isPending
-                        ? "pointer-events-none opacity-60"
-                        : "cursor-pointer"
-                    }`}
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    {thumbnailUploadLabel}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      disabled={uploadingThumbnail || updateMutation.isPending}
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        void handleQuickThumbnailUpload(file);
-                      }}
-                    />
-                  </label>
-                )}
-              </div>
-            </div>
+            <ProductThumbnailSection
+              thumbnail={product.thumbnail}
+              title={product.title}
+              failedSrc={failedThumbnailSrc}
+              onError={setFailedThumbnailSrc}
+              canWrite={canWrite}
+              isBusy={uploadingThumbnail || updateMutation.isPending}
+              uploadLabel={thumbnailUploadLabel}
+              onSelectFile={(file) => void handleQuickThumbnailUpload(file)}
+            />
 
             <div className="min-w-0 space-y-4">
               <div className="min-w-0 space-y-1">

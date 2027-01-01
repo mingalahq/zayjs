@@ -94,26 +94,100 @@ const NON_CACHEABLE_CREDENTIAL_PATHS = new Set([
   "/admin/webhooks",
 ]);
 
+function replayStoredResponse(
+  c: Context<ZayHonoEnv>,
+  record: { responseStatus?: number | null; responseBody?: unknown },
+): Response {
+  c.header(HTTP_HEADERS.IDEMPOTENCY_REPLAYED, "true");
+  const status = (record.responseStatus ?? 200) as StatusCode;
+  const rawStored = record.responseBody;
+  const replayBody = isStoredEnvelope(rawStored) ? rawStored.body : rawStored;
+  const replayHeaders = isStoredEnvelope(rawStored) ? (rawStored.headers ?? {}) : {};
+
+  for (const [headerName, headerValue] of Object.entries(replayHeaders)) {
+    if (headerName.toLowerCase() !== "content-type") {
+      c.header(headerName, headerValue);
+    }
+  }
+
+  if (EMPTY_BODY_STATUSES.has(status) || replayBody === null || replayBody === undefined) {
+    return c.body(null, status);
+  }
+
+  return c.json(replayBody, status as ContentfulStatusCode);
+}
+
+async function buildIdempotencyEnvelope(
+  c: Context<ZayHonoEnv>,
+  status: number,
+): Promise<StoredIdempotencyEnvelope> {
+  const capturedHeaders: Record<string, string> = {};
+
+  for (const name of PRESERVED_RESPONSE_HEADERS) {
+    const headerValue = c.res.headers.get(name);
+
+    if (headerValue) {
+      capturedHeaders[name] = headerValue;
+    }
+  }
+
+  let responseBody: unknown = null;
+  const contentType = c.res.headers.get("content-type") ?? "";
+
+  if (!EMPTY_BODY_STATUSES.has(status) && contentType.includes("application/json")) {
+    responseBody = await c.res
+      .clone()
+      .json()
+      .catch(() => null);
+  }
+
+  return {
+    __zayIdempotencyEnvelope: true,
+    body: responseBody,
+    headers: capturedHeaders,
+  };
+}
+
+function resolvePreExistingIdempotencyResponse(
+  c: Context<ZayHonoEnv>,
+  acquired: Awaited<ReturnType<IdempotencyRepository["acquire"]>>,
+): Response | null {
+  if (acquired.state === "mismatch") {
+    return respond.error(c, {
+      status: 409,
+      code: ZAY_ERROR_CODES.IDEMPOTENCY_KEY_MISMATCH,
+      message: "Idempotency-Key was already used with a different request payload.",
+    });
+  }
+
+  if (acquired.state === "in_progress") {
+    return respond.error(c, {
+      status: 409,
+      code: ZAY_ERROR_CODES.IDEMPOTENCY_IN_PROGRESS,
+      message: "A request with this Idempotency-Key is currently being processed.",
+    });
+  }
+
+  if (acquired.state === "replay") {
+    return replayStoredResponse(c, acquired.record);
+  }
+
+  return null;
+}
+
 export function createIdempotencyMiddleware(
   repo: IdempotencyRepository,
   options: IdempotencyMiddlewareOptions = {},
 ): MiddlewareHandler<ZayHonoEnv> {
   return async (c, next) => {
-    if (!MUTATING_METHODS.has(c.req.method)) {
-      await next();
-      return;
-    }
-
     const normalizedPath = c.req.path.replace(/\/+$/, "") || "/";
-
-    if (NON_CACHEABLE_CREDENTIAL_PATHS.has(normalizedPath)) {
-      await next();
-      return;
-    }
-
     const rawKey = c.req.header(HTTP_HEADERS.IDEMPOTENCY_KEY)?.trim();
 
-    if (!rawKey) {
+    if (
+      !MUTATING_METHODS.has(c.req.method) ||
+      NON_CACHEABLE_CREDENTIAL_PATHS.has(normalizedPath) ||
+      !rawKey
+    ) {
       await next();
       return;
     }
@@ -126,21 +200,15 @@ export function createIdempotencyMiddleware(
       });
     }
 
-    let bodyText = "";
-
-    try {
-      bodyText = await c.req.raw.clone().text();
-    } catch {
-      bodyText = "";
-    }
-
+    const bodyText = await c.req.raw
+      .clone()
+      .text()
+      .catch(() => "");
     const normalizedQuery = normalizeQueryString(c.req.url);
     const requestHash = createHash("sha256")
       .update(`${c.req.method}:${c.req.path}?${normalizedQuery}:${bodyText}`)
       .digest("hex");
-
     const storageKey = resolveScopedIdempotencyKey(c, rawKey, options.trustProxy ?? false);
-
     const acquired = await repo.acquire({
       key: storageKey,
       method: c.req.method,
@@ -148,47 +216,10 @@ export function createIdempotencyMiddleware(
       requestHash,
       inProgressTimeoutMs: options.inProgressTimeoutMs,
     });
+    const earlyResponse = resolvePreExistingIdempotencyResponse(c, acquired);
 
-    if (acquired.state === "mismatch") {
-      return respond.error(c, {
-        status: 409,
-        code: ZAY_ERROR_CODES.IDEMPOTENCY_KEY_MISMATCH,
-        message: "Idempotency-Key was already used with a different request payload.",
-      });
-    }
-
-    if (acquired.state === "in_progress") {
-      return respond.error(c, {
-        status: 409,
-        code: ZAY_ERROR_CODES.IDEMPOTENCY_IN_PROGRESS,
-        message: "A request with this Idempotency-Key is currently being processed.",
-      });
-    }
-
-    if (acquired.state === "replay") {
-      c.header(HTTP_HEADERS.IDEMPOTENCY_REPLAYED, "true");
-      const status = (acquired.record.responseStatus ?? 200) as StatusCode;
-      const rawStored = acquired.record.responseBody;
-
-      let replayBody: unknown = rawStored;
-      let replayHeaders: Record<string, string> = {};
-
-      if (isStoredEnvelope(rawStored)) {
-        replayBody = rawStored.body;
-        replayHeaders = rawStored.headers ?? {};
-      }
-
-      for (const [headerName, headerValue] of Object.entries(replayHeaders)) {
-        if (headerName.toLowerCase() !== "content-type") {
-          c.header(headerName, headerValue);
-        }
-      }
-
-      if (EMPTY_BODY_STATUSES.has(status) || replayBody === null || replayBody === undefined) {
-        return c.body(null, status);
-      }
-
-      return c.json(replayBody, status as ContentfulStatusCode);
+    if (earlyResponse) {
+      return earlyResponse;
     }
 
     let handlerCompleted = false;
@@ -203,31 +234,7 @@ export function createIdempotencyMiddleware(
         return;
       }
 
-      const capturedHeaders: Record<string, string> = {};
-
-      for (const name of PRESERVED_RESPONSE_HEADERS) {
-        const headerValue = c.res.headers.get(name);
-
-        if (headerValue) {
-          capturedHeaders[name] = headerValue;
-        }
-      }
-
-      let responseBody: unknown = null;
-      const contentType = c.res.headers.get("content-type") ?? "";
-
-      if (!EMPTY_BODY_STATUSES.has(status) && contentType.includes("application/json")) {
-        responseBody = await c.res
-          .clone()
-          .json()
-          .catch(() => null);
-      }
-
-      const envelope: StoredIdempotencyEnvelope = {
-        __zayIdempotencyEnvelope: true,
-        body: responseBody,
-        headers: capturedHeaders,
-      };
+      const envelope = await buildIdempotencyEnvelope(c, status);
 
       // Do not release the lock if persisting the completed response fails after the handler committed
       try {

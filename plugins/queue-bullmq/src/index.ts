@@ -67,6 +67,14 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions = {}): ZayPl
   let cronAdapter: BullMQCronAdapter | null = null;
   let disposePromise: Promise<void> | null = null;
 
+  const closeResource = async (label: string, closeFn: () => Promise<unknown>): Promise<void> => {
+    try {
+      await closeFn();
+    } catch (error) {
+      logCloseWarning(logger, label, error);
+    }
+  };
+
   const disposeResources = (): Promise<void> => {
     if (disposePromise) {
       return disposePromise;
@@ -82,27 +90,15 @@ export function queueBullMQPlugin(options: QueueBullMQPluginOptions = {}): ZayPl
 
     disposePromise = (async () => {
       if (currentCron) {
-        try {
-          await currentCron.close();
-        } catch (err) {
-          logCloseWarning(logger, "cronAdapter", err);
-        }
+        await closeResource("cronAdapter", () => currentCron.close());
       }
 
       if (currentOutbox) {
-        try {
-          await currentOutbox.close();
-        } catch (err) {
-          logCloseWarning(logger, "outboxQueue", err);
-        }
+        await closeResource("outboxQueue", () => currentOutbox.close());
       }
 
       if (currentRedis) {
-        try {
-          await currentRedis.quit();
-        } catch (err) {
-          logCloseWarning(logger, "redis client", err);
-        }
+        await closeResource("redis client", () => currentRedis.quit());
       }
     })();
 

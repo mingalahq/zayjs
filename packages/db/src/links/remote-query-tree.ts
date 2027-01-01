@@ -82,6 +82,48 @@ export function measureLinkTree(
   return { maxDepth, totalBranches };
 }
 
+function mergeLinkNodeConfig(
+  node: LinkTreeNode,
+  config: Omit<RemoteQueryLinkConfig, "path">,
+): void {
+  if (config.filters) {
+    node.filters = { ...(node.filters ?? {}), ...config.filters };
+  }
+
+  if (config.sort) {
+    node.sort = { ...(node.sort ?? {}), ...config.sort };
+  }
+
+  if (config.pagination) {
+    node.pagination = normalizePagination(config.pagination);
+  }
+
+  if (config.fields) {
+    node.fields = [...(node.fields ?? []), ...config.fields];
+  }
+}
+
+function insertLinkSegments(
+  root: Map<string, LinkTreeNode>,
+  segments: readonly string[],
+): LinkTreeNode | undefined {
+  let levelMap = root;
+  let currentNode: LinkTreeNode | undefined;
+
+  for (const segment of segments) {
+    currentNode = levelMap.get(segment);
+
+    if (!currentNode) {
+      currentNode = { segment, children: new Map() };
+      levelMap.set(segment, currentNode);
+    }
+
+    levelMap = currentNode.children;
+  }
+
+  return currentNode;
+}
+
 export function buildLinkTree(
   links?: Array<string | RemoteQueryLinkConfig>,
   /** Joins `module` and `entity` path parts that form one qualified segment. */
@@ -107,36 +149,10 @@ export function buildLinkTree(
       continue;
     }
 
-    let levelMap = root;
-    let currentNode: LinkTreeNode | undefined;
+    const leafNode = insertLinkSegments(root, segments);
 
-    for (const segment of segments) {
-      currentNode = levelMap.get(segment);
-
-      if (!currentNode) {
-        currentNode = { segment, children: new Map() };
-        levelMap.set(segment, currentNode);
-      }
-
-      levelMap = currentNode.children;
-    }
-
-    if (currentNode) {
-      if (config.filters) {
-        currentNode.filters = { ...(currentNode.filters ?? {}), ...config.filters };
-      }
-
-      if (config.sort) {
-        currentNode.sort = { ...(currentNode.sort ?? {}), ...config.sort };
-      }
-
-      if (config.pagination) {
-        currentNode.pagination = normalizePagination(config.pagination);
-      }
-
-      if (config.fields) {
-        currentNode.fields = [...(currentNode.fields ?? []), ...config.fields];
-      }
+    if (leafNode) {
+      mergeLinkNodeConfig(leafNode, config);
     }
   }
 

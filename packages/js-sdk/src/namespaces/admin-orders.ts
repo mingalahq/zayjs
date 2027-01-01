@@ -289,6 +289,27 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
           direction,
           ...requestOptions
         } = options ?? {};
+        const query: Record<string, string | number | boolean | undefined> = {};
+        const filterEntries: Record<string, string | number | undefined> = {
+          limit,
+          offset,
+          q,
+          status,
+          region_id,
+          created_after,
+          created_before,
+          updated_after,
+          updated_before,
+          sort,
+          direction,
+        };
+
+        for (const [key, value] of Object.entries(filterEntries)) {
+          if (value !== undefined && value !== "") {
+            query[key] = value;
+          }
+        }
+
         return client.get<{
           draft_orders: DraftOrderDTO[];
           count?: number;
@@ -297,17 +318,7 @@ export function createAdminOrdersNamespace(client: ZayHttpClient) {
         }>("/admin/draft-orders", {
           ...requestOptions,
           query: {
-            ...(limit !== undefined ? { limit } : {}),
-            ...(offset !== undefined ? { offset } : {}),
-            ...(q ? { q } : {}),
-            ...(status ? { status } : {}),
-            ...(region_id ? { region_id } : {}),
-            ...(created_after ? { created_after } : {}),
-            ...(created_before ? { created_before } : {}),
-            ...(updated_after ? { updated_after } : {}),
-            ...(updated_before ? { updated_before } : {}),
-            ...(sort ? { sort } : {}),
-            ...(direction ? { direction } : {}),
+            ...query,
             ...requestOptions.query,
           },
         });

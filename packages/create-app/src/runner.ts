@@ -140,6 +140,16 @@ export interface ParsedAppArgs {
   help: boolean;
 }
 
+function requireFlagValue(argv: readonly string[], index: number, message: string): string {
+  const next = argv[index + 1];
+
+  if (!next || next.startsWith("-")) {
+    throw new InvalidAppArgumentsError(message);
+  }
+
+  return next;
+}
+
 /** Parses raw CLI arguments without touching the filesystem. */
 export function parseAppArgs(argv: readonly string[]): ParsedAppArgs {
   const positional: string[] = [];
@@ -160,34 +170,22 @@ export function parseAppArgs(argv: readonly string[]): ParsedAppArgs {
     } else if (arg === "--redis") {
       redis = true;
     } else if (arg === "--currency") {
-      const next = argv[i + 1];
-
-      if (!next || next.startsWith("-")) {
-        throw new InvalidAppArgumentsError('Flag "--currency" requires an ISO-4217 currency code.');
-      }
-
-      rawCurrency = next;
+      rawCurrency = requireFlagValue(
+        argv,
+        i,
+        'Flag "--currency" requires an ISO-4217 currency code.',
+      );
       i += 1;
     } else if (arg === "--country") {
-      const next = argv[i + 1];
-
-      if (!next || next.startsWith("-")) {
-        throw new InvalidAppArgumentsError(
-          'Flag "--country" requires a 2-letter ISO2 country code.',
-        );
-      }
-
-      rawCountry = next;
+      rawCountry = requireFlagValue(
+        argv,
+        i,
+        'Flag "--country" requires a 2-letter ISO2 country code.',
+      );
       i += 1;
     } else if (arg === "--port") {
-      const next = argv[i + 1];
-
-      if (!next || next.startsWith("-")) {
-        throw new InvalidAppArgumentsError('Flag "--port" requires a numeric port value.');
-      }
-
-      const parsedPort = Number(next);
-      port = validatePort(parsedPort);
+      const next = requireFlagValue(argv, i, 'Flag "--port" requires a numeric port value.');
+      port = validatePort(Number(next));
       i += 1;
     } else if (arg.startsWith("-")) {
       throw new InvalidAppArgumentsError(`Unknown flag "${arg}".`);

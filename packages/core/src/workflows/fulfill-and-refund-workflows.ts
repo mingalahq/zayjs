@@ -80,6 +80,100 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
     },
   );
 
+  function buildFulfillmentSnapshots(
+    order: OrderDTO,
+    inputItems: CreateFulfillmentWorkflowInput["items"],
+  ): {
+    requested: Array<{ orderItemId: string; quantity: number }>;
+    snapshots: FulfillmentItemSnapshot[];
+    aggregatedUpdates: Array<{ orderItemId: string; quantity: number }>;
+  } {
+    const requested =
+      inputItems && inputItems.length > 0
+        ? inputItems
+        : order.items
+            .filter((i) => i.quantity - i.fulfilledQuantity > 0)
+            .map((i) => ({
+              orderItemId: i.id,
+              quantity: i.quantity - i.fulfilledQuantity,
+            }));
+
+    if (requested.length === 0) {
+      throw new Error("No remaining unfulfilled items on this order");
+    }
+
+    const aggregatedByItem = new Map<string, number>();
+
+    for (const req of requested) {
+      aggregatedByItem.set(
+        req.orderItemId,
+        (aggregatedByItem.get(req.orderItemId) ?? 0) + req.quantity,
+      );
+    }
+
+    const snapshots: FulfillmentItemSnapshot[] = [];
+
+    for (const [orderItemId, totalQty] of aggregatedByItem.entries()) {
+      const line = order.items.find((i) => i.id === orderItemId);
+
+      if (!line) {
+        throw new Error(`Order item "${orderItemId}" not found`);
+      }
+
+      const remaining = line.quantity - line.fulfilledQuantity;
+
+      if (totalQty <= 0 || totalQty > remaining) {
+        throw new Error(
+          `Fulfillment quantity (${totalQty}) exceeds remaining unfulfilled quantity (${remaining}) for "${line.title}"`,
+        );
+      }
+
+      snapshots.push({
+        orderItemId: line.id,
+        variantId: line.variantId,
+        sku: line.sku,
+        title: line.title,
+        quantity: totalQty,
+      });
+    }
+
+    const aggregatedUpdates = Array.from(aggregatedByItem.entries()).map(
+      ([orderItemId, quantity]) => ({ orderItemId, quantity }),
+    );
+
+    return { requested, snapshots, aggregatedUpdates };
+  }
+
+  async function resolveFulfillmentLocationId(
+    order: OrderDTO,
+    requested: Array<{ orderItemId: string; quantity: number }>,
+    explicitLocationId: string | null | undefined,
+  ): Promise<string | null> {
+    if (explicitLocationId) {
+      return explicitLocationId;
+    }
+
+    const firstLineId = requested[0]?.orderItemId;
+
+    if (deps.inventoryService && firstLineId) {
+      const lineRes = await deps.inventoryService.listReservations({ lineItemId: firstLineId });
+      if (lineRes[0]?.locationId) {
+        return lineRes[0].locationId;
+      }
+    }
+
+    if (deps.stockLocationService) {
+      const ordered = await resolvePrioritizedLocationIds({
+        salesChannelId: order.salesChannelId,
+        linkRegistry: deps.linkRegistry,
+        stockLocationService: deps.stockLocationService,
+      });
+      return ordered[0] ?? null;
+    }
+
+    return null;
+  }
+
   return createWorkflow(
     "createFulfillment",
     async (
@@ -96,76 +190,15 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
         throw new Error(`Cannot fulfill ${order.status} order "${order.id}"`);
       }
 
-      const requested =
-        input.items && input.items.length > 0
-          ? input.items
-          : order.items
-              .filter((i) => i.quantity - i.fulfilledQuantity > 0)
-              .map((i) => ({
-                orderItemId: i.id,
-                quantity: i.quantity - i.fulfilledQuantity,
-              }));
-
-      if (requested.length === 0) {
-        throw new Error("No remaining unfulfilled items on this order");
-      }
-
-      const aggregatedByItem = new Map<string, number>();
-
-      for (const req of requested) {
-        aggregatedByItem.set(
-          req.orderItemId,
-          (aggregatedByItem.get(req.orderItemId) ?? 0) + req.quantity,
-        );
-      }
-
-      const snapshots: FulfillmentItemSnapshot[] = [];
-
-      for (const [orderItemId, totalQty] of aggregatedByItem.entries()) {
-        const line = order.items.find((i) => i.id === orderItemId);
-
-        if (!line) {
-          throw new Error(`Order item "${orderItemId}" not found`);
-        }
-
-        const remaining = line.quantity - line.fulfilledQuantity;
-
-        if (totalQty <= 0 || totalQty > remaining) {
-          throw new Error(
-            `Fulfillment quantity (${totalQty}) exceeds remaining unfulfilled quantity (${remaining}) for "${line.title}"`,
-          );
-        }
-
-        snapshots.push({
-          orderItemId: line.id,
-          variantId: line.variantId,
-          sku: line.sku,
-          title: line.title,
-          quantity: totalQty,
-        });
-      }
-
-      let resolvedLocationId: string | null = input.locationId ?? null;
-
-      if (!resolvedLocationId && deps.inventoryService) {
-        const firstLineId = requested[0]?.orderItemId;
-
-        if (firstLineId) {
-          const lineRes = await deps.inventoryService.listReservations({
-            lineItemId: firstLineId,
-          });
-          resolvedLocationId = lineRes[0]?.locationId ?? null;
-        }
-      }
-
-      if (!resolvedLocationId && deps.stockLocationService) {
-        const ordered = await resolvePrioritizedLocationIds({
-          salesChannelId: order.salesChannelId,
-          linkRegistry: deps.linkRegistry,
-          stockLocationService: deps.stockLocationService,
-        });
-        resolvedLocationId = ordered[0] ?? null;
-      }
+      const { requested, snapshots, aggregatedUpdates } = buildFulfillmentSnapshots(
+        order,
+        input.items,
+      );
+      const resolvedLocationId = await resolveFulfillmentLocationId(
+        order,
+        requested,
+        input.locationId,
+      );
 
       const fulfillment = await helper.runStep(createShipmentStep, {
         order,
@@ -173,10 +206,6 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
         locationId: resolvedLocationId,
         snapshots,
       });
-
-      const aggregatedUpdates = Array.from(aggregatedByItem.entries()).map(
-        ([orderItemId, quantity]) => ({ orderItemId, quantity }),
-      );
 
       const updatedOrder =
         (await helper.runStep(incrementFulfilledQuantitiesStep, {

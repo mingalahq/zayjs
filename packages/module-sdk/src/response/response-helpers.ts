@@ -74,6 +74,74 @@ function isRespondErrorInput(value: unknown): value is RespondErrorInput {
   );
 }
 
+function attachRequestId(body: ApiErrorBody, requestId?: string): ApiErrorBody {
+  return requestId ? { ...body, request_id: requestId } : body;
+}
+
+function normalizeRespondErrorInput(
+  error: RespondErrorInput,
+  requestId?: string,
+  statusOverride?: HttpErrorStatus,
+): { status: HttpErrorStatus; body: ApiErrorBody } {
+  const status = statusOverride ?? toHttpErrorStatus(error.status, 400);
+  const isRedacted = status >= 500 || isInternalErrorMessage(error.message);
+  const safeMessage = isRedacted ? "An unexpected error occurred." : error.message;
+  const safeCode =
+    status >= 500 && !KNOWN_ERROR_CODES.has(error.code)
+      ? ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR
+      : error.code;
+
+  return {
+    status,
+    body: attachRequestId(
+      {
+        code: safeCode,
+        message: safeMessage,
+        details: isRedacted ? null : (error.details ?? null),
+      },
+      requestId,
+    ),
+  };
+}
+
+function normalizeThrownError(
+  error: Error,
+  requestId?: string,
+  statusOverride?: HttpErrorStatus,
+): { status: HttpErrorStatus; body: ApiErrorBody } {
+  const structured = error as Error & {
+    status?: unknown;
+    code?: unknown;
+    details?: unknown;
+  };
+  const status = statusOverride ?? toHttpErrorStatus(structured.status, 500);
+  const rawCode =
+    typeof structured.code === "string" && structured.code.length > 0 ? structured.code : undefined;
+  let code: string;
+
+  if (status >= 500) {
+    code =
+      rawCode && KNOWN_ERROR_CODES.has(rawCode) ? rawCode : ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR;
+  } else {
+    code = rawCode ?? ZAY_ERROR_CODES.BAD_REQUEST;
+  }
+
+  const isRedacted = status >= 500 || !error.message || isInternalErrorMessage(error.message);
+  const safeMessage = isRedacted ? "An unexpected error occurred." : error.message;
+
+  return {
+    status,
+    body: attachRequestId(
+      {
+        code,
+        message: safeMessage,
+        details: isRedacted ? null : (structured.details ?? null),
+      },
+      requestId,
+    ),
+  };
+}
+
 /**
  * Normalizes a structured error input, `ZodError`, `ZayHttpError`-like error, or
  * unknown thrown exception into a safe `{ status, body }` tuple without exposing
@@ -84,78 +152,37 @@ export function normalizeErrorResponse(
   requestId?: string,
   statusOverride?: HttpErrorStatus,
 ): { status: HttpErrorStatus; body: ApiErrorBody } {
-  const withRequestId = (body: ApiErrorBody): ApiErrorBody =>
-    requestId ? { ...body, request_id: requestId } : body;
-
   if (isRespondErrorInput(error)) {
-    const status = statusOverride ?? toHttpErrorStatus(error.status, 400);
-    const isRedacted = status >= 500 || isInternalErrorMessage(error.message);
-    const safeMessage = isRedacted ? "An unexpected error occurred." : error.message;
-    const safeCode =
-      status >= 500 && !KNOWN_ERROR_CODES.has(error.code)
-        ? ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR
-        : error.code;
-
-    return {
-      status,
-      body: withRequestId({
-        code: safeCode,
-        message: safeMessage,
-        details: isRedacted ? null : (error.details ?? null),
-      }),
-    };
+    return normalizeRespondErrorInput(error, requestId, statusOverride);
   }
 
   if (error instanceof ZodError) {
     return {
       status: statusOverride ?? 400,
-      body: withRequestId({
-        code: ZAY_ERROR_CODES.VALIDATION_ERROR,
-        message: "Request validation failed.",
-        details: error.issues,
-      }),
+      body: attachRequestId(
+        {
+          code: ZAY_ERROR_CODES.VALIDATION_ERROR,
+          message: "Request validation failed.",
+          details: error.issues,
+        },
+        requestId,
+      ),
     };
   }
 
   if (error instanceof Error) {
-    const structured = error as Error & {
-      status?: unknown;
-      code?: unknown;
-      details?: unknown;
-    };
-    const status = statusOverride ?? toHttpErrorStatus(structured.status, 500);
-    const rawCode =
-      typeof structured.code === "string" && structured.code.length > 0
-        ? structured.code
-        : undefined;
-    let code: string;
-
-    if (status >= 500) {
-      code =
-        rawCode && KNOWN_ERROR_CODES.has(rawCode) ? rawCode : ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR;
-    } else {
-      code = rawCode ?? ZAY_ERROR_CODES.BAD_REQUEST;
-    }
-
-    const isRedacted = status >= 500 || !error.message || isInternalErrorMessage(error.message);
-    const safeMessage = isRedacted ? "An unexpected error occurred." : error.message;
-
-    return {
-      status,
-      body: withRequestId({
-        code,
-        message: safeMessage,
-        details: isRedacted ? null : (structured.details ?? null),
-      }),
-    };
+    return normalizeThrownError(error, requestId, statusOverride);
   }
 
   return {
     status: statusOverride ?? 500,
-    body: withRequestId({
-      code: ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR,
-      message: "An unexpected error occurred.",
-      details: null,
-    }),
+    body: attachRequestId(
+      {
+        code: ZAY_ERROR_CODES.INTERNAL_SERVER_ERROR,
+        message: "An unexpected error occurred.",
+        details: null,
+      },
+      requestId,
+    ),
   };
 }

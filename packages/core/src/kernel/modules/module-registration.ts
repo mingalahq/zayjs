@@ -64,28 +64,32 @@ function warnOnOverlappingTablePrefixes(
   );
 }
 
+function assertNoTablePrefixCollisions(
+  loaded: Map<string, ActiveModuleRecord>,
+  moduleName: string,
+  tablePrefix: string,
+  logger: ZayLogger,
+): void {
+  for (const existingRecord of loaded.values()) {
+    if (existingRecord.ctx.db.tablePrefix === tablePrefix) {
+      throw createTablePrefixCollisionError(moduleName, tablePrefix, existingRecord.summary.name);
+    }
+
+    warnOnOverlappingTablePrefixes(
+      { moduleName: existingRecord.summary.name, tablePrefix: existingRecord.ctx.db.tablePrefix },
+      { moduleName, tablePrefix },
+      logger,
+    );
+  }
+}
+
 export async function registerModule(params: RegisterModuleParams): Promise<LoadedModuleSummary> {
   const { item, deps, logger, dispatcher, loaded } = params;
   const { module: mod, validatedConfig } = item;
   const { manifest } = mod;
 
   const migrationPlan = prepareModuleMigrationPlan(mod);
-
-  for (const existingRecord of loaded.values()) {
-    if (existingRecord.ctx.db.tablePrefix === migrationPlan.tablePrefix) {
-      throw createTablePrefixCollisionError(
-        manifest.name,
-        migrationPlan.tablePrefix,
-        existingRecord.summary.name,
-      );
-    }
-
-    warnOnOverlappingTablePrefixes(
-      { moduleName: existingRecord.summary.name, tablePrefix: existingRecord.ctx.db.tablePrefix },
-      { moduleName: manifest.name, tablePrefix: migrationPlan.tablePrefix },
-      logger,
-    );
-  }
+  assertNoTablePrefixCollisions(loaded, manifest.name, migrationPlan.tablePrefix, logger);
 
   const ledger = new ExtensionResourceLedger(manifest.name);
 

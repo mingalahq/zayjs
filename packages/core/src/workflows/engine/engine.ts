@@ -159,6 +159,33 @@ export class WorkflowEngine implements WorkflowEngineLike {
     };
   }
 
+  private async recordStepStartAttempt(
+    workflowName: string,
+    runId: string,
+    stepId: string,
+    stepName: string,
+    stepIndex: number,
+    stepInput: unknown,
+    attempt: number,
+  ): Promise<void> {
+    if (!this.executionRepo) {
+      return;
+    }
+
+    try {
+      await this.executionRepo.recordStepStart({
+        id: stepId,
+        executionId: runId,
+        stepName,
+        stepIndex,
+        inputSnapshot: stepInput,
+        attempt,
+      });
+    } catch (err) {
+      throw new WorkflowPersistenceError(`recordStepStart:${workflowName}:${stepName}`, err);
+    }
+  }
+
   private async runWithRetry<TStepIn, TStepOut, TComp>(
     workflowName: string,
     runId: string,
@@ -173,36 +200,31 @@ export class WorkflowEngine implements WorkflowEngineLike {
     const backoffMultiplier = Math.max(1, step.options?.backoffMultiplier ?? 2);
     const maxRetryDelayMs = Math.max(baseDelay, step.options?.maxRetryDelayMs ?? 30_000);
     const retryOnTimeout = step.options?.retryOnTimeout ?? false;
+    const onLateCompletion = step.compensate
+      ? async (lateValue: StepResponse<TStepOut, TComp> | TStepOut) => {
+          const { compensateInput } = unwrapStepResult(lateValue);
+          await step.compensate?.(compensateInput, stepCtx);
+        }
+      : undefined;
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= 1 + maxRetries; attempt++) {
-      if (this.executionRepo) {
-        try {
-          await this.executionRepo.recordStepStart({
-            id: stepId,
-            executionId: runId,
-            stepName: step.name,
-            stepIndex,
-            inputSnapshot: stepInput,
-            attempt,
-          });
-        } catch (err) {
-          throw new WorkflowPersistenceError(`recordStepStart:${workflowName}:${step.name}`, err);
-        }
-      }
+      await this.recordStepStartAttempt(
+        workflowName,
+        runId,
+        stepId,
+        step.name,
+        stepIndex,
+        stepInput,
+        attempt,
+      );
 
       try {
         return await invokeWithTimeout(
           (signal) => Promise.resolve(step.invoke(stepInput, { ...stepCtx, signal })),
           step.name,
           step.options?.timeoutMs,
-          step.compensate
-            ? async (lateValue) => {
-                const { compensateInput } = unwrapStepResult(lateValue);
-
-                await step.compensate?.(compensateInput, stepCtx);
-              }
-            : undefined,
+          onLateCompletion,
         );
       } catch (err) {
         lastError = err;
@@ -229,6 +251,82 @@ export class WorkflowEngine implements WorkflowEngineLike {
     });
 
     throw lastError;
+  }
+
+  private async initializeExecutionLedger<TInput, TOutput>(
+    workflow: WorkflowDefinition<TInput, TOutput>,
+    runId: string,
+    isResume: boolean,
+    persistedMetadata: Record<string, unknown>,
+  ): Promise<Map<number, { stepName: string; outputSnapshot: unknown; compensateInput: unknown }>> {
+    const priorSteps = new Map<
+      number,
+      { stepName: string; outputSnapshot: unknown; compensateInput: unknown }
+    >();
+
+    if (!this.executionRepo) {
+      return priorSteps;
+    }
+
+    if (!isResume) {
+      try {
+        await this.executionRepo.recordStart({
+          id: runId,
+          workflowName: workflow.name,
+          metadata: persistedMetadata,
+        });
+      } catch (err) {
+        throw new WorkflowPersistenceError("recordStart", err);
+      }
+      return priorSteps;
+    }
+
+    const priorRun = await this.executionRepo.findById(runId);
+
+    if (!priorRun) {
+      throw new Error(`Cannot resume workflow "${workflow.name}" (${runId}): execution not found`);
+    }
+
+    if (
+      priorRun.status === "completed" ||
+      priorRun.status === "compensated" ||
+      priorRun.status === "compensating"
+    ) {
+      throw new Error(
+        `Cannot resume workflow "${workflow.name}" (${runId}): execution is already in "${priorRun.status}" status`,
+      );
+    }
+
+    if (
+      workflow.version &&
+      priorRun.metadata &&
+      typeof priorRun.metadata.__workflowVersion === "string" &&
+      priorRun.metadata.__workflowVersion !== workflow.version
+    ) {
+      throw new Error(
+        `Cannot resume workflow "${workflow.name}" (${runId}): persisted version "${priorRun.metadata.__workflowVersion}" does not match current version "${workflow.version}"`,
+      );
+    }
+
+    const existing = await this.executionRepo.listSteps(runId);
+
+    for (const s of existing) {
+      if (s.status === "completed") {
+        priorSteps.set(s.stepIndex, {
+          stepName: s.stepName,
+          outputSnapshot: s.outputSnapshot,
+          compensateInput: s.compensateInput,
+        });
+      }
+    }
+
+    try {
+      await this.executionRepo.markExecutionStatus(runId, "running");
+    } catch (err) {
+      throw new WorkflowPersistenceError("markExecutionStatus:resume", err);
+    }
+
+    return priorSteps;
   }
 
   async execute<TInput, TOutput>(
@@ -258,70 +356,18 @@ export class WorkflowEngine implements WorkflowEngineLike {
 
     this.activeExecutions.add(runId);
 
-    const priorSteps = new Map<
+    let priorSteps: Map<
       number,
       { stepName: string; outputSnapshot: unknown; compensateInput: unknown }
-    >();
+    >;
 
     try {
-      if (isResume && this.executionRepo) {
-        const priorRun = await this.executionRepo.findById(runId);
-
-        if (!priorRun) {
-          throw new Error(
-            `Cannot resume workflow "${workflow.name}" (${runId}): execution not found`,
-          );
-        }
-
-        if (
-          priorRun.status === "completed" ||
-          priorRun.status === "compensated" ||
-          priorRun.status === "compensating"
-        ) {
-          throw new Error(
-            `Cannot resume workflow "${workflow.name}" (${runId}): execution is already in "${priorRun.status}" status`,
-          );
-        }
-
-        if (
-          workflow.version &&
-          priorRun.metadata &&
-          typeof priorRun.metadata.__workflowVersion === "string" &&
-          priorRun.metadata.__workflowVersion !== workflow.version
-        ) {
-          throw new Error(
-            `Cannot resume workflow "${workflow.name}" (${runId}): persisted version "${priorRun.metadata.__workflowVersion}" does not match current version "${workflow.version}"`,
-          );
-        }
-
-        const existing = await this.executionRepo.listSteps(runId);
-
-        for (const s of existing) {
-          if (s.status === "completed") {
-            priorSteps.set(s.stepIndex, {
-              stepName: s.stepName,
-              outputSnapshot: s.outputSnapshot,
-              compensateInput: s.compensateInput,
-            });
-          }
-        }
-
-        try {
-          await this.executionRepo.markExecutionStatus(runId, "running");
-        } catch (err) {
-          throw new WorkflowPersistenceError("markExecutionStatus:resume", err);
-        }
-      } else if (this.executionRepo) {
-        try {
-          await this.executionRepo.recordStart({
-            id: runId,
-            workflowName: workflow.name,
-            metadata: persistedMetadata,
-          });
-        } catch (err) {
-          throw new WorkflowPersistenceError("recordStart", err);
-        }
-      }
+      priorSteps = await this.initializeExecutionLedger(
+        workflow,
+        runId,
+        isResume,
+        persistedMetadata,
+      );
     } catch (initErr) {
       this.activeExecutions.delete(runId);
       throw initErr;
@@ -512,6 +558,50 @@ export class WorkflowEngine implements WorkflowEngineLike {
     return compensations;
   }
 
+  private buildCompensationPlan(
+    persistedSteps: Array<{
+      id: string;
+      stepName: string;
+      status: string;
+      compensateInput: unknown;
+    }>,
+    stepMap: Map<string, WorkflowStep<unknown, unknown, unknown>> | undefined,
+  ): {
+    stack: CompletedStepRecord[];
+    executedSteps: string[];
+    missingSteps: string[];
+  } {
+    const executedStatuses = new Set(["completed", "compensating", "comp_failed", "compensated"]);
+    const compensatableStatuses = new Set(["completed", "compensating", "comp_failed"]);
+    const stack: CompletedStepRecord[] = [];
+    const executedSteps: string[] = [];
+    const missingSteps: string[] = [];
+
+    for (const row of persistedSteps) {
+      if (executedStatuses.has(row.status)) {
+        executedSteps.push(row.stepName);
+      }
+
+      if (!compensatableStatuses.has(row.status)) {
+        continue;
+      }
+
+      const stepDef = stepMap?.get(row.stepName);
+
+      if (stepDef) {
+        stack.push({
+          stepId: row.id,
+          step: stepDef,
+          compensateInput: row.compensateInput,
+        });
+      } else {
+        missingSteps.push(row.stepName);
+      }
+    }
+
+    return { stack, executedSteps, missingSteps };
+  }
+
   /**
    * Compensates an interrupted, failed, or stuck workflow execution from its persisted step checkpoints.
    * Uses an in-process mutex + atomic DB claim to prevent double compensation, and retries `comp_failed` steps.
@@ -552,42 +642,11 @@ export class WorkflowEngine implements WorkflowEngineLike {
       }
 
       const startedAt = new Date(run.createdAt).getTime();
-      const stepMap = this.stepsByWorkflow.get(run.workflowName);
       const persistedSteps = await this.executionRepo.listSteps(executionId);
-      const stack: CompletedStepRecord[] = [];
-      const executedSteps = persistedSteps
-        .filter(
-          (s) =>
-            s.status === "completed" ||
-            s.status === "compensating" ||
-            s.status === "comp_failed" ||
-            s.status === "compensated",
-        )
-        .map((s) => s.stepName);
-
-      const missingSteps: string[] = [];
-
-      for (const row of persistedSteps) {
-        if (
-          row.status !== "completed" &&
-          row.status !== "compensating" &&
-          row.status !== "comp_failed"
-        ) {
-          continue;
-        }
-
-        const stepDef = stepMap?.get(row.stepName);
-
-        if (stepDef) {
-          stack.push({
-            stepId: row.id,
-            step: stepDef,
-            compensateInput: row.compensateInput,
-          });
-        } else {
-          missingSteps.push(row.stepName);
-        }
-      }
+      const { stack, executedSteps, missingSteps } = this.buildCompensationPlan(
+        persistedSteps,
+        this.stepsByWorkflow.get(run.workflowName),
+      );
 
       const ctx = this.buildContext(
         run.workflowName,
@@ -595,20 +654,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
         (run.metadata ?? {}) as Record<string, unknown>,
       );
       const compensations = await this.runCompensations(stack, ctx);
-
-      const mergedCompensations = new Map(
-        (run.compensations ?? []).map((entry) => [entry.stepName, entry]),
-      );
-
-      for (const outcome of compensations) {
-        mergedCompensations.set(outcome.stepName, {
-          stepName: outcome.stepName,
-          status: outcome.status,
-          error: outcome.error !== undefined ? formatError(outcome.error) : undefined,
-        });
-      }
-
-      const finalCompensations = Array.from(mergedCompensations.values());
+      const finalCompensations = this.mergeCompensationOutcomes(run.compensations, compensations);
       const allOk =
         missingSteps.length === 0 && finalCompensations.every((c) => c.status === "compensated");
       const errorMessage =
@@ -628,6 +674,23 @@ export class WorkflowEngine implements WorkflowEngineLike {
     } finally {
       this.activeCompensations.delete(executionId);
     }
+  }
+
+  private mergeCompensationOutcomes(
+    prior: WorkflowExecutionDTO["compensations"] | undefined,
+    outcomes: CompensationOutcome[],
+  ): Array<{ stepName: string; status: "compensated" | "failed"; error?: string }> {
+    const merged = new Map((prior ?? []).map((entry) => [entry.stepName, entry]));
+
+    for (const outcome of outcomes) {
+      merged.set(outcome.stepName, {
+        stepName: outcome.stepName,
+        status: outcome.status,
+        error: outcome.error !== undefined ? formatError(outcome.error) : undefined,
+      });
+    }
+
+    return Array.from(merged.values());
   }
 
   /**

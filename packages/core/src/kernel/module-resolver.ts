@@ -96,6 +96,32 @@ function assertPathWithinBaseDir(candidatePath: string, baseDir: string, specifi
   }
 }
 
+async function tryLoadCandidateFile(
+  candidatePath: string,
+  localRequire: NodeRequire,
+): Promise<{ loaded?: Record<string, unknown>; error?: unknown }> {
+  try {
+    return {
+      loaded: (await import(/* @vite-ignore */ candidatePath)) as Record<string, unknown>,
+    };
+  } catch (err) {
+    try {
+      return {
+        loaded: (await import(/* @vite-ignore */ pathToFileURL(candidatePath).href)) as Record<
+          string,
+          unknown
+        >,
+      };
+    } catch {
+      try {
+        return { loaded: localRequire(candidatePath) as Record<string, unknown> };
+      } catch (requireError) {
+        return { error: requireError ?? err };
+      }
+    }
+  }
+}
+
 async function importLocalModule(
   specifier: string,
   baseDir: string,
@@ -129,26 +155,19 @@ async function importLocalModule(
   let sawTsOnlyError: unknown = null;
 
   for (const candidatePath of candidates) {
-    if (existsSync(candidatePath) && statSync(candidatePath).isFile()) {
-      assertPathWithinBaseDir(candidatePath, baseDir, specifier);
-      try {
-        return (await import(/* @vite-ignore */ candidatePath)) as Record<string, unknown>;
-      } catch (err) {
-        try {
-          return (await import(/* @vite-ignore */ pathToFileURL(candidatePath).href)) as Record<
-            string,
-            unknown
-          >;
-        } catch {
-          try {
-            return localRequire(candidatePath) as Record<string, unknown>;
-          } catch (requireError) {
-            if (candidatePath.endsWith(".ts")) {
-              sawTsOnlyError = requireError ?? err;
-            }
-          }
-        }
-      }
+    if (!existsSync(candidatePath) || !statSync(candidatePath).isFile()) {
+      continue;
+    }
+
+    assertPathWithinBaseDir(candidatePath, baseDir, specifier);
+    const attempt = await tryLoadCandidateFile(candidatePath, localRequire);
+
+    if (attempt.loaded) {
+      return attempt.loaded;
+    }
+
+    if (candidatePath.endsWith(".ts")) {
+      sawTsOnlyError = attempt.error;
     }
   }
 

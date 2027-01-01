@@ -435,6 +435,37 @@ export class PostgresCustomerRepository implements CustomerRepository {
     });
   }
 
+  private buildAddressUpdateValues(input: UpdateCustomerAddressInput): Record<string, unknown> {
+    const values: Record<string, unknown> = { updatedAt: new Date() };
+    const directFields: Array<keyof UpdateCustomerAddressInput> = [
+      "addressName",
+      "isDefaultShipping",
+      "isDefaultBilling",
+      "firstName",
+      "lastName",
+      "company",
+      "address1",
+      "address2",
+      "city",
+      "province",
+      "postalCode",
+      "phone",
+      "metadata",
+    ];
+
+    for (const field of directFields) {
+      if (input[field] !== undefined) {
+        values[field] = input[field];
+      }
+    }
+
+    if (input.countryCode !== undefined) {
+      values.countryCode = input.countryCode.toLowerCase();
+    }
+
+    return values;
+  }
+
   async updateAddress(
     customerId: string,
     addressId: string,
@@ -472,63 +503,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
           .where(eq(customerAddresses.customerId, customerId));
       }
 
-      const values: Record<string, unknown> = { updatedAt: new Date() };
-
-      if (input.addressName !== undefined) {
-        values.addressName = input.addressName;
-      }
-
-      if (input.isDefaultShipping !== undefined) {
-        values.isDefaultShipping = input.isDefaultShipping;
-      }
-
-      if (input.isDefaultBilling !== undefined) {
-        values.isDefaultBilling = input.isDefaultBilling;
-      }
-
-      if (input.firstName !== undefined) {
-        values.firstName = input.firstName;
-      }
-
-      if (input.lastName !== undefined) {
-        values.lastName = input.lastName;
-      }
-
-      if (input.company !== undefined) {
-        values.company = input.company;
-      }
-
-      if (input.address1 !== undefined) {
-        values.address1 = input.address1;
-      }
-
-      if (input.address2 !== undefined) {
-        values.address2 = input.address2;
-      }
-
-      if (input.city !== undefined) {
-        values.city = input.city;
-      }
-
-      if (input.countryCode !== undefined) {
-        values.countryCode = input.countryCode.toLowerCase();
-      }
-
-      if (input.province !== undefined) {
-        values.province = input.province;
-      }
-
-      if (input.postalCode !== undefined) {
-        values.postalCode = input.postalCode;
-      }
-
-      if (input.phone !== undefined) {
-        values.phone = input.phone;
-      }
-
-      if (input.metadata !== undefined) {
-        values.metadata = input.metadata;
-      }
+      const values = this.buildAddressUpdateValues(input);
 
       const [updated] = await tx
         .update(customerAddresses)

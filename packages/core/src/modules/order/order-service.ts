@@ -105,6 +105,25 @@ export class OrderService {
     return this.repo.decrementFulfilledQuantities(orderId, updates);
   }
 
+  private countReturnedQuantities(returns: OrderDTO["returns"]): Map<string, number> {
+    const alreadyReturned = new Map<string, number>();
+
+    for (const existingReturn of returns) {
+      if (existingReturn.status === "canceled") {
+        continue;
+      }
+
+      for (const retItem of existingReturn.items) {
+        alreadyReturned.set(
+          retItem.orderItemId,
+          (alreadyReturned.get(retItem.orderItemId) ?? 0) + retItem.quantity,
+        );
+      }
+    }
+
+    return alreadyReturned;
+  }
+
   async createReturn(
     orderId: string,
     input: { items: Array<{ orderItemId: string; quantity: number }>; reason?: string },
@@ -122,20 +141,7 @@ export class OrderService {
       throw new Error(`Order "${orderId}" is canceled and cannot be returned`);
     }
 
-    const alreadyReturned = new Map<string, number>();
-
-    for (const existingReturn of order.returns) {
-      if (existingReturn.status === "canceled") {
-        continue;
-      }
-
-      for (const retItem of existingReturn.items) {
-        alreadyReturned.set(
-          retItem.orderItemId,
-          (alreadyReturned.get(retItem.orderItemId) ?? 0) + retItem.quantity,
-        );
-      }
-    }
+    const alreadyReturned = this.countReturnedQuantities(order.returns);
 
     let refundAmount = 0;
 

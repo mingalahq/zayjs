@@ -64,6 +64,100 @@ export interface OrderAdminRouteDeps {
   orderTokenSecret?: string;
 }
 
+function resolveCapturePaymentId(
+  orderPayments: Array<{ id: string }>,
+  orderId: string,
+  requestedPaymentId?: string,
+): string {
+  if (requestedPaymentId) {
+    const matched = orderPayments.find((p) => p.id === requestedPaymentId);
+
+    if (!matched) {
+      throw new ZayHttpError(
+        404,
+        "NOT_FOUND",
+        `Payment "${requestedPaymentId}" does not belong to order "${orderId}"`,
+      );
+    }
+
+    return matched.id;
+  }
+
+  const firstId = orderPayments[0]?.id;
+
+  if (!firstId) {
+    throw new ZayHttpError(400, "BAD_REQUEST", "No payment to capture");
+  }
+
+  return firstId;
+}
+
+async function releaseOrderReservations(
+  inventoryService: InventoryService,
+  existing: OrderDTO,
+): Promise<void> {
+  const releasedIds = new Set<string>();
+  const metadataResIds = Array.isArray(existing.metadata?.reservationIds)
+    ? existing.metadata.reservationIds.filter((id): id is string => typeof id === "string")
+    : [];
+
+  for (const resId of metadataResIds) {
+    releasedIds.add(resId);
+    await inventoryService
+      .deleteReservation(resId)
+      .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
+  }
+
+  for (const item of existing.items) {
+    const reservations = await inventoryService
+      .listReservations({ lineItemId: item.id })
+      .catch(() => []);
+
+    for (const reservation of reservations) {
+      if (releasedIds.has(reservation.id)) {
+        continue;
+      }
+
+      releasedIds.add(reservation.id);
+      await inventoryService
+        .deleteReservation(reservation.id)
+        .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
+    }
+  }
+}
+
+async function voidUncapturedCollections(
+  paymentService: PaymentService,
+  collections: PaymentCollectionDTO[],
+): Promise<boolean> {
+  let voidedAny = false;
+
+  for (const col of collections) {
+    if (col.capturedAmount !== 0 || col.status === "canceled") {
+      continue;
+    }
+
+    const primaryPayment = col.payments[0];
+
+    if (!primaryPayment) {
+      continue;
+    }
+
+    const voided = await paymentService
+      .cancelCollection(col.id, primaryPayment.providerId, primaryPayment.externalTransactionId)
+      .catch((err) => {
+        logNonCriticalError("order:cancel-void-payment", err);
+        return null;
+      });
+
+    if (voided) {
+      voidedAny = true;
+    }
+  }
+
+  return voidedAny;
+}
+
 export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
@@ -176,28 +270,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     });
     const hydrated = await hydrateOrder(order, deps);
     const orderPayments = hydrated.paymentCollections?.flatMap((col) => col.payments) ?? [];
-
-    let targetPaymentId: string | undefined;
-
-    if (body.paymentId) {
-      const matched = orderPayments.find((p) => p.id === body.paymentId);
-
-      if (!matched) {
-        throw new ZayHttpError(
-          404,
-          "NOT_FOUND",
-          `Payment "${body.paymentId}" does not belong to order "${orderId}"`,
-        );
-      }
-
-      targetPaymentId = matched.id;
-    } else {
-      targetPaymentId = orderPayments[0]?.id;
-    }
-
-    if (!targetPaymentId) {
-      throw new ZayHttpError(400, "BAD_REQUEST", "No payment to capture");
-    }
+    const targetPaymentId = resolveCapturePaymentId(orderPayments, orderId, body.paymentId);
 
     let collection: PaymentCollectionDTO;
 
@@ -369,63 +442,14 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
       throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
     }
 
-    // Release any open inventory reservations for unshipped order items
     if (deps.inventoryService) {
-      const releasedIds = new Set<string>();
-      const metadataResIds = Array.isArray(existing.metadata?.reservationIds)
-        ? existing.metadata.reservationIds.filter((id): id is string => typeof id === "string")
-        : [];
-
-      for (const resId of metadataResIds) {
-        releasedIds.add(resId);
-        await deps.inventoryService
-          .deleteReservation(resId)
-          .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
-      }
-
-      for (const item of existing.items) {
-        const reservations = await deps.inventoryService
-          .listReservations({ lineItemId: item.id })
-          .catch(() => []);
-
-        for (const reservation of reservations) {
-          if (releasedIds.has(reservation.id)) {
-            continue;
-          }
-
-          releasedIds.add(reservation.id);
-          await deps.inventoryService
-            .deleteReservation(reservation.id)
-            .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
-        }
-      }
+      await releaseOrderReservations(deps.inventoryService, existing);
     }
 
-    // Void any uncaptured authorized payment collections so card holds are released
-    let voidedAnyCollection = false;
-
-    for (const col of hydratedExisting.paymentCollections ?? []) {
-      if (col.capturedAmount === 0 && col.status !== "canceled") {
-        const primaryPayment = col.payments[0];
-
-        if (primaryPayment) {
-          const voided = await deps.paymentService
-            .cancelCollection(
-              col.id,
-              primaryPayment.providerId,
-              primaryPayment.externalTransactionId,
-            )
-            .catch((err) => {
-              logNonCriticalError("order:cancel-void-payment", err);
-              return null;
-            });
-
-          if (voided) {
-            voidedAnyCollection = true;
-          }
-        }
-      }
-    }
+    const voidedAnyCollection = await voidUncapturedCollections(
+      deps.paymentService,
+      hydratedExisting.paymentCollections ?? [],
+    );
 
     if (voidedAnyCollection && order.paymentStatus !== "canceled") {
       const updatedPaymentStatus = await deps.orderService.updateStatuses(orderId, {

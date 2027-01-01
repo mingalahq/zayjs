@@ -584,6 +584,28 @@ export class PostgresPaymentRepository implements PaymentRepository {
     });
   }
 
+  private shouldIgnoreStatusTransition(
+    currentStatus: string,
+    nextStatus: "authorized" | "captured" | "canceled" | "error",
+  ): boolean {
+    const isSettled =
+      currentStatus === "captured" ||
+      currentStatus === "partially_captured" ||
+      currentStatus === "refunded" ||
+      currentStatus === "partially_refunded";
+    const isTerminal = currentStatus === "canceled" || currentStatus === "error";
+
+    if (nextStatus === "authorized") {
+      return isTerminal || isSettled;
+    }
+
+    if (nextStatus === "canceled" || nextStatus === "error") {
+      return isSettled;
+    }
+
+    return false;
+  }
+
   async markPaymentStatus(
     paymentId: string,
     status: "authorized" | "captured" | "canceled" | "error",
@@ -611,23 +633,7 @@ export class PostgresPaymentRepository implements PaymentRepository {
         return null;
       }
 
-      const isTerminalOrSettled =
-        p.status === "canceled" ||
-        p.status === "error" ||
-        p.status === "refunded" ||
-        p.status === "partially_refunded";
-
-      if (status === "authorized" && (isTerminalOrSettled || p.status === "captured")) {
-        return col.id;
-      }
-
-      if (
-        (status === "canceled" || status === "error") &&
-        (p.status === "captured" ||
-          p.status === "partially_captured" ||
-          p.status === "refunded" ||
-          p.status === "partially_refunded")
-      ) {
+      if (this.shouldIgnoreStatusTransition(p.status, status)) {
         return col.id;
       }
 

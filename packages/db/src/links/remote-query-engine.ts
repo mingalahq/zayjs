@@ -41,6 +41,70 @@ import {
  * supporting operator filtering, dot-path projection, multi-key sorting, and pagination.
  * Entities are identified by `module.entity`; bare names work while they are unambiguous.
  */
+function partitionGraphFilters(
+  filters: Record<string, unknown> | undefined,
+  linkRootNames: ReadonlySet<string>,
+): { preFilters: Record<string, unknown>; postFilters: Record<string, unknown> } {
+  const preFilters: Record<string, unknown> = {};
+  const postFilters: Record<string, unknown> = {};
+
+  if (!filters) {
+    return { preFilters, postFilters };
+  }
+
+  for (const [key, val] of Object.entries(filters)) {
+    const rootSegment = key.split(".")[0] ?? key;
+
+    if (linkRootNames.has(rootSegment)) {
+      postFilters[key] = val;
+    } else {
+      preFilters[key] = val;
+    }
+  }
+
+  return { preFilters, postFilters };
+}
+
+function shapeLinkedRecords(
+  records: Record<string, unknown>[],
+  node: LinkTreeNode,
+  childNames: Set<string>,
+): Record<string, unknown>[] {
+  let result = node.filters ? records.filter((r) => matchesFilters(r, node.filters)) : records;
+  result = sortRecords(result, node.sort);
+  result = paginateRecords(result, node.pagination);
+
+  if (node.fields && node.fields.length > 0) {
+    const preserved = childNames.size > 0 ? childNames : undefined;
+    result = result.map((r) => applyFields(r, node.fields, preserved));
+  }
+
+  return result;
+}
+
+function collectEmbeddedChildren(
+  sourceRecords: readonly Record<string, unknown>[],
+  segment: string,
+): Record<string, unknown>[] {
+  const childPool: Record<string, unknown>[] = [];
+
+  for (const parent of sourceRecords) {
+    const raw = parent[segment];
+
+    if (Array.isArray(raw)) {
+      for (const item of raw) {
+        if (isPlainObject(item)) {
+          childPool.push(item);
+        }
+      }
+    } else if (isPlainObject(raw)) {
+      childPool.push(raw);
+    }
+  }
+
+  return childPool;
+}
+
 export class RemoteQueryEngine implements RemoteQueryEngineLike {
   private readonly entities: RemoteQueryEntityMap;
   private readonly limits: RemoteQueryLimits;
@@ -104,22 +168,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
     this.assertValidRequest(baseAdapter, request, linkTree);
 
     const linkRootNames = new Set(Array.from(linkTree.keys(), linkPropertyName));
-
-    const preFilters: Record<string, unknown> = {};
-    const postFilters: Record<string, unknown> = {};
-
-    if (request.filters) {
-      for (const [key, val] of Object.entries(request.filters)) {
-        const rootSegment = key.split(".")[0] ?? key;
-
-        if (linkRootNames.has(rootSegment)) {
-          postFilters[key] = val;
-        } else {
-          preFilters[key] = val;
-        }
-      }
-    }
-
+    const { preFilters, postFilters } = partitionGraphFilters(request.filters, linkRootNames);
     const hasPostFilters = Object.keys(postFilters).length > 0;
     const hasLinkedSort = Boolean(
       request.sort &&
@@ -135,53 +184,27 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
       !hasLinkedSort &&
       (baseAdapter.canQuery?.({ filters: pushedFilters, sort: request.sort }) ?? true);
 
-    let totalCount: number;
-    let pagedRecords: Record<string, unknown>[];
-
     const effectivePagination = { offset, limit };
-
-    if (canPushdown && baseAdapter.query) {
-      const [rows, pushedCount] = await Promise.all([
-        baseAdapter.query({
-          filters: pushedFilters,
-          sort: request.sort,
-          pagination: effectivePagination,
-        }),
-        baseAdapter.count ? baseAdapter.count(pushedFilters) : Promise.resolve<number | null>(null),
-      ]);
-
-      pagedRecords = rows.map((rec) => cloneRecordShallow(rec));
-      totalCount = pushedCount ?? pagedRecords.length;
-
-      if (pagedRecords.length > 0 && linkTree.size > 0) {
-        await this.hydrateNodes(baseEntity, pagedRecords, linkTree, new Set([baseEntity.key]), 0);
-      }
-    } else {
-      const fallbackCap = this.limits.maxLimit * 10;
-      const fetched = await baseAdapter.findAll(pushedFilters, { limit: fallbackCap + 1 });
-
-      if (fetched.length > fallbackCap) {
-        throw new RemoteQueryLimitError(
-          `Query on "${request.entity}" must scan more than ${fallbackCap} records in memory. Narrow it with filters the adapter can run in SQL.`,
-        );
-      }
-
-      let workingRecords = fetched
-        .filter((rec) => matchesFilters(rec, preFilters))
-        .map((rec) => cloneRecordShallow(rec));
-
-      if (workingRecords.length > 0 && linkTree.size > 0) {
-        await this.hydrateNodes(baseEntity, workingRecords, linkTree, new Set([baseEntity.key]), 0);
-      }
-
-      if (hasPostFilters) {
-        workingRecords = workingRecords.filter((rec) => matchesFilters(rec, postFilters));
-      }
-
-      workingRecords = sortRecords(workingRecords, request.sort);
-      totalCount = workingRecords.length;
-      pagedRecords = paginateRecords(workingRecords, effectivePagination);
-    }
+    const { totalCount, pagedRecords } =
+      canPushdown && baseAdapter.query
+        ? await this.executePushdownGraphQuery(
+            baseEntity,
+            baseAdapter,
+            pushedFilters,
+            request.sort,
+            effectivePagination,
+            linkTree,
+          )
+        : await this.executeFallbackGraphQuery(
+            baseEntity,
+            baseAdapter,
+            request,
+            preFilters,
+            postFilters,
+            pushedFilters,
+            effectivePagination,
+            linkTree,
+          );
 
     const preservedLinkKeys = linkRootNames.size > 0 ? linkRootNames : undefined;
     const projected = pagedRecords.map((rec) =>
@@ -195,6 +218,72 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
         limit: request.pagination?.limit ?? null,
         offset,
       },
+    };
+  }
+
+  private async executePushdownGraphQuery(
+    baseEntity: RemoteQueryEntity,
+    baseAdapter: RemoteQueryAdapter,
+    pushedFilters: Record<string, unknown> | undefined,
+    sort: RemoteQueryGraphRequest["sort"],
+    pagination: { offset: number; limit: number },
+    linkTree: Map<string, LinkTreeNode>,
+  ): Promise<{ totalCount: number; pagedRecords: Record<string, unknown>[] }> {
+    const [rows, pushedCount] = await Promise.all([
+      baseAdapter.query!({
+        filters: pushedFilters,
+        sort,
+        pagination,
+      }),
+      baseAdapter.count ? baseAdapter.count(pushedFilters) : Promise.resolve<number | null>(null),
+    ]);
+
+    const pagedRecords = rows.map((rec) => cloneRecordShallow(rec));
+    const totalCount = pushedCount ?? pagedRecords.length;
+
+    if (pagedRecords.length > 0 && linkTree.size > 0) {
+      await this.hydrateNodes(baseEntity, pagedRecords, linkTree, new Set([baseEntity.key]), 0);
+    }
+
+    return { totalCount, pagedRecords };
+  }
+
+  private async executeFallbackGraphQuery(
+    baseEntity: RemoteQueryEntity,
+    baseAdapter: RemoteQueryAdapter,
+    request: RemoteQueryGraphRequest,
+    preFilters: Record<string, unknown>,
+    postFilters: Record<string, unknown>,
+    pushedFilters: Record<string, unknown> | undefined,
+    pagination: { offset: number; limit: number },
+    linkTree: Map<string, LinkTreeNode>,
+  ): Promise<{ totalCount: number; pagedRecords: Record<string, unknown>[] }> {
+    const fallbackCap = this.limits.maxLimit * 10;
+    const fetched = await baseAdapter.findAll(pushedFilters, { limit: fallbackCap + 1 });
+
+    if (fetched.length > fallbackCap) {
+      throw new RemoteQueryLimitError(
+        `Query on "${request.entity}" must scan more than ${fallbackCap} records in memory. Narrow it with filters the adapter can run in SQL.`,
+      );
+    }
+
+    let workingRecords = fetched
+      .filter((rec) => matchesFilters(rec, preFilters))
+      .map((rec) => cloneRecordShallow(rec));
+
+    if (workingRecords.length > 0 && linkTree.size > 0) {
+      await this.hydrateNodes(baseEntity, workingRecords, linkTree, new Set([baseEntity.key]), 0);
+    }
+
+    if (Object.keys(postFilters).length > 0) {
+      workingRecords = workingRecords.filter((rec) => matchesFilters(rec, postFilters));
+    }
+
+    workingRecords = sortRecords(workingRecords, request.sort);
+
+    return {
+      totalCount: workingRecords.length,
+      pagedRecords: paginateRecords(workingRecords, pagination),
     };
   }
 
@@ -339,23 +428,12 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
 
     for (const parent of sourceRecords) {
       const sourceId = String(parent.id ?? "");
-      const linkedIds = map.get(sourceId) ?? [];
-      let attached = linkedIds
+      const parentLinkedIds = map.get(sourceId) ?? [];
+      const rawAttached = parentLinkedIds
         .map((id) => targetById.get(id))
         .filter((r): r is Record<string, unknown> => r !== undefined)
         .map((r) => cloneRecordShallow(r));
-
-      if (node.filters) {
-        attached = attached.filter((r) => matchesFilters(r, node.filters));
-      }
-
-      attached = sortRecords(attached, node.sort);
-      attached = paginateRecords(attached, node.pagination);
-
-      if (node.fields && node.fields.length > 0) {
-        const preserved = childNames.size > 0 ? childNames : undefined;
-        attached = attached.map((r) => applyFields(r, node.fields, preserved));
-      }
+      const attached = shapeLinkedRecords(rawAttached, node, childNames);
 
       parent[linkPropertyName(node.segment)] = link.isList ? attached : (attached[0] ?? null);
     }
@@ -368,21 +446,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
     visitedEntities: Set<string>,
     depth: number,
   ): Promise<void> {
-    const childPool: Record<string, unknown>[] = [];
-
-    for (const parent of sourceRecords) {
-      const raw = parent[node.segment];
-
-      if (Array.isArray(raw)) {
-        for (const item of raw) {
-          if (isPlainObject(item)) {
-            childPool.push(item);
-          }
-        }
-      } else if (isPlainObject(raw)) {
-        childPool.push(raw);
-      }
-    }
+    const childPool = collectEmbeddedChildren(sourceRecords, node.segment);
 
     if (
       node.children.size > 0 &&
@@ -400,21 +464,7 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
       const raw = parent[node.segment];
 
       if (Array.isArray(raw)) {
-        let items = raw.filter(isPlainObject);
-
-        if (node.filters) {
-          items = items.filter((r) => matchesFilters(r, node.filters));
-        }
-
-        items = sortRecords(items, node.sort);
-        items = paginateRecords(items, node.pagination);
-
-        if (node.fields && node.fields.length > 0) {
-          const preserved = childNames.size > 0 ? childNames : undefined;
-          items = items.map((r) => applyFields(r, node.fields, preserved));
-        }
-
-        parent[node.segment] = items;
+        parent[node.segment] = shapeLinkedRecords(raw.filter(isPlainObject), node, childNames);
       } else if (isPlainObject(raw)) {
         if (node.filters && !matchesFilters(raw, node.filters)) {
           parent[node.segment] = null;

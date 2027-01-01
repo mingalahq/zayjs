@@ -103,18 +103,176 @@ const ACTIVITY_COLUMNS: DataTableColumn<OrderEventDTO>[] = [
   },
 ];
 
+function CustomerAddressesCard({
+  addresses,
+  onAddAddress,
+}: {
+  addresses: Array<{
+    id: string;
+    addressName?: string | null;
+    isDefaultShipping?: boolean;
+    company?: string | null;
+    address1: string;
+    address2?: string | null;
+    city: string;
+    province?: string | null;
+    postalCode?: string | null;
+    countryCode: string;
+    phone?: string | null;
+  }>;
+  onAddAddress: () => void;
+}) {
+  return (
+    <Card>
+      <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
+        <h2 className="text-sm font-semibold text-slate-900">
+          Saved Addresses ({addresses.length})
+        </h2>
+        <PermissionGate permission="customers:write">
+          <Button size="sm" onClick={onAddAddress}>
+            <Plus className="h-3.5 w-3.5" />
+            Add Address
+          </Button>
+        </PermissionGate>
+      </div>
+      {addresses.length === 0 ? (
+        <p className="mt-4 text-xs text-slate-500">No saved addresses yet.</p>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {addresses.map((addr) => (
+            <div
+              key={addr.id}
+              className="min-w-0 rounded-xl bg-slate-50 p-4 text-xs text-slate-700"
+            >
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-900">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+                  {addr.addressName ?? "Address"}
+                </span>
+                {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
+              </div>
+              {addr.company && <p>{addr.company}</p>}
+              <p>{addr.address1}</p>
+              {addr.address2 && <p>{addr.address2}</p>}
+              <p>
+                {addr.city}
+                {addr.province ? `, ${addr.province}` : ""}
+                {addr.postalCode ? ` ${addr.postalCode}` : ""}
+              </p>
+              <p className="uppercase text-slate-500">{addr.countryCode}</p>
+              {addr.phone && <p>{addr.phone}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function useSyncPaginationOffset(
+  isLoading: boolean,
+  hasError: boolean,
+  currentOffset: number,
+  clampedOffset: number,
+  setOffset: (offset: number) => void,
+) {
+  useEffect(() => {
+    if (!isLoading && !hasError && currentOffset !== clampedOffset) {
+      setOffset(clampedOffset);
+    }
+  }, [clampedOffset, currentOffset, hasError, isLoading, setOffset]);
+}
+
+function CustomerProfileCard({
+  customer,
+}: {
+  customer: {
+    hasAccount: boolean;
+    phone?: string | null;
+    companyName?: string | null;
+    createdAt: string;
+  };
+}) {
+  return (
+    <Card className="space-y-4">
+      <h2 className="text-sm font-semibold text-slate-900">Profile Details</h2>
+      <dl className="space-y-3 text-xs">
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <dt className="text-slate-500">Account</dt>
+          <dd>
+            <Badge variant={customer.hasAccount ? "success" : "neutral"}>
+              {customer.hasAccount ? "Registered" : "Guest"}
+            </Badge>
+          </dd>
+        </div>
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <dt className="text-slate-500">Phone</dt>
+          <dd className="break-words text-right text-slate-800">{customer.phone ?? "—"}</dd>
+        </div>
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <dt className="text-slate-500">Company</dt>
+          <dd className="break-words text-right text-slate-800">{customer.companyName ?? "—"}</dd>
+        </div>
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <dt className="text-slate-500">Joined</dt>
+          <dd className="text-right text-slate-800">{formatDateTime(customer.createdAt)}</dd>
+        </div>
+      </dl>
+    </Card>
+  );
+}
+
+function CustomerGroupsCard({ groups }: { groups: Array<{ id: string; name: string }> }) {
+  return (
+    <Card className="space-y-3">
+      <h2 className="text-sm font-semibold text-slate-900">Customer Groups</h2>
+      {groups.length === 0 ? (
+        <p className="text-xs text-slate-500">Not assigned to any group.</p>
+      ) : (
+        <div className="flex flex-wrap gap-1.5">
+          {groups.map((group) => (
+            <Badge key={group.id} variant="accent">
+              {group.name}
+            </Badge>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function toCustomerUpdatePayload(vals: EditCustomerFormValues) {
+  return {
+    firstName: vals.firstName || null,
+    lastName: vals.lastName || null,
+    phone: vals.phone || null,
+    companyName: vals.companyName || null,
+  };
+}
+
+function toEditCustomerFormValues(customer: {
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  companyName?: string | null;
+}): EditCustomerFormValues {
+  return {
+    firstName: customer.firstName ?? "",
+    lastName: customer.lastName ?? "",
+    phone: customer.phone ?? "",
+    companyName: customer.companyName ?? "",
+  };
+}
+
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const confirm = useConfirm();
   const overlay = useDisclosure<CustomerDetailOverlay>();
   const canReadOrders = useCanPermission("orders:read");
-  const ordersList = useListParams({
-    queryPrefix: id ? `customer_${id}_orders` : "customer_orders",
-  });
-  const activityList = useListParams({
-    queryPrefix: id ? `customer_${id}_activity` : "customer_activity",
-  });
+  const queryPrefixBase = id ? `customer_${id}` : "customer";
+  const ordersList = useListParams({ queryPrefix: `${queryPrefixBase}_orders` });
+  const activityList = useListParams({ queryPrefix: `${queryPrefixBase}_activity` });
 
   const isEditOpen = overlay.isOpen && overlay.data?.type === "edit";
   const isAddressOpen = overlay.isOpen && overlay.data?.type === "address";
@@ -167,12 +325,7 @@ export function CustomerDetailPage() {
 
   useEffect(() => {
     if (isEditOpen && customer) {
-      editForm.reset({
-        firstName: customer.firstName ?? "",
-        lastName: customer.lastName ?? "",
-        phone: customer.phone ?? "",
-        companyName: customer.companyName ?? "",
-      });
+      editForm.reset(toEditCustomerFormValues(customer));
     }
   }, [customer, editForm, isEditOpen]);
 
@@ -188,37 +341,24 @@ export function CustomerDetailPage() {
     }
   }, [addrForm, isAddressOpen]);
 
-  useEffect(() => {
-    if (!ordersQuery.isLoading && !ordersQuery.error && ordersList.offset !== ordersOffset) {
-      ordersList.setOffset(ordersOffset);
-    }
-  }, [
-    ordersOffset,
-    ordersQuery.error,
+  useSyncPaginationOffset(
     ordersQuery.isLoading,
+    Boolean(ordersQuery.error),
     ordersList.offset,
+    ordersOffset,
     ordersList.setOffset,
-  ]);
+  );
 
-  useEffect(() => {
-    if (!activity.isLoading && !activity.error && activityList.offset !== activityOffset) {
-      activityList.setOffset(activityOffset);
-    }
-  }, [
-    activity.error,
+  useSyncPaginationOffset(
     activity.isLoading,
+    Boolean(activity.error),
     activityList.offset,
-    activityList.setOffset,
     activityOffset,
-  ]);
+    activityList.setOffset,
+  );
 
   async function onUpdate(vals: EditCustomerFormValues) {
-    await updateMutation.mutateAsync({
-      firstName: vals.firstName || null,
-      lastName: vals.lastName || null,
-      phone: vals.phone || null,
-      companyName: vals.companyName || null,
-    });
+    await updateMutation.mutateAsync(toCustomerUpdatePayload(vals));
     overlay.close();
   }
 
@@ -234,25 +374,6 @@ export function CustomerDetailPage() {
     overlay.close();
   }
 
-  function handleDelete() {
-    if (!customer) {
-      return;
-    }
-
-    const label = formatPersonName(customer.firstName, customer.lastName, customer.email);
-
-    void confirm({
-      title: "Delete customer?",
-      description: `${label} and their saved addresses will be permanently removed.`,
-      confirmLabel: "Delete Customer",
-      variant: "danger",
-      onConfirm: async () => {
-        await deleteMutation.mutateAsync();
-        navigate("/customers");
-      },
-    });
-  }
-
   if (isLoading) {
     return <CustomerDetailLoadingSkeleton />;
   }
@@ -263,6 +384,21 @@ export function CustomerDetailPage() {
 
   if (!customer) {
     return <NotFoundCard label="Customer not found." />;
+  }
+
+  const displayName = formatPersonName(customer.firstName, customer.lastName, customer.email);
+
+  function handleDelete() {
+    void confirm({
+      title: "Delete customer?",
+      description: `${displayName} and their saved addresses will be permanently removed.`,
+      confirmLabel: "Delete Customer",
+      variant: "danger",
+      onConfirm: async () => {
+        await deleteMutation.mutateAsync();
+        navigate("/customers");
+      },
+    });
   }
 
   return (
@@ -288,92 +424,14 @@ export function CustomerDetailPage() {
       </div>
 
       <div className="space-y-6">
-        <Card className="space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">Profile Details</h2>
-          <dl className="space-y-3 text-xs">
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <dt className="text-slate-500">Account</dt>
-              <dd>
-                <Badge variant={customer.hasAccount ? "success" : "neutral"}>
-                  {customer.hasAccount ? "Registered" : "Guest"}
-                </Badge>
-              </dd>
-            </div>
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <dt className="text-slate-500">Phone</dt>
-              <dd className="break-words text-right text-slate-800">{customer.phone ?? "—"}</dd>
-            </div>
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <dt className="text-slate-500">Company</dt>
-              <dd className="break-words text-right text-slate-800">
-                {customer.companyName ?? "—"}
-              </dd>
-            </div>
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <dt className="text-slate-500">Joined</dt>
-              <dd className="text-right text-slate-800">{formatDateTime(customer.createdAt)}</dd>
-            </div>
-          </dl>
-        </Card>
+        <CustomerProfileCard customer={customer} />
 
-        <Card>
-          <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
-            <h2 className="text-sm font-semibold text-slate-900">
-              Saved Addresses ({customer.addresses.length})
-            </h2>
-            <PermissionGate permission="customers:write">
-              <Button size="sm" onClick={() => overlay.open({ type: "address" })}>
-                <Plus className="h-3.5 w-3.5" />
-                Add Address
-              </Button>
-            </PermissionGate>
-          </div>
-          {customer.addresses.length === 0 ? (
-            <p className="mt-4 text-xs text-slate-500">No saved addresses yet.</p>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {customer.addresses.map((addr) => (
-                <div
-                  key={addr.id}
-                  className="min-w-0 rounded-xl bg-slate-50 p-4 text-xs text-slate-700"
-                >
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-900">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
-                      {addr.addressName ?? "Address"}
-                    </span>
-                    {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
-                  </div>
-                  {addr.company && <p>{addr.company}</p>}
-                  <p>{addr.address1}</p>
-                  {addr.address2 && <p>{addr.address2}</p>}
-                  <p>
-                    {addr.city}
-                    {addr.province ? `, ${addr.province}` : ""}
-                    {addr.postalCode ? ` ${addr.postalCode}` : ""}
-                  </p>
-                  <p className="uppercase text-slate-500">{addr.countryCode}</p>
-                  {addr.phone && <p>{addr.phone}</p>}
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
+        <CustomerAddressesCard
+          addresses={customer.addresses}
+          onAddAddress={() => overlay.open({ type: "address" })}
+        />
 
-        <Card className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-900">Customer Groups</h2>
-          {customer.groups.length === 0 ? (
-            <p className="text-xs text-slate-500">Not assigned to any group.</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {customer.groups.map((g) => (
-                <Badge key={g.id} variant="accent">
-                  {g.name}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </Card>
+        <CustomerGroupsCard groups={customer.groups} />
 
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-3">

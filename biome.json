@@ -14,9 +14,7 @@
       "!**/drizzle/**",
       "!**/node_modules/**",
       "!**/uploads/**",
-      "!**/*.css",
-      "!**/packages/create-module/src/templates.ts",
-      "!**/packages/create-plugin/src/templates.ts"
+      "!**/*.css"
     ]
   },
   "assist": {
@@ -36,6 +34,15 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "complexity": {
+        "noUselessTernary": "error",
+        "noExcessiveCognitiveComplexity": {
+          "level": "warn",
+          "options": {
+            "maxAllowedComplexity": 20
+          }
+        }
+      },
       "suspicious": {
         "noExplicitAny": "error",
         "noArrayIndexKey": "warn"
@@ -60,6 +67,8 @@
         "useImportType": "error",
         "useBlockStatements": "error",
         "noNestedTernary": "error",
+        "noUselessElse": "error",
+        "useCollapsedElseIf": "error",
         "noNonNullAssertion": "off"
       }
     }
@@ -71,6 +80,9 @@
         "rules": {
           "suspicious": {
             "noExplicitAny": "warn"
+          },
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off"
           }
         }
       }

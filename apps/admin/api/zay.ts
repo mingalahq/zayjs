@@ -194,21 +194,13 @@ function sendJsonError(res: ServerResponse, status: number, code: string, messag
   res.end(payload);
 }
 
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const { segments, search } = extractAdminProxyTarget(req.url ?? "/");
-
-  if (!isAllowedAdminProxyPath(segments)) {
-    sendJsonError(res, 404, "NOT_FOUND", "Endpoint is not exposed by the admin proxy.");
-    return;
-  }
-
-  const proxyEnv = loadProxyEnv();
-  const upstreamUrl = `${resolveUpstreamBaseUrl(proxyEnv.serverUrl)}/${segments.map(encodeURIComponent).join("/")}${search}`;
-  const method = (req.method ?? "GET").toUpperCase();
+function buildForwardedHeaders(
+  req: IncomingMessage,
+  proxyEnv: ReturnType<typeof loadProxyEnv>,
+  isHttps: boolean,
+): Headers {
   const host = req.headers.host ?? "localhost";
-  const isHttps = proxyEnv.isProduction || req.headers["x-forwarded-proto"] === "https";
   const requestOrigin = `${isHttps ? "https" : "http"}://${host}`;
-
   const headers = new Headers();
 
   for (const name of FORWARDED_REQUEST_HEADERS) {
@@ -228,10 +220,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const trustedHeaderValue = proxyEnv.trustProxyIpHeader
     ? req.headers[proxyEnv.trustProxyIpHeader]
     : undefined;
-
   const trustedHeaderIp =
     typeof trustedHeaderValue === "string" ? trustedHeaderValue.split(",")[0]?.trim() : undefined;
-
   const forwardedClientIp = trustedHeaderIp || req.socket?.remoteAddress?.trim();
 
   if (forwardedClientIp) {
@@ -245,33 +235,76 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     );
   }
 
-  let body: BodyInit | undefined;
+  return headers;
+}
 
-  if (method !== "GET" && method !== "HEAD") {
-    const rawContentLength = req.headers["content-length"];
-    const declaredLength = typeof rawContentLength === "string" ? Number(rawContentLength) : 0;
-
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_PROXY_BODY_BYTES) {
-      sendJsonError(res, 413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum allowed size.");
-      return;
-    }
-
-    try {
-      const buf = await readRequestBody(req);
-
-      if (buf.byteLength > 0) {
-        body = new Uint8Array(buf);
-      }
-    } catch (err) {
-      if (err instanceof Error && err.message === "PAYLOAD_TOO_LARGE") {
-        sendJsonError(res, 413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum allowed size.");
-        return;
-      }
-
-      sendJsonError(res, 400, "BAD_REQUEST", "Unable to read request body.");
-      return;
-    }
+async function readProxyRequestBody(
+  req: IncomingMessage,
+  method: string,
+): Promise<{ body?: BodyInit; error?: { status: number; code: string; message: string } }> {
+  if (method === "GET" || method === "HEAD") {
+    return {};
   }
+
+  const rawContentLength = req.headers["content-length"];
+  const declaredLength = typeof rawContentLength === "string" ? Number(rawContentLength) : 0;
+
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_PROXY_BODY_BYTES) {
+    return {
+      error: {
+        status: 413,
+        code: "PAYLOAD_TOO_LARGE",
+        message: "Request body exceeds maximum allowed size.",
+      },
+    };
+  }
+
+  try {
+    const buf = await readRequestBody(req);
+
+    return buf.byteLength > 0 ? { body: new Uint8Array(buf) } : {};
+  } catch (err) {
+    if (err instanceof Error && err.message === "PAYLOAD_TOO_LARGE") {
+      return {
+        error: {
+          status: 413,
+          code: "PAYLOAD_TOO_LARGE",
+          message: "Request body exceeds maximum allowed size.",
+        },
+      };
+    }
+
+    return {
+      error: {
+        status: 400,
+        code: "BAD_REQUEST",
+        message: "Unable to read request body.",
+      },
+    };
+  }
+}
+
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const { segments, search } = extractAdminProxyTarget(req.url ?? "/");
+
+  if (!isAllowedAdminProxyPath(segments)) {
+    sendJsonError(res, 404, "NOT_FOUND", "Endpoint is not exposed by the admin proxy.");
+    return;
+  }
+
+  const proxyEnv = loadProxyEnv();
+  const isHttps = proxyEnv.isProduction || req.headers["x-forwarded-proto"] === "https";
+  const upstreamUrl = `${resolveUpstreamBaseUrl(proxyEnv.serverUrl)}/${segments.map(encodeURIComponent).join("/")}${search}`;
+  const method = (req.method ?? "GET").toUpperCase();
+  const headers = buildForwardedHeaders(req, proxyEnv, isHttps);
+  const bodyResult = await readProxyRequestBody(req, method);
+
+  if (bodyResult.error) {
+    sendJsonError(res, bodyResult.error.status, bodyResult.error.code, bodyResult.error.message);
+    return;
+  }
+
+  const body = bodyResult.body;
 
   let upstreamRes: Response;
 

@@ -35,165 +35,155 @@ function assertValidIdentifier(moduleName: string, ident: string, kind: string):
  * so table-name scanning inspects only actual SQL structure, not data values.
  * Fails closed on unterminated comments, quotes, or dollar-quoted strings.
  */
+function skipBlockComment(rawSql: string, start: number, moduleName: string): number {
+  let depth = 1;
+  let i = start + 2;
+
+  while (i < rawSql.length && depth > 0) {
+    if (rawSql[i] === "/" && rawSql[i + 1] === "*") {
+      depth++;
+      i += 2;
+    } else if (rawSql[i] === "*" && rawSql[i + 1] === "/") {
+      depth--;
+      i += 2;
+    } else {
+      i++;
+    }
+  }
+
+  if (depth > 0) {
+    throw new ModuleDatabaseIsolationError(moduleName, "Unterminated SQL block comment");
+  }
+
+  return i;
+}
+
+function readDoubleQuotedIdentifier(
+  rawSql: string,
+  start: number,
+  moduleName: string,
+): { text: string; nextIndex: number } {
+  let ident = '"';
+  let i = start + 1;
+
+  while (i < rawSql.length) {
+    if (rawSql[i] === '"' && rawSql[i + 1] === '"') {
+      ident += '""';
+      i += 2;
+    } else if (rawSql[i] === '"') {
+      return { text: `${ident}"`, nextIndex: i + 1 };
+    } else {
+      ident += rawSql[i];
+      i++;
+    }
+  }
+
+  throw new ModuleDatabaseIsolationError(moduleName, "Unterminated double-quoted SQL identifier");
+}
+
+function skipDollarQuotedString(rawSql: string, start: number, moduleName: string): number | null {
+  const tagMatch = /^\$([a-zA-Z_][a-zA-Z0-9_]*)?\$/.exec(rawSql.slice(start));
+
+  if (!tagMatch) {
+    return null;
+  }
+
+  const tag = tagMatch[0];
+  const endIdx = rawSql.indexOf(tag, start + tag.length);
+
+  if (endIdx === -1) {
+    throw new ModuleDatabaseIsolationError(
+      moduleName,
+      "Unterminated dollar-quoted SQL string literal",
+    );
+  }
+
+  return endIdx + tag.length;
+}
+
+function skipSingleQuotedString(
+  rawSql: string,
+  start: number,
+  allowBackslashEscape: boolean,
+  moduleName: string,
+): number {
+  let i = start;
+
+  while (i < rawSql.length) {
+    if (allowBackslashEscape && rawSql[i] === "\\" && i + 1 < rawSql.length) {
+      i += 2;
+    } else if (rawSql[i] === "'" && rawSql[i + 1] === "'") {
+      i += 2;
+    } else if (rawSql[i] === "'") {
+      return i + 1;
+    } else {
+      i++;
+    }
+  }
+
+  throw new ModuleDatabaseIsolationError(
+    moduleName,
+    allowBackslashEscape
+      ? "Unterminated escape-quoted SQL string literal"
+      : "Unterminated single-quoted SQL string literal",
+  );
+}
+
+function consumeSqlToken(
+  rawSql: string,
+  index: number,
+  moduleName: string,
+): { replacement: string; nextIndex: number } {
+  const ch = rawSql[index]!;
+  const next = rawSql[index + 1];
+
+  if (ch === "-" && next === "-") {
+    const nl = rawSql.indexOf("\n", index + 2);
+    return { replacement: " ", nextIndex: nl === -1 ? rawSql.length : nl };
+  }
+
+  if (ch === "/" && next === "*") {
+    return { replacement: " ", nextIndex: skipBlockComment(rawSql, index, moduleName) };
+  }
+
+  if (ch === '"') {
+    const ident = readDoubleQuotedIdentifier(rawSql, index, moduleName);
+    return { replacement: ident.text, nextIndex: ident.nextIndex };
+  }
+
+  if (ch === "$") {
+    const afterDollar = skipDollarQuotedString(rawSql, index, moduleName);
+
+    if (afterDollar !== null) {
+      return { replacement: " '' ", nextIndex: afterDollar };
+    }
+  }
+
+  if ((ch === "E" || ch === "e") && next === "'") {
+    return {
+      replacement: " '' ",
+      nextIndex: skipSingleQuotedString(rawSql, index + 2, true, moduleName),
+    };
+  }
+
+  if (ch === "'") {
+    return {
+      replacement: " '' ",
+      nextIndex: skipSingleQuotedString(rawSql, index + 1, false, moduleName),
+    };
+  }
+
+  return { replacement: ch, nextIndex: index + 1 };
+}
+
 function stripSqlCommentsAndLiterals(rawSql: string, moduleName = "unknown"): string {
   let out = "";
   let i = 0;
-  const len = rawSql.length;
 
-  while (i < len) {
-    const ch = rawSql[i]!;
-    const next = rawSql[i + 1];
-
-    // Single-line comment --
-    if (ch === "-" && next === "-") {
-      i += 2;
-
-      while (i < len && rawSql[i] !== "\n") {
-        i++;
-      }
-
-      out += " ";
-      continue;
-    }
-
-    // PostgreSQL supports nested block comments /* /* ... */ */
-    if (ch === "/" && next === "*") {
-      let depth = 1;
-      i += 2;
-
-      while (i < len && depth > 0) {
-        if (rawSql[i] === "/" && rawSql[i + 1] === "*") {
-          depth++;
-          i += 2;
-        } else if (rawSql[i] === "*" && rawSql[i + 1] === "/") {
-          depth--;
-          i += 2;
-        } else {
-          i++;
-        }
-      }
-
-      if (depth > 0) {
-        throw new ModuleDatabaseIsolationError(moduleName, "Unterminated SQL block comment");
-      }
-
-      out += " ";
-      continue;
-    }
-
-    // Double-quoted SQL identifier "..." (handles "" escapes; preserves verbatim)
-    if (ch === '"') {
-      let ident = '"';
-      let closed = false;
-      i++;
-
-      while (i < len) {
-        if (rawSql[i] === '"' && rawSql[i + 1] === '"') {
-          ident += '""';
-          i += 2;
-        } else if (rawSql[i] === '"') {
-          ident += '"';
-          i++;
-          closed = true;
-          break;
-        } else {
-          ident += rawSql[i];
-          i++;
-        }
-      }
-
-      if (!closed) {
-        throw new ModuleDatabaseIsolationError(
-          moduleName,
-          "Unterminated double-quoted SQL identifier",
-        );
-      }
-
-      out += ident;
-      continue;
-    }
-
-    // PostgreSQL dollar-quoted string literal $$...$$ or $tag$...$tag$
-    if (ch === "$") {
-      const tagMatch = /^\$([a-zA-Z_][a-zA-Z0-9_]*)?\$/.exec(rawSql.slice(i));
-
-      if (tagMatch) {
-        const tag = tagMatch[0];
-        const endIdx = rawSql.indexOf(tag, i + tag.length);
-
-        if (endIdx === -1) {
-          throw new ModuleDatabaseIsolationError(
-            moduleName,
-            "Unterminated dollar-quoted SQL string literal",
-          );
-        }
-
-        i = endIdx + tag.length;
-        out += " '' ";
-        continue;
-      }
-    }
-
-    // PostgreSQL escape string literal E'...' (handles \' and '' escapes)
-    if ((ch === "E" || ch === "e") && next === "'") {
-      let closed = false;
-      i += 2;
-
-      while (i < len) {
-        if (rawSql[i] === "\\" && i + 1 < len) {
-          i += 2;
-        } else if (rawSql[i] === "'" && rawSql[i + 1] === "'") {
-          i += 2;
-        } else if (rawSql[i] === "'") {
-          i++;
-          closed = true;
-          break;
-        } else {
-          i++;
-        }
-      }
-
-      if (!closed) {
-        throw new ModuleDatabaseIsolationError(
-          moduleName,
-          "Unterminated escape-quoted SQL string literal",
-        );
-      }
-
-      out += " '' ";
-      continue;
-    }
-
-    // Single-quoted string literal '...' (handles '' escapes)
-    if (ch === "'") {
-      let closed = false;
-      i++;
-
-      while (i < len) {
-        if (rawSql[i] === "'" && rawSql[i + 1] === "'") {
-          i += 2;
-        } else if (rawSql[i] === "'") {
-          i++;
-          closed = true;
-          break;
-        } else {
-          i++;
-        }
-      }
-
-      if (!closed) {
-        throw new ModuleDatabaseIsolationError(
-          moduleName,
-          "Unterminated single-quoted SQL string literal",
-        );
-      }
-
-      out += " '' ";
-      continue;
-    }
-
-    out += ch;
-    i++;
+  while (i < rawSql.length) {
+    const token = consumeSqlToken(rawSql, i, moduleName);
+    out += token.replacement;
+    i = token.nextIndex;
   }
 
   return out;
@@ -284,6 +274,72 @@ export function splitModuleSqlStatements(rawSql: string): string[] {
     .filter((stmt) => stmt.length > 0);
 }
 
+function assertOwnedWriteTarget(rawTarget: string, scope: ModuleDatabaseScope): void {
+  const { schemaName, tableName, isSchemaQualified } = parseTableToken(rawTarget);
+
+  if (isSchemaQualified && schemaName && schemaName !== "public") {
+    throw new ModuleDatabaseIsolationError(
+      scope.moduleName,
+      `Write/DDL operation in non-public schema "${schemaName}" is denied`,
+      `${schemaName}.${tableName}`,
+    );
+  }
+
+  if (tableName && !isOwnedTable(tableName, scope)) {
+    throw new ModuleDatabaseIsolationError(
+      scope.moduleName,
+      `Write/DDL operation on table "${tableName}" is outside module ownership (prefix "${scope.tablePrefix}")`,
+      tableName,
+    );
+  }
+}
+
+function assertWriteTargetsOwned(sqlText: string, scope: ModuleDatabaseScope): void {
+  const writePatterns = [
+    /\bINSERT\s+INTO\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bUPDATE\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bDELETE\s+FROM\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bMERGE\s+INTO\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\s+)?ON\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:MATERIALIZED\s+)?VIEW\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bSELECT\b[\s\S]*?\bINTO\s+(?:TEMP(?:ORARY)?\s+|UNLOGGED\s+)?(?:TABLE\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+  ];
+
+  for (const pattern of writePatterns) {
+    let match: RegExpExecArray | null = pattern.exec(sqlText);
+
+    while (match !== null) {
+      assertOwnedWriteTarget(match[1] ?? "", scope);
+      match = pattern.exec(sqlText);
+    }
+  }
+
+  const multiTargetWritePatterns = [
+    /\bTRUNCATE\s+(?:TABLE\s+)?(?:ONLY\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:ONLY\s+)?(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
+    /\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
+    /\bDROP\s+(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+EXISTS\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
+    /\bDROP\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+EXISTS\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
+  ];
+
+  for (const pattern of multiTargetWritePatterns) {
+    let match: RegExpExecArray | null = pattern.exec(sqlText);
+
+    while (match !== null) {
+      for (const item of (match[1] ?? "").split(",")) {
+        const cleanedTarget = item.trim().replace(/^ONLY\s+/i, "");
+
+        if (cleanedTarget) {
+          assertOwnedWriteTarget(cleanedTarget, scope);
+        }
+      }
+
+      match = pattern.exec(sqlText);
+    }
+  }
+}
+
 /**
  * Validates that a SQL statement executed by a custom module respects its declared
  * `tablePrefix`, `ownedTables`, `readAccess`, and `trustLevel` boundaries.
@@ -326,142 +382,99 @@ export function validateModuleSqlScope(rawSql: string, scope: ModuleDatabaseScop
   const cteAliases = extractTopLevelCteAliases(withoutTrailingSemi);
   const readAllowed = new Set(scope.readAccess.map((t) => t.toLowerCase()));
 
-  const assertOwnedWriteTarget = (rawTarget: string) => {
-    const { schemaName, tableName, isSchemaQualified } = parseTableToken(rawTarget);
-
-    if (isSchemaQualified && schemaName && schemaName !== "public") {
-      throw new ModuleDatabaseIsolationError(
-        scope.moduleName,
-        `Write/DDL operation in non-public schema "${schemaName}" is denied`,
-        `${schemaName}.${tableName}`,
-      );
-    }
-
-    if (tableName && !isOwnedTable(tableName, scope)) {
-      throw new ModuleDatabaseIsolationError(
-        scope.moduleName,
-        `Write/DDL operation on table "${tableName}" is outside module ownership (prefix "${scope.tablePrefix}")`,
-        tableName,
-      );
-    }
-  };
-
   // 3. Enforce write / DDL targets (always restricted to owned public tables)
-  const writePatterns = [
-    /\bINSERT\s+INTO\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bUPDATE\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bDELETE\s+FROM\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bMERGE\s+INTO\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\s+)?ON\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:MATERIALIZED\s+)?VIEW\s+((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    /\bSELECT\b[\s\S]*?\bINTO\s+(?:TEMP(?:ORARY)?\s+|UNLOGGED\s+)?(?:TABLE\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-  ];
-
-  for (const pattern of writePatterns) {
-    let match: RegExpExecArray | null = pattern.exec(withoutTrailingSemi);
-
-    while (match !== null) {
-      assertOwnedWriteTarget(match[1] ?? "");
-      match = pattern.exec(withoutTrailingSemi);
-    }
-  }
-
-  // Multi-table DDL targets (comma-separated lists in TRUNCATE / DROP TABLE / DROP VIEW / DROP INDEX)
-  const multiTargetWritePatterns = [
-    /\bTRUNCATE\s+(?:TABLE\s+)?(?:ONLY\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:ONLY\s+)?(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
-    /\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
-    /\bDROP\s+(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+EXISTS\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
-    /\bDROP\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+EXISTS\s+)?((?:(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?(?:\s*,\s*(?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)*))/gi,
-  ];
-
-  for (const pattern of multiTargetWritePatterns) {
-    let match: RegExpExecArray | null = pattern.exec(withoutTrailingSemi);
-
-    while (match !== null) {
-      const listRaw = match[1] ?? "";
-
-      for (const item of listRaw.split(",")) {
-        const cleanedTarget = item.trim().replace(/^ONLY\s+/i, "");
-
-        if (cleanedTarget) {
-          assertOwnedWriteTarget(cleanedTarget);
-        }
-      }
-
-      match = pattern.exec(withoutTrailingSemi);
-    }
-  }
+  assertWriteTargetsOwned(withoutTrailingSemi, scope);
 
   // 4. Enforce read targets in "scoped" mode (including comma-separated FROM table lists)
   if (scope.trustLevel === "scoped") {
-    const checkReadTarget = (rawTarget: string, afterToken: string) => {
-      const cleaned = rawTarget.replace(/"/g, "").trim().toLowerCase();
-      const parts = cleaned.split(".");
-      const isSchemaQualified = parts.length > 1;
-      const schemaName = isSchemaQualified ? parts[0] : undefined;
-      const tableName = parts[parts.length - 1] ?? cleaned;
-      const isFunctionCall = /^\s*\(/.test(afterToken);
+    assertScopedReadTargetsAllowed(withoutTrailingSemi, cteAliases, readAllowed, scope);
+  }
+}
 
-      if (isSchemaQualified && schemaName && schemaName !== "public") {
-        throw new ModuleDatabaseIsolationError(
-          scope.moduleName,
-          `Read access to non-public schema "${schemaName}" is denied for scoped module`,
-          cleaned,
-        );
+function assertSingleReadTargetAllowed(
+  rawTarget: string,
+  afterToken: string,
+  cteAliases: ReadonlySet<string>,
+  readAllowed: ReadonlySet<string>,
+  scope: ModuleDatabaseScope,
+): void {
+  const cleaned = rawTarget.replace(/"/g, "").trim().toLowerCase();
+  const parts = cleaned.split(".");
+  const isSchemaQualified = parts.length > 1;
+  const schemaName = isSchemaQualified ? parts[0] : undefined;
+  const tableName = parts[parts.length - 1] ?? cleaned;
+  const isFunctionCall = /^\s*\(/.test(afterToken);
+
+  if (isSchemaQualified && schemaName && schemaName !== "public") {
+    throw new ModuleDatabaseIsolationError(
+      scope.moduleName,
+      `Read access to non-public schema "${schemaName}" is denied for scoped module`,
+      cleaned,
+    );
+  }
+
+  if (
+    tableName &&
+    !isFunctionCall &&
+    (isSchemaQualified || !cteAliases.has(tableName)) &&
+    !isOwnedTable(tableName, scope) &&
+    !readAllowed.has(tableName)
+  ) {
+    throw new ModuleDatabaseIsolationError(
+      scope.moduleName,
+      `Read access to table "${tableName}" is denied for scoped module (declare it in manifest.readAccess or use RemoteQuery)`,
+      tableName,
+    );
+  }
+}
+
+function assertScopedReadTargetsAllowed(
+  sqlText: string,
+  cteAliases: ReadonlySet<string>,
+  readAllowed: ReadonlySet<string>,
+  scope: ModuleDatabaseScope,
+): void {
+  const readPatterns = [
+    /\bFROM\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bJOIN\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /(?:^|\(\s*|\bUNION(?:\s+ALL)?\s+|\bINTERSECT\s+|\bEXCEPT\s+)TABLE\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+    /\bDELETE\s+FROM\b[\s\S]*?\bUSING\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
+  ];
+
+  for (const pattern of readPatterns) {
+    let match: RegExpExecArray | null = pattern.exec(sqlText);
+
+    while (match !== null) {
+      const afterMatch = sqlText.slice(match.index + match[0].length);
+      assertSingleReadTargetAllowed(match[1] ?? "", afterMatch, cteAliases, readAllowed, scope);
+
+      if (pattern.source.startsWith("\\bFROM")) {
+        assertCommaFromTargetsAllowed(afterMatch, cteAliases, readAllowed, scope);
       }
 
-      if (
-        tableName &&
-        !isFunctionCall &&
-        (isSchemaQualified || !cteAliases.has(tableName)) &&
-        !isOwnedTable(tableName, scope) &&
-        !readAllowed.has(tableName)
-      ) {
-        throw new ModuleDatabaseIsolationError(
-          scope.moduleName,
-          `Read access to table "${tableName}" is denied for scoped module (declare it in manifest.readAccess or use RemoteQuery)`,
-          tableName,
-        );
-      }
-    };
-
-    const readPatterns = [
-      /\bFROM\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-      /\bJOIN\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-      /(?:^|\(\s*|\bUNION(?:\s+ALL)?\s+|\bINTERSECT\s+|\bEXCEPT\s+)TABLE\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-      /\bDELETE\s+FROM\b[\s\S]*?\bUSING\s+(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi,
-    ];
-
-    for (const pattern of readPatterns) {
-      let match: RegExpExecArray | null = pattern.exec(withoutTrailingSemi);
-
-      while (match !== null) {
-        const rawTarget = match[1] ?? "";
-        const afterMatch = withoutTrailingSemi.slice(match.index + match[0].length);
-        checkReadTarget(rawTarget, afterMatch);
-
-        if (pattern.source.startsWith("\\bFROM")) {
-          const clauseEnd = afterMatch.search(
-            /\b(?:WHERE|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|CROSS|GROUP|ORDER|HAVING|LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|FOR|ON|USING)\b|\)/i,
-          );
-          const fromTail = clauseEnd === -1 ? afterMatch : afterMatch.slice(0, clauseEnd);
-          const commaTablePattern =
-            /,\s*(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi;
-          let commaMatch = commaTablePattern.exec(fromTail);
-
-          while (commaMatch !== null) {
-            const commaTarget = commaMatch[1] ?? "";
-            const afterComma = fromTail.slice(commaMatch.index + commaMatch[0].length);
-            checkReadTarget(commaTarget, afterComma);
-            commaMatch = commaTablePattern.exec(fromTail);
-          }
-        }
-
-        match = pattern.exec(withoutTrailingSemi);
-      }
+      match = pattern.exec(sqlText);
     }
+  }
+}
+
+function assertCommaFromTargetsAllowed(
+  afterMatch: string,
+  cteAliases: ReadonlySet<string>,
+  readAllowed: ReadonlySet<string>,
+  scope: ModuleDatabaseScope,
+): void {
+  const clauseEnd = afterMatch.search(
+    /\b(?:WHERE|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|CROSS|GROUP|ORDER|HAVING|LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|FOR|ON|USING)\b|\)/i,
+  );
+  const fromTail = clauseEnd === -1 ? afterMatch : afterMatch.slice(0, clauseEnd);
+  const commaTablePattern =
+    /,\s*(?:ONLY\s+)?((?:"?[a-zA-Z_][a-zA-Z0-9_]*"?\.)?"?[a-zA-Z_][a-zA-Z0-9_]*"?)/gi;
+  let commaMatch = commaTablePattern.exec(fromTail);
+
+  while (commaMatch !== null) {
+    const afterComma = fromTail.slice(commaMatch.index + commaMatch[0].length);
+    assertSingleReadTargetAllowed(commaMatch[1] ?? "", afterComma, cteAliases, readAllowed, scope);
+    commaMatch = commaTablePattern.exec(fromTail);
   }
 }
 

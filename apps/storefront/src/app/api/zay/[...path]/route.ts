@@ -33,6 +33,100 @@ const FORWARDED_RESPONSE_HEADERS = [
   "x-request-id",
 ] as const;
 
+function buildUpstreamHeaders(
+  req: NextRequest,
+  proxyEnv: ReturnType<typeof loadProxyEnv>,
+): Headers {
+  const upstreamHeaders = new Headers();
+
+  for (const headerName of FORWARDED_REQUEST_HEADERS) {
+    const value = req.headers.get(headerName);
+
+    if (value) {
+      upstreamHeaders.set(headerName, value);
+    }
+  }
+
+  if (!upstreamHeaders.has("origin")) {
+    upstreamHeaders.set("origin", req.nextUrl.origin);
+  }
+
+  const trustedClientIp = proxyEnv.trustProxyIpHeader
+    ? req.headers.get(proxyEnv.trustProxyIpHeader)?.split(",")[0]?.trim()
+    : undefined;
+
+  if (trustedClientIp) {
+    const existingXff = req.headers.get("x-forwarded-for")?.trim();
+    upstreamHeaders.set(
+      "x-forwarded-for",
+      existingXff ? `${existingXff}, ${trustedClientIp}` : trustedClientIp,
+    );
+  }
+
+  if (proxyEnv.publishableKey) {
+    upstreamHeaders.set("x-publishable-api-key", proxyEnv.publishableKey);
+  }
+
+  return upstreamHeaders;
+}
+
+async function readBoundedProxyBody(
+  req: NextRequest,
+): Promise<{ body?: ArrayBuffer; tooLarge?: boolean }> {
+  if (req.method === "GET" || req.method === "HEAD") {
+    return {};
+  }
+
+  const contentLengthHeader = req.headers.get("content-length");
+
+  if (contentLengthHeader) {
+    const declaredLength = Number.parseInt(contentLengthHeader, 10);
+
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_PROXY_BODY_BYTES) {
+      return { tooLarge: true };
+    }
+  }
+
+  if (!req.body) {
+    return {};
+  }
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      totalBytes += value.byteLength;
+
+      if (totalBytes > MAX_PROXY_BODY_BYTES) {
+        await reader.cancel();
+        return { tooLarge: true };
+      }
+
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return { body: merged.buffer };
+}
+
 async function handleProxy(
   req: NextRequest,
   context: { params: Promise<{ path: string[] }> },
@@ -52,110 +146,27 @@ async function handleProxy(
     );
   }
 
+  const proxyEnv = loadProxyEnv();
   const upstreamBase = getUpstreamServerUrl().replace(/\/+$/, "");
   const encodedPath = segments.map((s) => encodeURIComponent(s)).join("/");
   const upstreamUrl = `${upstreamBase}/${encodedPath}${req.nextUrl.search}`;
+  const upstreamHeaders = buildUpstreamHeaders(req, proxyEnv);
+  const bodyResult = await readBoundedProxyBody(req);
 
-  const upstreamHeaders = new Headers();
-
-  for (const headerName of FORWARDED_REQUEST_HEADERS) {
-    const value = req.headers.get(headerName);
-
-    if (value) {
-      upstreamHeaders.set(headerName, value);
-    }
-  }
-
-  if (!upstreamHeaders.has("origin")) {
-    upstreamHeaders.set("origin", req.nextUrl.origin);
-  }
-
-  const proxyEnv = loadProxyEnv();
-  const trustedClientIp = proxyEnv.trustProxyIpHeader
-    ? req.headers.get(proxyEnv.trustProxyIpHeader)?.split(",")[0]?.trim()
-    : undefined;
-
-  if (trustedClientIp) {
-    const existingXff = req.headers.get("x-forwarded-for")?.trim();
-    upstreamHeaders.set(
-      "x-forwarded-for",
-      existingXff ? `${existingXff}, ${trustedClientIp}` : trustedClientIp,
+  if (bodyResult.tooLarge) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: {
+          code: "PAYLOAD_TOO_LARGE",
+          message: "Request body exceeds maximum allowed size.",
+        },
+      },
+      { status: 413 },
     );
   }
 
-  if (proxyEnv.publishableKey) {
-    upstreamHeaders.set("x-publishable-api-key", proxyEnv.publishableKey);
-  }
-
-  const hasBody = req.method !== "GET" && req.method !== "HEAD";
-  let body: ArrayBuffer | undefined;
-
-  if (hasBody) {
-    const contentLengthHeader = req.headers.get("content-length");
-
-    if (contentLengthHeader) {
-      const declaredLength = Number.parseInt(contentLengthHeader, 10);
-
-      if (Number.isFinite(declaredLength) && declaredLength > MAX_PROXY_BODY_BYTES) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: {
-              code: "PAYLOAD_TOO_LARGE",
-              message: "Request body exceeds maximum allowed size.",
-            },
-          },
-          { status: 413 },
-        );
-      }
-    }
-
-    if (req.body) {
-      const reader = req.body.getReader();
-      const chunks: Uint8Array[] = [];
-      let totalBytes = 0;
-
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-
-          if (done) {
-            break;
-          }
-
-          totalBytes += value.byteLength;
-
-          if (totalBytes > MAX_PROXY_BODY_BYTES) {
-            await reader.cancel();
-            return NextResponse.json(
-              {
-                success: false,
-                error: {
-                  code: "PAYLOAD_TOO_LARGE",
-                  message: "Request body exceeds maximum allowed size.",
-                },
-              },
-              { status: 413 },
-            );
-          }
-
-          chunks.push(value);
-        }
-      } finally {
-        reader.releaseLock();
-      }
-
-      const merged = new Uint8Array(totalBytes);
-      let offset = 0;
-
-      for (const chunk of chunks) {
-        merged.set(chunk, offset);
-        offset += chunk.byteLength;
-      }
-
-      body = merged.buffer;
-    }
-  }
+  const body = bodyResult.body;
 
   let upstreamRes: Response;
 

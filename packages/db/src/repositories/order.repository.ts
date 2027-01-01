@@ -221,11 +221,7 @@ export class PostgresOrderRepository implements OrderRepository {
     return this.hydrate(rows);
   }
 
-  async listPaginated(
-    filters: OrderListFilters = {},
-  ): Promise<{ orders: OrderDTO[]; count: number; limit: number; offset: number }> {
-    const limit = filters.limit ?? 20;
-    const offset = filters.offset ?? 0;
+  private buildListConditions(filters: OrderListFilters): SQL[] {
     const conditions: SQL[] = [isNull(orders.deletedAt)];
 
     if (filters.status) {
@@ -248,6 +244,13 @@ export class PostgresOrderRepository implements OrderRepository {
       conditions.push(eq(orders.salesChannelId, filters.salesChannelId));
     }
 
+    this.appendChannelAndOwnerConditions(conditions, filters);
+    this.appendDateAndSearchConditions(conditions, filters);
+
+    return conditions;
+  }
+
+  private appendChannelAndOwnerConditions(conditions: SQL[], filters: OrderListFilters): void {
     if (filters.salesChannelIds) {
       if (filters.salesChannelIds.length === 0) {
         conditions.push(isNull(orders.salesChannelId));
@@ -272,16 +275,20 @@ export class PostgresOrderRepository implements OrderRepository {
       if (ownerCond) {
         conditions.push(ownerCond);
       }
-    } else {
-      if (filters.customerId) {
-        conditions.push(eq(orders.customerId, filters.customerId));
-      }
 
-      if (filters.email) {
-        conditions.push(eq(sql`lower(${orders.email})`, filters.email.toLowerCase()));
-      }
+      return;
     }
 
+    if (filters.customerId) {
+      conditions.push(eq(orders.customerId, filters.customerId));
+    }
+
+    if (filters.email) {
+      conditions.push(eq(sql`lower(${orders.email})`, filters.email.toLowerCase()));
+    }
+  }
+
+  private appendDateAndSearchConditions(conditions: SQL[], filters: OrderListFilters): void {
     if (filters.createdAfter) {
       conditions.push(gte(orders.createdAt, filters.createdAfter));
     }
@@ -311,6 +318,14 @@ export class PostgresOrderRepository implements OrderRepository {
         conditions.push(searchCond);
       }
     }
+  }
+
+  async listPaginated(
+    filters: OrderListFilters = {},
+  ): Promise<{ orders: OrderDTO[]; count: number; limit: number; offset: number }> {
+    const limit = filters.limit ?? 20;
+    const offset = filters.offset ?? 0;
+    const conditions = this.buildListConditions(filters);
 
     const whereClause = and(...conditions);
 

@@ -63,6 +63,155 @@ type OrderOverlay =
   | { kind: "receive-return"; orderReturn: OrderReturnDTO }
   | { kind: "ship"; fulfillment: FulfillmentDTO };
 
+function OrderSummaryCard({
+  order,
+  refundedTotal,
+  netTotal,
+}: {
+  order: {
+    currencyCode: string;
+    subtotal: number;
+    discountTotal: number;
+    shippingTotal: number;
+    taxTotal: number;
+    total: number;
+    items: Array<{
+      id: string;
+      title: string;
+      variantTitle?: string | null;
+      sku?: string | null;
+      fulfilledQuantity: number;
+      quantity: number;
+      unitPrice: number;
+      subtotal: number;
+    }>;
+  };
+  refundedTotal: number;
+  netTotal: number;
+}) {
+  return (
+    <Card className="space-y-4">
+      <h2 className="text-sm font-semibold text-slate-900">Summary</h2>
+      <div className="divide-y divide-slate-100">
+        {order.items.map((item) => (
+          <div key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+            <div className="min-w-0">
+              <p className="break-words font-medium text-slate-900">{item.title}</p>
+              <p className="break-words text-xs text-slate-500">
+                {item.variantTitle ?? "Standard"} {item.sku ? `· ${item.sku}` : ""} · Fulfilled{" "}
+                {item.fulfilledQuantity}/{item.quantity}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-xs text-slate-500">
+                {formatMinorAmount(item.unitPrice, order.currencyCode)} × {item.quantity}
+              </p>
+              <p className="font-semibold text-slate-900">
+                {formatMinorAmount(item.subtotal, order.currencyCode)}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="space-y-1.5 border-t border-slate-100 pt-4 text-xs text-slate-600">
+        <div className="flex justify-between">
+          <span>Subtotal</span>
+          <span>{formatMinorAmount(order.subtotal, order.currencyCode)}</span>
+        </div>
+        {order.discountTotal > 0 && (
+          <div className="flex justify-between text-emerald-700">
+            <span>Discount</span>
+            <span>-{formatMinorAmount(order.discountTotal, order.currencyCode)}</span>
+          </div>
+        )}
+        <div className="flex justify-between">
+          <span>Shipping</span>
+          <span>{formatMinorAmount(order.shippingTotal, order.currencyCode)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span>Tax</span>
+          <span>{formatMinorAmount(order.taxTotal, order.currencyCode)}</span>
+        </div>
+        <div className="flex justify-between pt-2 text-sm font-semibold text-slate-900">
+          <span>Total</span>
+          <span>{formatMinorAmount(order.total, order.currencyCode)}</span>
+        </div>
+        {refundedTotal > 0 && (
+          <>
+            <div className="flex justify-between text-rose-700">
+              <span>Refunded</span>
+              <span>-{formatMinorAmount(refundedTotal, order.currencyCode)}</span>
+            </div>
+            <div className="flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-900">
+              <span>Net Total</span>
+              <span>{formatMinorAmount(netTotal, order.currencyCode)}</span>
+            </div>
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function OrderShippingAddressCard({
+  address,
+}: {
+  address: {
+    address1: string;
+    address2?: string | null;
+    city: string;
+    postalCode?: string | null;
+    countryCode: string;
+  } | null;
+}) {
+  return (
+    <Card className="space-y-2">
+      <h2 className="text-sm font-semibold text-slate-900">Shipping Address</h2>
+      {address ? (
+        <div className="text-xs leading-relaxed text-slate-600">
+          <p>{address.address1}</p>
+          {address.address2 && <p>{address.address2}</p>}
+          <p>
+            {address.city}
+            {address.postalCode ? `, ${address.postalCode}` : ""}
+          </p>
+          <p className="uppercase">{address.countryCode}</p>
+        </div>
+      ) : (
+        <p className="text-xs text-slate-400">No shipping address recorded.</p>
+      )}
+    </Card>
+  );
+}
+
+function computeOrderTotals(order: {
+  total: number;
+  paymentCollections?: Array<{ capturedAmount: number; refundedAmount: number }>;
+}) {
+  const paymentCollections = order.paymentCollections ?? [];
+  const capturedTotal = paymentCollections.reduce((sum, col) => sum + col.capturedAmount, 0);
+  const refundedTotal = paymentCollections.reduce((sum, col) => sum + col.refundedAmount, 0);
+
+  return {
+    capturedTotal,
+    refundedTotal,
+    remainingRefundable: Math.max(0, capturedTotal - refundedTotal),
+    netTotal: Math.max(0, order.total - refundedTotal),
+  };
+}
+
+function resolveOrderOverlayState(activeOverlay: OrderOverlay | null | undefined) {
+  return {
+    isInvoiceOpen: activeOverlay?.kind === "invoice",
+    isRefundOpen: activeOverlay?.kind === "refund",
+    isFulfillOpen: activeOverlay?.kind === "fulfill",
+    isReturnOpen: activeOverlay?.kind === "return",
+    receivingReturn: activeOverlay?.kind === "receive-return" ? activeOverlay.orderReturn : null,
+    shippingTarget: activeOverlay?.kind === "ship" ? activeOverlay.fulfillment : null,
+  };
+}
+
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const canWrite = useCanPermission("orders:write");
@@ -72,13 +221,14 @@ export function OrderDetailPage() {
   const overlay = useDisclosure<OrderOverlay>();
 
   const activeOverlay = overlay.data;
-  const isInvoiceOpen = activeOverlay?.kind === "invoice";
-  const isRefundOpen = activeOverlay?.kind === "refund";
-  const isFulfillOpen = activeOverlay?.kind === "fulfill";
-  const isReturnOpen = activeOverlay?.kind === "return";
-  const receivingReturn =
-    activeOverlay?.kind === "receive-return" ? activeOverlay.orderReturn : null;
-  const shippingTarget = activeOverlay?.kind === "ship" ? activeOverlay.fulfillment : null;
+  const {
+    isInvoiceOpen,
+    isRefundOpen,
+    isFulfillOpen,
+    isReturnOpen,
+    receivingReturn,
+    shippingTarget,
+  } = resolveOrderOverlayState(activeOverlay);
 
   const { data, isLoading, error, refetch } = useOrderDetail(id);
   const storeQuery = useStoreSettings({ enabled: canSettings });
@@ -120,11 +270,7 @@ export function OrderDetailPage() {
   }
 
   const fulfillments = order.fulfillments ?? [];
-  const paymentCollections = order.paymentCollections ?? [];
-  const capturedTotal = paymentCollections.reduce((sum, col) => sum + col.capturedAmount, 0);
-  const refundedTotal = paymentCollections.reduce((sum, col) => sum + col.refundedAmount, 0);
-  const remainingRefundable = Math.max(0, capturedTotal - refundedTotal);
-  const netTotal = Math.max(0, order.total - refundedTotal);
+  const { refundedTotal, remainingRefundable, netTotal } = computeOrderTotals(order);
   const returnableLines = computeReturnableLines(order);
   const canCancelOrder = canWrite && isOrderCancelable(order);
   const defaultWarehouseId = fulfillments.find((f) => f.locationId)?.locationId ?? null;
@@ -184,67 +330,7 @@ export function OrderDetailPage() {
         <PluginSlot name="order.details.before" context={{ orderId: order.id, order }} />
         <PluginSlot name="order.details.side.before" context={{ orderId: order.id, order }} />
 
-        <Card className="space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">Summary</h2>
-          <div className="divide-y divide-slate-100">
-            {order.items.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                <div className="min-w-0">
-                  <p className="break-words font-medium text-slate-900">{item.title}</p>
-                  <p className="break-words text-xs text-slate-500">
-                    {item.variantTitle ?? "Standard"} {item.sku ? `· ${item.sku}` : ""} · Fulfilled{" "}
-                    {item.fulfilledQuantity}/{item.quantity}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="text-xs text-slate-500">
-                    {formatMinorAmount(item.unitPrice, order.currencyCode)} × {item.quantity}
-                  </p>
-                  <p className="font-semibold text-slate-900">
-                    {formatMinorAmount(item.subtotal, order.currencyCode)}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-1.5 border-t border-slate-100 pt-4 text-xs text-slate-600">
-            <div className="flex justify-between">
-              <span>Subtotal</span>
-              <span>{formatMinorAmount(order.subtotal, order.currencyCode)}</span>
-            </div>
-            {order.discountTotal > 0 && (
-              <div className="flex justify-between text-emerald-700">
-                <span>Discount</span>
-                <span>-{formatMinorAmount(order.discountTotal, order.currencyCode)}</span>
-              </div>
-            )}
-            <div className="flex justify-between">
-              <span>Shipping</span>
-              <span>{formatMinorAmount(order.shippingTotal, order.currencyCode)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Tax</span>
-              <span>{formatMinorAmount(order.taxTotal, order.currencyCode)}</span>
-            </div>
-            <div className="flex justify-between pt-2 text-sm font-semibold text-slate-900">
-              <span>Total</span>
-              <span>{formatMinorAmount(order.total, order.currencyCode)}</span>
-            </div>
-            {refundedTotal > 0 && (
-              <>
-                <div className="flex justify-between text-rose-700">
-                  <span>Refunded</span>
-                  <span>-{formatMinorAmount(refundedTotal, order.currencyCode)}</span>
-                </div>
-                <div className="flex justify-between border-t border-slate-100 pt-2 text-sm font-semibold text-slate-900">
-                  <span>Net Total</span>
-                  <span>{formatMinorAmount(netTotal, order.currencyCode)}</span>
-                </div>
-              </>
-            )}
-          </div>
-        </Card>
+        <OrderSummaryCard order={order} refundedTotal={refundedTotal} netTotal={netTotal} />
 
         <Card className="space-y-3">
           <h2 className="text-sm font-semibold text-slate-900">Customer</h2>
@@ -255,22 +341,7 @@ export function OrderDetailPage() {
           </div>
         </Card>
 
-        <Card className="space-y-2">
-          <h2 className="text-sm font-semibold text-slate-900">Shipping Address</h2>
-          {order.shippingAddress ? (
-            <div className="text-xs leading-relaxed text-slate-600">
-              <p>{order.shippingAddress.address1}</p>
-              {order.shippingAddress.address2 && <p>{order.shippingAddress.address2}</p>}
-              <p>
-                {order.shippingAddress.city}
-                {order.shippingAddress.postalCode ? `, ${order.shippingAddress.postalCode}` : ""}
-              </p>
-              <p className="uppercase">{order.shippingAddress.countryCode}</p>
-            </div>
-          ) : (
-            <p className="text-xs text-slate-400">No shipping address recorded.</p>
-          )}
-        </Card>
+        <OrderShippingAddressCard address={order.shippingAddress ?? null} />
 
         <OrderPaymentCard
           order={order}

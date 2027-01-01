@@ -138,6 +138,59 @@ export function createProductExtensionsRouter(deps: {
     });
   });
 
+  interface CsvHeaderIndices {
+    title: number;
+    handle: number;
+    status: number;
+    variant: number;
+    sku: number;
+    price: number;
+  }
+
+  const ALLOWED_CSV_STATUSES = new Set(["published", "proposed", "rejected"]);
+
+  function readCsvCell(cols: string[], index: number, fallback = ""): string {
+    return index >= 0 ? (cols[index] ?? fallback) : fallback;
+  }
+
+  function parseCsvProductRow(
+    line: string,
+    rowIndex: number,
+    indices: CsvHeaderIndices,
+    currencyCode: string,
+  ) {
+    const cols = line.split(",").map((col) => col.trim().replace(/^"|"$/g, ""));
+    const title = readCsvCell(cols, indices.title);
+
+    if (!title) {
+      return null;
+    }
+
+    const handle =
+      readCsvCell(cols, indices.handle) ||
+      `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${rowIndex}`;
+    const rawStatus = readCsvCell(cols, indices.status, "draft");
+    const status = (ALLOWED_CSV_STATUSES.has(rawStatus) ? rawStatus : "draft") as
+      | "draft"
+      | "proposed"
+      | "published"
+      | "rejected";
+    const variantTitle = readCsvCell(cols, indices.variant) || "Default";
+    const sku = readCsvCell(cols, indices.sku) || undefined;
+    const amount = Number(readCsvCell(cols, indices.price, "0"));
+    const prices =
+      Number.isFinite(amount) && amount > 0
+        ? [{ currencyCode: currencyCode.toLowerCase(), amount: Math.round(amount) }]
+        : [];
+
+    return {
+      title,
+      handle,
+      status,
+      variants: [{ title: variantTitle, sku, prices }],
+    };
+  }
+
   // Bulk CSV Import (columns: title,handle,status,variant_title,sku,price)
   router.post("/import/csv", requirePermission(deps.rbac, "products:write"), async (c) => {
     const body = await parseJsonBody(c, importCsvSchema);
@@ -163,14 +216,16 @@ export function createProductExtensionsRouter(deps: {
     }
 
     const headers = lines[0]!.split(",").map((h) => h.trim().toLowerCase());
-    const idxTitle = headers.indexOf("title");
-    const idxHandle = headers.indexOf("handle");
-    const idxStatus = headers.indexOf("status");
-    const idxVariant = headers.indexOf("variant_title");
-    const idxSku = headers.indexOf("sku");
-    const idxPrice = headers.indexOf("price");
+    const indices: CsvHeaderIndices = {
+      title: headers.indexOf("title"),
+      handle: headers.indexOf("handle"),
+      status: headers.indexOf("status"),
+      variant: headers.indexOf("variant_title"),
+      sku: headers.indexOf("sku"),
+      price: headers.indexOf("price"),
+    };
 
-    if (idxTitle === -1) {
+    if (indices.title === -1) {
       throw new ZayHttpError(400, "INVALID_CSV", 'CSV header must include "title"');
     }
 
@@ -178,41 +233,14 @@ export function createProductExtensionsRouter(deps: {
     const errors: Array<{ row: number; message: string }> = [];
 
     for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i]!.split(",").map((col) => col.trim().replace(/^"|"$/g, ""));
-      const title = cols[idxTitle];
+      const payload = parseCsvProductRow(lines[i]!, i, indices, body.currencyCode);
 
-      if (!title) {
+      if (!payload) {
         continue;
       }
 
-      const handle =
-        (idxHandle >= 0 ? cols[idxHandle] : "") ||
-        `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${i}`;
-      const rawStatus = idxStatus >= 0 ? cols[idxStatus] : "draft";
-      const status =
-        rawStatus === "published" || rawStatus === "proposed" || rawStatus === "rejected"
-          ? rawStatus
-          : "draft";
-      const variantTitle = (idxVariant >= 0 ? cols[idxVariant] : "") || "Default";
-      const sku = idxSku >= 0 && cols[idxSku] ? cols[idxSku] : undefined;
-      const amount = idxPrice >= 0 ? Number(cols[idxPrice] ?? "0") : 0;
-
       try {
-        const res = await deps.workflows.execute(deps.createProductsWorkflow, {
-          title,
-          handle,
-          status,
-          variants: [
-            {
-              title: variantTitle,
-              sku,
-              prices:
-                Number.isFinite(amount) && amount > 0
-                  ? [{ currencyCode: body.currencyCode.toLowerCase(), amount: Math.round(amount) }]
-                  : [],
-            },
-          ],
-        });
+        const res = await deps.workflows.execute(deps.createProductsWorkflow, payload);
         created.push(res.output.product.id);
       } catch (err) {
         errors.push({

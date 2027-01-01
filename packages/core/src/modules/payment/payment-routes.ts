@@ -111,6 +111,111 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
     });
   });
 
+  const PAID_STATUSES = new Set([
+    "captured",
+    "partially_captured",
+    "refunded",
+    "partially_refunded",
+  ]);
+  const SHIPPED_STATUSES = new Set(["shipped", "delivered", "fulfilled"]);
+
+  async function reconcileFailedWebhookOrder(
+    orderId: string,
+    order: {
+      status: string;
+      paymentStatus: string;
+      fulfillmentStatus: string;
+      metadata?: Record<string, unknown> | null;
+    },
+    providerId: string,
+    result: Awaited<ReturnType<PaymentService["reconcileWebhookEvent"]>>,
+  ): Promise<void> {
+    if (
+      !result.collection ||
+      PAID_STATUSES.has(result.collection.status) ||
+      order.status === "canceled" ||
+      order.status === "completed" ||
+      PAID_STATUSES.has(order.paymentStatus) ||
+      SHIPPED_STATUSES.has(order.fulfillmentStatus)
+    ) {
+      return;
+    }
+
+    await orderService.updateStatuses(orderId, {
+      status: "canceled",
+      paymentStatus: result.collection.status,
+    });
+    await orderService
+      .addEvent(orderId, {
+        type: "order.payment_failed",
+        message: `Payment ${result.event} via ${providerId} webhook`,
+        metadata: { paymentId: result.paymentId },
+      })
+      .catch((err) => logNonCriticalError("payment:routes", err));
+
+    const resIds = Array.isArray(order.metadata?.reservationIds)
+      ? (order.metadata.reservationIds as string[])
+      : [];
+
+    for (const resId of resIds) {
+      await inventoryService.deleteReservation(resId).catch((err) => {
+        zayLogger.error(
+          `[zay:payment] Failed to release reservation "${resId}" after webhook ${result.event}:`,
+          err instanceof Error ? err.message : String(err),
+        );
+      });
+    }
+
+    await events.emit("order.payment_failed", {
+      orderId,
+      paymentId: result.paymentId,
+      reason: `webhook:${result.event}`,
+    });
+  }
+
+  async function reconcileWebhookLinkedOrders(
+    providerId: string,
+    result: Awaited<ReturnType<PaymentService["reconcileWebhookEvent"]>>,
+  ): Promise<void> {
+    if (!result.handled || !result.applied || !result.paymentCollectionId || !result.collection) {
+      return;
+    }
+
+    const { map } = await linkRegistry.findLinkedIds("payment_collection", "order", [
+      result.paymentCollectionId,
+    ]);
+    const orderIds = map.get(result.paymentCollectionId) ?? [];
+    const linkedOrders = orderIds.length > 0 ? await orderService.findByIds(orderIds) : [];
+    const orderById = new Map(linkedOrders.map((o) => [o.id, o]));
+
+    for (const orderId of orderIds) {
+      const order = orderById.get(orderId);
+
+      if (!order) {
+        continue;
+      }
+
+      if (result.event === "failed" || result.event === "canceled") {
+        await reconcileFailedWebhookOrder(orderId, order, providerId, result);
+        continue;
+      }
+
+      await orderService.updateStatuses(orderId, {
+        paymentStatus: result.collection.status,
+      });
+
+      if (result.event === "captured") {
+        await orderService
+          .addEvent(orderId, {
+            type: "payment.captured",
+            message: `Payment captured via ${providerId} webhook`,
+            metadata: { paymentId: result.paymentId },
+          })
+          .catch((err) => logNonCriticalError("payment:routes", err));
+      }
+    }
+  }
+
   router.post("/webhooks/payments/:providerId", async (c) => {
     const providerId = c.req.param("providerId");
     const rawBody = await c.req.text();
@@ -120,88 +225,7 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
     });
 
     const result = await paymentService.reconcileWebhookEvent(providerId, rawBody, headers);
-
-    if (result.handled && result.applied && result.paymentCollectionId && result.collection) {
-      const { map } = await linkRegistry.findLinkedIds("payment_collection", "order", [
-        result.paymentCollectionId,
-      ]);
-      const orderIds = map.get(result.paymentCollectionId) ?? [];
-      const linkedOrders = orderIds.length > 0 ? await orderService.findByIds(orderIds) : [];
-      const orderById = new Map(linkedOrders.map((o) => [o.id, o]));
-
-      for (const orderId of orderIds) {
-        const order = orderById.get(orderId);
-
-        if (!order) {
-          continue;
-        }
-
-        if (result.event === "failed" || result.event === "canceled") {
-          const isCollectionNonPaid =
-            result.collection.status !== "captured" &&
-            result.collection.status !== "partially_captured" &&
-            result.collection.status !== "refunded" &&
-            result.collection.status !== "partially_refunded";
-          const canCancelOrder =
-            order.status !== "canceled" &&
-            order.status !== "completed" &&
-            order.paymentStatus !== "captured" &&
-            order.paymentStatus !== "partially_captured" &&
-            order.paymentStatus !== "refunded" &&
-            order.paymentStatus !== "partially_refunded" &&
-            order.fulfillmentStatus !== "shipped" &&
-            order.fulfillmentStatus !== "delivered" &&
-            order.fulfillmentStatus !== "fulfilled";
-
-          if (isCollectionNonPaid && canCancelOrder) {
-            await orderService.updateStatuses(orderId, {
-              status: "canceled",
-              paymentStatus: result.collection.status,
-            });
-            await orderService
-              .addEvent(orderId, {
-                type: "order.payment_failed",
-                message: `Payment ${result.event} via ${providerId} webhook`,
-                metadata: { paymentId: result.paymentId },
-              })
-              .catch((err) => logNonCriticalError("payment:routes", err));
-
-            const resIds = Array.isArray(order.metadata?.reservationIds)
-              ? (order.metadata.reservationIds as string[])
-              : [];
-
-            for (const resId of resIds) {
-              await inventoryService.deleteReservation(resId).catch((err) => {
-                zayLogger.error(
-                  `[zay:payment] Failed to release reservation "${resId}" after webhook ${result.event}:`,
-                  err instanceof Error ? err.message : String(err),
-                );
-              });
-            }
-
-            await events.emit("order.payment_failed", {
-              orderId,
-              paymentId: result.paymentId,
-              reason: `webhook:${result.event}`,
-            });
-          }
-        } else {
-          await orderService.updateStatuses(orderId, {
-            paymentStatus: result.collection.status,
-          });
-
-          if (result.event === "captured") {
-            await orderService
-              .addEvent(orderId, {
-                type: "payment.captured",
-                message: `Payment captured via ${providerId} webhook`,
-                metadata: { paymentId: result.paymentId },
-              })
-              .catch((err) => logNonCriticalError("payment:routes", err));
-          }
-        }
-      }
-    }
+    await reconcileWebhookLinkedOrders(providerId, result);
 
     if (!result.handled && result.reason) {
       zayLogger.warn("[zay:payment] Payment webhook not handled", {

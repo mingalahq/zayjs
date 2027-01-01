@@ -158,6 +158,53 @@ export class PostgresAuditLogRepository implements AuditLogRepository {
   }
 }
 
+function matchesAuditLogFilter(
+  entry: AuditLogDTO,
+  params: ListAuditLogsParams,
+  qLower: string,
+  afterMs: number,
+  beforeMs: number,
+): boolean {
+  if (params.resourceType && entry.resourceType !== params.resourceType) {
+    return false;
+  }
+
+  if (params.resourceId && entry.resourceId !== params.resourceId) {
+    return false;
+  }
+
+  if (params.actorId && entry.actorId !== params.actorId) {
+    return false;
+  }
+
+  if (params.action && entry.action !== params.action) {
+    return false;
+  }
+
+  const createdMs = Date.parse(entry.createdAt);
+
+  if (!Number.isNaN(afterMs) && createdMs < afterMs) {
+    return false;
+  }
+
+  if (!Number.isNaN(beforeMs) && createdMs > beforeMs) {
+    return false;
+  }
+
+  if (qLower.length === 0) {
+    return true;
+  }
+
+  const haystacks = [
+    entry.action,
+    entry.actorEmail ?? "",
+    entry.resourceId,
+    entry.resourceLabel ?? "",
+  ];
+
+  return haystacks.some((v) => v.toLowerCase().includes(qLower));
+}
+
 export class InMemoryAuditLogRepository implements AuditLogRepository {
   private readonly rows: AuditLogDTO[] = [];
 
@@ -191,48 +238,9 @@ export class InMemoryAuditLogRepository implements AuditLogRepository {
     const afterMs = params.createdAfter ? Date.parse(params.createdAfter) : Number.NaN;
     const beforeMs = params.createdBefore ? Date.parse(params.createdBefore) : Number.NaN;
 
-    const filtered = this.rows.filter((entry) => {
-      if (params.resourceType && entry.resourceType !== params.resourceType) {
-        return false;
-      }
-
-      if (params.resourceId && entry.resourceId !== params.resourceId) {
-        return false;
-      }
-
-      if (params.actorId && entry.actorId !== params.actorId) {
-        return false;
-      }
-
-      if (params.action && entry.action !== params.action) {
-        return false;
-      }
-
-      const createdMs = Date.parse(entry.createdAt);
-
-      if (!Number.isNaN(afterMs) && createdMs < afterMs) {
-        return false;
-      }
-
-      if (!Number.isNaN(beforeMs) && createdMs > beforeMs) {
-        return false;
-      }
-
-      if (qLower.length > 0) {
-        const haystacks = [
-          entry.action,
-          entry.actorEmail ?? "",
-          entry.resourceId,
-          entry.resourceLabel ?? "",
-        ];
-
-        if (!haystacks.some((v) => v.toLowerCase().includes(qLower))) {
-          return false;
-        }
-      }
-
-      return true;
-    });
+    const filtered = this.rows.filter((entry) =>
+      matchesAuditLogFilter(entry, params, qLower, afterMs, beforeMs),
+    );
 
     return {
       items: filtered.slice(offset, offset + limit),

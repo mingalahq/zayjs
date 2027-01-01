@@ -206,6 +206,42 @@ function parseConfiguredCorsOrigins(
   return parseOriginList(rawCorsOrigins);
 }
 
+function resolveAuthConfig(
+  rawEnv: Record<string, string | undefined>,
+  port: number,
+  isProduction: boolean,
+): { authBaseUrl: string; hasExplicitAuthUrl: boolean; authSecret: string } {
+  const explicitAuthUrl = rawEnv.AUTH_URL?.trim();
+  let normalizedAuthUrl = "";
+
+  if (explicitAuthUrl) {
+    normalizedAuthUrl = normalizeOrigin(explicitAuthUrl);
+
+    if (!normalizedAuthUrl) {
+      throw new ConfigValidationError(
+        "[zay:config] AUTH_URL must be a valid http(s) origin without path, query, or credentials.",
+        "AUTH_URL",
+      );
+    }
+  }
+
+  const authBaseUrl = normalizedAuthUrl || buildOriginUrl(port);
+  const explicitAuthSecret = rawEnv.AUTH_SECRET?.trim();
+  const authSecret = explicitAuthSecret || DEFAULTS.authSecret;
+
+  if (
+    isProduction &&
+    (!explicitAuthSecret || authSecret === DEFAULTS.authSecret || authSecret.length < 32)
+  ) {
+    throw new ConfigValidationError(
+      "[zay:config] AUTH_SECRET must be set to a strong secret (>= 32 chars) in production.",
+      "AUTH_SECRET",
+    );
+  }
+
+  return { authBaseUrl, hasExplicitAuthUrl: Boolean(normalizedAuthUrl), authSecret };
+}
+
 /**
  * Parses and normalizes server/CLI environment variables with centralized defaults
  * and production security validation.
@@ -250,34 +286,11 @@ export function loadEnv(
   const workerMode = parseWorkerMode(rawEnv.WORKER_MODE);
   const persistence = "postgres" as const;
   const storageDir = rawEnv.STORAGE_DIR?.trim() || DEFAULTS.storageDir;
-
-  const explicitAuthUrl = rawEnv.AUTH_URL?.trim();
-  let normalizedAuthUrl = "";
-
-  if (explicitAuthUrl) {
-    normalizedAuthUrl = normalizeOrigin(explicitAuthUrl);
-
-    if (!normalizedAuthUrl) {
-      throw new ConfigValidationError(
-        "[zay:config] AUTH_URL must be a valid http(s) origin without path, query, or credentials.",
-        "AUTH_URL",
-      );
-    }
-  }
-
-  const authBaseUrl = normalizedAuthUrl || buildOriginUrl(port);
-  const explicitAuthSecret = rawEnv.AUTH_SECRET?.trim();
-  const authSecret = explicitAuthSecret || DEFAULTS.authSecret;
-
-  if (
-    isProduction &&
-    (!explicitAuthSecret || authSecret === DEFAULTS.authSecret || authSecret.length < 32)
-  ) {
-    throw new ConfigValidationError(
-      "[zay:config] AUTH_SECRET must be set to a strong secret (>= 32 chars) in production.",
-      "AUTH_SECRET",
-    );
-  }
+  const { authBaseUrl, hasExplicitAuthUrl, authSecret } = resolveAuthConfig(
+    rawEnv,
+    port,
+    isProduction,
+  );
 
   const extraOrigins = parseConfiguredCorsOrigins(rawEnv.CORS_ORIGINS, isProduction);
   let corsOrigins: string[];
@@ -324,7 +337,7 @@ export function loadEnv(
     persistence,
     storageDir,
     authBaseUrl,
-    hasExplicitAuthUrl: Boolean(normalizedAuthUrl),
+    hasExplicitAuthUrl,
     authSecret,
     corsOrigins,
     trustedOrigins,

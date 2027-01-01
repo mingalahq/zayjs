@@ -5,6 +5,7 @@ import type {
   OrderClaimDTO,
   OrderDTO,
   OrderExchangeAdditionalItemDTO,
+  WorkflowRunHelper,
 } from "@zay/types";
 import { logNonCriticalError } from "#kernel/logger";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
@@ -148,6 +149,172 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
     },
   );
 
+  function countAlreadyClaimedByItem(existingClaims: OrderClaimDTO[]): Map<string, number> {
+    const counts = new Map<string, number>();
+
+    for (const claim of existingClaims) {
+      if (claim.status === "canceled") {
+        continue;
+      }
+
+      for (const item of claim.claimItems) {
+        counts.set(item.orderItemId, (counts.get(item.orderItemId) ?? 0) + item.quantity);
+      }
+    }
+
+    return counts;
+  }
+
+  function validateClaimItems(
+    order: OrderDTO,
+    claimItems: CreateOrderClaimInput["claimItems"],
+    alreadyClaimedByItem: Map<string, number>,
+  ) {
+    let computedValue = 0;
+    const fallbackReplacementInputs: Array<{
+      variantId: string;
+      productId: string;
+      title: string;
+      variantTitle: string | null;
+      sku: string | null;
+      unitPrice: number;
+      quantity: number;
+    }> = [];
+
+    for (const item of claimItems) {
+      const line = order.items.find((i) => i.id === item.orderItemId);
+
+      if (!line) {
+        throw new Error(`Order item "${item.orderItemId}" not found`);
+      }
+
+      const previouslyClaimed = alreadyClaimedByItem.get(item.orderItemId) ?? 0;
+
+      if (previouslyClaimed + item.quantity > line.quantity) {
+        throw new Error(
+          `Claim quantity ${item.quantity} exceeds remaining claimable quantity ${line.quantity - previouslyClaimed} for "${line.title}"`,
+        );
+      }
+
+      alreadyClaimedByItem.set(item.orderItemId, previouslyClaimed + item.quantity);
+      computedValue += line.unitPrice * item.quantity;
+      fallbackReplacementInputs.push({
+        variantId: line.variantId,
+        productId: line.productId,
+        title: line.title,
+        variantTitle: line.variantTitle,
+        sku: line.sku,
+        unitPrice: line.unitPrice,
+        quantity: item.quantity,
+      });
+    }
+
+    return { computedValue, fallbackReplacementInputs };
+  }
+
+  function resolveClaimRefundAmount(
+    requestedAmount: number | undefined,
+    computedValue: number,
+    orderTotal: number,
+  ): number {
+    if (requestedAmount !== undefined && requestedAmount < 0) {
+      throw new Error("Claim refund amount cannot be negative");
+    }
+
+    const baseAmount = requestedAmount !== undefined ? requestedAmount : computedValue;
+    return Math.min(baseAmount, orderTotal);
+  }
+
+  async function prepareClaimReplacement(
+    order: OrderDTO,
+    input: CreateOrderClaimInput & { orderId: string; actor?: string | null },
+    fallbackReplacementInputs: Array<{
+      variantId: string;
+      productId: string;
+      title: string;
+      variantTitle: string | null;
+      sku: string | null;
+      unitPrice: number;
+      quantity: number;
+    }>,
+    helper: WorkflowRunHelper,
+  ): Promise<{
+    replacementItems: OrderExchangeAdditionalItemDTO[];
+    fulfillment: FulfillmentDTO | null;
+    reservationIds: string[];
+  }> {
+    const replacementItems =
+      input.additionalItems && input.additionalItems.length > 0
+        ? await resolveAdditionalItems(input.additionalItems, order, deps)
+        : fallbackReplacementInputs.map((i) => ({ ...i, locationId: null }));
+
+    const orderedLocations = await resolvePrioritizedLocationIds({
+      salesChannelId: order.salesChannelId,
+      linkRegistry: deps.linkRegistry,
+      stockLocationService: deps.stockLocationService,
+    });
+    const reservationRequests = await buildAtomicAllocationRequests({
+      items: replacementItems.map((item, idx) => ({
+        variantId: item.variantId,
+        quantity: item.quantity,
+        lineItemId: `clm_item_${idx}_${item.variantId}`,
+        locationId: item.locationId,
+      })),
+      orderedLocationIds: orderedLocations,
+      linkRegistry: deps.linkRegistry,
+      productService: deps.productService,
+      explicitLocationId: input.locationId,
+      description: `Claim replacement for Order ${order.id}`,
+    });
+
+    const reservations =
+      reservationRequests.length > 0 ? await helper.runStep(reserveStep, reservationRequests) : [];
+    const reservationIds = reservations.map((r: { id: string }) => r.id);
+
+    let fulfillment: FulfillmentDTO | null = null;
+
+    if (input.autoFulfillReplacement ?? true) {
+      fulfillment = await helper.runStep(replacementFulfillmentStep, {
+        order,
+        items: replacementItems,
+        locationId: input.locationId ?? reservations[0]?.locationId ?? orderedLocations[0] ?? null,
+        providerId: input.fulfillmentProviderId ?? "flat-rate",
+      });
+    }
+
+    return { replacementItems, fulfillment, reservationIds };
+  }
+
+  async function applyClaimRefundIfNeeded(
+    order: OrderDTO,
+    claim: OrderClaimDTO,
+    input: CreateOrderClaimInput & { orderId: string; actor?: string | null },
+    refundAmount: number,
+    helper: WorkflowRunHelper,
+  ): Promise<OrderClaimDTO> {
+    if (input.type !== "refund" || refundAmount <= 0) {
+      return claim;
+    }
+
+    const refundResult = await helper.runStep(refundClaimStep, {
+      orderId: order.id,
+      claimId: claim.id,
+      refundAmount,
+      paymentId: input.paymentId,
+      reason: input.note ?? `Order claim (${input.claimItems[0]?.reason ?? "refund"})`,
+    });
+
+    if (refundResult.claim) {
+      return refundResult.claim;
+    }
+
+    if (refundResult.refundId) {
+      return { ...claim, status: "resolved", refundId: refundResult.refundId };
+    }
+
+    return claim;
+  }
+
   return createWorkflow(
     "createOrderClaim",
     async (
@@ -165,60 +332,12 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
       }
 
       const existingClaims = await deps.orderLifecycleRepo.listClaims(order.id);
-      const alreadyClaimedByItem = new Map<string, number>();
-
-      for (const claim of existingClaims) {
-        if (claim.status === "canceled") {
-          continue;
-        }
-
-        for (const ci of claim.claimItems) {
-          alreadyClaimedByItem.set(
-            ci.orderItemId,
-            (alreadyClaimedByItem.get(ci.orderItemId) ?? 0) + ci.quantity,
-          );
-        }
-      }
-
-      let computedValue = 0;
-      const fallbackReplacementInputs: Array<{
-        variantId: string;
-        productId: string;
-        title: string;
-        variantTitle: string | null;
-        sku: string | null;
-        unitPrice: number;
-        quantity: number;
-      }> = [];
-
-      for (const ci of input.claimItems) {
-        const line = order.items.find((i) => i.id === ci.orderItemId);
-
-        if (!line) {
-          throw new Error(`Order item "${ci.orderItemId}" not found`);
-        }
-
-        const previouslyClaimed = alreadyClaimedByItem.get(ci.orderItemId) ?? 0;
-
-        if (previouslyClaimed + ci.quantity > line.quantity) {
-          throw new Error(
-            `Claim quantity ${ci.quantity} exceeds remaining claimable quantity ${line.quantity - previouslyClaimed} for "${line.title}"`,
-          );
-        }
-
-        alreadyClaimedByItem.set(ci.orderItemId, previouslyClaimed + ci.quantity);
-
-        computedValue += line.unitPrice * ci.quantity;
-        fallbackReplacementInputs.push({
-          variantId: line.variantId,
-          productId: line.productId,
-          title: line.title,
-          variantTitle: line.variantTitle,
-          sku: line.sku,
-          unitPrice: line.unitPrice,
-          quantity: ci.quantity,
-        });
-      }
+      const alreadyClaimedByItem = countAlreadyClaimedByItem(existingClaims);
+      const { computedValue, fallbackReplacementInputs } = validateClaimItems(
+        order,
+        input.claimItems,
+        alreadyClaimedByItem,
+      );
 
       let refundAmount = 0;
       let replacementItems: OrderExchangeAdditionalItemDTO[] = [];
@@ -226,54 +345,17 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
       let reservationIds: string[] = [];
 
       if (input.type === "refund") {
-        if (input.refundAmount !== undefined && input.refundAmount < 0) {
-          throw new Error("Claim refund amount cannot be negative");
-        }
-
-        refundAmount =
-          input.refundAmount !== undefined
-            ? Math.min(input.refundAmount, order.total)
-            : Math.min(computedValue, order.total);
+        refundAmount = resolveClaimRefundAmount(input.refundAmount, computedValue, order.total);
       } else {
-        replacementItems =
-          input.additionalItems && input.additionalItems.length > 0
-            ? await resolveAdditionalItems(input.additionalItems, order, deps)
-            : fallbackReplacementInputs.map((i) => ({ ...i, locationId: null }));
-
-        const orderedLocations = await resolvePrioritizedLocationIds({
-          salesChannelId: order.salesChannelId,
-          linkRegistry: deps.linkRegistry,
-          stockLocationService: deps.stockLocationService,
-        });
-        const reservationRequests = await buildAtomicAllocationRequests({
-          items: replacementItems.map((item, idx) => ({
-            variantId: item.variantId,
-            quantity: item.quantity,
-            lineItemId: `clm_item_${idx}_${item.variantId}`,
-            locationId: item.locationId,
-          })),
-          orderedLocationIds: orderedLocations,
-          linkRegistry: deps.linkRegistry,
-          productService: deps.productService,
-          explicitLocationId: input.locationId,
-          description: `Claim replacement for Order ${order.id}`,
-        });
-
-        const reservations =
-          reservationRequests.length > 0
-            ? await helper.runStep(reserveStep, reservationRequests)
-            : [];
-        reservationIds = reservations.map((r) => r.id);
-
-        if (input.autoFulfillReplacement ?? true) {
-          fulfillment = await helper.runStep(replacementFulfillmentStep, {
-            order,
-            items: replacementItems,
-            locationId:
-              input.locationId ?? reservations[0]?.locationId ?? orderedLocations[0] ?? null,
-            providerId: input.fulfillmentProviderId ?? "flat-rate",
-          });
-        }
+        const replacement = await prepareClaimReplacement(
+          order,
+          input,
+          fallbackReplacementInputs,
+          helper,
+        );
+        replacementItems = replacement.replacementItems;
+        fulfillment = replacement.fulfillment;
+        reservationIds = replacement.reservationIds;
       }
 
       const initialStatus = input.type === "replace" && fulfillment !== null ? "resolved" : "open";
@@ -297,21 +379,7 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
         reservationIds,
       });
 
-      if (input.type === "refund" && refundAmount > 0) {
-        const refundResult = await helper.runStep(refundClaimStep, {
-          orderId: order.id,
-          claimId: claim.id,
-          refundAmount,
-          paymentId: input.paymentId,
-          reason: input.note ?? `Order claim (${input.claimItems[0]?.reason ?? "refund"})`,
-        });
-
-        if (refundResult.claim) {
-          claim = refundResult.claim;
-        } else if (refundResult.refundId) {
-          claim = { ...claim, status: "resolved", refundId: refundResult.refundId };
-        }
-      }
+      claim = await applyClaimRefundIfNeeded(order, claim, input, refundAmount, helper);
 
       await deps.orderService
         .addEvent(order.id, {

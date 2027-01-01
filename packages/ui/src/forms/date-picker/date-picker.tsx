@@ -64,6 +64,57 @@ const FOOTER_BUTTON_CLASSES =
 
 const DEFAULT_TIME: Pick<ParsedDateTime, "hours" | "minutes"> = { hours: 9, minutes: 0 };
 
+const MODE_LABELS: Record<
+  DatePickerMode,
+  { placeholder: string; triggerLabel: string; popupLabel: string }
+> = {
+  date: {
+    placeholder: "YYYY-MM-DD",
+    triggerLabel: "Open date picker",
+    popupLabel: "Choose date",
+  },
+  datetime: {
+    placeholder: "YYYY-MM-DD HH:mm",
+    triggerLabel: "Open date and time picker",
+    popupLabel: "Choose date and time",
+  },
+};
+
+function isAriaInvalidProp(invalid: boolean | undefined, ariaInvalid: unknown): boolean {
+  return Boolean(invalid || ariaInvalid === true || ariaInvalid === "true");
+}
+
+function toDayKeyOrNull(rawValue: string | undefined): string | null {
+  const parsedValue = parseDateValue(rawValue);
+
+  return parsedValue ? toDayKey(parsedValue.year, parsedValue.month, parsedValue.day) : null;
+}
+
+function isDayKeyOutOfRange(
+  dayKey: string,
+  minDayKey: string | null,
+  maxDayKey: string | null,
+): boolean {
+  return (minDayKey !== null && dayKey < minDayKey) || (maxDayKey !== null && dayKey > maxDayKey);
+}
+
+function resolveDefaultDay(
+  today: Pick<ParsedDateTime, "year" | "month" | "day">,
+  todayKey: string,
+  minDayKey: string | null,
+  maxDayKey: string | null,
+): Pick<ParsedDateTime, "year" | "month" | "day"> {
+  if (minDayKey !== null && todayKey < minDayKey) {
+    return parseDateValue(minDayKey) ?? today;
+  }
+
+  if (maxDayKey !== null && todayKey > maxDayKey) {
+    return parseDateValue(maxDayKey) ?? today;
+  }
+
+  return today;
+}
+
 export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function DatePicker(
   {
     mode = "date",
@@ -112,22 +163,12 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     }
   }, [parsed]);
 
-  const minDayKey = useMemo(() => {
-    const minParsed = parseDateValue(min);
-    return minParsed ? toDayKey(minParsed.year, minParsed.month, minParsed.day) : null;
-  }, [min]);
+  const minDayKey = useMemo(() => toDayKeyOrNull(min), [min]);
+  const maxDayKey = useMemo(() => toDayKeyOrNull(max), [max]);
 
-  const maxDayKey = useMemo(() => {
-    const maxParsed = parseDateValue(max);
-    return maxParsed ? toDayKey(maxParsed.year, maxParsed.month, maxParsed.day) : null;
-  }, [max]);
-
-  const isInvalid = Boolean(
-    invalid ||
-      ariaInvalid === true ||
-      ariaInvalid === "true" ||
-      (hasBlurred && isDateValueInvalid(currentValue, minDayKey, maxDayKey)),
-  );
+  const isInvalid =
+    isAriaInvalidProp(invalid, ariaInvalid) ||
+    (hasBlurred && isDateValueInvalid(currentValue, minDayKey, maxDayKey));
 
   const emitValue = (next: string) => {
     if (!isControlled) {
@@ -170,21 +211,8 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     closeIfDateMode();
   };
 
-  /** Today, or the nearest allowed day when today is outside the min/max bounds. */
-  const getDefaultDay = (): Pick<ParsedDateTime, "year" | "month" | "day"> => {
-    if (minDayKey !== null && todayKey < minDayKey) {
-      return parseDateValue(minDayKey) ?? today;
-    }
-
-    if (maxDayKey !== null && todayKey > maxDayKey) {
-      return parseDateValue(maxDayKey) ?? today;
-    }
-
-    return today;
-  };
-
   const updateTime = (hours: number, minutes: number) => {
-    const base = parsed ?? getDefaultDay();
+    const base = parsed ?? resolveDefaultDay(today, todayKey, minDayKey, maxDayKey);
     emitValue(
       formatDateValue(
         {
@@ -199,8 +227,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     );
   };
 
-  const isTodayOutOfRange =
-    (minDayKey !== null && todayKey < minDayKey) || (maxDayKey !== null && todayKey > maxDayKey);
+  const isTodayOutOfRange = isDayKeyOutOfRange(todayKey, minDayKey, maxDayKey);
 
   const setTodayOrNow = () => {
     if (isTodayOutOfRange) {
@@ -235,7 +262,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     onBlur?.(event);
   };
 
-  const defaultPlaceholder = mode === "datetime" ? "YYYY-MM-DD HH:mm" : "YYYY-MM-DD";
+  const modeLabels = MODE_LABELS[mode];
 
   return (
     <BasePopover.Root open={open} onOpenChange={(nextOpen) => !isLocked && setOpen(nextOpen)}>
@@ -245,7 +272,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
           type="text"
           value={currentValue}
           disabled={disabled}
-          placeholder={placeholder ?? defaultPlaceholder}
+          placeholder={placeholder ?? modeLabels.placeholder}
           readOnly={readOnly}
           onChange={(event) => {
             setHasBlurred(false);
@@ -277,7 +304,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
           <BasePopover.Trigger
             type="button"
             disabled={isLocked}
-            aria-label={mode === "datetime" ? "Open date and time picker" : "Open date picker"}
+            aria-label={modeLabels.triggerLabel}
             className={cn(NAV_BUTTON_CLASSES, "disabled:cursor-not-allowed disabled:opacity-40")}
           >
             <Calendar className="h-4 w-4" />
@@ -293,7 +320,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
           className="z-50 outline-none"
         >
           <BasePopover.Popup
-            aria-label={mode === "datetime" ? "Choose date and time" : "Choose date"}
+            aria-label={modeLabels.popupLabel}
             className="w-[296px] max-w-[calc(100vw-2rem)] rounded-2xl bg-[var(--zay-bg,#ffffff)] p-3.5 text-[var(--zay-fg,#0f172a)] shadow-xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none"
           >
             <div className="flex items-center justify-between gap-2 pb-2.5">

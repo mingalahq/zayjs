@@ -27,6 +27,33 @@ import { type RoleFormValues, roleFormSchema } from "../schemas/settings.schema"
 
 type RoleOverlay = { type: "create" } | { type: "edit"; role: RoleDefinition };
 
+function removePermissionFromSelection(
+  selectedPerms: readonly string[],
+  allPerms: ReadonlyArray<{ key: string }>,
+  permKey: string,
+): string[] {
+  const nextPerms = new Set<string>();
+
+  for (const current of selectedPerms) {
+    if (current === permKey) {
+      continue;
+    }
+
+    if (!hasPermissionMatch([current], permKey)) {
+      nextPerms.add(current);
+      continue;
+    }
+
+    for (const candidate of allPerms) {
+      if (candidate.key !== permKey && hasPermissionMatch([current], candidate.key)) {
+        nextPerms.add(candidate.key);
+      }
+    }
+  }
+
+  return Array.from(nextPerms);
+}
+
 export function RolesSettingsPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<RoleOverlay>();
@@ -95,26 +122,9 @@ export function RolesSettingsPage() {
       return;
     }
 
-    // Expand any wildcard permission that covers `permKey` into concrete sibling permissions
-    const nextPerms = new Set<string>();
-
-    for (const current of selectedPerms) {
-      if (current === permKey) {
-        continue;
-      }
-
-      if (hasPermissionMatch([current], permKey)) {
-        for (const candidate of allPerms) {
-          if (candidate.key !== permKey && hasPermissionMatch([current], candidate.key)) {
-            nextPerms.add(candidate.key);
-          }
-        }
-      } else {
-        nextPerms.add(current);
-      }
-    }
-
-    form.setValue("permissions", Array.from(nextPerms), { shouldDirty: true });
+    form.setValue("permissions", removePermissionFromSelection(selectedPerms, allPerms, permKey), {
+      shouldDirty: true,
+    });
   }
 
   const openOverlay = overlay.open;

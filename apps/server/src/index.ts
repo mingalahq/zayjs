@@ -100,6 +100,27 @@ function createRootApp(options: {
   return rootApp;
 }
 
+function warnIfInsecureProductionDb(dbUrl: string): void {
+  try {
+    const parsedDbUrl = new URL(dbUrl);
+    const isLocalDbHost =
+      parsedDbUrl.hostname === "localhost" ||
+      parsedDbUrl.hostname === "127.0.0.1" ||
+      parsedDbUrl.hostname === "::1";
+    const sslMode = parsedDbUrl.searchParams.get("sslmode")?.toLowerCase();
+    const isSecureSsl =
+      sslMode === "require" || sslMode === "verify-ca" || sslMode === "verify-full";
+
+    if (!isLocalDbHost && !isSecureSsl) {
+      zayLogger.warn(
+        "[zay:server] Production DATABASE_URL targets a remote host without sslmode=require or sslmode=verify-full.",
+      );
+    }
+  } catch {
+    // Ignore non-URL connection strings
+  }
+}
+
 async function bootstrap(): Promise<void> {
   const env = loadEnv();
   const dbUrl = zayConfig.database?.url ?? env.databaseUrl;
@@ -120,27 +141,7 @@ async function bootstrap(): Promise<void> {
   }
 
   if (env.isProduction) {
-    try {
-      const parsedDbUrl = new URL(dbUrl);
-      const isLocalDbHost =
-        parsedDbUrl.hostname === "localhost" ||
-        parsedDbUrl.hostname === "127.0.0.1" ||
-        parsedDbUrl.hostname === "::1";
-      const sslMode = parsedDbUrl.searchParams.get("sslmode")?.toLowerCase();
-
-      if (
-        !isLocalDbHost &&
-        sslMode !== "require" &&
-        sslMode !== "verify-ca" &&
-        sslMode !== "verify-full"
-      ) {
-        zayLogger.warn(
-          "[zay:server] Production DATABASE_URL targets a remote host without sslmode=require or sslmode=verify-full.",
-        );
-      }
-    } catch {
-      // Ignore non-URL connection strings
-    }
+    warnIfInsecureProductionDb(dbUrl);
   }
 
   const dbClient = createDbClient<Record<string, unknown>>(dbUrl, undefined, {

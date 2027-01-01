@@ -104,6 +104,89 @@ export function createDraftOrdersAdminRouter(deps: {
     return respond.created(c, { draft_order });
   });
 
+  async function reserveDraftOrderInventory(draft: DraftOrderDTO): Promise<string[]> {
+    if (!deps.inventoryService || !deps.stockLocationService) {
+      return [];
+    }
+
+    const variantLines = draft.items
+      .filter((item): item is typeof item & { variantId: string } => Boolean(item.variantId))
+      .map((item) => ({
+        variantId: item.variantId,
+        quantity: item.quantity,
+        lineItemId: item.id,
+      }));
+
+    if (variantLines.length === 0) {
+      return [];
+    }
+
+    try {
+      const orderedLocationIds = await resolvePrioritizedLocationIds({
+        salesChannelId: draft.salesChannelId,
+        linkRegistry: deps.linkRegistry,
+        stockLocationService: deps.stockLocationService,
+      });
+      const allocationReqs = await buildAtomicAllocationRequests({
+        items: variantLines,
+        orderedLocationIds,
+        linkRegistry: deps.linkRegistry,
+        productService: deps.productService,
+        description: `Draft Order ${draft.id}`,
+      });
+
+      if (allocationReqs.length === 0) {
+        return [];
+      }
+
+      const reservations = await deps.inventoryService.allocateAndReserve(allocationReqs);
+      return reservations.map((r) => r.id);
+    } catch (err) {
+      if (err instanceof InsufficientInventoryError) {
+        throw new ZayHttpError(409, "INSUFFICIENT_INVENTORY", err.message);
+      }
+
+      throw err;
+    }
+  }
+
+  async function rollbackDraftConversion(params: {
+    linkCreated: boolean;
+    createdOrder: OrderDTO | null;
+    collectionId: string;
+    payment: { providerId: string; externalTransactionId: string };
+    reservationIds: string[];
+  }): Promise<void> {
+    if (params.linkCreated && params.createdOrder) {
+      await deps.linkRegistry
+        .dismissLink(orderPaymentCollectionLink, params.createdOrder.id, params.collectionId)
+        .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+    }
+
+    await deps.paymentService
+      .cancelCollection(
+        params.collectionId,
+        params.payment.providerId,
+        params.payment.externalTransactionId,
+      )
+      .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+
+    for (const resId of params.reservationIds) {
+      await deps.inventoryService
+        ?.deleteReservation(resId)
+        .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+    }
+
+    if (params.createdOrder) {
+      await deps.orderService
+        .updateStatuses(params.createdOrder.id, {
+          status: "canceled",
+          paymentStatus: "canceled",
+        })
+        .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+    }
+  }
+
   router.post("/:id/convert", requirePermission(deps.rbac, "orders:write"), async (c) => {
     const draftId = c.req.param("id");
     const draft = await deps.orderLifecycleRepo.findDraftOrderById(draftId);
@@ -116,46 +199,7 @@ export function createDraftOrdersAdminRouter(deps: {
       throw new ZayHttpError(400, "INVALID_DRAFT_STATUS", `Draft order is already ${draft.status}`);
     }
 
-    // Reserve inventory for any variant-backed draft items before authorizing payment
-    let reservationIds: string[] = [];
-
-    if (deps.inventoryService && deps.stockLocationService) {
-      const variantLines = draft.items
-        .filter((item): item is typeof item & { variantId: string } => Boolean(item.variantId))
-        .map((item) => ({
-          variantId: item.variantId,
-          quantity: item.quantity,
-          lineItemId: item.id,
-        }));
-
-      if (variantLines.length > 0) {
-        try {
-          const orderedLocationIds = await resolvePrioritizedLocationIds({
-            salesChannelId: draft.salesChannelId,
-            linkRegistry: deps.linkRegistry,
-            stockLocationService: deps.stockLocationService,
-          });
-          const allocationReqs = await buildAtomicAllocationRequests({
-            items: variantLines,
-            orderedLocationIds,
-            linkRegistry: deps.linkRegistry,
-            productService: deps.productService,
-            description: `Draft Order ${draft.id}`,
-          });
-
-          if (allocationReqs.length > 0) {
-            const reservations = await deps.inventoryService.allocateAndReserve(allocationReqs);
-            reservationIds = reservations.map((r) => r.id);
-          }
-        } catch (err) {
-          if (err instanceof InsufficientInventoryError) {
-            throw new ZayHttpError(409, "INSUFFICIENT_INVENTORY", err.message);
-          }
-
-          throw err;
-        }
-      }
-    }
+    const reservationIds = await reserveDraftOrderInventory(draft);
 
     let collection: Awaited<ReturnType<PaymentService["authorizeCollection"]>>["collection"];
     let payment: Awaited<ReturnType<PaymentService["authorizeCollection"]>>["payment"];
@@ -229,30 +273,13 @@ export function createDraftOrdersAdminRouter(deps: {
         );
       }
     } catch (err) {
-      if (linkCreated && createdOrder) {
-        await deps.linkRegistry
-          .dismissLink(orderPaymentCollectionLink, createdOrder.id, collection.id)
-          .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
-      }
-
-      await deps.paymentService
-        .cancelCollection(collection.id, payment.providerId, payment.externalTransactionId)
-        .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
-
-      for (const resId of reservationIds) {
-        await deps.inventoryService
-          ?.deleteReservation(resId)
-          .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
-      }
-
-      if (createdOrder) {
-        await deps.orderService
-          .updateStatuses(createdOrder.id, {
-            status: "canceled",
-            paymentStatus: "canceled",
-          })
-          .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
-      }
+      await rollbackDraftConversion({
+        linkCreated,
+        createdOrder,
+        collectionId: collection.id,
+        payment,
+        reservationIds,
+      });
 
       throw err;
     }

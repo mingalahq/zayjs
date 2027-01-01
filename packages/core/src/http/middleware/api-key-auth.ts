@@ -69,34 +69,43 @@ export function createSecretKeyAuthMiddleware(
   platformService: PlatformService,
 ): MiddlewareHandler<ZayHonoEnv> {
   return async (c, next) => {
-    if (!c.get("principal")) {
-      const authHeader = c.req.header("authorization")?.trim();
-
-      if (authHeader?.toLowerCase().startsWith("bearer ")) {
-        const token = authHeader.slice(7).trim();
-
-        if (token.startsWith("sk_zay_")) {
-          const apiKey = await platformService.findApiKeyByToken(token);
-
-          if (apiKey?.type !== "secret" || apiKey.revokedAt) {
-            return respond.error(c, {
-              status: 401,
-              code: ZAY_ERROR_CODES.INVALID_API_KEY,
-              message: "Secret API key is invalid or revoked.",
-            });
-          }
-
-          c.set("apiKey", apiKey);
-          const hasScopes = Boolean(apiKey.scopes && apiKey.scopes.length > 0);
-          c.set("principal", {
-            id: apiKey.id,
-            email: `apikey:${apiKey.title}`,
-            roles: hasScopes ? [] : ["super_admin"],
-            directPermissions: hasScopes ? (apiKey.scopes as PermissionString[]) : undefined,
-          });
-        }
-      }
+    if (c.get("principal")) {
+      await next();
+      return;
     }
+
+    const authHeader = c.req.header("authorization")?.trim();
+
+    if (!authHeader?.toLowerCase().startsWith("bearer ")) {
+      await next();
+      return;
+    }
+
+    const token = authHeader.slice(7).trim();
+
+    if (!token.startsWith("sk_zay_")) {
+      await next();
+      return;
+    }
+
+    const apiKey = await platformService.findApiKeyByToken(token);
+
+    if (apiKey?.type !== "secret" || apiKey.revokedAt) {
+      return respond.error(c, {
+        status: 401,
+        code: ZAY_ERROR_CODES.INVALID_API_KEY,
+        message: "Secret API key is invalid or revoked.",
+      });
+    }
+
+    c.set("apiKey", apiKey);
+    const hasScopes = Boolean(apiKey.scopes && apiKey.scopes.length > 0);
+    c.set("principal", {
+      id: apiKey.id,
+      email: `apikey:${apiKey.title}`,
+      roles: hasScopes ? [] : ["super_admin"],
+      directPermissions: hasScopes ? (apiKey.scopes as PermissionString[]) : undefined,
+    });
 
     await next();
   };

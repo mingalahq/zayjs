@@ -5,6 +5,7 @@ import {
   createOrderEditSchema,
   createOrderExchangeSchema,
   type EventBusLike,
+  type OrderDTO,
   type RbacServiceLike,
   receiveReturnSchema,
   resolveOrderClaimSchema,
@@ -33,6 +34,124 @@ export function createOrderAdvancedRouter(deps: {
 }): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
+  function validateReceiveReturnItems(
+    targetReturn: { items: Array<{ orderItemId: string; quantity: number }> },
+    requestedItems: Array<{ orderItemId: string; quantity: number }>,
+    returnId: string,
+  ): void {
+    const allowedQtyByItem = new Map(
+      targetReturn.items.map((item) => [item.orderItemId, item.quantity]),
+    );
+    const requestedTotals = new Map<string, number>();
+
+    for (const retItem of requestedItems) {
+      const maxAllowed = allowedQtyByItem.get(retItem.orderItemId);
+
+      if (maxAllowed === undefined) {
+        throw new ZayHttpError(
+          400,
+          "VALIDATION_ERROR",
+          `Order item "${retItem.orderItemId}" is not part of return "${returnId}".`,
+        );
+      }
+
+      const nextTotal = (requestedTotals.get(retItem.orderItemId) ?? 0) + retItem.quantity;
+
+      if (nextTotal <= 0 || nextTotal > maxAllowed) {
+        throw new ZayHttpError(
+          400,
+          "VALIDATION_ERROR",
+          `Received quantity (${nextTotal}) exceeds requested return quantity (${maxAllowed}) for item "${retItem.orderItemId}".`,
+        );
+      }
+
+      requestedTotals.set(retItem.orderItemId, nextTotal);
+    }
+  }
+
+  async function restockReturnedOrderItems(
+    order: OrderDTO,
+    itemsToReceive: Array<{ orderItemId: string; quantity: number }>,
+    locationId: string,
+  ): Promise<
+    Array<{ orderItemId: string; inventoryItemId: string; locationId: string; quantity: number }>
+  > {
+    const restockedItems: Array<{
+      orderItemId: string;
+      inventoryItemId: string;
+      locationId: string;
+      quantity: number;
+    }> = [];
+    const lineById = new Map(order.items.map((item) => [item.id, item]));
+    const variantIds = Array.from(
+      new Set(
+        itemsToReceive
+          .map((retItem) => lineById.get(retItem.orderItemId)?.variantId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    );
+    const { map: variantInventoryMap } =
+      variantIds.length > 0
+        ? await deps.linkRegistry.findLinkedIds("product_variant", "inventory_item", variantIds)
+        : { map: new Map<string, string[]>() };
+
+    for (const retItem of itemsToReceive) {
+      const line = lineById.get(retItem.orderItemId);
+
+      if (!line) {
+        continue;
+      }
+
+      const invItemId = variantInventoryMap.get(line.variantId)?.[0];
+
+      if (invItemId) {
+        await deps.inventoryService.restockLevel(invItemId, locationId, retItem.quantity);
+        restockedItems.push({
+          orderItemId: retItem.orderItemId,
+          inventoryItemId: invItemId,
+          locationId,
+          quantity: retItem.quantity,
+        });
+      }
+    }
+
+    return restockedItems;
+  }
+
+  function resolveReceivableReturn(
+    order: OrderDTO | null,
+    returnId: string,
+    body: { restock?: boolean; locationId?: string | null },
+  ) {
+    if (!order) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
+    }
+
+    const targetReturn = order.returns.find((r) => r.id === returnId);
+
+    if (!targetReturn) {
+      throw new ZayHttpError(404, "NOT_FOUND", "Return not found for this order");
+    }
+
+    if (targetReturn.status !== "requested") {
+      throw new ZayHttpError(
+        409,
+        "CONFLICT",
+        `Return cannot be received because it is already ${targetReturn.status}.`,
+      );
+    }
+
+    if (body.restock && !body.locationId) {
+      throw new ZayHttpError(
+        400,
+        "BAD_REQUEST",
+        "A warehouse locationId is required when restocking returned items.",
+      );
+    }
+
+    return { order, targetReturn };
+  }
+
   // Receive a return and optionally restock inventory
   router.post(
     "/:id/returns/:returnId/receive",
@@ -40,68 +159,17 @@ export function createOrderAdvancedRouter(deps: {
     async (c) => {
       const orderId = c.req.param("id");
       const returnId = c.req.param("returnId");
-
-      const order = await deps.orderService.retrieve(orderId);
-
-      if (!order) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Order not found");
-      }
-
-      const targetReturn = order.returns.find((r) => r.id === returnId);
-
-      if (!targetReturn) {
-        throw new ZayHttpError(404, "NOT_FOUND", "Return not found for this order");
-      }
-
-      if (targetReturn.status !== "requested") {
-        throw new ZayHttpError(
-          409,
-          "CONFLICT",
-          `Return cannot be received because it is already ${targetReturn.status}.`,
-        );
-      }
-
       const body = await parseJsonBody(c, receiveReturnSchema, { allowEmpty: true });
-
-      if (body.restock && !body.locationId) {
-        throw new ZayHttpError(
-          400,
-          "BAD_REQUEST",
-          "A warehouse locationId is required when restocking returned items.",
-        );
-      }
+      const { order, targetReturn } = resolveReceivableReturn(
+        await deps.orderService.retrieve(orderId),
+        returnId,
+        body,
+      );
 
       const itemsToReceive = body.items && body.items.length > 0 ? body.items : targetReturn.items;
 
       if (body.items && body.items.length > 0) {
-        const allowedQtyByItem = new Map(
-          targetReturn.items.map((item) => [item.orderItemId, item.quantity]),
-        );
-        const requestedTotals = new Map<string, number>();
-
-        for (const retItem of body.items) {
-          const maxAllowed = allowedQtyByItem.get(retItem.orderItemId);
-
-          if (maxAllowed === undefined) {
-            throw new ZayHttpError(
-              400,
-              "VALIDATION_ERROR",
-              `Order item "${retItem.orderItemId}" is not part of return "${returnId}".`,
-            );
-          }
-
-          const nextTotal = (requestedTotals.get(retItem.orderItemId) ?? 0) + retItem.quantity;
-
-          if (nextTotal <= 0 || nextTotal > maxAllowed) {
-            throw new ZayHttpError(
-              400,
-              "VALIDATION_ERROR",
-              `Received quantity (${nextTotal}) exceeds requested return quantity (${maxAllowed}) for item "${retItem.orderItemId}".`,
-            );
-          }
-
-          requestedTotals.set(retItem.orderItemId, nextTotal);
-        }
+        validateReceiveReturnItems(targetReturn, body.items, returnId);
       }
 
       const received = await deps.orderLifecycleRepo.markReturnReceived(returnId, {
@@ -117,47 +185,10 @@ export function createOrderAdvancedRouter(deps: {
         );
       }
 
-      const restockedItems: Array<{
-        orderItemId: string;
-        inventoryItemId: string;
-        locationId: string;
-        quantity: number;
-      }> = [];
-
-      if (body.restock && body.locationId) {
-        const lineById = new Map(order.items.map((item) => [item.id, item]));
-        const variantIds = Array.from(
-          new Set(
-            itemsToReceive
-              .map((retItem) => lineById.get(retItem.orderItemId)?.variantId)
-              .filter((id): id is string => Boolean(id)),
-          ),
-        );
-        const { map: variantInventoryMap } =
-          variantIds.length > 0
-            ? await deps.linkRegistry.findLinkedIds("product_variant", "inventory_item", variantIds)
-            : { map: new Map<string, string[]>() };
-
-        for (const retItem of itemsToReceive) {
-          const line = lineById.get(retItem.orderItemId);
-
-          if (!line) {
-            continue;
-          }
-
-          const invItemId = variantInventoryMap.get(line.variantId)?.[0];
-
-          if (invItemId) {
-            await deps.inventoryService.restockLevel(invItemId, body.locationId, retItem.quantity);
-            restockedItems.push({
-              orderItemId: retItem.orderItemId,
-              inventoryItemId: invItemId,
-              locationId: body.locationId,
-              quantity: retItem.quantity,
-            });
-          }
-        }
-      }
+      const restockedItems =
+        body.restock && body.locationId
+          ? await restockReturnedOrderItems(order, itemsToReceive, body.locationId)
+          : [];
 
       const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
 

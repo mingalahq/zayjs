@@ -110,6 +110,37 @@ export class PricingService {
     return this.repo.deletePriceList(id);
   }
 
+  private partitionActivePriceListCandidates(
+    currencyPrices: PriceDTO[],
+    activeListMap: Map<string, PriceListDTO>,
+  ): {
+    activeOverrideCandidates: Array<{ price: PriceDTO; list: PriceListDTO }>;
+    activeSaleCandidates: Array<{ price: PriceDTO; list: PriceListDTO }>;
+  } {
+    const activeOverrideCandidates: Array<{ price: PriceDTO; list: PriceListDTO }> = [];
+    const activeSaleCandidates: Array<{ price: PriceDTO; list: PriceListDTO }> = [];
+
+    for (const price of currencyPrices) {
+      if (!price.priceListId) {
+        continue;
+      }
+
+      const list = activeListMap.get(price.priceListId);
+
+      if (!list) {
+        continue;
+      }
+
+      if (list.type === "override") {
+        activeOverrideCandidates.push({ price, list });
+      } else {
+        activeSaleCandidates.push({ price, list });
+      }
+    }
+
+    return { activeOverrideCandidates, activeSaleCandidates };
+  }
+
   async calculatePrices(
     priceSetIds: string[],
     context: PriceContext,
@@ -142,27 +173,8 @@ export class PricingService {
 
       const baseCandidates = currencyPrices.filter((p) => p.priceListId === null);
       const bestBase = pickLowest(baseCandidates);
-
-      const activeOverrideCandidates: Array<{ price: PriceDTO; list: PriceListDTO }> = [];
-      const activeSaleCandidates: Array<{ price: PriceDTO; list: PriceListDTO }> = [];
-
-      for (const p of currencyPrices) {
-        if (!p.priceListId) {
-          continue;
-        }
-
-        const list = activeListMap.get(p.priceListId);
-
-        if (!list) {
-          continue;
-        }
-
-        if (list.type === "override") {
-          activeOverrideCandidates.push({ price: p, list });
-        } else {
-          activeSaleCandidates.push({ price: p, list });
-        }
-      }
+      const { activeOverrideCandidates, activeSaleCandidates } =
+        this.partitionActivePriceListCandidates(currencyPrices, activeListMap);
 
       if (activeOverrideCandidates.length > 0) {
         const bestOverride = activeOverrideCandidates.reduce((best, curr) =>

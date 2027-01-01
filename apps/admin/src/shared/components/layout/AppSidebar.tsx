@@ -33,6 +33,66 @@ export interface AppSidebarProps {
   onRequestSignOut: () => void;
 }
 
+function SidebarHeader({
+  appName,
+  collapsed,
+  isSettingsMode,
+  onNavigate,
+}: {
+  appName: string;
+  collapsed: boolean;
+  isSettingsMode: boolean;
+  onNavigate?: () => void;
+}) {
+  return (
+    <div
+      className={cn("flex items-center gap-2", collapsed ? "justify-center" : "justify-between")}
+    >
+      {isSettingsMode ? (
+        <Link
+          to="/"
+          title={collapsed ? "Dashboard" : undefined}
+          aria-label="Dashboard"
+          onClick={onNavigate}
+          className={cn(
+            "flex items-center gap-2 rounded-xl py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900",
+            collapsed ? "justify-center px-2.5" : "flex-1 px-3",
+          )}
+        >
+          <Blocks className="h-4 w-4 shrink-0" />
+          {!collapsed && <span>Dashboard</span>}
+        </Link>
+      ) : (
+        <Link
+          to="/"
+          title={collapsed ? appName : undefined}
+          aria-label={appName}
+          onClick={onNavigate}
+          className={cn("flex items-center gap-2.5", collapsed ? "justify-center" : "px-2.5")}
+        >
+          <ZayLogo variant="admin" size={32} />
+          {!collapsed && (
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900">{appName}</p>
+            </div>
+          )}
+        </Link>
+      )}
+
+      {onNavigate && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={onNavigate}
+          className="cursor-pointer rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function AppSidebar({
   appName = APP_NAME,
   collapsed = false,
@@ -49,54 +109,12 @@ export function AppSidebar({
   return (
     <>
       <div className="space-y-5">
-        <div
-          className={cn(
-            "flex items-center gap-2",
-            collapsed ? "justify-center" : "justify-between",
-          )}
-        >
-          {isSettingsMode ? (
-            <Link
-              to="/"
-              title={collapsed ? "Dashboard" : undefined}
-              aria-label="Dashboard"
-              onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-2 rounded-xl py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900",
-                collapsed ? "justify-center px-2.5" : "flex-1 px-3",
-              )}
-            >
-              <Blocks className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Dashboard</span>}
-            </Link>
-          ) : (
-            <Link
-              to="/"
-              title={collapsed ? appName : undefined}
-              aria-label={appName}
-              onClick={onNavigate}
-              className={cn("flex items-center gap-2.5", collapsed ? "justify-center" : "px-2.5")}
-            >
-              <ZayLogo variant="admin" size={32} />
-              {!collapsed && (
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">{appName}</p>
-                </div>
-              )}
-            </Link>
-          )}
-
-          {onNavigate && (
-            <button
-              type="button"
-              aria-label="Close navigation"
-              onClick={onNavigate}
-              className="cursor-pointer rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+        <SidebarHeader
+          appName={appName}
+          collapsed={collapsed}
+          isSettingsMode={isSettingsMode}
+          onNavigate={onNavigate}
+        />
 
         <nav className="space-y-0.5" aria-label={isSettingsMode ? "Settings" : "Primary"}>
           {navItems.map((item, index) => {
