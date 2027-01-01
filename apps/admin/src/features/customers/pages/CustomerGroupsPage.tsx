@@ -40,17 +40,16 @@ export function CustomerGroupsPage() {
     }
   }, [isCreateOpen, form]);
 
-  const onCreateGroup = async (vals: CustomerGroupFormValues) => {
+  const handleCreateGroup = async (vals: CustomerGroupFormValues) => {
     await createGroupMutation.mutateAsync(vals.name);
     overlay.close();
   };
 
-  const onAssignCustomer = async (groupId: string, customerId: string) => {
+  const handleAssignCustomer = async (groupId: string, customerId: string) => {
     await assignMutation.mutateAsync({ groupId, customerId });
     overlay.close();
   };
 
-  const openOverlay = overlay.open;
   const columns = useMemo<DataTableColumn<CustomerGroupDTO>[]>(
     () => [
       {
@@ -79,7 +78,7 @@ export function CustomerGroupsPage() {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => openOverlay({ type: "assign", group: g })}
+              onClick={() => overlay.open({ type: "assign", group: g })}
             >
               <UserPlus className="h-3.5 w-3.5" />
               Assign
@@ -88,7 +87,7 @@ export function CustomerGroupsPage() {
         ),
       },
     ],
-    [openOverlay],
+    [overlay.open],
   );
 
   return (
@@ -138,7 +137,7 @@ export function CustomerGroupsPage() {
           </>
         }
       >
-        <form id="create-group-form" onSubmit={form.handleSubmit(onCreateGroup)} noValidate>
+        <form id="create-group-form" onSubmit={form.handleSubmit(handleCreateGroup)} noValidate>
           <Field label="Group Name" required error={form.formState.errors.name?.message}>
             <Input {...form.register("name")} placeholder="e.g. VIP Wholesale" />
           </Field>
@@ -149,7 +148,7 @@ export function CustomerGroupsPage() {
         group={assignGroup}
         onClose={overlay.close}
         isPending={assignMutation.isPending}
-        onAssign={onAssignCustomer}
+        onAssign={handleAssignCustomer}
       />
     </div>
   );

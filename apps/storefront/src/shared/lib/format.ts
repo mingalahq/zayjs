@@ -4,7 +4,7 @@ import { formatCurrencyAmount, formatPersonName } from "@zay/utils";
 export { getErrorMessage } from "@zay/utils";
 export { formatPersonName };
 
-export interface FormattableAddress {
+interface FormattableAddress {
   firstName?: string | null;
   lastName?: string | null;
   address1?: string | null;

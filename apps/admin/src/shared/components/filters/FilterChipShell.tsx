@@ -2,7 +2,7 @@ import { IconX as X } from "@tabler/icons-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@zay/ui";
 import type { ReactNode } from "react";
 
-export interface FilterChipShellProps {
+interface FilterChipShellProps {
   label: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;

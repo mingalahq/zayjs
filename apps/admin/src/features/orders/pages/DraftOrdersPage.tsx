@@ -132,7 +132,7 @@ export function DraftOrdersPage() {
     },
   });
 
-  const onCreate = async (vals: DraftOrderFormValues) => {
+  const handleCreate = async (vals: DraftOrderFormValues) => {
     const region = regions.find((r) => r.id === vals.regionId) ?? regions[0];
     await createMutation.mutateAsync({
       regionId: vals.regionId,
@@ -356,7 +356,7 @@ export function DraftOrdersPage() {
       >
         <form
           id="draft-order-form"
-          onSubmit={form.handleSubmit(onCreate)}
+          onSubmit={form.handleSubmit(handleCreate)}
           className="space-y-4"
           noValidate
         >

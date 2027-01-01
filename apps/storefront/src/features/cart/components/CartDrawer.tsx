@@ -17,6 +17,7 @@ import { useCart } from "../hooks/useCart";
 
 export function CartDrawer() {
   const { cart, drawerOpen, closeDrawer, itemCount, updateQuantity } = useCart();
+
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
   const items = cart?.items ?? [];
 

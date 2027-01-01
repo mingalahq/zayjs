@@ -22,6 +22,7 @@ export function ProductThumbnailField({
   disabled = false,
 }: ProductThumbnailFieldProps) {
   const { toast } = useToast();
+
   const [uploading, setUploading] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 

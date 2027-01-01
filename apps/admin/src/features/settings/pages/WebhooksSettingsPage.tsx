@@ -10,7 +10,7 @@ import {
 import { PermissionGate } from "@zay/admin-sdk";
 import type { OutboxEventDTO, OutboxStatus, WebhookEndpointDTO } from "@zay/types";
 import { Badge, Button, PageHeader, StatusBadge, useToast } from "@zay/ui";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -105,7 +105,6 @@ export function WebhooksSettingsPage() {
   const overlay = useDisclosure<WebhookOverlay>();
   const webhookList = useListParams({ queryPrefix: "webhooks" });
   const outboxList = useListParams({ queryPrefix: "outbox" });
-  const [copiedSecret, setCopiedSecret] = useState(false);
 
   const activeOverlay = overlay.data;
   const isCreateOpen = activeOverlay?.type === "create";
@@ -142,20 +141,18 @@ export function WebhooksSettingsPage() {
 
   const selectedEvents = form.watch("events");
 
-  const onCreate = async (values: CreateWebhookFormValues) => {
+  const handleCreate = async (values: CreateWebhookFormValues) => {
     const result = await createMutation.mutateAsync({
       url: values.url,
       description: values.description || null,
       events: values.events,
       isActive: true,
     });
-    setCopiedSecret(false);
     overlay.open({ type: "secret", webhook: result.webhook });
   };
 
-  const copySigningSecret = (secret: string) => {
+  const handleCopySigningSecret = (secret: string) => {
     void navigator.clipboard.writeText(secret);
-    setCopiedSecret(true);
     toast.info("Signing secret copied to clipboard.");
   };
 
@@ -333,14 +330,13 @@ export function WebhooksSettingsPage() {
       <WebhookModals
         isCreateOpen={isCreateOpen}
         createdSecret={createdSecret}
-        copiedSecret={copiedSecret}
         eventPresets={WEBHOOK_EVENT_PRESETS}
         selectedEvents={selectedEvents}
         form={form}
         isCreating={createMutation.isPending}
         onClose={overlay.close}
-        onCreate={onCreate}
-        onCopySecret={copySigningSecret}
+        onCreate={handleCreate}
+        onCopySecret={handleCopySigningSecret}
       />
     </div>
   );

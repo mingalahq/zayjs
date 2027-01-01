@@ -21,6 +21,7 @@ export function SelectFilterChip({
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+
   const searchInputId = useId();
 
   useEffect(() => {

@@ -6,11 +6,7 @@ import { buildQueryString, createZaySDK, type UploadedFileDTO, ZayApiError } fro
  * - In production, the reverse proxy / BFF (`api/zay.ts`, Nginx, or Caddy) forwards `/api/zay/*`
  *   to `ZAY_SERVER_URL` and rewrites `Set-Cookie` to first-party cookies so Safari ITP never blocks admin sessions.
  */
-export const ADMIN_API_URL = "/api/zay";
-
-export function getAdminApiUrl(): string {
-  return ADMIN_API_URL;
-}
+const ADMIN_API_URL = "/api/zay";
 
 export type { UploadedFileDTO };
 export { buildQueryString, ZayApiError };

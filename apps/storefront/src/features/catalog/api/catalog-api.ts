@@ -4,7 +4,6 @@ import type { ProductCategoryDTO, ProductCollectionDTO, ProductDTO, RegionDTO } 
 import { getStoreSdk, STORE_API_URL, ZayApiError } from "@/shared/api/client";
 
 export type PublicStoreConfig = PublicStoreConfigDTO;
-export type ShippingOptionDTO = StoreShippingOptionDTO;
 
 export const catalogApi = {
   async fetchStoreConfig(baseUrl = STORE_API_URL): Promise<PublicStoreConfig | null> {
@@ -52,7 +51,7 @@ export const catalogApi = {
   async fetchShippingOptions(
     regionId?: string,
     baseUrl = STORE_API_URL,
-  ): Promise<ShippingOptionDTO[]> {
+  ): Promise<StoreShippingOptionDTO[]> {
     try {
       const data = await getStoreSdk(baseUrl).store.shippingOptions.list(
         { regionId },

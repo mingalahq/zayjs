@@ -71,7 +71,7 @@ export function EditProductDrawer({
     }
   }, [open, product, reset]);
 
-  const onSubmit = async (values: EditProductFormValues) => {
+  const handleSave = async (values: EditProductFormValues) => {
     await onSave({
       title: values.title,
       subtitle: values.subtitle || null,
@@ -100,7 +100,7 @@ export function EditProductDrawer({
     >
       <form
         id="edit-product-form"
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(handleSave)}
         className="space-y-4"
         noValidate
       >
@@ -159,6 +159,7 @@ export function AddVariantDrawer({
   }) => Promise<void>;
 }) {
   const { currencies } = useActiveCurrencies();
+
   const {
     register,
     handleSubmit,
@@ -177,7 +178,7 @@ export function AddVariantDrawer({
     }
   }, [open, reset]);
 
-  const onSubmit = async (values: AddVariantFormValues) => {
+  const handleCreate = async (values: AddVariantFormValues) => {
     await onCreate({
       title: values.title,
       sku: values.sku || null,
@@ -204,7 +205,7 @@ export function AddVariantDrawer({
     >
       <form
         id="add-variant-form"
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(handleCreate)}
         className="space-y-4"
         noValidate
       >
@@ -278,7 +279,7 @@ export function VariantPricesDrawer({
     reset({ prices: initial });
   }, [existingVariantPrices, reset, variant]);
 
-  const onSubmit = async (values: VariantPricesFormValues) => {
+  const handleSave = async (values: VariantPricesFormValues) => {
     if (!variant) {
       return;
     }
@@ -306,7 +307,7 @@ export function VariantPricesDrawer({
     >
       <form
         id="variant-prices-form"
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(handleSave)}
         className="space-y-4"
         noValidate
       >

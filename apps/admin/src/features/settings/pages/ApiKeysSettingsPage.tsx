@@ -1,10 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconCheck as Check,
-  IconCopy as Copy,
-  IconLink as Link2,
-  IconPlus as Plus,
-} from "@tabler/icons-react";
+import { IconCopy as Copy, IconLink as Link2, IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import {
   Badge,
@@ -19,7 +14,7 @@ import {
   StatusBadge,
   useToast,
 } from "@zay/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -46,7 +41,6 @@ export function ApiKeysSettingsPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<ApiKeyOverlay>();
   const list = useListParams();
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const activeOverlay = overlay.data;
   const isCreateOpen = activeOverlay?.type === "create";
@@ -82,16 +76,15 @@ export function ApiKeysSettingsPage() {
     }
   }, [isCreateOpen, form]);
 
-  const openOverlay = overlay.open;
-  const openChannelDrawer = useCallback(
+  const handleOpenChannelDrawer = useCallback(
     (key: ApiKeyWithChannelsDTO) => {
       channelForm.reset({ channelIds: key.salesChannelIds ?? [] });
-      openOverlay({ type: "channels", apiKey: key });
+      overlay.open({ type: "channels", apiKey: key });
     },
-    [channelForm, openOverlay],
+    [channelForm, overlay.open],
   );
 
-  const saveKeyChannels = async (vals: { channelIds: string[] }) => {
+  const handleSaveKeyChannels = async (vals: { channelIds: string[] }) => {
     if (!channelTarget) {
       return;
     }
@@ -104,7 +97,7 @@ export function ApiKeysSettingsPage() {
     overlay.close();
   };
 
-  const onCreate = async (vals: ApiKeyFormValues) => {
+  const handleCreate = async (vals: ApiKeyFormValues) => {
     try {
       const result = await createMutation.mutateAsync(vals);
 
@@ -122,12 +115,10 @@ export function ApiKeysSettingsPage() {
     }
   };
 
-  const copyToken = useCallback(
+  const handleCopyToken = useCallback(
     (key: ApiKeyWithChannelsDTO) => {
       void navigator.clipboard.writeText(key.token);
-      setCopiedId(key.id);
       toast.info("API token copied to clipboard.");
-      window.setTimeout(() => setCopiedId(null), 2000);
     },
     [toast],
   );
@@ -204,7 +195,7 @@ export function ApiKeysSettingsPage() {
           <div className="flex items-center justify-end gap-1.5">
             {k.type === "publishable" && !k.revokedAt && (
               <PermissionGate permission="settings:manage">
-                <Button size="sm" variant="secondary" onClick={() => openChannelDrawer(k)}>
+                <Button size="sm" variant="secondary" onClick={() => handleOpenChannelDrawer(k)}>
                   <Link2 className="h-3.5 w-3.5" />
                   Manage
                 </Button>
@@ -212,12 +203,8 @@ export function ApiKeysSettingsPage() {
             )}
             {k.token && (
               <PermissionGate permission="settings:manage">
-                <Button size="sm" variant="secondary" onClick={() => copyToken(k)}>
-                  {copiedId === k.id ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
+                <Button size="sm" variant="secondary" onClick={() => handleCopyToken(k)}>
+                  <Copy className="h-3.5 w-3.5" />
                   Copy
                 </Button>
               </PermissionGate>
@@ -250,10 +237,9 @@ export function ApiKeysSettingsPage() {
     [
       channelNameById,
       confirm,
-      copiedId,
-      copyToken,
+      handleCopyToken,
       isRevokingKey,
-      openChannelDrawer,
+      handleOpenChannelDrawer,
       revokeKeyAsync,
     ],
   );
@@ -314,7 +300,7 @@ export function ApiKeysSettingsPage() {
       >
         <form
           id="api-key-form"
-          onSubmit={form.handleSubmit(onCreate)}
+          onSubmit={form.handleSubmit(handleCreate)}
           className="space-y-4"
           noValidate
         >
@@ -359,7 +345,7 @@ export function ApiKeysSettingsPage() {
       >
         <form
           id="api-key-channels-form"
-          onSubmit={channelForm.handleSubmit(saveKeyChannels)}
+          onSubmit={channelForm.handleSubmit(handleSaveKeyChannels)}
           className="space-y-2"
           noValidate
         >

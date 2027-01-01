@@ -36,6 +36,7 @@ export function DateRangeFilterChip({
   );
   const [fromDraft, setFromDraft] = useState(after);
   const [toDraft, setToDraft] = useState(before);
+
   const fromInputId = useId();
   const toInputId = useId();
 

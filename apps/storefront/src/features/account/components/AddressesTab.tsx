@@ -37,6 +37,7 @@ export function AddressesTab({
     openEditAddressModal,
   } = useAddressEditor(customer);
   const deleteAddressMutation = useDeleteAddress();
+
   const deleteConfirm = useDisclosure<string>();
 
   const addresses = customer?.addresses ?? [];

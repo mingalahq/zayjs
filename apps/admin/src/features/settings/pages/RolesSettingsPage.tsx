@@ -81,7 +81,7 @@ export function RolesSettingsPage() {
     });
   }, [drawerOpen, editing, form]);
 
-  const onSubmit = async (vals: RoleFormValues) => {
+  const handleSubmit = async (vals: RoleFormValues) => {
     await saveMutation.mutateAsync({ id: editing?.id, ...vals });
     overlay.close();
   };
@@ -98,7 +98,7 @@ export function RolesSettingsPage() {
     hasPermissionMatch(selectedPerms, perm.key),
   ).length;
 
-  const togglePermission = (permKey: string, next: boolean) => {
+  const handleTogglePermission = (permKey: string, next: boolean) => {
     if (isSystemRole) {
       return;
     }
@@ -116,7 +116,6 @@ export function RolesSettingsPage() {
     });
   };
 
-  const openOverlay = overlay.open;
   const { mutateAsync: deleteRoleAsync, isPending: isDeletingRole } = deleteMutation;
 
   const columns = useMemo<DataTableColumn<RoleDefinition>[]>(
@@ -162,7 +161,7 @@ export function RolesSettingsPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => openOverlay({ type: "edit", role: r })}
+                onClick={() => overlay.open({ type: "edit", role: r })}
               >
                 {r.isSystem ? "View" : "Edit"}
               </Button>
@@ -191,7 +190,7 @@ export function RolesSettingsPage() {
         ),
       },
     ],
-    [confirm, deleteRoleAsync, isDeletingRole, openOverlay],
+    [confirm, deleteRoleAsync, isDeletingRole, overlay.open],
   );
 
   return (
@@ -262,7 +261,7 @@ export function RolesSettingsPage() {
       >
         <form
           id="role-form"
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={form.handleSubmit(handleSubmit)}
           className="space-y-5"
           noValidate
         >
@@ -304,7 +303,7 @@ export function RolesSettingsPage() {
                         </span>
                       }
                       description={perm.description}
-                      onCheckedChange={(next) => togglePermission(perm.key, next)}
+                      onCheckedChange={(next) => handleTogglePermission(perm.key, next)}
                     />
                   </Surface>
                 );

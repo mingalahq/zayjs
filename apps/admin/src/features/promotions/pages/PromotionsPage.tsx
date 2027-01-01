@@ -111,7 +111,7 @@ export function PromotionsPage() {
 
   const rows = data?.promotions ?? [];
 
-  const onSubmit = async (vals: PromotionFormValues) => {
+  const handleSubmit = async (vals: PromotionFormValues) => {
     const parsedLimit = vals.usageLimit
       ? Math.max(1, Number.parseInt(vals.usageLimit, 10) || 1)
       : null;
@@ -136,7 +136,6 @@ export function PromotionsPage() {
 
   const { mutate: togglePromotion } = toggleMutation;
   const { mutateAsync: deletePromotionAsync, isPending: isDeletingPromotion } = deleteMutation;
-  const openOverlay = overlay.open;
 
   const columns = useMemo<DataTableColumn<PromotionDTO>[]>(
     () => [
@@ -189,7 +188,7 @@ export function PromotionsPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => openOverlay({ type: "edit", promotion: p })}
+                onClick={() => overlay.open({ type: "edit", promotion: p })}
               >
                 Edit
               </Button>
@@ -216,7 +215,7 @@ export function PromotionsPage() {
         ),
       },
     ],
-    [confirm, deletePromotionAsync, isDeletingPromotion, openOverlay, togglePromotion],
+    [confirm, deletePromotionAsync, isDeletingPromotion, overlay.open, togglePromotion],
   );
 
   return (
@@ -276,7 +275,7 @@ export function PromotionsPage() {
       >
         <form
           id="promotion-form"
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={form.handleSubmit(handleSubmit)}
           className="space-y-4"
           noValidate
         >

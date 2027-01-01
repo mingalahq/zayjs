@@ -4,9 +4,9 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { catalogApi, type PublicStoreConfig } from "@/features/catalog/api/catalog-api";
 
-export const REGION_COOKIE_NAME = STOREFRONT_DEFAULTS.regionCookieName;
+const REGION_COOKIE_NAME = STOREFRONT_DEFAULTS.regionCookieName;
 
-export interface ResolvedStoreContext {
+interface ResolvedStoreContext {
   storeName: string;
   store: PublicStoreConfig | null;
   regions: RegionDTO[];

@@ -74,7 +74,7 @@ export function CategoriesPage() {
     });
   }, [isDrawerOpen, editing, reset]);
 
-  const onSubmit = async (values: CategoryFormValues) => {
+  const handleSave = async (values: CategoryFormValues) => {
     await saveMutation.mutateAsync({
       id: editing?.id,
       name: values.name,
@@ -91,7 +91,6 @@ export function CategoriesPage() {
     ...categories.filter((c) => c.id !== editing?.id).map((c) => ({ value: c.id, label: c.name })),
   ];
 
-  const openOverlay = overlay.open;
   const { mutateAsync: deleteCategoryAsync, isPending: isDeletingCategory } = deleteMutation;
 
   const columns = useMemo<DataTableColumn<ProductCategoryDTO>[]>(
@@ -144,7 +143,7 @@ export function CategoriesPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => openOverlay({ type: "edit", category: cat })}
+                onClick={() => overlay.open({ type: "edit", category: cat })}
               >
                 Edit
               </Button>
@@ -171,7 +170,7 @@ export function CategoriesPage() {
         ),
       },
     ],
-    [categories, confirm, deleteCategoryAsync, isDeletingCategory, openOverlay],
+    [categories, confirm, deleteCategoryAsync, isDeletingCategory, overlay.open],
   );
 
   return (
@@ -225,7 +224,12 @@ export function CategoriesPage() {
           </>
         }
       >
-        <form id="category-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form
+          id="category-form"
+          onSubmit={handleSubmit(handleSave)}
+          className="space-y-4"
+          noValidate
+        >
           <Field label="Name" required error={errors.name?.message}>
             <Input {...register("name")} placeholder="e.g. Apparel" />
           </Field>

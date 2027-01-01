@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-export interface ConfirmOptions {
+interface ConfirmOptions {
   title: string;
   description: string;
   confirmLabel?: string;

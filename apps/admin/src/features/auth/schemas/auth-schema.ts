@@ -9,7 +9,6 @@ export const signUpSchema = signInSchema.extend({
   name: z.string().trim().min(1, "Full name is required"),
 });
 
-export type SignInFormValues = z.infer<typeof signInSchema>;
 export type SignUpFormValues = z.infer<typeof signUpSchema>;
 
 export const forgotPasswordSchema = z.object({

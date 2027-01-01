@@ -97,6 +97,7 @@ export function InventoryPage() {
   };
 
   const confirm = useConfirm();
+
   const levelForm = useForm<StockLevelFormValues>({
     resolver: zodResolver(stockLevelFormSchema),
     defaultValues: { locationId: "", stockedQuantity: 0, incomingQuantity: 0 },
@@ -124,7 +125,7 @@ export function InventoryPage() {
     });
   }, [levelForm, levelItem, locations]);
 
-  const onCreateItem = async (vals: CreateInventoryItemFormValues) => {
+  const handleCreateItem = async (vals: CreateInventoryItemFormValues) => {
     await createItemMutation.mutateAsync({
       title: vals.title || null,
       sku: vals.sku || null,
@@ -134,7 +135,7 @@ export function InventoryPage() {
     overlay.close();
   };
 
-  const onSaveLevel = async (vals: StockLevelFormValues) => {
+  const handleSaveLevel = async (vals: StockLevelFormValues) => {
     if (!levelItem) {
       return;
     }
@@ -145,7 +146,6 @@ export function InventoryPage() {
 
   const { mutate: adjustStock } = adjustMutation;
   const { mutate: deleteItem } = deleteMutation;
-  const openOverlay = overlay.open;
 
   const handleDeleteItem = useCallback(
     (item: InventoryItemDTO) => {
@@ -293,7 +293,7 @@ export function InventoryPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => openOverlay({ type: "level", item })}
+                onClick={() => overlay.open({ type: "level", item })}
               >
                 Edit
               </Button>
@@ -310,7 +310,7 @@ export function InventoryPage() {
         ),
       },
     ],
-    [adjustStock, handleDeleteItem, locationMap, openOverlay],
+    [adjustStock, handleDeleteItem, locationMap, overlay.open],
   );
 
   return (
@@ -367,7 +367,7 @@ export function InventoryPage() {
         onClose={overlay.close}
         existingSkus={existingSkus}
         isPending={createItemMutation.isPending}
-        onSubmit={onCreateItem}
+        onSubmit={handleCreateItem}
       />
 
       <Drawer
@@ -390,7 +390,7 @@ export function InventoryPage() {
       >
         <form
           id="stock-level-form"
-          onSubmit={levelForm.handleSubmit(onSaveLevel)}
+          onSubmit={levelForm.handleSubmit(handleSaveLevel)}
           className="space-y-4"
           noValidate
         >

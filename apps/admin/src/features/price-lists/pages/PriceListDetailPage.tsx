@@ -22,9 +22,9 @@ import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import {
-  NotFoundCard,
-  PriceListDetailLoadingSkeleton,
-  QueryErrorCard,
+  NotFoundState,
+  PriceListDetailLoading,
+  QueryErrorState,
 } from "@/shared/components/QueryState";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { ROUTES } from "@/shared/constants/routes";
@@ -42,6 +42,7 @@ export function PriceListDetailPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const addPriceDrawer = useDisclosure();
+
   const [selectedProductOption, setSelectedProductOption] = useState<ComboboxOption | null>(null);
   const [productSearch, setProductSearch] = useState("");
   const debouncedProductSearch = useDebouncedValue(productSearch.trim(), 250);
@@ -72,7 +73,7 @@ export function PriceListDetailPage() {
 
   const priceList = detailQuery.data?.price_list;
 
-  const onAddPrice = async (vals: AddPriceOverrideFormValues) => {
+  const handleAddPrice = async (vals: AddPriceOverrideFormValues) => {
     await addPriceMutation.mutateAsync([
       {
         priceSetId: vals.priceSetId,
@@ -100,15 +101,15 @@ export function PriceListDetailPage() {
   };
 
   if (detailQuery.isLoading) {
-    return <PriceListDetailLoadingSkeleton />;
+    return <PriceListDetailLoading />;
   }
 
   if (detailQuery.error) {
-    return <QueryErrorCard error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />;
+    return <QueryErrorState error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />;
   }
 
   if (!priceList) {
-    return <NotFoundCard label="Price list not found." />;
+    return <NotFoundState label="Price list not found." />;
   }
 
   const variantOptions = (selectedProductQuery.data?.product.variants ?? [])
@@ -218,7 +219,7 @@ export function PriceListDetailPage() {
       >
         <form
           id="add-price-override-form"
-          onSubmit={form.handleSubmit(onAddPrice)}
+          onSubmit={form.handleSubmit(handleAddPrice)}
           className="space-y-4"
           noValidate
         >

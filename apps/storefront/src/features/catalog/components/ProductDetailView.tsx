@@ -27,6 +27,7 @@ export function ProductDetailView({
   activeRegionId?: string;
 }) {
   const { addToCart } = useCart();
+
   const [selectedVariantId, setSelectedVariantId] = useState(product.variants[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);

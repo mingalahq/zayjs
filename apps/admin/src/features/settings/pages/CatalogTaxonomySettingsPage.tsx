@@ -14,10 +14,11 @@ import {
   productTypeFormSchema,
 } from "@/features/settings/schemas/settings-schema";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
-import { QueryErrorCard } from "@/shared/components/QueryState";
+import { QueryErrorState } from "@/shared/components/QueryState";
 
 export function CatalogTaxonomySettingsPage() {
   const confirm = useConfirm();
+
   const productTypeForm = useForm<ProductTypeFormValues>({
     resolver: zodResolver(productTypeFormSchema),
     defaultValues: { value: "" },
@@ -26,15 +27,16 @@ export function CatalogTaxonomySettingsPage() {
     resolver: zodResolver(productTagFormSchema),
     defaultValues: { value: "" },
   });
+
   const { typesQuery, tagsQuery } = useProductTypesAndTags();
   const { createType, deleteType, createTag, deleteTag } = useCatalogTaxonomyMutations();
 
-  const addType = async (values: ProductTypeFormValues) => {
+  const handleAddType = async (values: ProductTypeFormValues) => {
     await createType.mutateAsync(values.value);
     productTypeForm.reset();
   };
 
-  const addTag = async (values: ProductTagFormValues) => {
+  const handleAddTag = async (values: ProductTagFormValues) => {
     await createTag.mutateAsync(values.value);
     productTagForm.reset();
   };
@@ -47,7 +49,7 @@ export function CatalogTaxonomySettingsPage() {
       />
 
       {typesQuery.isError || tagsQuery.isError ? (
-        <QueryErrorCard
+        <QueryErrorState
           title="Unable to load product types and tags"
           error={typesQuery.error ?? tagsQuery.error}
           onRetry={() => {
@@ -66,7 +68,7 @@ export function CatalogTaxonomySettingsPage() {
           <h2 className="text-sm font-semibold text-slate-900">Product Types</h2>
           <PermissionGate permission="products:write">
             <form
-              onSubmit={productTypeForm.handleSubmit(addType)}
+              onSubmit={productTypeForm.handleSubmit(handleAddType)}
               className="space-y-1.5"
               noValidate
             >
@@ -128,7 +130,11 @@ export function CatalogTaxonomySettingsPage() {
         <Card className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">Product Tags</h2>
           <PermissionGate permission="products:write">
-            <form onSubmit={productTagForm.handleSubmit(addTag)} className="space-y-1.5" noValidate>
+            <form
+              onSubmit={productTagForm.handleSubmit(handleAddTag)}
+              className="space-y-1.5"
+              noValidate
+            >
               <div className="flex gap-2">
                 <Input
                   {...productTagForm.register("value")}

@@ -45,7 +45,7 @@ function actionBadgeVariant(
   return "accent";
 }
 
-export function formatAuditValue(value: unknown): string {
+function formatAuditValue(value: unknown): string {
   if (value === null || value === undefined) {
     return "—";
   }
@@ -77,7 +77,7 @@ function stableArrayEntries(items: unknown[]): Array<{ key: string; item: unknow
   });
 }
 
-export function AuditValueView({ value, strike = false }: { value: unknown; strike?: boolean }) {
+function AuditValueView({ value, strike = false }: { value: unknown; strike?: boolean }) {
   const textClass = strike ? "text-slate-500 line-through" : "font-medium text-slate-900";
 
   if (value === null || value === undefined || typeof value !== "object") {
@@ -216,7 +216,7 @@ export function AuditLogDiffContent({ log }: { log: AuditLogDTO }) {
   );
 }
 
-export interface AuditLogSectionProps {
+interface AuditLogSectionProps {
   resourceType: AuditResourceType;
   resourceId?: string;
   title?: string;

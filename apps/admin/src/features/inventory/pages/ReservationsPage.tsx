@@ -35,6 +35,7 @@ export function ReservationsPage() {
   const confirm = useConfirm();
   const list = useListParams();
   const createDrawer = useDisclosure();
+
   const [itemSearch, setItemSearch] = useState("");
   const debouncedItemSearch = useDebouncedValue(itemSearch.trim(), 250);
   const [selectedItemOption, setSelectedItemOption] = useState<ComboboxOption | null>(null);
@@ -88,7 +89,7 @@ export function ReservationsPage() {
     }
   }, [createDrawer.isOpen, form, locations]);
 
-  const onCreate = async (vals: ReservationFormValues) => {
+  const handleCreate = async (vals: ReservationFormValues) => {
     await createMutation.mutateAsync({
       ...vals,
       description: vals.description || null,
@@ -237,7 +238,7 @@ export function ReservationsPage() {
       >
         <form
           id="reservation-form"
-          onSubmit={form.handleSubmit(onCreate)}
+          onSubmit={form.handleSubmit(handleCreate)}
           className="space-y-4"
           noValidate
         >

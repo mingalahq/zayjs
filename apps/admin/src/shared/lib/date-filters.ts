@@ -6,7 +6,7 @@ export type DateFilterPresetKey =
   | "last_12_months"
   | "custom";
 
-export interface DateFilterPresetOption {
+interface DateFilterPresetOption {
   key: DateFilterPresetKey;
   label: string;
 }
@@ -24,7 +24,7 @@ function padTwo(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-export function formatIsoDateLocal(date: Date): string {
+function formatIsoDateLocal(date: Date): string {
   return `${date.getFullYear()}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}`;
 }
 

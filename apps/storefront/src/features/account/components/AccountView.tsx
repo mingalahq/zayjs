@@ -22,6 +22,7 @@ import { ProfileTab } from "./ProfileTab";
 
 export function AccountView() {
   const [activeTab, setActiveTab] = useState<"orders" | "addresses" | "profile">("orders");
+
   const signOutConfirm = useDisclosure();
 
   const auth = useAuthPanel();

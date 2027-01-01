@@ -1,13 +1,13 @@
 import type { CustomerGroupDTO } from "@zay/types";
 import { Button, Combobox, type ComboboxOption, Drawer, Field } from "@zay/ui";
 import { useEffect, useState } from "react";
-import { QueryErrorCard } from "@/shared/components/QueryState";
+import { QueryErrorState } from "@/shared/components/QueryState";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { formatPersonName } from "@/shared/lib/format";
 import { useCustomersList } from "../hooks/useCustomers";
 
-export interface AssignCustomerDrawerProps {
+interface AssignCustomerDrawerProps {
   group: CustomerGroupDTO | null;
   onClose: () => void;
   isPending: boolean;
@@ -84,7 +84,7 @@ export function AssignCustomerDrawer({
     >
       <Field label="Select Customer">
         {customersQuery.isError ? (
-          <QueryErrorCard
+          <QueryErrorState
             error={customersQuery.error}
             onRetry={() => void customersQuery.refetch()}
             title="Unable to load customers"

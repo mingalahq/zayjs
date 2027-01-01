@@ -1,9 +1,9 @@
 import { loadProxyEnv, resolveClientApiUrl } from "@zay/config/client";
 import { createZaySDK, ZayApiError, type ZaySDK } from "@zay/js-sdk";
 
-export const STORE_PROXY_BASE_PATH = "/api/zay";
+const STORE_PROXY_BASE_PATH = "/api/zay";
 
-export function getStoreApiUrl(): string {
+function getStoreApiUrl(): string {
   if (typeof window === "undefined") {
     return resolveClientApiUrl(loadProxyEnv().serverUrl);
   }

@@ -80,6 +80,7 @@ export function AuditLogsPage() {
     setFilters,
     clearFilters,
   } = useListParams();
+
   const [selectedLog, setSelectedLog] = useState<AuditLogDTO | null>(null);
 
   const resourceTypeFilter = getFilter("resource_type");

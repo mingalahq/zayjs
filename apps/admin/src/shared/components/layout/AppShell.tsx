@@ -33,11 +33,12 @@ export function AppShell() {
   const location = useLocation();
   const { user, roleLabel, signOut } = useAuth();
   const confirm = useConfirm();
+
   const [cmdOpen, setCmdOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readInitialSidebarCollapsed);
 
-  const toggleSidebar = useCallback(() => {
+  const handleToggleSidebar = useCallback(() => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
 
@@ -82,7 +83,7 @@ export function AppShell() {
         setCmdOpen((prev) => !prev);
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
-        toggleSidebar();
+        handleToggleSidebar();
       } else if (e.key === "Escape") {
         setMobileNavOpen(false);
       }
@@ -90,7 +91,7 @@ export function AppShell() {
     window.addEventListener("keydown", onKeyDown);
 
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [toggleSidebar]);
+  }, [handleToggleSidebar]);
 
   const visibleNavItems = useMemo(() => {
     const items = isSettingsMode ? SETTINGS_NAV_ITEMS : CORE_NAV_ITEMS;
@@ -179,7 +180,7 @@ export function AppShell() {
               size="sm"
               aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               title={sidebarCollapsed ? "Expand sidebar (⌘B)" : "Collapse sidebar (⌘B)"}
-              onClick={toggleSidebar}
+              onClick={handleToggleSidebar}
               className="hidden lg:inline-flex"
             >
               {sidebarCollapsed ? (

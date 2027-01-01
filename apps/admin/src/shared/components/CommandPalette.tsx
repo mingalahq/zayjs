@@ -8,7 +8,9 @@ import { COMMAND_PALETTE_ITEMS } from "./layout/navigation";
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const { permissions } = useRbac();
+
   const pluginRoutes = useAdminRoutes();
+
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);

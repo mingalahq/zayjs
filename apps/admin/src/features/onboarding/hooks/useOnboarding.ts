@@ -26,7 +26,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { getErrorMessage } from "@/shared/lib/format";
 
-export interface OnboardingFormValues {
+interface OnboardingFormValues {
   storeName: string;
   defaultCurrency: string;
   regionName: string;
@@ -38,7 +38,7 @@ export interface OnboardingFormValues {
 }
 
 /** Creates the optional starter product published during onboarding. */
-export function useCreateOnboardingProduct() {
+function useCreateOnboardingProduct() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 

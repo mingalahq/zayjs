@@ -8,7 +8,7 @@ import type { FulfillmentDTO, OrderDTO } from "@zay/types";
 import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatDateTime } from "@/shared/lib/format";
 
-export interface OrderFulfillmentsCardProps {
+interface OrderFulfillmentsCardProps {
   order: OrderDTO;
   canFulfill: boolean;
   canCreateShipment: boolean;

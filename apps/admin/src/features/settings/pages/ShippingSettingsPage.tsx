@@ -12,7 +12,7 @@ import type { FulfillmentSetDTO, ServiceZoneDTO } from "@zay/types";
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
-import { QueryErrorCard } from "@/shared/components/QueryState";
+import { QueryErrorState } from "@/shared/components/QueryState";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { ShippingDrawers } from "../components/ShippingDrawers";
@@ -89,12 +89,12 @@ export function ShippingSettingsPage() {
   const sets = setsQuery.data?.fulfillment_sets ?? [];
   const locations = locationsQuery.data?.stock_locations ?? [];
 
-  const onCreateProfile = async (vals: ShippingProfileFormValues) => {
+  const handleCreateProfile = async (vals: ShippingProfileFormValues) => {
     await createProfileMutation.mutateAsync(vals);
     profileForm.reset({ name: "", type: "custom" });
   };
 
-  const onCreateSet = async (vals: FulfillmentSetFormValues) => {
+  const handleCreateSet = async (vals: FulfillmentSetFormValues) => {
     await createSetMutation.mutateAsync({
       name: vals.name,
       type: vals.type,
@@ -104,7 +104,7 @@ export function ShippingSettingsPage() {
     fulfillmentSetForm.reset({ name: "", type: "shipping", stockLocationId: "" });
   };
 
-  const onCreateZone = async (vals: ServiceZoneFormValues) => {
+  const handleCreateZone = async (vals: ServiceZoneFormValues) => {
     if (!zoneTarget) {
       return;
     }
@@ -128,7 +128,7 @@ export function ShippingSettingsPage() {
     zoneForm.reset({ name: "", countryCodes: ["mm", "us"] });
   };
 
-  const onCreateOption = async (vals: ShippingOptionFormValues) => {
+  const handleCreateOption = async (vals: ShippingOptionFormValues) => {
     if (!optionTarget) {
       return;
     }
@@ -176,7 +176,7 @@ export function ShippingSettingsPage() {
 
     if (setsQuery.isError) {
       return (
-        <QueryErrorCard
+        <QueryErrorState
           title="Unable to load fulfillment sets"
           error={setsQuery.error}
           onRetry={() => void setsQuery.refetch()}
@@ -392,7 +392,7 @@ export function ShippingSettingsPage() {
           </div>
           <PermissionGate permission="settings:manage">
             <form
-              onSubmit={profileForm.handleSubmit(onCreateProfile)}
+              onSubmit={profileForm.handleSubmit(handleCreateProfile)}
               className="flex flex-wrap items-center gap-2"
               noValidate
             >
@@ -423,7 +423,7 @@ export function ShippingSettingsPage() {
         )}
 
         {!profilesQuery.isLoading && profilesQuery.isError && (
-          <QueryErrorCard
+          <QueryErrorState
             title="Unable to load shipping profiles"
             error={profilesQuery.error}
             onRetry={() => void profilesQuery.refetch()}
@@ -483,9 +483,9 @@ export function ShippingSettingsPage() {
         isCreatingZone={createZoneMutation.isPending}
         isCreatingOption={createOptionMutation.isPending}
         onClose={overlay.close}
-        onCreateSet={onCreateSet}
-        onCreateZone={onCreateZone}
-        onCreateOption={onCreateOption}
+        onCreateSet={handleCreateSet}
+        onCreateZone={handleCreateZone}
+        onCreateOption={handleCreateOption}
       />
     </div>
   );

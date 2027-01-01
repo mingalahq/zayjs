@@ -78,7 +78,7 @@ export function TaxSettingsPage() {
     ? (query.data?.tax_regions.find((r) => r.id === ratesTarget.id) ?? ratesTarget)
     : null;
 
-  const onCreateRegion = async (vals: TaxRegionFormValues) => {
+  const handleCreateRegion = async (vals: TaxRegionFormValues) => {
     await createRegionMutation.mutateAsync({
       countryCode: vals.countryCode.toLowerCase(),
       provinceCode: vals.provinceCode?.trim() || null,
@@ -88,7 +88,7 @@ export function TaxSettingsPage() {
     overlay.close();
   };
 
-  const onCreateRate = async (vals: TaxRateFormValues) => {
+  const handleCreateRate = async (vals: TaxRateFormValues) => {
     if (!activeRegion) {
       return;
     }
@@ -122,7 +122,6 @@ export function TaxSettingsPage() {
     });
   };
 
-  const openOverlay = overlay.open;
   const { mutateAsync: deleteRegionAsync, isPending: isDeletingRegion } = deleteRegionMutation;
 
   const columns = useMemo<DataTableColumn<TaxRegionDTO>[]>(
@@ -178,7 +177,7 @@ export function TaxSettingsPage() {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => openOverlay({ type: "manage-rates", region: r })}
+              onClick={() => overlay.open({ type: "manage-rates", region: r })}
             >
               <Percent className="h-3.5 w-3.5" />
               Rates
@@ -207,7 +206,7 @@ export function TaxSettingsPage() {
         ),
       },
     ],
-    [confirm, deleteRegionAsync, isDeletingRegion, openOverlay],
+    [confirm, deleteRegionAsync, isDeletingRegion, overlay.open],
   );
 
   return (
@@ -251,8 +250,8 @@ export function TaxSettingsPage() {
         isCreatingRate={createRateMutation.isPending}
         isDeletingRate={deleteRateMutation.isPending}
         onClose={overlay.close}
-        onCreateRegion={onCreateRegion}
-        onCreateRate={onCreateRate}
+        onCreateRegion={handleCreateRegion}
+        onCreateRate={handleCreateRate}
         onRequestDeleteRate={(region, rate) => {
           void confirm({
             title: "Delete Tax Rate",

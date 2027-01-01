@@ -3,7 +3,7 @@ import type { OrderDTO } from "@zay/types";
 import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatMinorAmount } from "@/shared/lib/format";
 
-export interface OrderPaymentCardProps {
+interface OrderPaymentCardProps {
   order: OrderDTO;
   canWrite: boolean;
   isCapturing: boolean;

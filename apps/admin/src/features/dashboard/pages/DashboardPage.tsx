@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { OnboardingChecklistCard } from "@/features/onboarding/components/OnboardingChecklistCard";
 import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding-constants";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
-import { QueryErrorCard } from "@/shared/components/QueryState";
+import { QueryErrorState } from "@/shared/components/QueryState";
 import { ROUTES } from "@/shared/constants/routes";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { useDashboardData } from "../hooks/useDashboard";
@@ -257,7 +257,7 @@ export function DashboardPage() {
 
       {canOrders &&
         (ordersQuery.error ? (
-          <QueryErrorCard
+          <QueryErrorState
             error={ordersQuery.error}
             onRetry={() => void ordersQuery.refetch()}
             title="Could not load recent orders"

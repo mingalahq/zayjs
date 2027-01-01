@@ -3,7 +3,7 @@ import type { AuditResourceType } from "@zay/types";
 import { adminSdk } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/query-keys";
 
-export interface UseAuditLogsParams {
+interface UseAuditLogsParams {
   resourceType?: AuditResourceType;
   resourceId?: string;
   actorId?: string;

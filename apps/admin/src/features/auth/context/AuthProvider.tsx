@@ -13,7 +13,7 @@ import {
 import { onUnauthorizedSession } from "@/app/query-client";
 import { type AdminAuthUser, type AdminSessionDTO, authApi } from "../api/auth-api";
 
-export interface AuthContextValue {
+interface AuthContextValue {
   user: AdminAuthUser | null;
   roles: string[];
   roleLabel: string;
@@ -32,6 +32,7 @@ const EMPTY_PERMISSIONS: PermissionString[] = [];
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+
   const [session, setSession] = useState<AdminSessionDTO | null>(null);
   const [hasAdmin, setHasAdmin] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(true);

@@ -71,7 +71,7 @@ export function RegionsSettingsPage() {
     });
   }, [drawerOpen, editing, form]);
 
-  const onSubmit = async (vals: RegionFormValues) => {
+  const handleSubmit = async (vals: RegionFormValues) => {
     await saveMutation.mutateAsync({
       id: editing?.id,
       payload: {
@@ -85,7 +85,6 @@ export function RegionsSettingsPage() {
     overlay.close();
   };
 
-  const openOverlay = overlay.open;
   const { mutateAsync: deleteRegionAsync, isPending: isDeletingRegion } = deleteMutation;
 
   const columns = useMemo<DataTableColumn<RegionDTO>[]>(
@@ -142,7 +141,7 @@ export function RegionsSettingsPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => openOverlay({ type: "edit", region: r })}
+                onClick={() => overlay.open({ type: "edit", region: r })}
               >
                 Edit
               </Button>
@@ -169,7 +168,7 @@ export function RegionsSettingsPage() {
         ),
       },
     ],
-    [confirm, deleteRegionAsync, isDeletingRegion, openOverlay],
+    [confirm, deleteRegionAsync, isDeletingRegion, overlay.open],
   );
 
   return (
@@ -221,7 +220,7 @@ export function RegionsSettingsPage() {
       >
         <form
           id="region-form"
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={form.handleSubmit(handleSubmit)}
           className="space-y-4"
           noValidate
         >

@@ -12,6 +12,7 @@ import { type ResetPasswordFormValues, resetPasswordSchema } from "../schemas/ac
 
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();
+
   const resetMutation = useResetPassword();
 
   const token = searchParams.get("token")?.trim() ?? "";
@@ -26,7 +27,7 @@ export function ResetPasswordForm() {
     defaultValues: { password: "", confirmPassword: "" },
   });
 
-  const onSubmit = (values: ResetPasswordFormValues) => {
+  const handleReset = (values: ResetPasswordFormValues) => {
     resetMutation.mutate({ token, newPassword: values.password });
   };
 
@@ -63,7 +64,7 @@ export function ResetPasswordForm() {
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit(handleReset)} className="space-y-4" noValidate>
             <Field label="New Password" required error={errors.password?.message}>
               <Input
                 type="password"

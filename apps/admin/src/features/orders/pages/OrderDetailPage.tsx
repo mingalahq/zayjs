@@ -8,11 +8,7 @@ import { useParams } from "react-router-dom";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
-import {
-  NotFoundCard,
-  OrderDetailLoadingSkeleton,
-  QueryErrorCard,
-} from "@/shared/components/QueryState";
+import { NotFoundState, OrderDetailLoading, QueryErrorState } from "@/shared/components/QueryState";
 import { APP_NAME } from "@/shared/constants/brand";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
@@ -231,12 +227,12 @@ export function OrderDetailPage() {
   } = resolveOrderOverlayState(activeOverlay);
 
   const { data, isLoading, error, refetch } = useOrderDetail(id);
-  const storeQuery = useStoreSettings({ enabled: canSettings });
-  const storeName = storeQuery.data?.store?.name?.trim() || APP_NAME;
-  const eventsQuery = useOrderEvents(id);
-  const stockLocationsQuery = useOrderStockLocations(Boolean(receivingReturn));
-  const returnReasonsQuery = useReturnReasons(isReturnOpen);
-  const refundReasonsQuery = useRefundReasons(isRefundOpen);
+  const { data: storeData } = useStoreSettings({ enabled: canSettings });
+  const storeName = storeData?.store?.name?.trim() || APP_NAME;
+  const { data: eventsData, isLoading: isEventsLoading } = useOrderEvents(id);
+  const { data: stockLocationsData } = useOrderStockLocations(Boolean(receivingReturn));
+  const { data: returnReasonsData } = useReturnReasons(isReturnOpen);
+  const { data: refundReasonsData } = useRefundReasons(isRefundOpen);
   const {
     captureMutation,
     refundMutation,
@@ -258,15 +254,15 @@ export function OrderDetailPage() {
   );
 
   if (isLoading) {
-    return <OrderDetailLoadingSkeleton />;
+    return <OrderDetailLoading />;
   }
 
   if (error) {
-    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+    return <QueryErrorState error={error} onRetry={() => void refetch()} />;
   }
 
   if (!order) {
-    return <NotFoundCard label="Order not found." />;
+    return <NotFoundState label="Order not found." />;
   }
 
   const fulfillments = order.fulfillments ?? [];
@@ -402,8 +398,8 @@ export function OrderDetailPage() {
         />
 
         <OrderTimelineTable
-          events={eventsQuery.data?.events ?? []}
-          isLoading={eventsQuery.isLoading}
+          events={eventsData?.events ?? []}
+          isLoading={isEventsLoading}
           canWrite={canWrite}
           isAddingNote={addNoteMutation.isPending}
           onAddNote={async (message) => {
@@ -430,7 +426,7 @@ export function OrderDetailPage() {
         initialAmount={activeOverlay?.kind === "refund" ? activeOverlay.amount : undefined}
         initialReason={activeOverlay?.kind === "refund" ? activeOverlay.reason : undefined}
         maxRefundable={remainingRefundable}
-        refundReasons={refundReasonsQuery.data?.refund_reasons ?? []}
+        refundReasons={refundReasonsData?.refund_reasons ?? []}
         onSubmitRefund={async (values) => {
           await refundMutation.mutateAsync(values);
         }}
@@ -441,7 +437,7 @@ export function OrderDetailPage() {
         onClose={overlay.close}
         order={order}
         returnableLines={returnableLines}
-        returnReasons={returnReasonsQuery.data?.return_reasons ?? []}
+        returnReasons={returnReasonsData?.return_reasons ?? []}
         isPending={createReturnMutation.isPending}
         onSubmitReturn={async (payload) => {
           await createReturnMutation.mutateAsync(payload);
@@ -450,7 +446,7 @@ export function OrderDetailPage() {
 
       <ReceiveReturnModal
         orderReturn={receivingReturn}
-        locations={stockLocationsQuery.data?.stock_locations ?? []}
+        locations={stockLocationsData?.stock_locations ?? []}
         defaultLocationId={defaultWarehouseId}
         onClose={overlay.close}
         isPending={receiveReturnMutation.isPending}

@@ -38,6 +38,7 @@ export function SalesChannelsSettingsPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<SalesChannelOverlay>();
   const list = useListParams();
+
   const [selectedProductOption, setSelectedProductOption] = useState<ComboboxOption | null>(null);
   const [productSearch, setProductSearch] = useState("");
   const debouncedProductSearch = useDebouncedValue(productSearch.trim(), 250);
@@ -77,7 +78,7 @@ export function SalesChannelsSettingsPage() {
     }
   }, [isCreateOpen, form]);
 
-  const onCreate = async (vals: SalesChannelFormValues) => {
+  const handleCreate = async (vals: SalesChannelFormValues) => {
     await createMutation.mutateAsync({
       name: vals.name,
       description: vals.description || null,
@@ -86,7 +87,7 @@ export function SalesChannelsSettingsPage() {
     overlay.close();
   };
 
-  const onLink = async () => {
+  const handleLink = async () => {
     if (!linkChannel || !selectedProductId) {
       return;
     }
@@ -99,7 +100,7 @@ export function SalesChannelsSettingsPage() {
     setProductSearch("");
   };
 
-  const onUnlink = async (productId: string) => {
+  const handleUnlink = async (productId: string) => {
     if (!linkChannel) {
       return;
     }
@@ -110,7 +111,6 @@ export function SalesChannelsSettingsPage() {
     });
   };
 
-  const openOverlay = overlay.open;
   const { mutateAsync: deleteChannelAsync, isPending: isDeletingChannel } = deleteMutation;
 
   const columns = useMemo<DataTableColumn<SalesChannelDTO>[]>(
@@ -152,7 +152,7 @@ export function SalesChannelsSettingsPage() {
                 onClick={() => {
                   setSelectedProductOption(null);
                   setProductSearch("");
-                  openOverlay({ type: "link-products", channel: sc });
+                  overlay.open({ type: "link-products", channel: sc });
                 }}
               >
                 <Link2 className="h-3.5 w-3.5" />
@@ -183,7 +183,7 @@ export function SalesChannelsSettingsPage() {
         ),
       },
     ],
-    [confirm, deleteChannelAsync, isDeletingChannel, openOverlay],
+    [confirm, deleteChannelAsync, isDeletingChannel, overlay.open],
   );
 
   const renderLinkedProducts = () => {
@@ -216,7 +216,7 @@ export function SalesChannelsSettingsPage() {
                 size="sm"
                 variant="ghost"
                 disabled={unlinkProductMutation.isPending}
-                onClick={() => void onUnlink(product.id)}
+                onClick={() => void handleUnlink(product.id)}
               >
                 <Unlink className="h-3.5 w-3.5 text-rose-500" />
                 Unlink
@@ -277,7 +277,7 @@ export function SalesChannelsSettingsPage() {
       >
         <form
           id="sales-channel-form"
-          onSubmit={form.handleSubmit(onCreate)}
+          onSubmit={form.handleSubmit(handleCreate)}
           className="space-y-4"
           noValidate
         >
@@ -343,7 +343,7 @@ export function SalesChannelsSettingsPage() {
             <Button
               size="sm"
               disabled={!selectedProductId || linkProductMutation.isPending}
-              onClick={() => void onLink()}
+              onClick={() => void handleLink()}
             >
               <Link2 className="h-3.5 w-3.5" />
               {linkProductMutation.isPending ? "Linking..." : "Link"}

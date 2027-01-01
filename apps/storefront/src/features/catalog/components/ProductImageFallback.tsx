@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { getInitials } from "@/shared/lib/format";
 
-export interface ProductImageFallbackProps {
+interface ProductImageFallbackProps {
   title: string;
   subtitle?: string;
   size?: "card" | "detail";
@@ -43,7 +43,7 @@ export function ProductImageFallback({
   );
 }
 
-export interface ProductImageProps {
+interface ProductImageProps {
   src?: string | null;
   title: string;
   subtitle?: string;

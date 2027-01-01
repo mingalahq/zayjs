@@ -174,7 +174,7 @@ export function CustomersPage() {
     }
   }, [createDrawer.isOpen, form]);
 
-  const onCreate = async (vals: CreateCustomerFormValues) => {
+  const handleCreate = async (vals: CreateCustomerFormValues) => {
     const result = await createMutation.mutateAsync({
       email: vals.email,
       firstName: vals.firstName || null,
@@ -253,7 +253,7 @@ export function CustomersPage() {
       >
         <form
           id="create-customer-form"
-          onSubmit={form.handleSubmit(onCreate)}
+          onSubmit={form.handleSubmit(handleCreate)}
           className="space-y-4"
           noValidate
         >

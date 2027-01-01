@@ -164,7 +164,7 @@ export function PriceListsPage() {
     }
   }, [createDrawer.isOpen, form]);
 
-  const onCreate = async (vals: CreatePriceListFormValues) => {
+  const handleCreate = async (vals: CreatePriceListFormValues) => {
     const result = await createMutation.mutateAsync({
       title: vals.title,
       description: vals.description || null,
@@ -235,7 +235,7 @@ export function PriceListsPage() {
       >
         <form
           id="create-pricelist-form"
-          onSubmit={form.handleSubmit(onCreate)}
+          onSubmit={form.handleSubmit(handleCreate)}
           className="space-y-4"
           noValidate
         >

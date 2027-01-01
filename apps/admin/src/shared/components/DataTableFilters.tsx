@@ -9,7 +9,7 @@ import { useState } from "react";
 import { DateRangeFilterChip } from "./filters/DateRangeFilterChip";
 import { SelectFilterChip } from "./filters/SelectFilterChip";
 
-export interface DataTableFilterOption {
+interface DataTableFilterOption {
   value: string;
   label: string;
 }
@@ -33,7 +33,7 @@ export type DataTableFilterDefinition =
   | DataTableSelectFilterDefinition
   | DataTableDateRangeFilterDefinition;
 
-export interface DataTableFiltersProps {
+interface DataTableFiltersProps {
   definitions: readonly DataTableFilterDefinition[];
   values: Record<string, string>;
   onChange: (updates: Record<string, string | null>) => void;

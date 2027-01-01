@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { CurrencyChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
-import { QueryErrorCard, SectionTableLoadingSkeleton } from "@/shared/components/QueryState";
+import { QueryErrorState, SectionTableLoading } from "@/shared/components/QueryState";
 import {
   useRegionsList,
   useSalesChannelsList,
@@ -53,7 +53,7 @@ export function StoreSettingsPage() {
     });
   }, [form, storeQuery.data]);
 
-  const onSubmit = (vals: StoreFormValues) => {
+  const handleSubmit = (vals: StoreFormValues) => {
     const defaultCode = vals.defaultCurrencyCode.toLowerCase();
     const supported = Array.from(
       new Set([defaultCode, ...vals.supportedCurrencyCodes.map((c) => c.toLowerCase())]),
@@ -101,7 +101,7 @@ export function StoreSettingsPage() {
       <PluginSlot name="settings.details.before" />
 
       {storeQuery.error ? (
-        <QueryErrorCard error={storeQuery.error} onRetry={() => void storeQuery.refetch()} />
+        <QueryErrorState error={storeQuery.error} onRetry={() => void storeQuery.refetch()} />
       ) : (
         <Card className="max-w-2xl space-y-5">
           {storeQuery.isLoading ? (
@@ -140,7 +140,7 @@ export function StoreSettingsPage() {
               </div>
             </div>
           ) : (
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" noValidate>
+            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5" noValidate>
               <div className="flex items-center gap-2.5">
                 <IconBox tone="primary" size="md">
                   <Store className="h-4 w-4" />
@@ -262,7 +262,7 @@ export function StoreSettingsPage() {
       )}
 
       {storeQuery.isLoading ? (
-        <SectionTableLoadingSkeleton />
+        <SectionTableLoading />
       ) : (
         storeQuery.data?.store && (
           <AuditLogSection

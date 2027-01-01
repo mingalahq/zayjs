@@ -13,7 +13,7 @@ import { ROUTES } from "@/shared/constants/routes";
 
 const CHECKLIST_DISMISSED_KEY = ADMIN_DEFAULTS.checklistDismissedKey;
 
-export interface OnboardingChecklistCardProps {
+interface OnboardingChecklistCardProps {
   storeConfigured: boolean;
   onboardingCompleted?: boolean;
   regionsCount: number;

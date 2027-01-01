@@ -90,13 +90,7 @@ export function OrderTimelineTable({
   );
 }
 
-export function OrderEventsTable({
-  events,
-  isLoading,
-}: {
-  events: OrderEventDTO[];
-  isLoading: boolean;
-}) {
+function OrderEventsTable({ events, isLoading }: { events: OrderEventDTO[]; isLoading: boolean }) {
   if (isLoading) {
     return (
       <div className="space-y-3">

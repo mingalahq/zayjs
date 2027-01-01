@@ -8,7 +8,7 @@ import type {
   ShippingOptionFormValues,
 } from "../schemas/settings-schema";
 
-export interface ShippingDrawersProps {
+interface ShippingDrawersProps {
   setDrawerOpen: boolean;
   zoneTarget: FulfillmentSetDTO | null;
   optionTarget: ServiceZoneDTO | null;

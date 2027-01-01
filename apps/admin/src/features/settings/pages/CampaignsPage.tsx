@@ -17,12 +17,15 @@ import { type CampaignFormValues, campaignFormSchema } from "../schemas/settings
 
 export function CampaignsPage() {
   const list = useListParams();
+
   const query = useCampaigns({
     q: list.debouncedSearch || undefined,
     sort: list.sortKey || undefined,
     direction: list.sortDirection,
   });
+
   const createDrawer = useDisclosure();
+
   const { createMutation, deleteMutation } = useCampaignMutations();
 
   const form = useForm<CampaignFormValues>({
@@ -36,7 +39,7 @@ export function CampaignsPage() {
     },
   });
 
-  const onCreate = async (vals: CampaignFormValues) => {
+  const handleCreate = async (vals: CampaignFormValues) => {
     await createMutation.mutateAsync({
       name: vals.name,
       campaignIdentifier: vals.campaignIdentifier,
@@ -159,7 +162,7 @@ export function CampaignsPage() {
       >
         <form
           id="campaign-form"
-          onSubmit={form.handleSubmit(onCreate)}
+          onSubmit={form.handleSubmit(handleCreate)}
           className="space-y-4"
           noValidate
         >

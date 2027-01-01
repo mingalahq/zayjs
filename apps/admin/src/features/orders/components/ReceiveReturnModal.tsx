@@ -59,7 +59,7 @@ export function ReceiveReturnModal({
     });
   }, [orderReturn, defaultLocationId, locations, reset]);
 
-  const onSubmit = async (values: ReceiveReturnFormValues) => {
+  const handleReceive = async (values: ReceiveReturnFormValues) => {
     await onConfirm({
       restock: values.restock,
       locationId: values.restock ? values.locationId : undefined,
@@ -78,7 +78,7 @@ export function ReceiveReturnModal({
 
       <form
         id="receive-return-form"
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(handleReceive)}
         className="space-y-4 px-6 py-5"
         noValidate
       >

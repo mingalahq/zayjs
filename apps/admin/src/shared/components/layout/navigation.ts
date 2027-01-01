@@ -181,7 +181,7 @@ export const SETTINGS_NAV_ITEMS: NavItemConfig[] = [
   },
 ];
 
-export interface CommandPaletteItemConfig {
+interface CommandPaletteItemConfig {
   label: string;
   path: string;
   group: string;

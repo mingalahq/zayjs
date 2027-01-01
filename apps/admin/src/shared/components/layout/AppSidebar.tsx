@@ -21,7 +21,7 @@ import { APP_NAME } from "@/shared/constants/brand";
 import { ROUTES } from "@/shared/constants/routes";
 import type { NavItemConfig } from "./navigation";
 
-export interface AppSidebarProps {
+interface AppSidebarProps {
   appName?: string;
   collapsed?: boolean;
   isSettingsMode: boolean;

@@ -44,6 +44,7 @@ export function CheckoutView() {
     removePromo,
     isApplyingPromo,
   } = useCart();
+
   const placeOrderMutation = usePlaceOrder();
   const selectShippingMutation = useSelectShippingOption();
   const { mutate: selectShipping } = selectShippingMutation;
@@ -132,7 +133,7 @@ export function CheckoutView() {
   const activeShippingOption: StoreShippingOptionDTO | null =
     shippingOptions.find((o) => o.id === selectedOptionId) ?? shippingOptions[0] ?? null;
 
-  const applySavedAddress = (addr: CustomerAddressDTO) => {
+  const handleApplySavedAddress = (addr: CustomerAddressDTO) => {
     setSelectedAddressId(addr.id);
 
     if (customer?.email) {
@@ -149,7 +150,7 @@ export function CheckoutView() {
     selectShippingMutation.mutate(opt);
   };
 
-  const onApplyPromo = async (vals: PromoCodeFormValues) => {
+  const handleApplyPromo = async (vals: PromoCodeFormValues) => {
     try {
       await applyPromo(vals.code);
       promoForm.reset({ code: "" });
@@ -392,7 +393,7 @@ export function CheckoutView() {
             <SavedAddressSelector
               addresses={savedAddresses}
               selectedAddressId={selectedAddressId}
-              onSelect={applySavedAddress}
+              onSelect={handleApplySavedAddress}
             />
 
             <Field label="Email" required error={checkoutForm.formState.errors.email?.message}>
@@ -464,7 +465,7 @@ export function CheckoutView() {
           isApplyingPromo={isApplyingPromo}
           isUpdatingQuantity={isUpdatingQuantity}
           onUpdateQuantity={updateQuantity}
-          onApplyPromo={onApplyPromo}
+          onApplyPromo={handleApplyPromo}
           onRemovePromo={removePromo}
         />
       </div>

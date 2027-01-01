@@ -10,7 +10,7 @@ import {
 } from "@/features/orders/schemas/order-schema";
 import { formatMinorAmount } from "@/shared/lib/format";
 
-export interface ReturnableOrderLine {
+interface ReturnableOrderLine {
   orderItemId: string;
   title: string;
   variantTitle: string | null;
@@ -130,7 +130,7 @@ export function ReturnDrawer({
     0,
   );
 
-  const onSubmit = async (values: CreateReturnFormValues) => {
+  const handleCreate = async (values: CreateReturnFormValues) => {
     const items = returnableLines
       .map((line) => ({
         orderItemId: line.orderItemId,
@@ -171,7 +171,7 @@ export function ReturnDrawer({
     >
       <form
         id="create-return-form"
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(handleCreate)}
         className="space-y-4"
         noValidate
       >

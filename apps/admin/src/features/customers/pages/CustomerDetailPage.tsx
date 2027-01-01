@@ -12,9 +12,9 @@ import { useCustomerOrderActivity, useOrdersList } from "@/features/orders/hooks
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import {
-  CustomerDetailLoadingSkeleton,
-  NotFoundCard,
-  QueryErrorCard,
+  CustomerDetailLoading,
+  NotFoundState,
+  QueryErrorState,
 } from "@/shared/components/QueryState";
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { ROUTES } from "@/shared/constants/routes";
@@ -358,12 +358,12 @@ export function CustomerDetailPage() {
     activityList.setOffset,
   );
 
-  const onUpdate = async (vals: EditCustomerFormValues) => {
+  const handleUpdate = async (vals: EditCustomerFormValues) => {
     await updateMutation.mutateAsync(toCustomerUpdatePayload(vals));
     overlay.close();
   };
 
-  const onAddAddress = async (vals: CustomerAddressFormValues) => {
+  const handleAddAddress = async (vals: CustomerAddressFormValues) => {
     await addAddressMutation.mutateAsync({
       addressName: vals.addressName || null,
       address1: vals.address1,
@@ -376,15 +376,15 @@ export function CustomerDetailPage() {
   };
 
   if (isLoading) {
-    return <CustomerDetailLoadingSkeleton />;
+    return <CustomerDetailLoading />;
   }
 
   if (error) {
-    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+    return <QueryErrorState error={error} onRetry={() => void refetch()} />;
   }
 
   if (!customer) {
-    return <NotFoundCard label="Customer not found." />;
+    return <NotFoundState label="Customer not found." />;
   }
 
   const displayName = formatPersonName(customer.firstName, customer.lastName, customer.email);
@@ -516,7 +516,7 @@ export function CustomerDetailPage() {
       >
         <form
           id="edit-customer-form"
-          onSubmit={editForm.handleSubmit(onUpdate)}
+          onSubmit={editForm.handleSubmit(handleUpdate)}
           className="space-y-4"
           noValidate
         >
@@ -552,7 +552,7 @@ export function CustomerDetailPage() {
       >
         <form
           id="add-address-form"
-          onSubmit={addrForm.handleSubmit(onAddAddress)}
+          onSubmit={addrForm.handleSubmit(handleAddAddress)}
           className="space-y-4"
           noValidate
         >

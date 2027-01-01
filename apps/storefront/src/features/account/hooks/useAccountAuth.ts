@@ -17,9 +17,9 @@ import {
   forgotSchema,
 } from "../schemas/account-schema";
 
-export type AuthMode = "signin" | "signup" | "forgot";
+type AuthMode = "signin" | "signup" | "forgot";
 
-export function useCustomerAuth(mode: AuthMode, options: { onSuccess?: () => void } = {}) {
+function useCustomerAuth(mode: AuthMode, options: { onSuccess?: () => void } = {}) {
   const { onSuccess } = options;
 
   return useAppMutation({
@@ -51,7 +51,7 @@ export function useCustomerAuth(mode: AuthMode, options: { onSuccess?: () => voi
   });
 }
 
-export function useForgotPassword(options: { onSent?: (email: string) => void } = {}) {
+function useForgotPassword(options: { onSent?: (email: string) => void } = {}) {
   const { onSent } = options;
 
   return useAppMutation({

@@ -39,6 +39,7 @@ export function LocationsSettingsPage() {
   const confirm = useConfirm();
   const overlay = useDisclosure<LocationOverlay>();
   const list = useListParams();
+
   const [selectedChannelId, setSelectedChannelId] = useState("");
 
   const activeOverlay = overlay.data;
@@ -74,7 +75,7 @@ export function LocationsSettingsPage() {
     }
   }, [isCreateOpen, form]);
 
-  const onCreate = async (vals: StockLocationFormValues) => {
+  const handleCreate = async (vals: StockLocationFormValues) => {
     await createMutation.mutateAsync({
       name: vals.name,
       address:
@@ -89,7 +90,7 @@ export function LocationsSettingsPage() {
     overlay.close();
   };
 
-  const onLink = async () => {
+  const handleLink = async () => {
     if (!linkLocation || !selectedChannelId) {
       return;
     }
@@ -101,7 +102,7 @@ export function LocationsSettingsPage() {
     setSelectedChannelId("");
   };
 
-  const onUnlink = async (channelId: string) => {
+  const handleUnlink = async (channelId: string) => {
     if (!linkLocation) {
       return;
     }
@@ -112,7 +113,6 @@ export function LocationsSettingsPage() {
     });
   };
 
-  const openOverlay = overlay.open;
   const { mutateAsync: deleteLocationAsync, isPending: isDeletingLocation } = deleteMutation;
 
   const columns = useMemo<DataTableColumn<StockLocationWithChannels>[]>(
@@ -170,7 +170,7 @@ export function LocationsSettingsPage() {
                 variant="secondary"
                 onClick={() => {
                   setSelectedChannelId("");
-                  openOverlay({ type: "link-channels", locationId: loc.id });
+                  overlay.open({ type: "link-channels", locationId: loc.id });
                 }}
               >
                 <Link2 className="h-3.5 w-3.5" />
@@ -199,7 +199,7 @@ export function LocationsSettingsPage() {
         ),
       },
     ],
-    [channelById, confirm, deleteLocationAsync, isDeletingLocation, openOverlay],
+    [channelById, confirm, deleteLocationAsync, isDeletingLocation, overlay.open],
   );
 
   return (
@@ -251,7 +251,7 @@ export function LocationsSettingsPage() {
       >
         <form
           id="location-form"
-          onSubmit={form.handleSubmit(onCreate)}
+          onSubmit={form.handleSubmit(handleCreate)}
           className="space-y-4"
           noValidate
         >
@@ -316,7 +316,7 @@ export function LocationsSettingsPage() {
             <Button
               size="sm"
               disabled={!selectedChannelId || linkChannelMutation.isPending}
-              onClick={() => void onLink()}
+              onClick={() => void handleLink()}
             >
               <Link2 className="h-3.5 w-3.5" />
               {linkChannelMutation.isPending ? "Linking..." : "Link"}
@@ -354,7 +354,7 @@ export function LocationsSettingsPage() {
                           size="sm"
                           variant="ghost"
                           disabled={unlinkChannelMutation.isPending}
-                          onClick={() => void onUnlink(scId)}
+                          onClick={() => void handleUnlink(scId)}
                         >
                           <Unlink className="h-3.5 w-3.5 text-rose-500" />
                           Unlink

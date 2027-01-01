@@ -90,7 +90,7 @@ Both `@zay/admin` and `@zay/storefront` organize UI inside `features/<domain>/`:
 
 | Layer | Path | Owns |
 | --- | --- | --- |
-| API | `api/<domain>.api.ts` | Typed wrappers around `@zay/js-sdk` |
-| Schemas | `schemas/<domain>.schema.ts` | Zod schemas and form types |
+| API | `api/<domain>-api.ts` | Typed wrappers around `@zay/js-sdk` |
+| Schemas | `schemas/<domain>-schema.ts` | Zod schemas and form types |
 | Hooks | `hooks/use*.ts` | Queries, mutations, toasts, redirects |
 | UI | `components/`, `pages/` | Layout, forms, and hook wiring |

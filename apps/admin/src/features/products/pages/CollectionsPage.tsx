@@ -50,7 +50,7 @@ export function CollectionsPage() {
     reset({ title: editing?.title ?? "", handle: editing?.handle ?? "" });
   }, [isDrawerOpen, editing, reset]);
 
-  const onSubmit = async (values: CollectionFormValues) => {
+  const handleSave = async (values: CollectionFormValues) => {
     await saveMutation.mutateAsync({
       id: editing?.id,
       title: values.title,
@@ -59,7 +59,6 @@ export function CollectionsPage() {
     overlay.close();
   };
 
-  const openOverlay = overlay.open;
   const { mutateAsync: deleteCollectionAsync, isPending: isDeletingCollection } = deleteMutation;
 
   const columns = useMemo<DataTableColumn<ProductCollectionDTO>[]>(
@@ -90,7 +89,7 @@ export function CollectionsPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => openOverlay({ type: "edit", collection: col })}
+                onClick={() => overlay.open({ type: "edit", collection: col })}
               >
                 Edit
               </Button>
@@ -117,7 +116,7 @@ export function CollectionsPage() {
         ),
       },
     ],
-    [confirm, deleteCollectionAsync, isDeletingCollection, openOverlay],
+    [confirm, deleteCollectionAsync, isDeletingCollection, overlay.open],
   );
 
   return (
@@ -173,7 +172,7 @@ export function CollectionsPage() {
       >
         <form
           id="collection-form"
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={handleSubmit(handleSave)}
           className="space-y-4"
           noValidate
         >

@@ -4,7 +4,7 @@ import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-quer
 import { useToast } from "@zay/ui";
 import { getErrorMessage } from "@/shared/lib/format";
 
-export interface UseAppMutationOptions<TData, TVariables> {
+interface UseAppMutationOptions<TData, TVariables> {
   mutationFn: (variables: TVariables) => Promise<TData>;
   invalidateKeys?:
     | readonly QueryKey[]

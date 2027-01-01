@@ -13,7 +13,7 @@ import { TruncatedText } from "@/shared/components/TruncatedText";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";
 import type { PromoCodeFormValues } from "../schemas/checkout-schema";
 
-export interface CheckoutOrderSummaryProps {
+interface CheckoutOrderSummaryProps {
   cart: CartDTO;
   promoForm: UseFormReturn<PromoCodeFormValues>;
   isApplyingPromo: boolean;

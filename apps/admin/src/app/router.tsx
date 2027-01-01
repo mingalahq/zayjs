@@ -231,6 +231,7 @@ function SettingsIndexRedirect() {
 
 function RequireOnboarding() {
   const canReadSettings = useCanPermission("settings:read");
+
   const storeQuery = useStoreSettings({ enabled: canReadSettings });
 
   if (!canReadSettings) {

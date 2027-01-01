@@ -6,7 +6,7 @@ import { COUNTRY_OPTIONS } from "@zay/utils";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import type { TaxRateFormValues, TaxRegionFormValues } from "../schemas/settings-schema";
 
-export interface TaxDrawersProps {
+interface TaxDrawersProps {
   regionDrawerOpen: boolean;
   activeRegion: TaxRegionDTO | null;
   regionForm: UseFormReturn<TaxRegionFormValues>;

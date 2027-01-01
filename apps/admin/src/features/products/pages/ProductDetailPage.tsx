@@ -14,9 +14,9 @@ import { uploadAdminFile } from "@/shared/api/client";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import {
-  NotFoundCard,
-  ProductDetailLoadingSkeleton,
-  QueryErrorCard,
+  NotFoundState,
+  ProductDetailLoading,
+  QueryErrorState,
 } from "@/shared/components/QueryState";
 import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -116,6 +116,7 @@ export function ProductDetailPage() {
   const canWrite = useCanPermission("products:write");
   const canReadInventory = useCanPermission("inventory:read");
   const overlay = useDisclosure<ProductDetailOverlay>();
+
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
   const [failedThumbnailSrc, setFailedThumbnailSrc] = useState<string | null>(null);
 
@@ -148,15 +149,15 @@ export function ProductDetailPage() {
   };
 
   if (isLoading) {
-    return <ProductDetailLoadingSkeleton />;
+    return <ProductDetailLoading />;
   }
 
   if (error) {
-    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+    return <QueryErrorState error={error} onRetry={() => void refetch()} />;
   }
 
   if (!product) {
-    return <NotFoundCard label="Product not found." />;
+    return <NotFoundState label="Product not found." />;
   }
 
   const salesChannels = product.salesChannels ?? [];

@@ -1,13 +1,12 @@
-import { IconCheck as Check, IconCopy as Copy } from "@tabler/icons-react";
+import { IconCopy as Copy } from "@tabler/icons-react";
 import type { WebhookEndpointDTO } from "@zay/types";
 import { Button, Checkbox, DialogModal, Drawer, Field, Input } from "@zay/ui";
 import type { UseFormReturn } from "react-hook-form";
 import type { CreateWebhookFormValues } from "../schemas/settings-schema";
 
-export interface WebhookModalsProps {
+interface WebhookModalsProps {
   isCreateOpen: boolean;
   createdSecret: WebhookEndpointDTO | null;
-  copiedSecret: boolean;
   eventPresets: readonly string[];
   selectedEvents: string[];
   form: UseFormReturn<CreateWebhookFormValues>;
@@ -20,7 +19,6 @@ export interface WebhookModalsProps {
 export function WebhookModals({
   isCreateOpen,
   createdSecret,
-  copiedSecret,
   eventPresets,
   selectedEvents,
   form,
@@ -115,11 +113,7 @@ export function WebhookModals({
                 className="shrink-0"
                 onClick={() => onCopySecret(createdSecret.secret)}
               >
-                {copiedSecret ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
+                <Copy className="h-3.5 w-3.5" />
                 Copy
               </Button>
             </div>

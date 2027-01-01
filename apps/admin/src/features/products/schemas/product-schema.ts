@@ -33,7 +33,7 @@ const optionalThumbnailUrl = z
   )
   .optional();
 
-export const currencyPriceMapSchema = z.record(z.string(), optionalMinorUnitAmount);
+const currencyPriceMapSchema = z.record(z.string(), optionalMinorUnitAmount);
 
 export const createProductFormSchema = z.object({
   title: z.string().trim().min(1, "Product title is required"),

@@ -20,6 +20,7 @@ export function ProductCard({
   activeRegionId?: string;
 }) {
   const { addToCart } = useCart();
+
   const [adding, setAdding] = useState(false);
 
   const firstVariant = product.variants[0];

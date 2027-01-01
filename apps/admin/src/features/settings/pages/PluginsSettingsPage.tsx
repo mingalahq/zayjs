@@ -2,7 +2,7 @@ import { IconBlocks as Blocks } from "@tabler/icons-react";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import { Badge, Card, PageHeader, Skeleton } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { QueryErrorCard } from "@/shared/components/QueryState";
+import { QueryErrorState } from "@/shared/components/QueryState";
 import { useListParams } from "@/shared/hooks/useListParams";
 import type { KernelMetaDTO } from "../api/settings-api";
 import { useKernelMeta } from "../hooks/useSettings";
@@ -48,6 +48,7 @@ const MODULE_LINK_COLUMNS: DataTableColumn<ModuleLinkRow>[] = [
 
 export function PluginsSettingsPage() {
   const linksList = useListParams({ queryPrefix: "links" });
+
   const pluginsQuery = useKernelMeta();
   const linksQuery = useKernelMeta({
     q: linksList.debouncedSearch || undefined,
@@ -58,7 +59,7 @@ export function PluginsSettingsPage() {
 
   const renderKernelContent = () => {
     if (error) {
-      return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
+      return <QueryErrorState error={error} onRetry={() => void refetch()} />;
     }
 
     if (isLoading || !data) {

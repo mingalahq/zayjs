@@ -44,7 +44,7 @@ export function useForgotPassword() {
   const { toast } = useToast();
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
 
-  const onSubmit = async (values: ForgotPasswordFormValues) => {
+  const handleSubmit = async (values: ForgotPasswordFormValues) => {
     try {
       const redirectTo = `${window.location.origin}${ROUTES.resetPassword}`;
       await authApi.requestPasswordReset(values.email, redirectTo);
@@ -56,7 +56,7 @@ export function useForgotPassword() {
     }
   };
 
-  return { submittedEmail, onSubmit };
+  return { submittedEmail, onSubmit: handleSubmit };
 }
 
 /** Reset the password using the emailed token, then redirect to login. */

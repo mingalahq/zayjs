@@ -8,11 +8,11 @@ Authoritative TypeScript standards for `packages/`, `plugins/`, `apps/`, and cus
 
 ## 1. Non-Negotiables
 
-- **Flat, explicit flow**: Prefer guard clauses and early returns over nested conditionals. Avoid one-off micro-helpers that obscure simple logic.
-- **Single responsibility files**: Name files after their concrete responsibility (`errors.ts`, `request-parsers.ts`, `error-handler.ts`), not catch-all `utils.ts` dumps.
-- **Clear domain naming**: Use full domain nouns (`orderItem`, `fulfillmentSet`, `location`, `result`) instead of cryptic abbreviations (`ri`, `fset`, `loc`, `res`).
-- **No hardcoded environment or hosting assumptions**: Zero `http://localhost:...` literals, zero direct `process.env.*` in runtime `src/` (use `@zay/config`), and zero hosting-specific code.
-- **Strict boundaries**: Acyclic imports, downward dependency direction, and zero `@zay/*/internal` leaks (enforced by `pnpm check:imports`).
+- **Flat, explicit flow**: Use guard clauses and early returns. Avoid one-off micro-helpers that obscure simple logic.
+- **Single-responsibility files**: Name files by concrete responsibility (`errors.ts`, `request-parsers.ts`, `error-handler.ts`), not catch-all `utils.ts` dumps.
+- **Clear domain naming**: Use full nouns (`orderItem`, `fulfillmentSet`, `location`, `result`), not cryptic abbreviations (`ri`, `fset`, `loc`, `res`).
+- **No hardcoded environment assumptions**: Zero `http://localhost:...` literals, zero direct `process.env.*` in runtime `src/` (use `@zay/config`), and zero hosting-specific code.
+- **Strict package boundaries**: Acyclic imports, downward dependency direction, and zero `@zay/*/internal` leaks (`pnpm check:imports`).
 - **Domain isolation**: Never join another module's Drizzle tables directly; use `defineLink` + `RemoteQueryEngine`.
 - **Server-authoritative commerce**: Validate all untrusted input with Zod; never trust client prices, totals, roles, or actor IDs.
 - **No silent error swallowing**: Never use empty `catch {}` or `.catch(() => {})`.
@@ -31,14 +31,16 @@ Authoritative TypeScript standards for `packages/`, `plugins/`, `apps/`, and cus
 | `apps/*` | Hosts & UIs (`@zay/server`, `@zay/admin`, `@zay/storefront`, `@zay/docs`) | `src/features/<domain>/{api,schemas,hooks,components,pages}` |
 | Custom modules | Business domains built on `@zay/module-sdk` | `src/{index,schema,service,routes}.ts`, `tests/` |
 
-### File Naming & Test Placement
+### File Naming
 
-- **Modules & utilities**: `kebab-case.ts` (`module-loader.ts`, `request-parsers.ts`, `error-handler.ts`).
-- **`@zay/core` domains** (`packages/core/src/modules/<module>/`): Domain-prefixed kebab-case: `<module>-service.ts`, `<module>-routes.ts` (or `<sub-domain>-routes.ts`), `<module>-schemas.ts`. Never use bare `service.ts`/`routes.ts`/`schemas.ts` or dot-separated `<name>.routes.ts`.
-- **React components**: `PascalCase.tsx` in apps (`ProductDetailPage.tsx`); `kebab-case.tsx` in `@zay/ui` (`data-table.tsx`).
-- **Tests**: Always under `tests/` (`tests/unit/*.test.ts(x)`, `tests/*.integration.test.ts`, `tests/workflows/*.workflow.test.ts`). Never colocate `*.test.ts` inside `src/`.
+| Kind | Rule | Examples |
+|---|---|---|
+| Modules, repos, providers, workflows, utils | Pure `kebab-case.ts` (no dot role suffixes like `*.repository.ts`, `*.api.ts`) | `order-repository.ts`, `basic-search-provider.ts`, `complete-cart-workflow.ts`, `orders-api.ts` |
+| `@zay/core` domains (`modules/<module>/`) | Domain-prefixed `kebab-case.ts` (no bare `service.ts` or `<name>.routes.ts`) | `order-service.ts`, `order-routes.ts`, `order-schemas.ts` |
+| React components | `PascalCase.tsx` in apps; `kebab-case.tsx` in `@zay/ui` | `ProductDetailPage.tsx`, `data-table.tsx` |
+| Tests | Always under `tests/` (never inside `src/`) | `tests/unit/*.test.ts(x)`, `tests/*.integration.test.ts`, `tests/workflows/*.workflow.test.ts` |
 
-### Identifiers & Function Verbs
+### Identifiers & Verbs
 
 | Element | Convention | Examples |
 |---|---|---|
@@ -49,7 +51,7 @@ Authoritative TypeScript standards for `packages/`, `plugins/`, `apps/`, and cus
 | Collections | Plural nouns | `loadedPlugins`, `shippingOptions` |
 | Generics | Descriptive `T*` | `TInput`, `TOutput`, `TRouter` |
 
-Standard verbs: `assert*` (throw on failure), `validate*` (check/parse), `to*`/`from*` (convert), `get*`/`extract*`/`find*`/`list*` (read), `parse*`/`normalize*` (shape), `create*`/`define*`/`build*` (construct), `register*`/`unregister*`, `resolve*`/`load*`/`unload*`, `execute*`, `log*`, `cleanup*`/`dispose*`, `start*`/`stop*`/`destroy*`.
+**Standard verbs**: `assert*` (throw on failure), `validate*` (check/parse), `to*`/`from*` (convert), `get*`/`extract*`/`find*`/`list*` (read), `parse*`/`normalize*` (shape), `create*`/`define*`/`build*` (construct), `register*`/`unregister*`, `resolve*`/`load*`/`unload*`, `execute*`, `log*`, `cleanup*`/`dispose*`, `start*`/`stop*`/`destroy*`.
 
 ### Repository Method Semantics
 
@@ -67,12 +69,12 @@ delete(id: string): Promise<boolean>;
 ## 3. TypeScript & Control Flow
 
 - Keep `"strict": true` everywhere; never weaken compiler flags.
-- Avoid `any` and unnecessary `as` casts; use `unknown` at untrusted boundaries and narrow with Zod or type guards.
+- Avoid `any` and unnecessary `as` casts; accept `unknown` at untrusted boundaries and narrow with Zod or type guards.
 - Use `import type` for type-only imports; declare explicit return types on exported public functions.
 - Always use `{}` braces for control-flow blocks (`style/useBlockStatements`).
 - Use guard clauses and early returns; omit redundant `else` after `return`/`throw` (`complexity/noUselessElse`).
 - Avoid nested ternaries (`style/noNestedTernary`), useless ternaries (`complexity/noUselessTernary`), and inline ternaries inside error constructors or log calls.
-- Keep function cognitive complexity low (Biome `complexity/noExcessiveCognitiveComplexity` warns above 20).
+- Keep function cognitive complexity at or below 20 (`complexity/noExcessiveCognitiveComplexity` is an error).
 - Separate distinct logical steps with a single blank line (never consecutive blank lines).
 
 ---
@@ -87,7 +89,7 @@ delete(id: string): Promise<boolean>;
 | Same-app cross-dir | App `@/*` alias | `import { adminSdk } from "@/shared/api/client";` |
 | Sibling files | Relative `.js` (ESM) | `import { OrderService } from "./order-service.js";` |
 
-Hard rules (enforced by `pnpm check:imports`):
+**Hard rules** (enforced by `pnpm check:imports`):
 - Never use deep relative paths (`../../+` in `src/`).
 - Never import `@zay/core/internal` or `@zay/db/internal` from `apps/*`, `plugins/*`, or custom modules.
 - Never self-import a package's own root entry point.
@@ -98,21 +100,21 @@ Hard rules (enforced by `pnpm check:imports`):
 
 ## 5. Architecture & Lifecycle
 
-- **Core** (`@zay/core`, `@zay/db`): Reusable commerce engine only — never merchant-specific business rules.
-- **Official Plugins** (`plugins/*`): Infrastructure adapters via `definePlugin` using public contracts only.
-- **Custom Modules** (`@zay/module-sdk`): Business domains via `defineModule` owning `mod_<slug>_*` tables, services, routes, and `@zay/admin-sdk` UI extensions.
-- **Explicit lifecycle states**: Model runtime states (`"created" | "starting" | "running" | "stopping" | "stopped" | "failed"`), reject invalid transitions, roll back partial boot in reverse order, and make `shutdown()` idempotent.
+- **Core (`@zay/core`, `@zay/db`)**: Reusable commerce engine only — never merchant-specific business rules.
+- **Official Plugins (`plugins/*`)**: Infrastructure adapters via `definePlugin` using public contracts only.
+- **Custom Modules (`@zay/module-sdk`)**: Business domains via `defineModule` owning `mod_<slug>_*` tables, services, routes, and `@zay/admin-sdk` UI extensions.
+- **Lifecycle states**: Model explicit states (`"created" | "starting" | "running" | "stopping" | "stopped" | "failed"`), reject invalid transitions, roll back partial boot in reverse order, and keep `shutdown()` idempotent.
 - **Safe teardown**: Wrap teardown callbacks in `try { await fn(); } catch (err) { ... }` so sync throws cannot break rollback.
-- **Explicit migrations**: Never auto-run DB migrations during normal HTTP startup; use `pnpm db:migrate` / `runCoreMigrations` / `applyModuleMigrations`.
+- **Explicit migrations**: Never auto-run DB migrations on HTTP startup; use `pnpm db:migrate` / `runCoreMigrations` / `applyModuleMigrations`.
 
 ---
 
 ## 6. Database & Money
 
-- **Minor-unit integers**: Store all monetary amounts as integers (`cents`, whole `MMK`/`JPY`, thousandths for `KWD`/`BHD`). Format and convert with `@zay/utils` (`toMinorAmount`, `toMajorAmount`, `formatCurrencyAmount`).
-- **Transactions & locking**: Wrap multi-write invariants in `db.transaction(...)`, lock mutable money/stock/order rows with `.for("update")`, guard state transitions atomically in SQL (`WHERE id = $1 AND status = '...'`), and never perform external HTTP/payment calls inside a transaction.
+- **Minor-unit integers**: Store all amounts as integers (`cents`, whole `MMK`/`JPY`, thousandths for `KWD`/`BHD`). Convert/format with `@zay/utils` (`toMinorAmount`, `toMajorAmount`, `formatCurrencyAmount`).
+- **Transactions & locking**: Wrap multi-write invariants in `db.transaction(...)`, lock mutable rows with `.for("update")`, guard state transitions atomically in SQL (`WHERE id = $1 AND status = '...'`), and keep external HTTP/payment calls outside transactions.
 - **Persistence errors**: Map DB driver failures at the repository boundary (`UniqueConstraintViolationError`, `ForeignKeyViolationError`, `SerializationFailureError`); keep domain errors (`InsufficientInventoryError`) separate.
-- **Query discipline**: Use SQL-level `listPaginated` (`LIMIT`/`OFFSET`/`COUNT(*)`), batch lookups with `inArray`/`findByIds` (no N+1 loops), escape `ILIKE` wildcards (`%`, `_`, `\`), and never interpolate raw SQL (`sql.raw`).
+- **Query discipline**: Use SQL-level `listPaginated` (`LIMIT`/`OFFSET`/`COUNT(*)`), batch lookups with `inArray`/`findByIds` (no N+1), escape `ILIKE` wildcards (`%`, `_`, `\`), and never interpolate raw SQL (`sql.raw`).
 - **Migrations**: Prefer additive migrations; never edit an already-applied migration.
 
 ---
@@ -120,8 +122,8 @@ Hard rules (enforced by `pnpm check:imports`):
 ## 7. HTTP, Auth & Extension Security
 
 ### Transport & Envelopes
-- Keep route handlers thin: parse (`parseJsonBody(c, schema)`) → authorize → call service/workflow → return via `respond.*`.
-- Always return `respond.ok`, `respond.created`, `respond.noContent`, `respond.list`, or `respond.error` from `@zay/module-sdk` (never raw `c.json()`).
+- Keep route handlers thin: `parseJsonBody(c, schema)` → authorize → call service/workflow → return via `respond.*`.
+- Always use `respond.ok`, `respond.created`, `respond.noContent`, `respond.list`, or `respond.error` from `@zay/module-sdk` (never raw `c.json()`).
 - Keep REST responses and `@zay/js-sdk` types synchronized in the same change.
 - Support `Idempotency-Key` on mutation routes where retries could duplicate charges or reservations.
 
@@ -135,30 +137,45 @@ Hard rules (enforced by `pnpm check:imports`):
 
 ### Module & Plugin Isolation (`extension-security.ts`)
 - Pass scoped RBAC, provider, event bus, cron, workflow, and public-config facades to extensions — never raw kernel internals.
-- Enforce fail-closed `401` on extension admin routes, `^mod_` `tablePrefix`, and hardened SQL scope guards (blocking nested comments, CTE escapes, schema escapes, dynamic SQL).
+- Enforce fail-closed `401` on extension admin routes, `^mod_` `tablePrefix`, and hardened SQL scope guards (blocking nested comments, CTE escapes, schema escapes, and dynamic SQL).
 - Share reserved permission/route/event prefixes from `@zay/utils` (`RESERVED_*`, `isReservedExtensionNamespace`) across `@zay/core` and scaffolders.
 
 ---
 
 ## 8. Errors, Logging & Workflows
 
-- **Propagate fatal errors**: Never silence failures in DB writes, transactions, workflow steps, or module/plugin startup.
-- **Non-critical side effects**: Log intentionally non-fatal failures with `nonCriticalError(scope, error, logger)` from `#kernel/logger`.
-- **Structured logging**: Use `ZayLogger` (`info`, `warn`, `error`) with actionable context (`requestId`, resource ID, `getErrorMessage(err)`) — zero direct `console.*` in `@zay/core` or `plugins/*`.
-- **UI error sanitization**: Format user-facing errors with `getUserErrorMessage` / `formatActionError` from `@zay/utils`, and unwrap `WorkflowExecutionError` via `toWorkflowHttpError` so internal workflow/step names never reach users.
+### Errors
+- **Propagate fatal errors**: Never silence failures in DB writes, transactions, workflow steps, or boot/shutdown.
+- **Non-critical side effects**: Log intentionally non-fatal failures via `nonCriticalError(scope, error, logger)` from `#kernel/logger`.
+- **Semantic HTTP errors**: Throw `ZayHttpError` subclasses (`BadRequestError`, `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `ServiceUnavailableError`) with `{ cause }` when wrapping errors.
+- **Typed internal errors**: Use `PersistenceError`, `ExtensionSecurityError`, `ModuleMigrationError`, `ModuleResolutionError`, and `ProviderRegistryError` at boot/DB boundaries.
+- **UI error sanitization**: Format user-facing errors with `getUserErrorMessage` / `formatActionError` (`@zay/utils`), and unwrap `WorkflowExecutionError` via `toWorkflowHttpError`.
+
+### Logging & Workflows
+- **Structured logging**: Use `ZayLogger` (`info`, `warn`, `error`) with `"[Module] Failed to [action] [resource]"` messages and `{ ..., error }` context preserving original `Error` objects (see `docs/error-and-logging-standardization.md`). Zero direct `console.*` in `@zay/core` or `plugins/*`.
 - **Async & resources**: Never leave floating promises; release DB clients, locks, timers, and `AbortController`s in `finally`.
-- **Saga workflows (`WorkflowEngine`)**: Use deterministic steps, reverse-order (LIFO) compensations, preserved cause errors, explicit timeouts/retries, and transactional outbox publishing for domain events.
+- **Saga workflows (`WorkflowEngine`)**: Deterministic steps, reverse-order (LIFO) compensations, preserved cause errors, explicit timeouts/retries, and transactional outbox event publishing.
 
 ---
 
 ## 9. Frontend & UI (`@zay/ui`, Admin, Storefront)
 
-- **UI layering**: Use Tailwind in apps primarily for layout (`flex`, `grid`, `gap-*`, `space-y-*`, responsive breakpoints). Keep visual styling in `@zay/ui` primitives and `@theme inline` tokens in `@zay/ui/tokens.css`. Keep domain logic out of `@zay/ui`.
-- **Flex & responsive safety**: Put `shrink-0` on fixed-size icons/thumbnails inside flex rows and `min-w-0` on text/ID children so nothing squashes or overflows on `360px` screens.
-- **Resilient product images**: Handle `onError` (`failedSrc === src`) on every product `<img>` to render a fallback placeholder instead of a broken image icon.
-- **Server state & forms**: Use TanStack Query with centralized `queryKeys` (no `useState` + `useEffect` mirrors), `react-hook-form` + `zodResolver` for forms, `DatePicker` instead of `<input type="date">`, and `Select` backed by `@zay/utils` `COUNTRY_OPTIONS` / `CURRENCY_OPTIONS`.
-- **System roles UI**: Treat `isSystem` roles as read-only (`View Matrix`) and evaluate wildcard permission grants (`*`, `<resource>:*`).
-- **Accessibility**: Use semantic HTML (`<main>`, single `<h1>`, `<nav>`, `<th scope="col">`), never nest `<Button>` inside `<Link>`, wire `<Field htmlFor>`, add `aria-label` on icon-only buttons, and render explicit loading/empty/error states.
+### Styling & Tokens
+- Import `@zay/ui/tokens.css` in app entry CSS (`index.css` / `globals.css`).
+- Use semantic Tailwind v4 utilities (`bg-surface`, `text-fg-muted`, `border-border`, `ring-ring`) in `@zay/ui` — never inline `var(--zay-*, ...)` fallbacks.
+- Use Tailwind in apps primarily for layout (`flex`, `grid`, `gap-*`, `space-y-*`, responsive breakpoints). Keep domain logic out of `@zay/ui`.
+
+### Components, Handlers & Structure
+- **Functions & handlers**: Top-level exported components/hooks use `function` declarations; internal handlers use `handle*` arrow functions (`const handleCreate = async (...) => {}`); `on*` is reserved for component props.
+- **Prop ordering**: List data/config props before `on*` callbacks (e.g., `error`, `title`, `onRetry`).
+- **Routes & colocation**: Centralize app paths in `src/shared/constants/routes.ts` (`ROUTES`). Keep single-page overlay types and page-specific filter keys colocated; promote constants/types to feature or `shared/constants/` only when reused across 2+ files.
+- **Minimal chrome**: Use single-verb action/confirm labels (`Create`, `Save`, `Cancel`, `Edit`, `View`, `Delete`). Render `<EmptyState>` directly without `<Card>`, and omit decorative icon boxes in `DataTable` rows (keep product thumbnails and ISO badges).
+
+### State, Forms & Accessibility
+- **Server state & forms**: Use TanStack Query with centralized `queryKeys` (no `useState` + `useEffect` mirrors), `react-hook-form` + `zodResolver`, `DatePicker` instead of `<input type="date">`, and `Select` backed by `@zay/utils` `COUNTRY_OPTIONS` / `CURRENCY_OPTIONS`.
+- **Responsive & resilient UI**: Add `shrink-0` on fixed icons/thumbnails and `min-w-0` on text/ID children inside flex rows (`360px` safe). Handle `onError` (`failedSrc === src`) on every product `<img>`.
+- **System roles UI**: Treat `isSystem` roles as read-only (`View`) and evaluate wildcard grants (`*`, `<resource>:*`).
+- **Accessibility**: Semantic HTML (`<main>`, single `<h1>`, `<nav>`, `<th scope="col">`), never nest `<Button>` inside `<Link>`, wire `<Field htmlFor>`, add `aria-label` on icon-only buttons, and render explicit loading/empty/error states.
 
 ---
 

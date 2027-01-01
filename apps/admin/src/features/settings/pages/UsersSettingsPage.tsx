@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  IconCheck as Check,
   IconCopy as Copy,
   IconMailPlus as MailPlus,
   IconShield as Shield,
@@ -41,8 +40,8 @@ export function UsersSettingsPage() {
   const overlay = useDisclosure<UsersOverlay>();
   const usersList = useListParams({ queryPrefix: "users" });
   const invitesList = useListParams({ queryPrefix: "invites" });
+
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sessionInviteTokens, setSessionInviteTokens] = useState<Record<string, string>>({});
   const [latestInvite, setLatestInvite] = useState<{
     id: string;
@@ -85,7 +84,7 @@ export function UsersSettingsPage() {
     wasInviteOpenRef.current = inviteOpen;
   }, [inviteOpen, form, roles]);
 
-  const onCreateInvite = async (vals: InviteFormValues) => {
+  const handleCreateInvite = async (vals: InviteFormValues) => {
     const result = await createInviteMutation.mutateAsync(vals);
 
     if (result.invite.token) {
@@ -100,12 +99,12 @@ export function UsersSettingsPage() {
     overlay.close();
   };
 
-  const openRoleDrawer = (user: StaffUserDTO) => {
+  const handleOpenRoleDrawer = (user: StaffUserDTO) => {
     setSelectedRoles(user.roles);
     overlay.open({ type: "roles", user });
   };
 
-  const saveRoles = async () => {
+  const handleSaveRoles = async () => {
     if (!roleTarget || selectedRoles.length === 0) {
       return;
     }
@@ -117,7 +116,7 @@ export function UsersSettingsPage() {
     overlay.close();
   };
 
-  const copyInviteToken = (inv: { id: string; token: string }) => {
+  const handleCopyInviteToken = (inv: { id: string; token: string }) => {
     const rawToken = inv.token || sessionInviteTokens[inv.id] || "";
 
     if (!rawToken) {
@@ -129,9 +128,7 @@ export function UsersSettingsPage() {
 
     const inviteUrl = `${window.location.origin}/invite?token=${encodeURIComponent(rawToken)}`;
     void navigator.clipboard.writeText(inviteUrl);
-    setCopiedId(inv.id);
     toast.info("Invitation link copied to clipboard.");
-    window.setTimeout(() => setCopiedId(null), 2000);
   };
 
   const userColumns: DataTableColumn<StaffUserDTO>[] = [
@@ -176,7 +173,7 @@ export function UsersSettingsPage() {
       render: (u) => (
         <PermissionGate permission="settings:manage">
           <div className="flex items-center justify-end gap-1.5">
-            <Button size="sm" variant="secondary" onClick={() => openRoleDrawer(u)}>
+            <Button size="sm" variant="secondary" onClick={() => handleOpenRoleDrawer(u)}>
               <Shield className="h-3.5 w-3.5" />
               Roles
             </Button>
@@ -252,12 +249,8 @@ export function UsersSettingsPage() {
           <PermissionGate permission="settings:manage">
             <div className="flex items-center justify-end gap-1.5">
               {!inv.acceptedAt && rawToken && (
-                <Button size="sm" variant="secondary" onClick={() => copyInviteToken(inv)}>
-                  {copiedId === inv.id ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
+                <Button size="sm" variant="secondary" onClick={() => handleCopyInviteToken(inv)}>
+                  <Copy className="h-3.5 w-3.5" />
                   Copy
                 </Button>
               )}
@@ -312,12 +305,12 @@ export function UsersSettingsPage() {
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <Button size="sm" variant="secondary" onClick={() => copyInviteToken(latestInvite)}>
-                {copiedId === latestInvite.id ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => handleCopyInviteToken(latestInvite)}
+              >
+                <Copy className="h-3.5 w-3.5" />
                 Copy
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setLatestInvite(null)}>
@@ -390,7 +383,7 @@ export function UsersSettingsPage() {
       >
         <form
           id="invite-form"
-          onSubmit={form.handleSubmit(onCreateInvite)}
+          onSubmit={form.handleSubmit(handleCreateInvite)}
           className="space-y-4"
           noValidate
         >
@@ -430,7 +423,7 @@ export function UsersSettingsPage() {
             </Button>
             <Button
               disabled={updateRolesMutation.isPending || selectedRoles.length === 0}
-              onClick={() => void saveRoles()}
+              onClick={() => void handleSaveRoles()}
             >
               {updateRolesMutation.isPending ? "Saving..." : "Save"}
             </Button>

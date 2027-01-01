@@ -1,7 +1,7 @@
 import { IconAlertTriangle as AlertTriangle } from "@tabler/icons-react";
 import { Button, DialogModal } from "@zay/ui";
 
-export interface ConfirmDialogProps {
+interface ConfirmDialogProps {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;

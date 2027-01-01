@@ -3,7 +3,7 @@ import type { OrderDTO, OrderReturnDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge } from "@zay/ui";
 import { formatMinorAmount } from "@/shared/lib/format";
 
-export interface OrderReturnsCardProps {
+interface OrderReturnsCardProps {
   order: OrderDTO;
   canWrite: boolean;
   canCreateReturn: boolean;

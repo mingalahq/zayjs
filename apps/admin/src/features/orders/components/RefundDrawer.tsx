@@ -48,7 +48,7 @@ export function RefundDrawer({
     }
   }, [open, initialAmount, initialReason, reset]);
 
-  const onSubmit = async (values: RefundOrderFormValues) => {
+  const handleRefund = async (values: RefundOrderFormValues) => {
     await onSubmitRefund({
       amount: values.amount,
       reason: values.reason?.trim() || "Admin refund",
@@ -75,7 +75,7 @@ export function RefundDrawer({
     >
       <form
         id="refund-order-form"
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(handleRefund)}
         className="space-y-4"
         noValidate
       >

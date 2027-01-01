@@ -10,7 +10,7 @@ import {
   createInventoryItemFormSchema,
 } from "../schemas/inventory-schema";
 
-export interface CreateInventoryItemDrawerProps {
+interface CreateInventoryItemDrawerProps {
   open: boolean;
   onClose: () => void;
   existingSkus: Set<string>;

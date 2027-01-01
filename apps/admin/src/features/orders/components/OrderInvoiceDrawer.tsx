@@ -6,7 +6,7 @@ import { useState } from "react";
 import { formatDateTime, formatMinorAmount, getErrorMessage } from "@/shared/lib/format";
 import { getInvoiceNumber, getOrderAddressLines } from "../lib/invoice-utils";
 
-export interface OrderInvoiceDrawerProps {
+interface OrderInvoiceDrawerProps {
   open: boolean;
   onClose: () => void;
   order: OrderDTO;
@@ -15,6 +15,7 @@ export interface OrderInvoiceDrawerProps {
 
 export function OrderInvoiceDrawer({ open, onClose, order, storeName }: OrderInvoiceDrawerProps) {
   const { toast } = useToast();
+
   const [exporting, setExporting] = useState<"download" | "print" | null>(null);
   const invoiceNumber = getInvoiceNumber(order.displayId);
   const orderNumber = formatOrderNumber(order.displayId);

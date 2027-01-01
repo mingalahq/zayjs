@@ -17,6 +17,7 @@ import { ROUTES } from "@/shared/constants/routes";
 export function StorefrontHeader({ storeName }: { storeName: string }) {
   const pathname = usePathname();
   const { itemCount, openDrawer } = useCart();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isShop = pathname === ROUTES.home || pathname.startsWith(ROUTES.products);

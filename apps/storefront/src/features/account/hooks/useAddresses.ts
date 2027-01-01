@@ -9,7 +9,7 @@ import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { accountApi } from "../api/account-api";
 import { type AddressFormValues, addressSchema } from "../schemas/account-schema";
 
-export function useSaveAddress(options: {
+function useSaveAddress(options: {
   editingAddress: CustomerAddressDTO | null;
   onSaved?: () => void;
 }) {

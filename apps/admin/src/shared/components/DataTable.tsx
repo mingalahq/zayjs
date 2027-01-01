@@ -32,9 +32,9 @@ import {
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { getErrorMessage } from "@/shared/lib/format";
 
-export type DataTableSortDirection = "asc" | "desc";
+type DataTableSortDirection = "asc" | "desc";
 
-export interface DataTableSort {
+interface DataTableSort {
   key: string;
   direction: DataTableSortDirection;
 }
@@ -53,12 +53,12 @@ export interface DataTableColumn<T> {
   render: (row: T) => ReactNode;
 }
 
-export interface FilterPill {
+interface FilterPill {
   value: string;
   label: string;
 }
 
-export interface DataTableProps<T> {
+interface DataTableProps<T> {
   rows: T[];
   columns: DataTableColumn<T>[];
   rowKey: (row: T) => string;
@@ -108,7 +108,7 @@ interface DataTableTruncatedCellProps {
   className?: string;
 }
 
-export function DataTableTruncatedCell({
+function DataTableTruncatedCell({
   children,
   tooltipText,
   maxWidth = 200,

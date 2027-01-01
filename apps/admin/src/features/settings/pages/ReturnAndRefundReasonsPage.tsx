@@ -14,10 +14,11 @@ import {
   returnReasonFormSchema,
 } from "@/features/settings/schemas/settings-schema";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
-import { QueryErrorCard } from "@/shared/components/QueryState";
+import { QueryErrorState } from "@/shared/components/QueryState";
 
 export function ReturnAndRefundReasonsPage() {
   const confirm = useConfirm();
+
   const returnReasonForm = useForm<ReturnReasonFormValues>({
     resolver: zodResolver(returnReasonFormSchema),
     defaultValues: { value: "", label: "" },
@@ -31,12 +32,12 @@ export function ReturnAndRefundReasonsPage() {
   const { createReturnReason, deleteReturnReason, createRefundReason, deleteRefundReason } =
     useReasonMutations();
 
-  const onAddReturn = async (values: ReturnReasonFormValues) => {
+  const handleAddReturn = async (values: ReturnReasonFormValues) => {
     await createReturnReason.mutateAsync(values);
     returnReasonForm.reset();
   };
 
-  const onAddRefund = async (values: RefundReasonFormValues) => {
+  const handleAddRefund = async (values: RefundReasonFormValues) => {
     await createRefundReason.mutateAsync(values);
     refundReasonForm.reset();
   };
@@ -49,7 +50,7 @@ export function ReturnAndRefundReasonsPage() {
       />
 
       {returnQuery.isError || refundQuery.isError ? (
-        <QueryErrorCard
+        <QueryErrorState
           title="Unable to load return and refund reasons"
           error={returnQuery.error ?? refundQuery.error}
           onRetry={() => {
@@ -68,7 +69,7 @@ export function ReturnAndRefundReasonsPage() {
           <h2 className="text-sm font-semibold text-slate-900">Return Reasons</h2>
           <PermissionGate permission="settings:manage">
             <form
-              onSubmit={returnReasonForm.handleSubmit(onAddReturn)}
+              onSubmit={returnReasonForm.handleSubmit(handleAddReturn)}
               className="space-y-1.5"
               noValidate
             >
@@ -139,7 +140,7 @@ export function ReturnAndRefundReasonsPage() {
           <h2 className="text-sm font-semibold text-slate-900">Refund Reasons</h2>
           <PermissionGate permission="settings:manage">
             <form
-              onSubmit={refundReasonForm.handleSubmit(onAddRefund)}
+              onSubmit={refundReasonForm.handleSubmit(handleAddRefund)}
               className="space-y-1.5"
               noValidate
             >

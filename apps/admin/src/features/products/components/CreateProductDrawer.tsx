@@ -23,6 +23,7 @@ export function CreateProductDrawer({
   onCreated: (productId: string) => void;
 }) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
+
   const createMutation = useCreateProduct();
 
   const { collectionsQuery, channelsQuery } = useProductFormOptions(open);
@@ -74,7 +75,7 @@ export function CreateProductDrawer({
     setStep((prev) => (prev < 3 ? ((prev + 1) as 1 | 2 | 3) : prev));
   };
 
-  const onSubmit = async (values: CreateProductFormValues) => {
+  const handleCreate = async (values: CreateProductFormValues) => {
     const result = await createMutation.mutateAsync({
       title: values.title,
       subtitle: values.subtitle || null,
@@ -156,7 +157,7 @@ export function CreateProductDrawer({
 
       <form
         id="create-product-form"
-        onSubmit={handleSubmit(onSubmit, (formErrors) => {
+        onSubmit={handleSubmit(handleCreate, (formErrors) => {
           if (formErrors.title || formErrors.thumbnail) {
             setStep(1);
           }

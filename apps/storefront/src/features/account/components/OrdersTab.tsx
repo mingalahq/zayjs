@@ -8,7 +8,7 @@ import Link from "next/link";
 import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
 
-export interface OrdersTabProps {
+interface OrdersTabProps {
   orders: OrderDTO[];
   totalCount: number;
   isLoading: boolean;

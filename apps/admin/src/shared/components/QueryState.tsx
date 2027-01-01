@@ -7,14 +7,14 @@ import { Button, Card, Skeleton } from "@zay/ui";
 import { ZayApiError } from "@/shared/api/client";
 import { getErrorMessage } from "@/shared/lib/format";
 
-export function QueryErrorCard({
+export function QueryErrorState({
   error,
-  onRetry,
   title,
+  onRetry,
 }: {
   error: unknown;
-  onRetry?: () => void;
   title?: string;
+  onRetry?: () => void;
 }) {
   const isForbidden = error instanceof ZayApiError && error.status === 403;
   const heading = title ?? (isForbidden ? "Access restricted" : "Unable to load data");
@@ -41,7 +41,7 @@ export function QueryErrorCard({
   );
 }
 
-export function SectionTableLoadingSkeleton({
+export function SectionTableLoading({
   rows = 3,
   withSearch = true,
 }: {
@@ -77,7 +77,7 @@ export function SectionTableLoadingSkeleton({
   );
 }
 
-export function PriceListDetailLoadingSkeleton() {
+export function PriceListDetailLoading() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -111,12 +111,12 @@ export function PriceListDetailLoadingSkeleton() {
         </div>
       </Card>
 
-      <SectionTableLoadingSkeleton />
+      <SectionTableLoading />
     </div>
   );
 }
 
-export function OrderDetailLoadingSkeleton() {
+export function OrderDetailLoading() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
@@ -183,13 +183,13 @@ export function OrderDetailLoadingSkeleton() {
           </Card>
         ))}
 
-        <SectionTableLoadingSkeleton />
+        <SectionTableLoading />
       </div>
     </div>
   );
 }
 
-export function CustomerDetailLoadingSkeleton() {
+export function CustomerDetailLoading() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
@@ -232,15 +232,15 @@ export function CustomerDetailLoadingSkeleton() {
           </div>
         </Card>
 
-        <SectionTableLoadingSkeleton />
+        <SectionTableLoading />
 
-        <SectionTableLoadingSkeleton withSearch={false} />
+        <SectionTableLoading withSearch={false} />
       </div>
     </div>
   );
 }
 
-export function ProductDetailLoadingSkeleton() {
+export function ProductDetailLoading() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
@@ -331,13 +331,13 @@ export function ProductDetailLoadingSkeleton() {
           ))}
         </Card>
 
-        <SectionTableLoadingSkeleton />
+        <SectionTableLoading />
       </div>
     </div>
   );
 }
 
-export function NotFoundCard({ label }: { label: string }) {
+export function NotFoundState({ label }: { label: string }) {
   return (
     <Card className="py-10 text-center">
       <p className="text-sm font-semibold text-slate-900">{label}</p>
