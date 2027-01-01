@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
+import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -32,12 +33,7 @@ import {
 
 type InventoryOverlay = { type: "create" } | { type: "level"; item: InventoryItemDTO };
 
-const INVENTORY_FILTER_KEYS = [
-  "location_id",
-  "created_preset",
-  "created_after",
-  "created_before",
-] as const;
+const INVENTORY_FILTER_KEYS = ["location_id", ...CREATED_DATE_FILTER_KEYS] as const;
 
 export function InventoryPage() {
   const list = useListParams();

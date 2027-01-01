@@ -3,6 +3,7 @@ import type { WorkflowExecutionDTO } from "@zay/types";
 import { Badge, Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
+import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -37,12 +38,7 @@ const FILTER_DEFINITIONS: readonly DataTableFilterDefinition[] = [
   { key: "created", label: "Started", type: "date-range" },
 ];
 
-const WORKFLOW_FILTER_KEYS = [
-  "status",
-  "created_preset",
-  "created_after",
-  "created_before",
-] as const;
+const WORKFLOW_FILTER_KEYS = ["status", ...CREATED_DATE_FILTER_KEYS] as const;
 
 const WORKFLOW_EXECUTION_COLUMNS: DataTableColumn<WorkflowExecutionDTO>[] = [
   {

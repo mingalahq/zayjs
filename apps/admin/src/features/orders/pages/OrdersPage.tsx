@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { useRegionsList, useSalesChannelsList } from "@/features/settings/hooks/useSettings";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
+import { CREATED_DATE_FILTER_KEYS, UPDATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
@@ -35,12 +36,8 @@ const ORDER_FILTER_KEYS = [
   "sales_channel_id",
   "paymentStatus",
   "fulfillmentStatus",
-  "created_preset",
-  "created_after",
-  "created_before",
-  "updated_preset",
-  "updated_after",
-  "updated_before",
+  ...CREATED_DATE_FILTER_KEYS,
+  ...UPDATED_DATE_FILTER_KEYS,
 ] as const;
 
 const ORDER_COLUMNS: DataTableColumn<OrderDTO>[] = [

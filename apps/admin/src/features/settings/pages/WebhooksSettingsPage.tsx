@@ -50,6 +50,56 @@ function parseOutboxStatus(value: string): OutboxStatus | undefined {
   return undefined;
 }
 
+const OUTBOX_COLUMNS: DataTableColumn<OutboxEventDTO>[] = [
+  {
+    key: "eventName",
+    header: "Event",
+    sortable: true,
+    maxWidth: 220,
+    text: (e) => `${e.eventName} - ${e.id}`,
+    render: (e) => (
+      <div>
+        <p className="font-mono text-xs font-semibold text-slate-900">{e.eventName}</p>
+        <p className="font-mono text-[11px] text-slate-400">{e.id}</p>
+      </div>
+    ),
+  },
+  {
+    key: "status",
+    header: "Delivery",
+    sortable: true,
+    render: (e) => {
+      let badgeStatus: "completed" | "canceled" | "pending" = "pending";
+      if (e.status === "delivered") {
+        badgeStatus = "completed";
+      } else if (e.status === "failed") {
+        badgeStatus = "canceled";
+      }
+
+      return <StatusBadge status={badgeStatus} />;
+    },
+  },
+  {
+    key: "attempts",
+    header: "Attempts",
+    sortable: true,
+    render: (e) => (
+      <span className="text-xs text-slate-600">
+        {e.attempts}
+        {e.lastError ? ` · ${e.lastError.slice(0, 60)}` : ""}
+      </span>
+    ),
+  },
+  {
+    key: "createdAt",
+    header: "Queued",
+    sortable: true,
+    align: "right",
+    nowrap: true,
+    render: (e) => <span className="text-xs text-slate-500">{formatDateTime(e.createdAt)}</span>,
+  },
+];
+
 export function WebhooksSettingsPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
@@ -197,56 +247,6 @@ export function WebhooksSettingsPage() {
     },
   ];
 
-  const outboxColumns: DataTableColumn<OutboxEventDTO>[] = [
-    {
-      key: "eventName",
-      header: "Event",
-      sortable: true,
-      maxWidth: 220,
-      text: (e) => `${e.eventName} - ${e.id}`,
-      render: (e) => (
-        <div>
-          <p className="font-mono text-xs font-semibold text-slate-900">{e.eventName}</p>
-          <p className="font-mono text-[11px] text-slate-400">{e.id}</p>
-        </div>
-      ),
-    },
-    {
-      key: "status",
-      header: "Delivery",
-      sortable: true,
-      render: (e) => {
-        let badgeStatus: "completed" | "canceled" | "pending" = "pending";
-        if (e.status === "delivered") {
-          badgeStatus = "completed";
-        } else if (e.status === "failed") {
-          badgeStatus = "canceled";
-        }
-
-        return <StatusBadge status={badgeStatus} />;
-      },
-    },
-    {
-      key: "attempts",
-      header: "Attempts",
-      sortable: true,
-      render: (e) => (
-        <span className="text-xs text-slate-600">
-          {e.attempts}
-          {e.lastError ? ` · ${e.lastError.slice(0, 60)}` : ""}
-        </span>
-      ),
-    },
-    {
-      key: "createdAt",
-      header: "Queued",
-      sortable: true,
-      align: "right",
-      nowrap: true,
-      render: (e) => <span className="text-xs text-slate-500">{formatDateTime(e.createdAt)}</span>,
-    },
-  ];
-
   return (
     <div className="space-y-8">
       <PageHeader
@@ -308,7 +308,7 @@ export function WebhooksSettingsPage() {
 
         <DataTable
           rows={outboxQuery.data?.events ?? []}
-          columns={outboxColumns}
+          columns={OUTBOX_COLUMNS}
           rowKey={(e) => e.id}
           loading={outboxQuery.isLoading}
           error={outboxQuery.error}

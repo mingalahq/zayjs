@@ -10,6 +10,7 @@ import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
+import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -46,13 +47,7 @@ const FILTER_DEFINITIONS: readonly DataTableFilterDefinition[] = [
   { key: "created", label: "Created", type: "date-range" },
 ];
 
-const PROMOTION_FILTER_KEYS = [
-  "status",
-  "type",
-  "created_preset",
-  "created_after",
-  "created_before",
-] as const;
+const PROMOTION_FILTER_KEYS = ["status", "type", ...CREATED_DATE_FILTER_KEYS] as const;
 
 export function PromotionsPage() {
   const confirm = useConfirm();

@@ -19,6 +19,7 @@ import { useRegionsList } from "@/features/settings/hooks/useSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
+import { CREATED_DATE_FILTER_KEYS, UPDATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -35,12 +36,8 @@ const DRAFT_ORDER_STATUS_OPTIONS = [
 const DRAFT_ORDER_FILTER_KEYS = [
   "status",
   "region_id",
-  "created_preset",
-  "created_after",
-  "created_before",
-  "updated_preset",
-  "updated_after",
-  "updated_before",
+  ...CREATED_DATE_FILTER_KEYS,
+  ...UPDATED_DATE_FILTER_KEYS,
 ] as const;
 
 export function DraftOrdersPage() {
