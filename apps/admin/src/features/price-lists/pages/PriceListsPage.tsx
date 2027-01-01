@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPercentage as Percent, IconPlus as Plus } from "@tabler/icons-react";
+import { IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { PriceListDTO } from "@zay/types";
 import {
@@ -49,14 +49,9 @@ const COLUMNS: DataTableColumn<PriceListDTO>[] = [
     maxWidth: 220,
     text: (pl) => (pl.description ? `${pl.title} - ${pl.description}` : pl.title),
     render: (pl) => (
-      <div className="flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-          <Percent className="h-4 w-4" />
-        </div>
-        <div>
-          <p className="font-medium text-slate-900">{pl.title}</p>
-          {pl.description && <p className="text-xs text-slate-500">{pl.description}</p>}
-        </div>
+      <div>
+        <p className="font-medium text-slate-900">{pl.title}</p>
+        {pl.description && <p className="text-xs text-slate-500">{pl.description}</p>}
       </div>
     ),
   },

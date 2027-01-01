@@ -1,9 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconSpeakerphone as Megaphone,
-  IconPlus as Plus,
-  IconTrash as Trash2,
-} from "@tabler/icons-react";
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { CampaignDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
@@ -64,14 +60,9 @@ export function CampaignsPage() {
         sortValue: (c) => c.name,
         text: (c) => `${c.name} ${c.campaignIdentifier} ${c.description ?? ""}`,
         render: (c) => (
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-              <Megaphone className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="font-medium text-slate-900">{c.name}</p>
-              <p className="font-mono text-xs text-slate-400">{c.campaignIdentifier}</p>
-            </div>
+          <div>
+            <p className="font-medium text-slate-900">{c.name}</p>
+            <p className="font-mono text-xs text-slate-400">{c.campaignIdentifier}</p>
           </div>
         ),
       },

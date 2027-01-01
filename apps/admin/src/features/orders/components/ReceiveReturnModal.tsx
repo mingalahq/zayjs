@@ -67,14 +67,6 @@ export function ReceiveReturnModal({
     onClose();
   }
 
-  const getSubmitLabel = () => {
-    if (isPending) {
-      return "Saving...";
-    }
-
-    return restock ? "Receive & Restock" : "Mark Received";
-  };
-
   return (
     <DialogModal open={Boolean(orderReturn)} onClose={onClose} ariaLabel="Receive Returned Items">
       <div className="border-b border-slate-100 px-6 py-5">
@@ -132,7 +124,7 @@ export function ReceiveReturnModal({
           Cancel
         </Button>
         <Button type="submit" form="receive-return-form" disabled={isPending}>
-          {getSubmitLabel()}
+          {isPending ? "Saving..." : "Receive"}
         </Button>
       </div>
     </DialogModal>

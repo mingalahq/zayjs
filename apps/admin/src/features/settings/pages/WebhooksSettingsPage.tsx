@@ -6,7 +6,6 @@ import {
   IconRefresh as RefreshCw,
   IconSend as Send,
   IconTrash as Trash2,
-  IconWebhook as Webhook,
 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { OutboxEventDTO, OutboxStatus, WebhookEndpointDTO } from "@zay/types";
@@ -168,14 +167,9 @@ export function WebhooksSettingsPage() {
       maxWidth: 220,
       text: (w) => (w.description ? `${w.url} - ${w.description}` : w.url),
       render: (w) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <Webhook className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate font-mono text-xs font-medium text-slate-900">{w.url}</p>
-            <p className="text-xs text-slate-500">{w.description || w.redactedSecret}</p>
-          </div>
+        <div className="min-w-0">
+          <p className="truncate font-mono text-xs font-medium text-slate-900">{w.url}</p>
+          <p className="text-xs text-slate-500">{w.description || w.redactedSecret}</p>
         </div>
       ),
     },

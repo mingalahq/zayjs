@@ -1,11 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconPackages as Boxes,
-  IconMinus as Minus,
-  IconPlus as Plus,
-  IconTrash as Trash2,
-  IconBuildingWarehouse as Warehouse,
-} from "@tabler/icons-react";
+import { IconMinus as Minus, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { InventoryItemDTO } from "@zay/types";
 import { Button, Drawer, Field, IconButton, Input, PageHeader, Select } from "@zay/ui";
@@ -179,16 +173,11 @@ export function InventoryPage() {
         maxWidth: 220,
         text: (item) => `${item.title ?? item.sku ?? item.id}${item.sku ? ` - ${item.sku}` : ""}`,
         render: (item) => (
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-              <Boxes className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate font-medium text-slate-900">
-                {item.title ?? item.sku ?? item.id}
-              </p>
-              <p className="truncate font-mono text-xs text-slate-500">{item.sku ?? "No SKU"}</p>
-            </div>
+          <div className="min-w-0">
+            <p className="truncate font-medium text-slate-900">
+              {item.title ?? item.sku ?? item.id}
+            </p>
+            <p className="truncate font-mono text-xs text-slate-500">{item.sku ?? "No SKU"}</p>
           </div>
         ),
       },
@@ -203,10 +192,9 @@ export function InventoryPage() {
               {item.levels.map((lvl) => (
                 <div
                   key={lvl.id}
-                  className="flex h-7 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-700"
+                  className="flex h-7 items-center whitespace-nowrap text-xs font-medium text-slate-700"
                 >
-                  <Warehouse className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  <span>{locationMap.get(lvl.locationId) ?? lvl.locationId.slice(0, 8)}</span>
+                  {locationMap.get(lvl.locationId) ?? lvl.locationId.slice(0, 8)}
                 </div>
               ))}
             </div>

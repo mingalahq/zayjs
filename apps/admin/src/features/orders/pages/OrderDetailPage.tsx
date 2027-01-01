@@ -312,7 +312,7 @@ export function OrderDetailPage() {
                   title: `Cancel Order ${formatOrderNumber(order.displayId)}`,
                   description:
                     "Canceling this order releases inventory reservations and marks the order as canceled. This action cannot be undone.",
-                  confirmLabel: "Cancel Order",
+                  confirmLabel: "Cancel",
                   onConfirm: async () => {
                     await cancelMutation.mutateAsync();
                   },
@@ -368,7 +368,7 @@ export function OrderDetailPage() {
               title: "Cancel Shipment",
               description:
                 "Cancel this fulfillment shipment and return its items to unfulfilled status?",
-              confirmLabel: "Cancel Shipment",
+              confirmLabel: "Cancel",
               onConfirm: async () => {
                 await cancelFulfillmentMutation.mutateAsync(fulId);
               },
@@ -392,7 +392,7 @@ export function OrderDetailPage() {
               title: "Cancel Return Request",
               description:
                 "Cancel this pending return request? No stock or payment changes will be made.",
-              confirmLabel: "Cancel Return",
+              confirmLabel: "Cancel",
               onConfirm: async () => {
                 await cancelReturnMutation.mutateAsync(returnId);
               },

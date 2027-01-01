@@ -259,7 +259,7 @@ export function OnboardingPage() {
               </form>
             ) : (
               <Button type="button" variant="secondary" size="sm" onClick={regionDisclosure.open}>
-                + Add
+                Add
               </Button>
             )}
 

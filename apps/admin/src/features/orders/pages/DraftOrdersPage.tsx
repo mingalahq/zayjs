@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   IconArrowRight as ArrowRight,
   IconCircleCheck as CheckCircle2,
-  IconFileText as FileText,
   IconPlus as Plus,
   IconCircleX as XCircle,
 } from "@tabler/icons-react";
@@ -173,7 +172,7 @@ export function DraftOrdersPage() {
       void confirm({
         title: "Cancel draft order?",
         description: `Draft ${formatOrderNumber(draft.displayId)} will be marked as canceled and can no longer be converted to an order.`,
-        confirmLabel: "Cancel Draft",
+        confirmLabel: "Cancel",
         variant: "danger",
         onConfirm: async () => {
           await cancelDraftAsync(draft.id);
@@ -193,14 +192,9 @@ export function DraftOrdersPage() {
         sortable: true,
         sortValue: (d) => d.displayId,
         render: (d) => (
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-              <FileText className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="font-medium text-slate-900">Draft {formatOrderNumber(d.displayId)}</p>
-              <p className="text-xs text-slate-500">{d.email ?? "No email"}</p>
-            </div>
+          <div>
+            <p className="font-medium text-slate-900">Draft {formatOrderNumber(d.displayId)}</p>
+            <p className="text-xs text-slate-500">{d.email ?? "No email"}</p>
           </div>
         ),
       },

@@ -5,7 +5,6 @@ import {
   IconMailPlus as MailPlus,
   IconShield as Shield,
   IconTrash as Trash2,
-  IconUser as User,
 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { StaffInviteDTO, StaffUserDTO } from "@zay/types";
@@ -143,14 +142,9 @@ export function UsersSettingsPage() {
       maxWidth: 220,
       text: (u) => (u.name ? `${u.name} - ${u.email}` : u.email),
       render: (u) => (
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <User className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="font-medium text-slate-900">{u.name}</p>
-            <p className="text-xs text-slate-500">{u.email}</p>
-          </div>
+        <div>
+          <p className="font-medium text-slate-900">{u.name}</p>
+          <p className="text-xs text-slate-500">{u.email}</p>
         </div>
       ),
     },

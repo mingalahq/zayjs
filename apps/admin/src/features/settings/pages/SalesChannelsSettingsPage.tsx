@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   IconLink as Link2,
   IconPlus as Plus,
-  IconShoppingBag as ShoppingBag,
   IconTrash as Trash2,
   IconUnlink as Unlink,
 } from "@tabler/icons-react";
@@ -16,7 +15,6 @@ import {
   type ComboboxOption,
   Drawer,
   Field,
-  IconBox,
   Input,
   PageHeader,
   StatusBadge,
@@ -124,14 +122,9 @@ export function SalesChannelsSettingsPage() {
         maxWidth: 220,
         text: (sc) => (sc.description ? `${sc.name} - ${sc.description}` : sc.name),
         render: (sc) => (
-          <div className="flex items-center gap-2.5">
-            <IconBox>
-              <ShoppingBag className="h-4 w-4" />
-            </IconBox>
-            <div>
-              <p className="font-medium text-slate-900">{sc.name}</p>
-              {sc.description && <p className="text-xs text-slate-500">{sc.description}</p>}
-            </div>
+          <div>
+            <p className="font-medium text-slate-900">{sc.name}</p>
+            {sc.description && <p className="text-xs text-slate-500">{sc.description}</p>}
           </div>
         ),
       },

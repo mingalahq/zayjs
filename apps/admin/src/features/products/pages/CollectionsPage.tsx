@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconStack2 as Layers, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { ProductCollectionDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
@@ -70,14 +70,7 @@ export function CollectionsPage() {
         sortable: true,
         maxWidth: 220,
         text: (col) => col.title,
-        render: (col) => (
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-              <Layers className="h-4 w-4" />
-            </div>
-            <span className="font-medium text-slate-900">{col.title}</span>
-          </div>
-        ),
+        render: (col) => <span className="font-medium text-slate-900">{col.title}</span>,
       },
       {
         key: "handle",

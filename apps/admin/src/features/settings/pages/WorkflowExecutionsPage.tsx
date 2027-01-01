@@ -1,4 +1,4 @@
-import { IconActivity as Activity, IconRefresh as RefreshCw } from "@tabler/icons-react";
+import { IconRefresh as RefreshCw } from "@tabler/icons-react";
 import type { WorkflowExecutionDTO } from "@zay/types";
 import { Badge, Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -48,14 +48,9 @@ const WORKFLOW_EXECUTION_COLUMNS: DataTableColumn<WorkflowExecutionDTO>[] = [
     maxWidth: 220,
     text: (w) => `${w.workflowName} - ${w.id}`,
     render: (w) => (
-      <div className="flex items-center gap-2.5">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-          <Activity className="h-4 w-4" />
-        </div>
-        <div>
-          <p className="font-medium text-slate-900">{w.workflowName}</p>
-          <p className="font-mono text-xs text-slate-400">{w.id}</p>
-        </div>
+      <div>
+        <p className="font-medium text-slate-900">{w.workflowName}</p>
+        <p className="font-mono text-xs text-slate-400">{w.id}</p>
       </div>
     ),
   },

@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   IconCheck as Check,
   IconCopy as Copy,
-  IconKey as KeyRound,
   IconLink as Link2,
   IconPlus as Plus,
 } from "@tabler/icons-react";
@@ -14,7 +13,6 @@ import {
   DialogModal,
   Drawer,
   Field,
-  IconBox,
   Input,
   PageHeader,
   Select,
@@ -145,14 +143,9 @@ export function ApiKeysSettingsPage() {
         maxWidth: 220,
         text: (k) => k.title,
         render: (k) => (
-          <div className="flex items-center gap-2.5">
-            <IconBox>
-              <KeyRound className="h-4 w-4" />
-            </IconBox>
-            <div>
-              <p className="font-medium text-slate-900">{k.title}</p>
-              <p className="font-mono text-xs text-slate-500">{k.redacted}</p>
-            </div>
+          <div>
+            <p className="font-medium text-slate-900">{k.title}</p>
+            <p className="font-mono text-xs text-slate-500">{k.redacted}</p>
           </div>
         ),
       },

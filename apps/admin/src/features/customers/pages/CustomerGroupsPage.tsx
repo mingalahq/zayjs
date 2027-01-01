@@ -1,9 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconPlus as Plus,
-  IconUserPlus as UserPlus,
-  IconUsers as Users,
-} from "@tabler/icons-react";
+import { IconPlus as Plus, IconUserPlus as UserPlus } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { CustomerGroupDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
@@ -63,14 +59,7 @@ export function CustomerGroupsPage() {
         sortable: true,
         maxWidth: 220,
         text: (g) => g.name,
-        render: (g) => (
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-              <Users className="h-4 w-4" />
-            </div>
-            <span className="font-medium text-slate-900">{g.name}</span>
-          </div>
-        ),
+        render: (g) => <span className="font-medium text-slate-900">{g.name}</span>,
       },
       {
         key: "createdAt",

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTag as Tag, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { PromotionDTO } from "@zay/types";
@@ -146,14 +146,7 @@ export function PromotionsPage() {
         sortable: true,
         maxWidth: 220,
         text: (p) => p.code,
-        render: (p) => (
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-              <Tag className="h-4 w-4" />
-            </div>
-            <span className="font-mono font-semibold text-slate-900">{p.code}</span>
-          </div>
-        ),
+        render: (p) => <span className="font-mono font-semibold text-slate-900">{p.code}</span>,
       },
       {
         key: "discount",

@@ -1,4 +1,4 @@
-import { IconBlocks as Blocks, IconLink as Link2 } from "@tabler/icons-react";
+import { IconBlocks as Blocks } from "@tabler/icons-react";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import { Badge, Card, PageHeader, Skeleton } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -15,10 +15,7 @@ const MODULE_LINK_COLUMNS: DataTableColumn<ModuleLinkRow>[] = [
     header: "Pivot Table",
     sortable: true,
     render: (link) => (
-      <div className="flex items-center gap-2">
-        <Link2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-        <span className="font-mono text-xs font-medium text-slate-900">{link.tableName}</span>
-      </div>
+      <span className="font-mono text-xs font-medium text-slate-900">{link.tableName}</span>
     ),
   },
   {

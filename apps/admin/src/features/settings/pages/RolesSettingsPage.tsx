@@ -1,19 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconShield as Shield, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { RoleDefinition } from "@zay/types";
-import {
-  Alert,
-  Badge,
-  Button,
-  Checkbox,
-  Drawer,
-  Field,
-  IconBox,
-  Input,
-  PageHeader,
-  Surface,
-} from "@zay/ui";
+import { Alert, Badge, Button, Checkbox, Drawer, Field, Input, PageHeader, Surface } from "@zay/ui";
 import { hasPermissionMatch } from "@zay/utils";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -137,17 +126,12 @@ export function RolesSettingsPage() {
         header: "Role",
         sortable: true,
         render: (r) => (
-          <div className="flex items-center gap-2.5">
-            <IconBox tone="accent">
-              <Shield className="h-4 w-4" />
-            </IconBox>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="font-medium text-slate-900">{r.name}</p>
-                {r.isSystem && <Badge variant="neutral">System</Badge>}
-              </div>
-              <p className="text-xs text-slate-500">{r.description || r.id}</p>
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="font-medium text-slate-900">{r.name}</p>
+              {r.isSystem && <Badge variant="neutral">System</Badge>}
             </div>
+            <p className="text-xs text-slate-500">{r.description || r.id}</p>
           </div>
         ),
       },

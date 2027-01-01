@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   IconLink as Link2,
-  IconMapPin as MapPin,
   IconPlus as Plus,
   IconTrash as Trash2,
   IconUnlink as Unlink,
@@ -14,7 +13,6 @@ import {
   Combobox,
   Drawer,
   Field,
-  IconBox,
   Input,
   PageHeader,
   Select,
@@ -129,18 +127,13 @@ export function LocationsSettingsPage() {
             ? `${loc.name} - ${loc.address.address1}, ${loc.address.city} (${loc.address.countryCode.toUpperCase()})`
             : loc.name,
         render: (loc) => (
-          <div className="flex items-center gap-2.5">
-            <IconBox>
-              <MapPin className="h-4 w-4" />
-            </IconBox>
-            <div>
-              <p className="font-medium text-slate-900">{loc.name}</p>
-              <p className="text-xs text-slate-500">
-                {loc.address
-                  ? `${loc.address.address1}, ${loc.address.city} (${loc.address.countryCode.toUpperCase()})`
-                  : "No address set"}
-              </p>
-            </div>
+          <div>
+            <p className="font-medium text-slate-900">{loc.name}</p>
+            <p className="text-xs text-slate-500">
+              {loc.address
+                ? `${loc.address.address1}, ${loc.address.city} (${loc.address.countryCode.toUpperCase()})`
+                : "No address set"}
+            </p>
           </div>
         ),
       },

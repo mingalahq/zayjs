@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconGlobe as Globe, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { RegionDTO } from "@zay/types";
-import { Badge, Button, Checkbox, Drawer, Field, IconBox, Input, PageHeader } from "@zay/ui";
+import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE, DEFAULT_CURRENCY_CODE, getCountryPreset } from "@zay/utils";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -97,16 +97,11 @@ export function RegionsSettingsPage() {
         maxWidth: 220,
         text: (r) => r.name,
         render: (r) => (
-          <div className="flex items-center gap-2.5">
-            <IconBox tone="accent">
-              <Globe className="h-4 w-4" />
-            </IconBox>
-            <div>
-              <p className="font-medium text-slate-900">{r.name}</p>
-              <p className="text-xs text-slate-500">
-                {r.countries.map((c) => c.displayName).join(", ") || "No countries"}
-              </p>
-            </div>
+          <div>
+            <p className="font-medium text-slate-900">{r.name}</p>
+            <p className="text-xs text-slate-500">
+              {r.countries.map((c) => c.displayName).join(", ") || "No countries"}
+            </p>
           </div>
         ),
       },

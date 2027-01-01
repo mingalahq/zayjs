@@ -1,9 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconFolderOpen as FolderOpen,
-  IconPlus as Plus,
-  IconTrash as Trash2,
-} from "@tabler/icons-react";
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@zay/admin-sdk";
 import type { ProductCategoryDTO } from "@zay/types";
 import {
@@ -109,14 +105,9 @@ export function CategoriesPage() {
         render: (cat) => {
           const parent = categories.find((c) => c.id === cat.parentCategoryId);
           return (
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                <FolderOpen className="h-4 w-4" />
-              </div>
-              <div>
-                <p className="font-medium text-slate-900">{cat.name}</p>
-                {parent && <p className="text-xs text-slate-400">Parent: {parent.name}</p>}
-              </div>
+            <div>
+              <p className="font-medium text-slate-900">{cat.name}</p>
+              {parent && <p className="text-xs text-slate-400">Parent: {parent.name}</p>}
             </div>
           );
         },
