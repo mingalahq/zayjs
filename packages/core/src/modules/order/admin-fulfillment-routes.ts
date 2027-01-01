@@ -138,7 +138,7 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
     });
 
     try {
-      const res = await deps.workflows.execute(deps.createFulfillmentWorkflow, {
+      const result = await deps.workflows.execute(deps.createFulfillmentWorkflow, {
         orderId,
         locationId: body.locationId,
         providerId: body.providerId,
@@ -150,17 +150,17 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
         .addEvent(orderId, {
           type: "fulfillment.created",
           actor,
-          message: `Fulfillment ${res.output.fulfillment.id} created`,
+          message: `Fulfillment ${result.output.fulfillment.id} created`,
           metadata: {
-            fulfillmentId: res.output.fulfillment.id,
-            trackingNumber: res.output.fulfillment.trackingNumber,
+            fulfillmentId: result.output.fulfillment.id,
+            trackingNumber: result.output.fulfillment.trackingNumber,
           },
         })
         .catch((err) => nonCriticalError("order:admin-routes", err));
 
       return respond.created(c, {
-        order: await hydrateOrder(res.output.order, deps),
-        fulfillment: res.output.fulfillment,
+        order: await hydrateOrder(result.output.order, deps),
+        fulfillment: result.output.fulfillment,
       });
     } catch (err) {
       if (err instanceof WorkflowExecutionError) {

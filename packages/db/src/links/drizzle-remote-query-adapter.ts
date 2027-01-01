@@ -56,16 +56,16 @@ function requireColumn(columns: Record<string, PgColumn>, entity: string, field:
 }
 
 /** Never evaluates to SQL `NULL`, so negating it keeps rows whose column is null. */
-function isInList(col: PgColumn, values: unknown[]): SQL {
+function isInList(column: PgColumn, values: unknown[]): SQL {
   const nonNullValues = values.filter((value) => value !== null);
 
   const matchesValue =
     nonNullValues.length > 0
-      ? sql`(${isNotNull(col)} AND ${inArray(col, nonNullValues)})`
+      ? sql`(${isNotNull(column)} AND ${inArray(column, nonNullValues)})`
       : sql`FALSE`;
 
   if (values.includes(null)) {
-    return sql`(${isNull(col)} OR ${matchesValue})`;
+    return sql`(${isNull(column)} OR ${matchesValue})`;
   }
 
   return matchesValue;
@@ -106,12 +106,15 @@ function buildOperatorClause(key: string, column: PgColumn, operator: string, va
 }
 
 function isOperatorMap(condition: unknown): condition is Record<string, unknown> {
-  return (
-    typeof condition === "object" &&
-    condition !== null &&
-    !Array.isArray(condition) &&
-    !(condition instanceof Date)
-  );
+  if (typeof condition !== "object") {
+    return false;
+  }
+
+  if (condition === null || Array.isArray(condition) || condition instanceof Date) {
+    return false;
+  }
+
+  return true;
 }
 
 function buildWhereConditions(

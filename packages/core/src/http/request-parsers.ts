@@ -61,14 +61,15 @@ export function parsePagination(
   const defaultLimit = options.defaultLimit ?? 20;
   const maxLimit = options.maxLimit ?? 100;
 
-  const q = context.req.query("q")?.trim() || undefined;
-  const status = context.req.query("status")?.trim() || undefined;
-  const sort = context.req.query("sort")?.trim() || undefined;
+  const { req } = context;
+  const q = req.query("q")?.trim() || undefined;
+  const status = req.query("status")?.trim() || undefined;
+  const sort = req.query("sort")?.trim() || undefined;
 
-  const direction = context.req.query("direction") === "desc" ? "desc" : "asc";
+  const direction = req.query("direction") === "desc" ? "desc" : "asc";
 
-  const parsedLimit = Number(context.req.query("limit") ?? defaultLimit);
-  const parsedOffset = Number(context.req.query("offset") ?? 0);
+  const parsedLimit = Number(req.query("limit") ?? defaultLimit);
+  const parsedOffset = Number(req.query("offset") ?? 0);
 
   const limit = Number.isFinite(parsedLimit)
     ? Math.min(maxLimit, Math.max(1, Math.floor(parsedLimit)))

@@ -688,23 +688,23 @@ export class PostgresInventoryRepository implements InventoryRepository {
     let consumed = 0;
     const now = new Date();
 
-    for (const res of ordered) {
+    for (const reservation of ordered) {
       if (remaining <= 0) {
         break;
       }
 
-      const take = Math.min(res.quantity, remaining);
+      const take = Math.min(reservation.quantity, remaining);
 
-      if (take >= res.quantity) {
+      if (take >= reservation.quantity) {
         await tx
           .update(reservationItems)
           .set({ deletedAt: now, updatedAt: now })
-          .where(eq(reservationItems.id, res.id));
+          .where(eq(reservationItems.id, reservation.id));
       } else {
         await tx
           .update(reservationItems)
-          .set({ quantity: res.quantity - take, updatedAt: now })
-          .where(eq(reservationItems.id, res.id));
+          .set({ quantity: reservation.quantity - take, updatedAt: now })
+          .where(eq(reservationItems.id, reservation.id));
       }
 
       remaining -= take;
@@ -786,20 +786,20 @@ export class PostgresInventoryRepository implements InventoryRepository {
           )
           .orderBy(asc(reservationItems.createdAt), asc(reservationItems.id));
         const preferredFirst = [
-          ...lineReservations.filter((res) => res.locationId === input.locationId),
-          ...lineReservations.filter((res) => res.locationId !== input.locationId),
+          ...lineReservations.filter((reservation) => reservation.locationId === input.locationId),
+          ...lineReservations.filter((reservation) => reservation.locationId !== input.locationId),
         ];
 
-        for (const res of preferredFirst) {
+        for (const reservation of preferredFirst) {
           if (remaining <= 0) {
             break;
           }
 
-          const take = Math.min(res.quantity, remaining);
+          const take = Math.min(reservation.quantity, remaining);
           records.push(
             await this.commitStockInTransaction(tx, {
-              inventoryItemId: res.inventoryItemId,
-              locationId: res.locationId,
+              inventoryItemId: reservation.inventoryItemId,
+              locationId: reservation.locationId,
               lineItemId: line.lineItemId,
               quantity: take,
             }),

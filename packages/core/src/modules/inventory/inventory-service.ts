@@ -133,11 +133,11 @@ export class InventoryService {
   async allocateAndReserve(inputs: AllocateReservationItemInput[]): Promise<ReservationItemDTO[]> {
     const created = await this.repo.allocateAndReserve(inputs);
 
-    for (const res of created) {
+    for (const reservation of created) {
       await this.events?.emit("inventory.reserved", {
-        reservationId: res.id,
-        inventoryItemId: res.inventoryItemId,
-        quantity: res.quantity,
+        reservationId: reservation.id,
+        inventoryItemId: reservation.inventoryItemId,
+        quantity: reservation.quantity,
       });
     }
 
@@ -181,8 +181,8 @@ export function createReserveInventoryStep(inventoryService: InventoryService) {
 
       try {
         for (const item of inputs) {
-          const res = await inventoryService.createReservation(item);
-          created.push(res);
+          const reservation = await inventoryService.createReservation(item);
+          created.push(reservation);
         }
       } catch (err) {
         // Roll back any reservations already acquired in this step before rethrowing

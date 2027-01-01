@@ -43,21 +43,29 @@ function isSensitiveKey(key: string, extraRedacted?: ReadonlySet<string>): boole
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object") {
+    return false;
+  }
+
+  if (value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  return true;
+}
+
 function sanitizeValue(key: string, value: unknown, extraRedacted?: ReadonlySet<string>): unknown {
   if (isSensitiveKey(key, extraRedacted)) {
     return value === null || value === undefined ? value : "[REDACTED]";
   }
 
   if (Array.isArray(value)) {
-    return value.map((item) =>
-      item && typeof item === "object" && !Array.isArray(item)
-        ? sanitizeRecord(item as Record<string, unknown>, extraRedacted)
-        : item,
-    );
+    return value.map((item) => (isRecord(item) ? sanitizeRecord(item, extraRedacted) : item));
   }
 
-  if (value && typeof value === "object") {
-    return sanitizeRecord(value as Record<string, unknown>, extraRedacted);
+  if (isRecord(value)) {
+    return sanitizeRecord(value, extraRedacted);
   }
 
   return value;
@@ -93,19 +101,15 @@ function stableEqual(a: unknown, b: unknown): boolean {
     return a.every((value, index) => stableEqual(value, b[index]));
   }
 
-  if (typeof a === "object" && typeof b === "object") {
-    const aKeys = Object.keys(a as Record<string, unknown>).sort();
-    const bKeys = Object.keys(b as Record<string, unknown>).sort();
+  if (isRecord(a) && isRecord(b)) {
+    const aKeys = Object.keys(a).sort();
+    const bKeys = Object.keys(b).sort();
 
     if (aKeys.length !== bKeys.length) {
       return false;
     }
 
-    return aKeys.every(
-      (key, idx) =>
-        key === bKeys[idx] &&
-        stableEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
-    );
+    return aKeys.every((key, idx) => key === bKeys[idx] && stableEqual(a[key], b[key]));
   }
 
   return false;

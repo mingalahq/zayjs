@@ -85,7 +85,7 @@ export class PostgresOutboxRepository implements OutboxRepository {
     const safeLimit = Math.max(1, Math.floor(limit));
     const leaseUntil = new Date(Date.now() + Math.max(1000, leaseMs));
 
-    const res = await this.db.execute(sql`
+    const result = await this.db.execute(sql`
       UPDATE event_outbox
       SET next_retry_at = ${leaseUntil}
       WHERE id IN (
@@ -109,7 +109,7 @@ export class PostgresOutboxRepository implements OutboxRepository {
         delivered_at AS "deliveredAt"
     `);
 
-    const rows = (res.rows ?? []) as Array<{
+    const rows = (result.rows ?? []) as Array<{
       id: string;
       eventName: string;
       payload: unknown;
@@ -137,7 +137,7 @@ export class PostgresOutboxRepository implements OutboxRepository {
   async claimById(id: string, leaseMs = 30_000): Promise<boolean> {
     const leaseUntil = new Date(Date.now() + Math.max(1000, leaseMs));
 
-    const res = await this.db.execute(sql`
+    const result = await this.db.execute(sql`
       UPDATE event_outbox
       SET next_retry_at = ${leaseUntil}
       WHERE id = ${id}
@@ -146,7 +146,7 @@ export class PostgresOutboxRepository implements OutboxRepository {
       RETURNING id
     `);
 
-    return (res.rows?.length ?? 0) > 0;
+    return (result.rows?.length ?? 0) > 0;
   }
 
   async markDelivered(id: string): Promise<void> {

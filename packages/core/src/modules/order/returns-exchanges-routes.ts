@@ -313,13 +313,13 @@ export function createOrderAdvancedRouter(deps: {
     const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
 
     try {
-      const res = await deps.workflows.execute(deps.coreWorkflows.createOrderExchange, {
+      const result = await deps.workflows.execute(deps.coreWorkflows.createOrderExchange, {
         orderId,
         actor,
         ...body,
       });
 
-      return respond.created(c, { exchange: res.output });
+      return respond.created(c, { exchange: result.output });
     } catch (err) {
       if (err instanceof WorkflowExecutionError) {
         throw toWorkflowHttpError(err, "EXCHANGE_FAILED");
@@ -352,21 +352,21 @@ export function createOrderAdvancedRouter(deps: {
       }
 
       const reservationIds = Array.isArray(existing.metadata?.reservationIds)
-        ? (existing.metadata.reservationIds as string[])
+        ? existing.metadata.reservationIds.filter((id): id is string => typeof id === "string")
         : [];
 
-      for (const resId of reservationIds) {
+      for (const reservationId of reservationIds) {
         await deps.inventoryService
-          .deleteReservation(resId)
+          .deleteReservation(reservationId)
           .catch((err) => nonCriticalError("order:returns-exchanges-routes", err));
       }
 
       if (existing.fulfillmentId && deps.fulfillmentService) {
-        const ful = await deps.fulfillmentService.retrieve(existing.fulfillmentId);
+        const fulfillment = await deps.fulfillmentService.retrieve(existing.fulfillmentId);
 
-        if (ful && ful.status === "created") {
+        if (fulfillment && fulfillment.status === "created") {
           await deps.fulfillmentService
-            .cancelFulfillment(ful.id, orderId)
+            .cancelFulfillment(fulfillment.id, orderId)
             .catch((err) => nonCriticalError("order:returns-exchanges-routes", err));
         }
       }
@@ -409,13 +409,13 @@ export function createOrderAdvancedRouter(deps: {
     const actor = c.get("principal")?.email ?? c.get("principal")?.id ?? null;
 
     try {
-      const res = await deps.workflows.execute(deps.coreWorkflows.createOrderClaim, {
+      const result = await deps.workflows.execute(deps.coreWorkflows.createOrderClaim, {
         orderId,
         actor,
         ...body,
       });
 
-      return respond.created(c, { claim: res.output });
+      return respond.created(c, { claim: result.output });
     } catch (err) {
       if (err instanceof WorkflowExecutionError) {
         throw toWorkflowHttpError(err, "CLAIM_FAILED");

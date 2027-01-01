@@ -237,8 +237,8 @@ export function createProductExtensionsRouter(deps: {
       }
 
       try {
-        const res = await deps.workflows.execute(deps.createProductsWorkflow, payload);
-        created.push(res.output.product.id);
+        const result = await deps.workflows.execute(deps.createProductsWorkflow, payload);
+        created.push(result.output.product.id);
       } catch (err) {
         errors.push({
           row: i + 1,

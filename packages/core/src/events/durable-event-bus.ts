@@ -122,8 +122,8 @@ export class DurableEventBus extends InMemoryEventBus {
     this.fetcher =
       options.fetcher ??
       (async (url, init) => {
-        const res = await fetch(url, { ...init, redirect: "error" });
-        return { ok: res.ok, status: res.status };
+        const response = await fetch(url, { ...init, redirect: "error" });
+        return { ok: response.ok, status: response.status };
       });
     this.deliveryTimeoutMs = options.deliveryTimeoutMs ?? 10_000;
     this.queueAdapter = options.queueAdapter ?? new LocalOutboxQueue();
@@ -278,11 +278,11 @@ export class DurableEventBus extends InMemoryEventBus {
         "X-Zay-Signature": signature,
       };
 
-      let res: { ok: boolean; status: number };
+      let response: { ok: boolean; status: number };
 
       if (this.hasCustomFetcher) {
         assertSafeWebhookUrl(hook.url);
-        res = await this.fetcher(hook.url, {
+        response = await this.fetcher(hook.url, {
           method: "POST",
           headers: deliveryHeaders,
           body: rawBody,
@@ -290,15 +290,15 @@ export class DurableEventBus extends InMemoryEventBus {
           redirect: "error",
         });
       } else {
-        res = await pinnedWebhookPost(hook.url, {
+        response = await pinnedWebhookPost(hook.url, {
           headers: deliveryHeaders,
           body: rawBody,
           signal: controller.signal,
         });
       }
 
-      if (!res.ok) {
-        return `Webhook ${hook.id} returned HTTP ${res.status}`;
+      if (!response.ok) {
+        return `Webhook ${hook.id} returned HTTP ${response.status}`;
       }
 
       return null;

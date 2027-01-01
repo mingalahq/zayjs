@@ -66,7 +66,7 @@ export function ShippingSettingsPage() {
     defaultValues: { name: "", type: "custom" },
   });
 
-  const fsetForm = useForm<FulfillmentSetFormValues>({
+  const fulfillmentSetForm = useForm<FulfillmentSetFormValues>({
     resolver: zodResolver(fulfillmentSetFormSchema),
     defaultValues: { name: "", type: "shipping", stockLocationId: "" },
   });
@@ -101,7 +101,7 @@ export function ShippingSettingsPage() {
       stockLocationId: vals.stockLocationId || undefined,
     });
     overlay.close();
-    fsetForm.reset({ name: "", type: "shipping", stockLocationId: "" });
+    fulfillmentSetForm.reset({ name: "", type: "shipping", stockLocationId: "" });
   }
 
   async function onCreateZone(vals: ServiceZoneFormValues) {
@@ -205,8 +205,8 @@ export function ShippingSettingsPage() {
 
     return (
       <div className="space-y-4">
-        {sets.map((fset) => (
-          <Card key={fset.id} className="space-y-4">
+        {sets.map((fulfillmentSet) => (
+          <Card key={fulfillmentSet.id} className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
@@ -215,11 +215,13 @@ export function ShippingSettingsPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-sm font-semibold text-slate-900">
-                      {fset.name}
+                      {fulfillmentSet.name}
                     </h2>
-                    <Badge variant="accent">{fset.type}</Badge>
+                    <Badge variant="accent">{fulfillmentSet.type}</Badge>
                   </div>
-                  <p className="break-all font-mono text-[11px] text-slate-400">{fset.id}</p>
+                  <p className="break-all font-mono text-[11px] text-slate-400">
+                    {fulfillmentSet.id}
+                  </p>
                 </div>
               </div>
 
@@ -228,7 +230,9 @@ export function ShippingSettingsPage() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={() => overlay.open({ type: "create-zone", fulfillmentSet: fset })}
+                    onClick={() =>
+                      overlay.open({ type: "create-zone", fulfillmentSet: fulfillmentSet })
+                    }
                   >
                     <Globe className="h-3.5 w-3.5" />
                     Add Service Zone
@@ -236,15 +240,15 @@ export function ShippingSettingsPage() {
                   <Button
                     size="sm"
                     variant="danger"
-                    aria-label={`Delete fulfillment set ${fset.name}`}
+                    aria-label={`Delete fulfillment set ${fulfillmentSet.name}`}
                     disabled={deleteSetMutation.isPending}
                     onClick={() => {
                       void confirm({
                         title: "Delete Fulfillment Set",
-                        description: `Delete "${fset.name}" and its service zones and shipping options?`,
+                        description: `Delete "${fulfillmentSet.name}" and its service zones and shipping options?`,
                         confirmLabel: "Delete Set",
                         onConfirm: async () => {
-                          await deleteSetMutation.mutateAsync(fset.id);
+                          await deleteSetMutation.mutateAsync(fulfillmentSet.id);
                         },
                       });
                     }}
@@ -255,13 +259,13 @@ export function ShippingSettingsPage() {
               </PermissionGate>
             </div>
 
-            {fset.serviceZones.length === 0 ? (
+            {fulfillmentSet.serviceZones.length === 0 ? (
               <p className="text-xs text-slate-400">
                 No service zones yet. Add a zone to define supported countries and shipping rates.
               </p>
             ) : (
               <div className="space-y-3">
-                {fset.serviceZones.map((zone) => (
+                {fulfillmentSet.serviceZones.map((zone) => (
                   <div
                     key={zone.id}
                     className="space-y-3 rounded-xl bg-slate-50/80 p-4 ring-1 ring-slate-200/70"
@@ -300,7 +304,7 @@ export function ShippingSettingsPage() {
                                 confirmLabel: "Delete Zone",
                                 onConfirm: async () => {
                                   await deleteZoneMutation.mutateAsync({
-                                    fulfillmentSetId: fset.id,
+                                    fulfillmentSetId: fulfillmentSet.id,
                                     zoneId: zone.id,
                                   });
                                 },
@@ -474,7 +478,7 @@ export function ShippingSettingsPage() {
         zoneTarget={zoneTarget}
         optionTarget={optionTarget}
         locations={locations}
-        fsetForm={fsetForm}
+        fulfillmentSetForm={fulfillmentSetForm}
         zoneForm={zoneForm}
         optionForm={optionForm}
         isCreatingSet={createSetMutation.isPending}

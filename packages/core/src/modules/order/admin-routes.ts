@@ -343,7 +343,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
     const beforeOrder = deps.auditLogService ? await deps.orderService.retrieve(orderId) : null;
 
     try {
-      const res = await deps.workflows.execute(deps.refundPaymentWorkflow, {
+      const result = await deps.workflows.execute(deps.refundPaymentWorkflow, {
         orderId,
         paymentId: body.paymentId,
         amount: body.amount,
@@ -356,14 +356,14 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
           type: "payment.refunded",
           actor,
           message: body.reason ? `Payment refunded: ${body.reason}` : "Payment refunded",
-          metadata: { refundId: res.output.refund.id, amount: body.amount },
+          metadata: { refundId: result.output.refund.id, amount: body.amount },
         })
         .catch((err) => nonCriticalError("order:admin-routes", err));
 
       if (deps.auditLogService) {
-        const afterOrder = res.output.order;
-        const afterRefundedAmount = res.output.collection.refundedAmount;
-        const beforeRefundedAmount = Math.max(0, afterRefundedAmount - res.output.refund.amount);
+        const afterOrder = result.output.order;
+        const afterRefundedAmount = result.output.collection.refundedAmount;
+        const beforeRefundedAmount = Math.max(0, afterRefundedAmount - result.output.refund.amount);
         await deps.auditLogService.recordFromContext(c, {
           action: "order.refunded",
           resourceType: "order",
@@ -380,9 +380,9 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
             },
             {
               metadata: {
-                refundId: res.output.refund.id,
+                refundId: result.output.refund.id,
                 paymentId: body.paymentId,
-                amount: res.output.refund.amount,
+                amount: result.output.refund.amount,
                 currencyCode: afterOrder.currencyCode,
                 reason: body.reason ?? null,
               },
@@ -392,9 +392,9 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
       }
 
       return respond.ok(c, {
-        order: await hydrateOrder(res.output.order, deps),
-        refund: res.output.refund,
-        payment_collection: res.output.collection,
+        order: await hydrateOrder(result.output.order, deps),
+        refund: result.output.refund,
+        payment_collection: result.output.collection,
       });
     } catch (err) {
       if (err instanceof WorkflowExecutionError) {

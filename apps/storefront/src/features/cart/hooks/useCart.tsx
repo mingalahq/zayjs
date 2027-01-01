@@ -58,13 +58,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const res = await cartApi.retrieve(cartId);
+        const result = await cartApi.retrieve(cartId);
 
-        if (res.cart.completedAt) {
+        if (result.cart.completedAt) {
           return null;
         }
 
-        return res.cart;
+        return result.cart;
       } catch (err) {
         if (err instanceof ZayApiError && (err.status === 404 || err.status === 410)) {
           return null;
@@ -100,11 +100,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
         activeCartId = created.cart.id;
       }
 
-      const res = await cartApi.addLineItem(activeCartId, vars.variantId, vars.quantity ?? 1);
-      window.localStorage.setItem(CART_STORAGE_KEY, res.cart.id);
+      const result = await cartApi.addLineItem(activeCartId, vars.variantId, vars.quantity ?? 1);
+      window.localStorage.setItem(CART_STORAGE_KEY, result.cart.id);
       window.localStorage.setItem(REGION_STORAGE_KEY, vars.regionId);
 
-      return res.cart;
+      return result.cart;
     },
     successMessage: "Item added to cart successfully.",
     errorMessage: "Unable to add item to cart.",
@@ -121,12 +121,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         throw new Error("No active cart");
       }
 
-      const res =
+      const result =
         vars.quantity <= 0
           ? await cartApi.removeLineItem(cartId, vars.lineId)
           : await cartApi.updateLineItem(cartId, vars.lineId, vars.quantity);
 
-      return res.cart;
+      return result.cart;
     },
     errorMessage: "Unable to update cart quantity.",
     onSuccess: (nextCart) => setCartCache(nextCart),
@@ -138,9 +138,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         throw new Error("No active cart");
       }
 
-      const res = await cartApi.applyPromo(cartId, code.trim());
+      const result = await cartApi.applyPromo(cartId, code.trim());
 
-      return res.cart;
+      return result.cart;
     },
     successMessage: "Promo code applied successfully.",
     errorMessage: "Unable to apply promo code.",
@@ -155,9 +155,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         throw new Error("No active cart");
       }
 
-      const res = await cartApi.removePromo(cartId, code);
+      const result = await cartApi.removePromo(cartId, code);
 
-      return res.cart;
+      return result.cart;
     },
     errorMessage: "Unable to remove promo code.",
     onSuccess: (nextCart) => {

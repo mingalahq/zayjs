@@ -124,8 +124,8 @@ export class RemoteQueryEngine implements RemoteQueryEngineLike {
   async graph<TRecord extends Record<string, unknown> = Record<string, unknown>>(
     request: RemoteQueryGraphRequest,
   ): Promise<TRecord[]> {
-    const res = await this.graphWithCount<TRecord>(request);
-    return res.data;
+    const result = await this.graphWithCount<TRecord>(request);
+    return result.data;
   }
 
   async graphWithCount<TRecord extends Record<string, unknown> = Record<string, unknown>>(

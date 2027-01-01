@@ -57,9 +57,9 @@ export function createModuleDatabaseAccess(
       validateModuleSqlScope(sql, scope);
 
       const client = assertClient();
-      const res = await client.pool.query(sql, queryParams);
+      const queryResult = await client.pool.query(sql, queryParams);
 
-      return { rows: (res.rows ?? []) as TRow[] };
+      return { rows: (queryResult.rows ?? []) as TRow[] };
     },
   };
 
@@ -86,9 +86,9 @@ export function createModuleDatabaseAccess(
             ): Promise<{ rows: TRow[] }> {
               validateModuleSqlScope(sql, scope);
 
-              const res = await conn.query(sql, queryParams);
+              const queryResult = await conn.query(sql, queryParams);
 
-              return { rows: (res.rows ?? []) as TRow[] };
+              return { rows: (queryResult.rows ?? []) as TRow[] };
             },
           };
 

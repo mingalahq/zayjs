@@ -500,12 +500,12 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
 
     async findById(id: string, idColumn = "id"): Promise<TRow | null> {
       const col = assertValidIdentifier(scope.moduleName, idColumn, "column");
-      const res = await executor.query<TRow>(
+      const result = await executor.query<TRow>(
         `SELECT * FROM "${safeTable}" WHERE "${col}" = $1 LIMIT 1`,
         [id],
       );
 
-      return res.rows[0] ?? null;
+      return result.rows[0] ?? null;
     },
 
     async findMany(options = {}): Promise<TRow[]> {
@@ -551,9 +551,9 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
         sql += ` OFFSET $${params.length}`;
       }
 
-      const res = await executor.query<TRow>(sql, params);
+      const result = await executor.query<TRow>(sql, params);
 
-      return res.rows;
+      return result.rows;
     },
 
     async insert(values: Record<string, unknown>): Promise<TRow> {
@@ -572,12 +572,21 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
       );
       const placeholders = entries.map((_, idx) => `$${idx + 1}`);
       const params = entries.map(([, v]) => v);
-      const res = await executor.query<TRow>(
+      const result = await executor.query<TRow>(
         `INSERT INTO "${safeTable}" (${cols.join(", ")}) VALUES (${placeholders.join(", ")}) RETURNING *`,
         params,
       );
+      const inserted = result.rows[0];
 
-      return res.rows[0]!;
+      if (!inserted) {
+        throw new ModuleDatabaseIsolationError(
+          scope.moduleName,
+          `Insert into "${safeTable}" returned no row`,
+          safeTable,
+        );
+      }
+
+      return inserted;
     },
 
     async updateById(
@@ -600,22 +609,22 @@ export function createScopedTableAccess<TRow = Record<string, unknown>>(
         return `"${safeCol}" = $${params.length}`;
       });
       params.push(id);
-      const res = await executor.query<TRow>(
+      const result = await executor.query<TRow>(
         `UPDATE "${safeTable}" SET ${sets.join(", ")} WHERE "${col}" = $${params.length} RETURNING *`,
         params,
       );
 
-      return res.rows[0] ?? null;
+      return result.rows[0] ?? null;
     },
 
     async deleteById(id: string, idColumn = "id"): Promise<boolean> {
       const col = assertValidIdentifier(scope.moduleName, idColumn, "column");
-      const res = await executor.query<Record<string, unknown>>(
+      const result = await executor.query<Record<string, unknown>>(
         `DELETE FROM "${safeTable}" WHERE "${col}" = $1 RETURNING "${col}"`,
         [id],
       );
 
-      return res.rows.length > 0;
+      return result.rows.length > 0;
     },
   };
 }

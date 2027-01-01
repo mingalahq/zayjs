@@ -13,7 +13,7 @@ export interface ShippingDrawersProps {
   zoneTarget: FulfillmentSetDTO | null;
   optionTarget: ServiceZoneDTO | null;
   locations: StockLocationDTO[];
-  fsetForm: UseFormReturn<FulfillmentSetFormValues>;
+  fulfillmentSetForm: UseFormReturn<FulfillmentSetFormValues>;
   zoneForm: UseFormReturn<ServiceZoneFormValues>;
   optionForm: UseFormReturn<ShippingOptionFormValues>;
   isCreatingSet: boolean;
@@ -30,7 +30,7 @@ export function ShippingDrawers({
   zoneTarget,
   optionTarget,
   locations,
-  fsetForm,
+  fulfillmentSetForm,
   zoneForm,
   optionForm,
   isCreatingSet,
@@ -52,24 +52,24 @@ export function ShippingDrawers({
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" form="fset-form" disabled={isCreatingSet}>
+            <Button type="submit" form="fulfillment-set-form" disabled={isCreatingSet}>
               Create Set
             </Button>
           </>
         }
       >
         <form
-          id="fset-form"
-          onSubmit={fsetForm.handleSubmit(onCreateSet)}
+          id="fulfillment-set-form"
+          onSubmit={fulfillmentSetForm.handleSubmit(onCreateSet)}
           className="space-y-4"
           noValidate
         >
-          <Field label="Name" required error={fsetForm.formState.errors.name?.message}>
-            <Input {...fsetForm.register("name")} placeholder="e.g. Yangon Delivery" />
+          <Field label="Name" required error={fulfillmentSetForm.formState.errors.name?.message}>
+            <Input {...fulfillmentSetForm.register("name")} placeholder="e.g. Yangon Delivery" />
           </Field>
           <Field label="Type">
             <Controller
-              control={fsetForm.control}
+              control={fulfillmentSetForm.control}
               name="type"
               render={({ field }) => (
                 <Select
@@ -86,7 +86,7 @@ export function ShippingDrawers({
           {locations.length > 0 && (
             <Field label="Link Stock Location" hint="Optional">
               <Controller
-                control={fsetForm.control}
+                control={fulfillmentSetForm.control}
                 name="stockLocationId"
                 render={({ field }) => (
                   <Select
