@@ -9,7 +9,7 @@ import type {
   ProviderRegistryLike,
 } from "@zay/types";
 import { ConflictError, NotFoundError, UnauthorizedError } from "#http/utils";
-import { logNonCriticalError, zayLogger } from "#kernel/logger";
+import { nonCriticalError, zayLogger } from "#kernel/logger";
 
 const TERMINAL_PAYMENT_STATUSES = new Set(["canceled", "error", "refunded", "partially_refunded"]);
 
@@ -90,9 +90,7 @@ export class PaymentService {
     externalTransactionId: string,
   ): Promise<void> {
     const provider = this.providers.get("payment", providerId);
-    await provider
-      .cancel(externalTransactionId)
-      .catch((err) => logNonCriticalError("payment", err));
+    await provider.cancel(externalTransactionId).catch((err) => nonCriticalError("payment", err));
     await this.repo.markCollectionCanceled(collectionId);
   }
 
@@ -124,7 +122,7 @@ export class PaymentService {
     } catch (err) {
       await this.repo
         .revertCapture(paymentId, captureAmount)
-        .catch((revertErr) => logNonCriticalError("payment:revert-capture", revertErr));
+        .catch((revertErr) => nonCriticalError("payment:revert-capture", revertErr));
       throw err;
     }
 
@@ -162,7 +160,7 @@ export class PaymentService {
     } catch (err) {
       await this.repo
         .revertRefund(paymentId, result.refund.id, amount)
-        .catch((revertErr) => logNonCriticalError("payment:revert-refund", revertErr));
+        .catch((revertErr) => nonCriticalError("payment:revert-refund", revertErr));
       throw err;
     }
 

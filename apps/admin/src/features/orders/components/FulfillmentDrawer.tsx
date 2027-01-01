@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import {
   type CreateFulfillmentFormValues,
   createFulfillmentFormSchema,
-} from "@/features/orders/schemas/order.schema";
+} from "@/features/orders/schemas/order-schema";
 import { useOrderStockLocations } from "../hooks/useOrders";
 
 export function FulfillmentDrawer({

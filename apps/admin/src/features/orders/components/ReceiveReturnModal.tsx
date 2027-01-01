@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import {
   type ReceiveReturnFormValues,
   receiveReturnFormSchema,
-} from "@/features/orders/schemas/order.schema";
+} from "@/features/orders/schemas/order-schema";
 
 function isDamagedReason(reason: string | null | undefined): boolean {
   if (!reason) {

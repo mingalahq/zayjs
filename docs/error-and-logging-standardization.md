@@ -78,7 +78,7 @@ zayLogger.warn("[Users] Failed to send staff invite notification", {
 ### Log Levels and Hygiene
 
 - `info`: High-level server/plugin lifecycle transitions.
-- `warn`: Non-critical side-effect failures (`logNonCriticalError`), degraded fallbacks, skipped webhooks, and rollback warnings.
+- `warn`: Non-critical side-effect failures (`nonCriticalError`), degraded fallbacks, skipped webhooks, and rollback warnings.
 - `error`: Unhandled request/workflow failures, persistence/queue failures, and fatal boot/shutdown errors.
 - **No duplicate logging across layers**: Log at the boundary that handles the error (e.g., `handleKernelError` or a fire-and-forget `.catch(...)`), not on every intermediate rethrow.
 - **Sensitive data redaction**: Both `zayLogger` and `defaultQueueLogger` automatically redact keys matching `secret`, `password`, `passwd`, `token`, `apiKey`, `api_key`, `privateKey`, `private_key`, `authorization`, and `cookie`. Never interpolate credentials or tokens into log message strings.

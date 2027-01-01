@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { catalogApi } from "@/features/catalog/api/catalog.api";
+import { catalogApi } from "@/features/catalog/api/catalog-api";
 import { ProductDetailView } from "@/features/catalog/components/ProductDetailView";
 import { resolveStoreContext } from "@/shared/lib/region";
 

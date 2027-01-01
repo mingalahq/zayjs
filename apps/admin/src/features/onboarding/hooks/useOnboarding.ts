@@ -13,7 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
-import { productsApi } from "@/features/products/api/products.api";
+import { productsApi } from "@/features/products/api/products-api";
 import {
   useRegionMutations,
   useRegionsList,

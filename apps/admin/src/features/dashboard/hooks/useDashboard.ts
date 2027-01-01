@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useOrdersList } from "@/features/orders/hooks/useOrders";
-import { productsApi } from "@/features/products/api/products.api";
-import { settingsApi } from "@/features/settings/api/settings.api";
+import { productsApi } from "@/features/products/api/products-api";
+import { settingsApi } from "@/features/settings/api/settings-api";
 import { queryKeys } from "@/shared/api/query-keys";
 
 export function useDashboardData(permissions: {

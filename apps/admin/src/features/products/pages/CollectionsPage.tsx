@@ -12,7 +12,7 @@ import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { getSaveButtonLabel } from "@/shared/lib/button-label";
 import { useCollectionMutations, useCollectionsList } from "../hooks/useProducts";
-import { type CollectionFormValues, collectionFormSchema } from "../schemas/product.schema";
+import { type CollectionFormValues, collectionFormSchema } from "../schemas/product-schema";
 
 type CollectionOverlay = { type: "create" } | { type: "edit"; collection: ProductCollectionDTO };
 

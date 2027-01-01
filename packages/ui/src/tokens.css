@@ -74,4 +74,5 @@
   --color-warning-bg: var(--zay-warning-bg);
   --color-danger: var(--zay-danger);
   --color-danger-bg: var(--zay-danger-bg);
+  --color-ring: var(--zay-ring);
 }

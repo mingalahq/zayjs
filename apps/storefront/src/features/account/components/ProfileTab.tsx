@@ -3,7 +3,7 @@
 import { Button, Card, Field, Input } from "@zay/ui";
 import type { UseFormReturn } from "react-hook-form";
 import { useUpdateProfile } from "../hooks/useProfile";
-import type { ProfileFormValues } from "../schemas/account.schema";
+import type { ProfileFormValues } from "../schemas/account-schema";
 
 export function ProfileTab({
   email,

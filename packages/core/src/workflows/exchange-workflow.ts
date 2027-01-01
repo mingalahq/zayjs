@@ -9,7 +9,7 @@ import type {
   PaymentCollectionDTO,
   WorkflowRunHelper,
 } from "@zay/types";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 import {
   buildAtomicAllocationRequests,
@@ -93,7 +93,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
     async (comp) => {
       await deps.linkRegistry
         .dismissLink(orderFulfillmentLink, comp.orderId, comp.fulfillmentId)
-        .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+        .catch((err) => nonCriticalError("workflow:exchange-claim", err));
       await deps.fulfillmentService.cancelFulfillment(comp.fulfillmentId, comp.orderId);
     },
   );
@@ -134,7 +134,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
               auth.payment.providerId,
               auth.payment.externalTransactionId,
             )
-            .catch((cleanupErr) => logNonCriticalError("workflow:exchange-claim", cleanupErr));
+            .catch((cleanupErr) => nonCriticalError("workflow:exchange-claim", cleanupErr));
 
           throw err;
         }
@@ -156,7 +156,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
       if (comp.collectionId) {
         await deps.linkRegistry
           .dismissLink(orderPaymentCollectionLink, comp.orderId, comp.collectionId)
-          .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+          .catch((err) => nonCriticalError("workflow:exchange-claim", err));
         await deps.paymentService.cancelCollection(
           comp.collectionId,
           comp.providerId,
@@ -225,7 +225,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
 
       await deps.orderService
         .updateStatuses(input.orderId, { paymentStatus: refundRes.collection.status })
-        .catch((err) => logNonCriticalError("workflow:exchange:payment-status", err));
+        .catch((err) => nonCriticalError("workflow:exchange:payment-status", err));
 
       await deps.orderLifecycleRepo.updateExchange(input.exchangeId, {
         refundId: refundRes.refund.id,
@@ -428,7 +428,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
             differenceAmount,
           },
         })
-        .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+        .catch((err) => nonCriticalError("workflow:exchange-claim", err));
 
       await deps.events
         .emit("order.exchange_created", {
@@ -436,7 +436,7 @@ export function buildCreateOrderExchangeWorkflow(deps: ExchangeClaimWorkflowDeps
           exchangeId: exchange.id,
           differenceAmount,
         })
-        .catch((err) => logNonCriticalError("workflow:exchange:emit", err));
+        .catch((err) => nonCriticalError("workflow:exchange:emit", err));
 
       return exchange;
     },

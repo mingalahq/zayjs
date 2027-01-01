@@ -15,7 +15,7 @@ vi.mock("@zay/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@zay/ui")>()),
   useToast: () => ({ toast }),
 }));
-vi.mock("@/features/products/api/products.api", () => ({ productsApi: { create } }));
+vi.mock("@/features/products/api/products-api", () => ({ productsApi: { create } }));
 vi.mock("@/features/settings/hooks/useSettings", () => ({
   useRegionMutations: () => ({ saveMutation: {} }),
   useRegionsList: () => ({}),

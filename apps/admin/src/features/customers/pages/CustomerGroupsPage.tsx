@@ -15,7 +15,7 @@ import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { AssignCustomerDrawer } from "../components/AssignCustomerDrawer";
 import { useCustomerGroupMutations, useCustomerGroups } from "../hooks/useCustomers";
-import { type CustomerGroupFormValues, customerGroupFormSchema } from "../schemas/customer.schema";
+import { type CustomerGroupFormValues, customerGroupFormSchema } from "../schemas/customer-schema";
 
 type CustomerGroupOverlay = { type: "create" } | { type: "assign"; group: CustomerGroupDTO };
 

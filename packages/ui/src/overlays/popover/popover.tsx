@@ -42,7 +42,7 @@ export const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
           <BasePopover.Popup
             ref={ref}
             className={cn(
-              "w-72 rounded-2xl text-[var(--zay-fg,inherit)] bg-[var(--zay-bg,#ffffff)] p-4 shadow-xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none",
+              "w-72 rounded-2xl text-fg bg-surface p-4 shadow-xl ring-1 ring-border outline-none",
               className,
             )}
             {...props}

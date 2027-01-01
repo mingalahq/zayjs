@@ -64,11 +64,11 @@ describe("PriceDisplay", () => {
     render(<PriceDisplay amount={1999} originalAmount={2499} currencyCode="USD" />);
 
     const current = screen.getByText("$19.99");
-    expect(current.className).toContain("var(--zay-fg");
+    expect(current.className).toContain("text-fg");
 
     const original = screen.getByText("$24.99");
     expect(original.className).toContain("line-through");
-    expect(original.className).toContain("var(--zay-fg-subtle");
+    expect(original.className).toContain("text-fg-subtle");
   });
 
   it("omits the original amount when it is not a real discount", () => {

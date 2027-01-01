@@ -6,7 +6,7 @@ import type {
   FulfillmentSetFormValues,
   ServiceZoneFormValues,
   ShippingOptionFormValues,
-} from "../schemas/settings.schema";
+} from "../schemas/settings-schema";
 
 export interface ShippingDrawersProps {
   setDrawerOpen: boolean;

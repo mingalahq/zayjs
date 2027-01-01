@@ -4,7 +4,7 @@ import { Button, Card, Field, Input, ZayLogo } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { Link, useSearchParams } from "react-router-dom";
 import { useResetPassword } from "../hooks/useAuthMutations";
-import { type ResetPasswordFormValues, resetPasswordSchema } from "../schemas/auth.schema";
+import { type ResetPasswordFormValues, resetPasswordSchema } from "../schemas/auth-schema";
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();

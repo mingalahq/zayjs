@@ -20,7 +20,7 @@ import {
   type TaxRegionFormValues,
   taxRateFormSchema,
   taxRegionFormSchema,
-} from "../schemas/settings.schema";
+} from "../schemas/settings-schema";
 
 type TaxOverlay = { type: "create-region" } | { type: "manage-rates"; region: TaxRegionDTO };
 

@@ -6,7 +6,7 @@ import type {
 } from "@zay/db/internal";
 import type { EventBusLike, FulfillmentDTO, ProviderRegistryLike } from "@zay/types";
 import { ConflictError, NotFoundError } from "#http/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import type { InventoryService } from "../inventory/inventory-service.js";
 
 export type ShipmentStockCommitmentRecord = ShipmentCommitmentRecord;
@@ -243,7 +243,7 @@ export class FulfillmentService {
       const provider = this.providers.get("fulfillment", existing.providerId);
       await provider
         .cancelShipment(existing.externalShipmentId)
-        .catch((err) => logNonCriticalError("fulfillment", err));
+        .catch((err) => nonCriticalError("fulfillment", err));
     }
 
     // A crash between committing stock and marking the shipment shipped leaves stock committed.

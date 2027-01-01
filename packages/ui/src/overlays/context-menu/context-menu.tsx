@@ -16,7 +16,7 @@ export const ContextMenuContent = forwardRef<HTMLDivElement, HTMLAttributes<HTML
           <BaseContextMenu.Popup
             ref={ref}
             className={cn(
-              "min-w-44 rounded-xl bg-[var(--zay-bg,#ffffff)] p-1.5 shadow-xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none",
+              "min-w-44 rounded-xl bg-surface p-1.5 shadow-xl ring-1 ring-border outline-none",
               className,
             )}
             {...props}
@@ -47,8 +47,8 @@ export function ContextMenuItem({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none transition data-[highlighted]:bg-[var(--zay-bg-muted,#f1f5f9)] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40",
-        destructive ? "text-[var(--zay-danger,#e11d48)]" : "text-[var(--zay-fg,#334155)]",
+        "flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none transition data-[highlighted]:bg-surface-muted data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40",
+        destructive ? "text-danger" : "text-fg",
         className,
       )}
     >
@@ -58,9 +58,5 @@ export function ContextMenuItem({
 }
 
 export function ContextMenuSeparator({ className }: { className?: string }) {
-  return (
-    <BaseContextMenu.Separator
-      className={cn("my-1 h-px bg-[var(--zay-bg-muted,#f1f5f9)]", className)}
-    />
-  );
+  return <BaseContextMenu.Separator className={cn("my-1 h-px bg-surface-muted", className)} />;
 }

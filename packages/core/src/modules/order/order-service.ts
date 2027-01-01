@@ -16,7 +16,7 @@ import type {
 } from "@zay/types";
 import { formatOrderNumber } from "@zay/utils";
 import { ConflictError, NotFoundError, ValidationError } from "#http/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 
 const NON_CANCELABLE_ORDER_STATUSES = new Set(["canceled", "completed", "archived"]);
 const NON_CANCELABLE_PAYMENT_STATUSES = new Set(["captured", "partially_refunded", "refunded"]);
@@ -76,7 +76,7 @@ export class OrderService {
         message: `Order ${formatOrderNumber(order.displayId)} placed`,
         metadata: { total: order.total, currencyCode: order.currencyCode },
       })
-      .catch((err) => logNonCriticalError("order:service", err));
+      .catch((err) => nonCriticalError("order:service", err));
 
     return order;
   }
@@ -181,7 +181,7 @@ export class OrderService {
         message: input.reason ? `Return requested: ${input.reason}` : "Return requested",
         metadata: { returnId: orderReturn.id, refundAmount },
       })
-      .catch((err) => logNonCriticalError("order:service", err));
+      .catch((err) => nonCriticalError("order:service", err));
 
     return orderReturn;
   }
@@ -215,7 +215,7 @@ export class OrderService {
           message: `Return ${returnId} canceled`,
           metadata: { returnId },
         })
-        .catch((err) => logNonCriticalError("order:service", err));
+        .catch((err) => nonCriticalError("order:service", err));
     }
 
     return canceled;
@@ -247,7 +247,7 @@ export class OrderService {
           message: reason ? `Order canceled: ${reason}` : "Order canceled",
           metadata: reason ? { reason } : undefined,
         })
-        .catch((err) => logNonCriticalError("order:service", err));
+        .catch((err) => nonCriticalError("order:service", err));
       await this.events?.emit("order.canceled", { orderId, reason });
     }
 

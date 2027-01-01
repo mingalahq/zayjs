@@ -29,7 +29,7 @@ import {
   useReservationMutations,
   useReservationsList,
 } from "../hooks/useInventory";
-import { type ReservationFormValues, reservationFormSchema } from "../schemas/inventory.schema";
+import { type ReservationFormValues, reservationFormSchema } from "../schemas/inventory-schema";
 
 export function ReservationsPage() {
   const confirm = useConfirm();

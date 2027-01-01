@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderTemplateString } from "@zay/utils";
+import { isReservedExtensionNamespace, renderTemplateString } from "@zay/utils";
 
 export interface ModuleTemplateOptions {
   packageName: string;
@@ -73,8 +73,13 @@ function extractScopeSlug(packageName: string): string | null {
  */
 function deriveRuntimeNamespace(packageName: string, slug: string): string {
   const scope = extractScopeSlug(packageName);
+  const candidate = scope ? `${scope}-${slug}` : slug;
 
-  return scope ? `${scope}-${slug}` : slug;
+  if (isReservedExtensionNamespace(candidate)) {
+    return `custom-${candidate}`;
+  }
+
+  return candidate;
 }
 
 /**

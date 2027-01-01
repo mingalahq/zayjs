@@ -5,8 +5,30 @@ import {
   IconLoader2 as Loader2,
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "#utils";
+
+function resolveSelectedOption(
+  value: string | null | undefined,
+  options: readonly ComboboxOption[],
+  selectedOption?: ComboboxOption | null,
+): ComboboxOption | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  const matched = options.find((option) => option.value === value);
+
+  if (matched) {
+    return matched;
+  }
+
+  if (selectedOption && selectedOption.value === value) {
+    return selectedOption;
+  }
+
+  return null;
+}
 
 export interface ComboboxOption {
   value: string;
@@ -61,15 +83,11 @@ export function Combobox({
   "aria-label": ariaLabel,
   className,
 }: ComboboxProps) {
-  const resolvedValue =
-    value !== undefined
-      ? (options.find((o) => o.value === value) ??
-        (selectedOption && selectedOption.value === value ? selectedOption : null))
-      : undefined;
+  const resolvedValue = resolveSelectedOption(value, options, selectedOption);
   const [anchorElement, setAnchorElement] = useState<HTMLDivElement | null>(null);
   const [anchorWidth, setAnchorWidth] = useState<number>();
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!anchorElement) {
       return;
     }
@@ -113,7 +131,7 @@ export function Combobox({
         ref={setAnchorElement}
         data-invalid={invalid ? "" : undefined}
         className={cn(
-          "relative flex w-full items-center rounded-xl bg-[var(--zay-bg-subtle,#f8fafc)] ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] focus-within:bg-[var(--zay-bg,#ffffff)] focus-within:ring-2 focus-within:ring-[var(--zay-ring,#0f172a)] data-[invalid]:ring-[var(--zay-danger,#f43f5e)]",
+          "relative flex w-full items-center rounded-xl bg-surface-subtle ring-1 ring-border focus-within:bg-surface focus-within:ring-2 focus-within:ring-ring data-[invalid]:ring-danger",
           className,
         )}
       >
@@ -124,13 +142,13 @@ export function Combobox({
           aria-label={ariaLabel}
           aria-invalid={invalid || undefined}
           className={cn(
-            "h-9 w-full bg-transparent pr-8 pl-3.5 text-sm text-[var(--zay-fg,#0f172a)] outline-none placeholder:text-[var(--zay-fg-subtle,#94a3b8)] disabled:cursor-not-allowed disabled:opacity-50",
+            "h-9 w-full bg-transparent pr-8 pl-3.5 text-sm text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:opacity-50",
             inputClassName,
           )}
         />
         <BaseCombobox.Trigger
           aria-label="Toggle options"
-          className="absolute right-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-[var(--zay-fg-subtle,#94a3b8)] hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#334155)]"
+          className="absolute right-1.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-muted hover:text-fg"
         >
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -147,8 +165,8 @@ export function Combobox({
           className="z-50 outline-none"
           style={anchorWidth ? { width: anchorWidth } : undefined}
         >
-          <BaseCombobox.Popup className="max-h-64 w-full overflow-y-auto rounded-xl bg-[var(--zay-bg,#ffffff)] p-1.5 shadow-xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none">
-            <BaseCombobox.Empty className="px-3 py-2 text-xs text-[var(--zay-fg-subtle,#94a3b8)]">
+          <BaseCombobox.Popup className="max-h-64 w-full overflow-y-auto rounded-xl bg-surface p-1.5 shadow-xl ring-1 ring-border outline-none">
+            <BaseCombobox.Empty className="px-3 py-2 text-xs text-fg-subtle">
               {loading ? loadingMessage : emptyMessage}
             </BaseCombobox.Empty>
             <BaseCombobox.List>
@@ -157,10 +175,10 @@ export function Combobox({
                   key={item.value}
                   value={item}
                   disabled={item.disabled}
-                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--zay-fg,#334155)] outline-none transition data-[highlighted]:bg-[var(--zay-bg-muted,#f1f5f9)] data-[highlighted]:text-[var(--zay-fg,#0f172a)] data-[selected]:font-semibold data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40"
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-fg outline-none transition data-[highlighted]:bg-surface-muted data-[highlighted]:text-fg data-[selected]:font-semibold data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40"
                 >
                   <span>{item.label}</span>
-                  <BaseCombobox.ItemIndicator className="text-[var(--zay-accent,#4f46e5)]">
+                  <BaseCombobox.ItemIndicator className="text-accent">
                     <Check className="h-3.5 w-3.5" />
                   </BaseCombobox.ItemIndicator>
                 </BaseCombobox.Item>

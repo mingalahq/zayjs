@@ -3,7 +3,7 @@ import { respond } from "@zay/module-sdk";
 import type { EventBusLike, ProviderRegistryLike } from "@zay/types";
 import { Hono } from "hono";
 import { BadRequestError, NotFoundError, parseJsonBody } from "#http/utils";
-import { logNonCriticalError, zayLogger } from "#kernel/logger";
+import { nonCriticalError, zayLogger } from "#kernel/logger";
 import { assertStoreCartAccess } from "#modules/cart/cart-routes";
 import type { CartService } from "#modules/cart/cart-service";
 import type { InventoryService } from "#modules/inventory/inventory-service";
@@ -150,10 +150,10 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
         message: `Payment ${result.event} via ${providerId} webhook`,
         metadata: { paymentId: result.paymentId },
       })
-      .catch((err) => logNonCriticalError("payment:routes", err));
+      .catch((err) => nonCriticalError("payment:routes", err));
 
     const resIds = Array.isArray(order.metadata?.reservationIds)
-      ? (order.metadata.reservationIds as string[])
+      ? order.metadata.reservationIds.filter((id): id is string => typeof id === "string")
       : [];
 
     for (const resId of resIds) {
@@ -212,7 +212,7 @@ export function createPaymentStoreRouter(deps: PaymentStoreRouterDeps): Hono<Zay
             message: `Payment captured via ${providerId} webhook`,
             metadata: { paymentId: result.paymentId },
           })
-          .catch((err) => logNonCriticalError("payment:routes", err));
+          .catch((err) => nonCriticalError("payment:routes", err));
       }
     }
   }

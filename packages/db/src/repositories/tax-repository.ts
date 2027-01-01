@@ -178,102 +178,137 @@ export class PostgresTaxRepository implements TaxRepository {
   }
 
   async createRate(regionId: string, input: CreateTaxRateInput): Promise<TaxRateDTO> {
-    return withPersistenceErrors(async () => {
-      const rateId = generateEntityId("txr");
-      const [row] = await this.db
-        .insert(taxRates)
-        .values({
-          id: rateId,
-          taxRegionId: regionId,
-          name: input.name,
-          code: input.code ?? null,
-          rate: input.rate,
-          isDefault: input.isDefault ?? false,
-          isCombinable: input.isCombinable ?? false,
-        })
-        .returning();
+    return withPersistenceErrors(() =>
+      this.db.transaction(async (tx) => {
+        const rateId = generateEntityId("txr");
+        const [row] = await tx
+          .insert(taxRates)
+          .values({
+            id: rateId,
+            taxRegionId: regionId,
+            name: input.name,
+            code: input.code ?? null,
+            rate: input.rate,
+            isDefault: input.isDefault ?? false,
+            isCombinable: input.isCombinable ?? false,
+          })
+          .returning();
 
-      const rules: TaxRateRuleDTO[] = [];
+        if (!row) {
+          throw new Error("Failed to create tax rate.");
+        }
 
-      for (const rule of input.rules ?? []) {
-        const ruleId = generateEntityId("txrr");
-        await this.db.insert(taxRateRules).values({
-          id: ruleId,
-          taxRateId: rateId,
+        const ruleInputs = input.rules ?? [];
+        const rules: TaxRateRuleDTO[] = ruleInputs.map((rule) => ({
+          id: generateEntityId("txrr"),
           reference: rule.reference,
           referenceId: rule.referenceId,
-        });
-        rules.push({
-          id: ruleId,
-          reference: rule.reference,
-          referenceId: rule.referenceId,
-        });
-      }
+        }));
 
-      return {
-        id: row!.id,
-        taxRegionId: row!.taxRegionId,
-        name: row!.name,
-        code: row!.code ?? null,
-        rate: row!.rate,
-        isDefault: row!.isDefault,
-        isCombinable: row!.isCombinable,
-        rules,
-        createdAt: row!.createdAt.toISOString(),
-      };
-    });
+        if (rules.length > 0) {
+          await tx.insert(taxRateRules).values(
+            rules.map((rule) => ({
+              id: rule.id,
+              taxRateId: rateId,
+              reference: rule.reference,
+              referenceId: rule.referenceId,
+            })),
+          );
+        }
+
+        return {
+          id: row.id,
+          taxRegionId: row.taxRegionId,
+          name: row.name,
+          code: row.code ?? null,
+          rate: row.rate,
+          isDefault: row.isDefault,
+          isCombinable: row.isCombinable,
+          rules,
+          createdAt: row.createdAt.toISOString(),
+        };
+      }),
+    );
+  }
+
+  private buildTaxRatePatch(input: UpdateTaxRateInput): Partial<typeof taxRates.$inferInsert> {
+    const patch: Partial<typeof taxRates.$inferInsert> = {};
+
+    if (input.name !== undefined) {
+      patch.name = input.name;
+    }
+
+    if (input.code !== undefined) {
+      patch.code = input.code;
+    }
+
+    if (input.rate !== undefined) {
+      patch.rate = input.rate;
+    }
+
+    if (input.isDefault !== undefined) {
+      patch.isDefault = input.isDefault;
+    }
+
+    if (input.isCombinable !== undefined) {
+      patch.isCombinable = input.isCombinable;
+    }
+
+    return patch;
   }
 
   async updateRate(rateId: string, input: UpdateTaxRateInput): Promise<TaxRateDTO | null> {
-    const [row] = await this.db
-      .update(taxRates)
-      .set({
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.code !== undefined ? { code: input.code } : {}),
-        ...(input.rate !== undefined ? { rate: input.rate } : {}),
-        ...(input.isDefault !== undefined ? { isDefault: input.isDefault } : {}),
-        ...(input.isCombinable !== undefined ? { isCombinable: input.isCombinable } : {}),
-      })
-      .where(eq(taxRates.id, rateId))
-      .returning();
+    const patch = this.buildTaxRatePatch(input);
 
-    if (!row) {
-      return null;
-    }
+    return withPersistenceErrors(() =>
+      this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(taxRates)
+          .set(patch)
+          .where(eq(taxRates.id, rateId))
+          .returning();
 
-    if (input.rules) {
-      await this.db.delete(taxRateRules).where(eq(taxRateRules.taxRateId, rateId));
+        if (!row) {
+          return null;
+        }
 
-      for (const rule of input.rules) {
-        await this.db.insert(taxRateRules).values({
-          id: generateEntityId("txrr"),
-          taxRateId: rateId,
-          reference: rule.reference,
-          referenceId: rule.referenceId,
-        });
-      }
-    }
+        if (input.rules) {
+          await tx.delete(taxRateRules).where(eq(taxRateRules.taxRateId, rateId));
 
-    const ruleRows = await this.db
-      .select()
-      .from(taxRateRules)
-      .where(eq(taxRateRules.taxRateId, rateId));
+          if (input.rules.length > 0) {
+            await tx.insert(taxRateRules).values(
+              input.rules.map((rule) => ({
+                id: generateEntityId("txrr"),
+                taxRateId: rateId,
+                reference: rule.reference,
+                referenceId: rule.referenceId,
+              })),
+            );
+          }
+        }
 
-    return {
-      id: row.id,
-      taxRegionId: row.taxRegionId,
-      name: row.name,
-      code: row.code ?? null,
-      rate: row.rate,
-      isDefault: row.isDefault,
-      isCombinable: row.isCombinable,
-      rules: ruleRows.map((r) => ({
-        id: r.id,
-        reference: r.reference as TaxRuleReference,
-        referenceId: r.referenceId,
-      })),
-      createdAt: row.createdAt.toISOString(),
-    };
+        const ruleRows = await tx
+          .select()
+          .from(taxRateRules)
+          .where(eq(taxRateRules.taxRateId, rateId));
+
+        return {
+          id: row.id,
+          taxRegionId: row.taxRegionId,
+          name: row.name,
+          code: row.code ?? null,
+          rate: row.rate,
+          isDefault: row.isDefault,
+          isCombinable: row.isCombinable,
+          rules: ruleRows.map((ruleRow) => ({
+            id: ruleRow.id,
+            reference: ruleRow.reference as TaxRuleReference,
+            referenceId: ruleRow.referenceId,
+          })),
+          createdAt: row.createdAt.toISOString(),
+        };
+      }),
+    );
   }
 
   async deleteRate(rateId: string): Promise<boolean> {

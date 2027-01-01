@@ -24,7 +24,7 @@ import {
   ValidationError,
   ZayHttpError,
 } from "#http/utils";
-import { logNonCriticalError, redactLogContext, zayLogger } from "#kernel/logger";
+import { nonCriticalError, redactLogContext, zayLogger } from "#kernel/logger";
 import { createOrderAdminRouter, type OrderAdminRouteDeps } from "#modules/order/admin-routes";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
@@ -544,7 +544,7 @@ describe("Standardized HTTP error classes and logging", () => {
     expect(redacted.error).toBe(originalError);
   });
 
-  it("logs standardized format with original error in handleKernelError and logNonCriticalError", async () => {
+  it("logs standardized format with original error in handleKernelError and nonCriticalError", async () => {
     const errorSpy = vi.spyOn(zayLogger, "error").mockImplementation(() => {});
     const warnSpy = vi.fn();
 
@@ -563,7 +563,7 @@ describe("Standardized HTTP error classes and logging", () => {
         error: boom,
       });
 
-      logNonCriticalError("Order", boom, {
+      nonCriticalError("Order", boom, {
         info: vi.fn(),
         warn: warnSpy,
         error: vi.fn(),

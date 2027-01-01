@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { buildPricesPayload, useActiveCurrencies } from "../hooks/useActiveCurrencies";
 import { useCreateProduct, useProductFormOptions } from "../hooks/useProducts";
-import { type CreateProductFormValues, createProductFormSchema } from "../schemas/product.schema";
+import { type CreateProductFormValues, createProductFormSchema } from "../schemas/product-schema";
 import { CurrencyPriceFields } from "./CurrencyPriceFields";
 import { ProductThumbnailField } from "./ProductThumbnailField";
 

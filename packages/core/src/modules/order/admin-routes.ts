@@ -24,7 +24,7 @@ import {
   parsePagination,
   toWorkflowHttpError,
 } from "#http/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
 import type { InventoryService } from "#modules/inventory/inventory-service";
 import type { PaymentService } from "#modules/payment/payment-service";
@@ -107,13 +107,16 @@ async function releaseOrderReservations(
     releasedIds.add(resId);
     await inventoryService
       .deleteReservation(resId)
-      .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
+      .catch((err) => nonCriticalError("order:cancel-release-reservation", err));
   }
 
   for (const item of existing.items) {
     const reservations = await inventoryService
       .listReservations({ lineItemId: item.id })
-      .catch(() => []);
+      .catch((err) => {
+        nonCriticalError("order:cancel-list-reservations", err);
+        return [];
+      });
 
     for (const reservation of reservations) {
       if (releasedIds.has(reservation.id)) {
@@ -123,7 +126,7 @@ async function releaseOrderReservations(
       releasedIds.add(reservation.id);
       await inventoryService
         .deleteReservation(reservation.id)
-        .catch((err) => logNonCriticalError("order:cancel-release-reservation", err));
+        .catch((err) => nonCriticalError("order:cancel-release-reservation", err));
     }
   }
 }
@@ -148,7 +151,7 @@ async function voidUncapturedCollections(
     const voided = await paymentService
       .cancelCollection(col.id, primaryPayment.providerId, primaryPayment.externalTransactionId)
       .catch((err) => {
-        logNonCriticalError("order:cancel-void-payment", err);
+        nonCriticalError("order:cancel-void-payment", err);
         return null;
       });
 
@@ -304,7 +307,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
           amount: body.amount ?? collection.capturedAmount,
         },
       })
-      .catch((err) => logNonCriticalError("order:admin-routes", err));
+      .catch((err) => nonCriticalError("order:admin-routes", err));
 
     const hydratedAfterCapture = await syncFulfillmentAndCompletion(updated, deps, actor);
 
@@ -355,7 +358,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
           message: body.reason ? `Payment refunded: ${body.reason}` : "Payment refunded",
           metadata: { refundId: res.output.refund.id, amount: body.amount },
         })
-        .catch((err) => logNonCriticalError("order:admin-routes", err));
+        .catch((err) => nonCriticalError("order:admin-routes", err));
 
       if (deps.auditLogService) {
         const afterOrder = res.output.order;

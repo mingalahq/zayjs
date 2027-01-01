@@ -177,17 +177,22 @@ async function handleProxy(
       body: body && body.byteLength > 0 ? body : undefined,
       cache: "no-store",
       redirect: "manual",
+      signal: AbortSignal.timeout(30_000),
     });
-  } catch {
+  } catch (error) {
+    const isTimeout = error instanceof DOMException && error.name === "TimeoutError";
+
     return NextResponse.json(
       {
         success: false,
         error: {
-          code: "SERVICE_UNAVAILABLE",
-          message: "Unable to reach upstream commerce server.",
+          code: isTimeout ? "GATEWAY_TIMEOUT" : "SERVICE_UNAVAILABLE",
+          message: isTimeout
+            ? "Upstream commerce server timed out."
+            : "Unable to reach upstream commerce server.",
         },
       },
-      { status: 502 },
+      { status: isTimeout ? 504 : 502 },
     );
   }
 

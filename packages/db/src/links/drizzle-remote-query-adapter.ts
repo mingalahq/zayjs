@@ -57,35 +57,51 @@ function requireColumn(columns: Record<string, PgColumn>, entity: string, field:
 
 /** Never evaluates to SQL `NULL`, so negating it keeps rows whose column is null. */
 function isInList(col: PgColumn, values: unknown[]): SQL {
-  const nonNull = values.filter((value) => value !== null);
-  const matchesValue =
-    nonNull.length > 0 ? sql`(${isNotNull(col)} AND ${inArray(col, nonNull)})` : sql`FALSE`;
+  const nonNullValues = values.filter((value) => value !== null);
 
-  return values.includes(null) ? sql`(${isNull(col)} OR ${matchesValue})` : matchesValue;
+  const matchesValue =
+    nonNullValues.length > 0
+      ? sql`(${isNotNull(col)} AND ${inArray(col, nonNullValues)})`
+      : sql`FALSE`;
+
+  if (values.includes(null)) {
+    return sql`(${isNull(col)} OR ${matchesValue})`;
+  }
+
+  return matchesValue;
 }
 
-function buildOperatorClause(key: string, col: PgColumn, op: string, val: unknown): SQL {
-  switch (op) {
+function buildOperatorClause(key: string, column: PgColumn, operator: string, value: unknown): SQL {
+  switch (operator) {
     case "$eq":
-      return val === null ? isNull(col) : eq(col, val);
+      return value === null ? isNull(column) : eq(column, value);
+
     case "$ne":
-      return val === null ? isNotNull(col) : (or(ne(col, val), isNull(col)) as SQL);
+      return value === null ? isNotNull(column) : (or(ne(column, value), isNull(column)) as SQL);
+
     case "$in":
-      return isInList(col, val as unknown[]);
+      return isInList(column, value as unknown[]);
+
     case "$nin":
-      return not(isInList(col, val as unknown[]));
+      return not(isInList(column, value as unknown[]));
+
     case "$gt":
-      return gt(col, val);
+      return gt(column, value);
+
     case "$gte":
-      return gte(col, val);
+      return gte(column, value);
+
     case "$lt":
-      return lt(col, val);
+      return lt(column, value);
+
     case "$lte":
-      return lte(col, val);
+      return lte(column, value);
+
     case "$contains":
-      return ilike(col, `%${escapeLikePattern(String(val))}%`);
+      return ilike(column, `%${escapeLikePattern(String(value))}%`);
+
     default:
-      throw new RemoteQueryFilterError(`Filter "${key}" uses unsupported operator "${op}"`);
+      throw new RemoteQueryFilterError(`Filter "${key}" uses unsupported operator "${operator}"`);
   }
 }
 
@@ -111,19 +127,20 @@ function buildWhereConditions(
 
   const clauses: SQL[] = [];
 
-  for (const [key, condition] of Object.entries(filters)) {
+  for (const [field, condition] of Object.entries(filters)) {
     if (condition === undefined) {
       continue;
     }
 
-    const col = requireColumn(columns, entity, key);
+    const column = requireColumn(columns, entity, field);
 
-    if (isOperatorMap(condition)) {
-      for (const [op, val] of Object.entries(condition)) {
-        clauses.push(buildOperatorClause(key, col, op, val));
-      }
-    } else {
-      clauses.push(condition === null ? isNull(col) : eq(col, condition));
+    if (!isOperatorMap(condition)) {
+      clauses.push(condition === null ? isNull(column) : eq(column, condition));
+      continue;
+    }
+
+    for (const [operator, value] of Object.entries(condition)) {
+      clauses.push(buildOperatorClause(field, column, operator, value));
     }
   }
 
@@ -148,17 +165,35 @@ export function createDrizzleRemoteQueryAdapter<
     embeddedRelations,
     mapRow,
   } = options;
-  const toRecord = (row: Record<string, unknown>): TRecord =>
-    mapRow ? mapRow(row) : (row as TRecord);
+
+  function toRecord(row: Record<string, unknown>): TRecord {
+    return mapRow ? mapRow(row) : (row as TRecord);
+  }
+
+  function mapRows(rows: Record<string, unknown>[]): TRecord[] {
+    return rows.map(toRecord);
+  }
 
   function withSoftDelete(clauses: SQL[]): SQL[] {
-    return deletedAtColumn ? [isNull(deletedAtColumn), ...clauses] : clauses;
+    if (!deletedAtColumn) {
+      return clauses;
+    }
+
+    return [isNull(deletedAtColumn), ...clauses];
+  }
+
+  function buildCountQuery(filters?: Record<string, unknown>) {
+    const clauses = withSoftDelete(buildWhereConditions(entity, filters, columns));
+    const query = db.select({ total: count() }).from(table);
+
+    return clauses.length > 0 ? query.where(and(...clauses)) : query;
   }
 
   return {
     module,
     entity,
     embeddedRelations,
+
     // `mapRow` can rename or add fields, so the record shape is only known without it.
     fields: mapRow ? undefined : Object.keys({ ...getTableColumns(table), ...columns }),
 
@@ -173,7 +208,7 @@ export function createDrizzleRemoteQueryAdapter<
         .from(table)
         .where(and(...clauses));
 
-      return rows.map((r) => toRecord(r as Record<string, unknown>));
+      return mapRows(rows as Record<string, unknown>[]);
     },
 
     async findAll(
@@ -181,52 +216,52 @@ export function createDrizzleRemoteQueryAdapter<
       findOptions: RemoteQueryFindAllOptions = {},
     ): Promise<TRecord[]> {
       const clauses = withSoftDelete(buildWhereConditions(entity, filters, columns));
-      const filtered = db
+
+      const query = db
         .select()
         .from(table)
         .where(and(...clauses))
         .$dynamic();
-      const rows =
-        findOptions.limit === undefined ? await filtered : await filtered.limit(findOptions.limit);
 
-      return rows.map((r) => toRecord(r as Record<string, unknown>));
+      const rows =
+        findOptions.limit === undefined ? await query : await query.limit(findOptions.limit);
+
+      return mapRows(rows as Record<string, unknown>[]);
     },
 
     async query(queryOptions: RemoteQueryAdapterQueryOptions = {}): Promise<TRecord[]> {
       const clauses = withSoftDelete(buildWhereConditions(entity, queryOptions.filters, columns));
+
       const orderByClauses: SQL[] = [];
 
       if (queryOptions.sort) {
         for (const [field, direction] of Object.entries(queryOptions.sort)) {
-          const col = requireColumn(columns, entity, field);
-          orderByClauses.push(direction === "desc" ? desc(col) : asc(col));
+          const column = requireColumn(columns, entity, field);
+          const orderBy = direction === "desc" ? desc(column) : asc(column);
+
+          orderByClauses.push(orderBy);
         }
       }
 
       // Unique tie-breaker: LIMIT/OFFSET pages overlap without a total order.
       orderByClauses.push(asc(idColumn));
 
-      const baseQuery = db.select().from(table).$dynamic();
-      const filtered = clauses.length > 0 ? baseQuery.where(and(...clauses)) : baseQuery;
+      const query = db.select().from(table).$dynamic();
+      const filtered = clauses.length > 0 ? query.where(and(...clauses)) : query;
       const ordered = filtered.orderBy(...orderByClauses);
+
       const { limit, offset = 0 } = normalizePagination(queryOptions.pagination ?? {});
+
       const limited = limit === undefined ? ordered : ordered.limit(limit);
       const rows = await (offset > 0 ? limited.offset(offset) : limited);
 
-      return rows.map((r) => toRecord(r as Record<string, unknown>));
+      return mapRows(rows as Record<string, unknown>[]);
     },
 
     async count(filters?: Record<string, unknown>): Promise<number> {
-      const clauses = withSoftDelete(buildWhereConditions(entity, filters, columns));
-      const res =
-        clauses.length > 0
-          ? await db
-              .select({ total: count() })
-              .from(table)
-              .where(and(...clauses))
-          : await db.select({ total: count() }).from(table);
+      const result = await buildCountQuery(filters);
 
-      return Number(res[0]?.total ?? 0);
+      return Number(result[0]?.total ?? 0);
     },
   };
 }

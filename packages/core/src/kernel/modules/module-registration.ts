@@ -120,7 +120,7 @@ export async function registerModule(params: RegisterModuleParams): Promise<Load
     validateModuleTableOwnership(manifest.name, migrationPlan.tablePrefix, Object.keys(tables));
 
     for (const [key, table] of Object.entries(tables)) {
-      if (key in deps.mergedTables) {
+      if (Object.hasOwn(deps.mergedTables, key)) {
         throw new Error(`Module "${manifest.name}" attempted to register colliding table "${key}"`);
       }
 

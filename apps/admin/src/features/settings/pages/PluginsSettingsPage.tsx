@@ -4,7 +4,7 @@ import { Badge, Card, PageHeader, Skeleton } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { QueryErrorCard } from "@/shared/components/QueryState";
 import { useListParams } from "@/shared/hooks/useListParams";
-import type { KernelMetaDTO } from "../api/settings.api";
+import type { KernelMetaDTO } from "../api/settings-api";
 import { useKernelMeta } from "../hooks/useSettings";
 
 type ModuleLinkRow = KernelMetaDTO["links"][number];

@@ -40,10 +40,14 @@ export class RedisRateLimitStore implements RateLimitStore {
   async consume(key: string, windowMs: number): Promise<RateLimitConsumeResult> {
     const now = Date.now();
     const member = `${now}:${randomUUID()}`;
-    const result = (await withTimeout(
+    const result: unknown = await withTimeout(
       this.redis.eval(SLIDING_WINDOW_LUA, 1, `${this.keyPrefix}:rl:${key}`, now, windowMs, member),
       "rate-limit eval",
-    )) as [number | string, number | string];
+    );
+
+    if (!Array.isArray(result) || result.length < 2) {
+      throw new Error("[@zay/queue-bullmq] Unexpected rate-limit Lua response from Redis.");
+    }
 
     return {
       count: Number(result[0] ?? 1),

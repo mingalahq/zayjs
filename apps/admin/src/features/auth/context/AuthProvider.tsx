@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import { onUnauthorizedSession } from "@/app/query-client";
-import { type AdminAuthUser, type AdminSessionDTO, authApi } from "../api/auth.api";
+import { type AdminAuthUser, type AdminSessionDTO, authApi } from "../api/auth-api";
 
 export interface AuthContextValue {
   user: AdminAuthUser | null;

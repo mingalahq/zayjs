@@ -143,7 +143,7 @@ Hard rules (enforced by `pnpm check:imports`):
 ## 8. Errors, Logging & Workflows
 
 - **Propagate fatal errors**: Never silence failures in DB writes, transactions, workflow steps, or module/plugin startup.
-- **Non-critical side effects**: Log intentionally non-fatal failures with `logNonCriticalError(scope, error, logger)` from `#kernel/logger`.
+- **Non-critical side effects**: Log intentionally non-fatal failures with `nonCriticalError(scope, error, logger)` from `#kernel/logger`.
 - **Structured logging**: Use `ZayLogger` (`info`, `warn`, `error`) with actionable context (`requestId`, resource ID, `getErrorMessage(err)`) — zero direct `console.*` in `@zay/core` or `plugins/*`.
 - **UI error sanitization**: Format user-facing errors with `getUserErrorMessage` / `formatActionError` from `@zay/utils`, and unwrap `WorkflowExecutionError` via `toWorkflowHttpError` so internal workflow/step names never reach users.
 - **Async & resources**: Never leave floating promises; release DB clients, locks, timers, and `AbortController`s in `finally`.

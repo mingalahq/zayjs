@@ -275,10 +275,16 @@ export function createStoreNamespace(client: ZayHttpClient) {
         payloadOrOptions?: { paymentProviderId?: string } | ZayRequestOptions,
         maybeOptions?: ZayRequestOptions,
       ) {
-        const isPayload = payloadOrOptions !== undefined && "paymentProviderId" in payloadOrOptions;
-        const body = isPayload
-          ? { paymentProviderId: payloadOrOptions.paymentProviderId }
+        const isPayload =
+          maybeOptions !== undefined ||
+          (payloadOrOptions !== undefined && "paymentProviderId" in payloadOrOptions);
+        const payload = isPayload
+          ? (payloadOrOptions as { paymentProviderId?: string } | undefined)
           : undefined;
+        const body =
+          payload && payload.paymentProviderId !== undefined
+            ? { paymentProviderId: payload.paymentProviderId }
+            : undefined;
         const requestOptions = isPayload
           ? maybeOptions
           : (payloadOrOptions as ZayRequestOptions | undefined);

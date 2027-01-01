@@ -16,7 +16,7 @@ import { useCreateCustomer, useCustomersList } from "../hooks/useCustomers";
 import {
   type CreateCustomerFormValues,
   createCustomerFormSchema,
-} from "../schemas/customer.schema";
+} from "../schemas/customer-schema";
 
 const FILTER_DEFINITIONS: readonly DataTableFilterDefinition[] = [
   {

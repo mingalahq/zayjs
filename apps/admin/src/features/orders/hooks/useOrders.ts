@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { type DraftOrdersListParams, type OrdersListParams, ordersApi } from "../api/orders.api";
+import { type DraftOrdersListParams, type OrdersListParams, ordersApi } from "../api/orders-api";
 
 export function useOrdersList(params: OrdersListParams, enabled = true) {
   return useQuery({
@@ -21,7 +21,13 @@ export function useDraftOrdersList(params: DraftOrdersListParams) {
 export function useOrderDetail(id: string | undefined) {
   return useQuery({
     queryKey: queryKeys.orders.detail(id ?? ""),
-    queryFn: () => ordersApi.retrieve(id!),
+    queryFn: () => {
+      if (!id) {
+        throw new Error("Order ID is required.");
+      }
+
+      return ordersApi.retrieve(id);
+    },
     enabled: Boolean(id),
   });
 }
@@ -29,7 +35,13 @@ export function useOrderDetail(id: string | undefined) {
 export function useOrderEvents(id: string | undefined) {
   return useQuery({
     queryKey: queryKeys.orders.events(id ?? ""),
-    queryFn: () => ordersApi.listEvents(id!),
+    queryFn: () => {
+      if (!id) {
+        throw new Error("Order ID is required.");
+      }
+
+      return ordersApi.listEvents(id);
+    },
     enabled: Boolean(id),
   });
 }
@@ -62,7 +74,7 @@ export function useOrderStockLocations(enabled: boolean) {
 
 export function useReturnReasons(enabled: boolean) {
   return useQuery({
-    queryKey: ["admin", "return-reasons"],
+    queryKey: queryKeys.settings.returnReasons(),
     queryFn: ordersApi.listReturnReasons,
     enabled,
   });
@@ -70,7 +82,7 @@ export function useReturnReasons(enabled: boolean) {
 
 export function useRefundReasons(enabled: boolean) {
   return useQuery({
-    queryKey: ["admin", "refund-reasons"],
+    queryKey: queryKeys.settings.refundReasons(),
     queryFn: ordersApi.listRefundReasons,
     enabled,
   });

@@ -6,8 +6,8 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { storeQueryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { accountApi } from "../api/account.api";
-import { type ProfileFormValues, profileSchema } from "../schemas/account.schema";
+import { accountApi } from "../api/account-api";
+import { type ProfileFormValues, profileSchema } from "../schemas/account-schema";
 
 /** Profile form state, hydrated from the loaded customer record. */
 export function useProfileForm(customer: CustomerDTO | null) {

@@ -2,9 +2,9 @@ import { useToast } from "@zay/ui";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getErrorMessage } from "@/shared/lib/format";
-import { authApi, type InvitePreviewDTO } from "../api/auth.api";
+import { authApi, type InvitePreviewDTO } from "../api/auth-api";
 import { useAuth } from "../context/AuthProvider";
-import type { AcceptInviteFormValues } from "../schemas/auth.schema";
+import type { AcceptInviteFormValues } from "../schemas/auth-schema";
 
 /** Loads the invite preview (email + role) for a given invite token. */
 export function useInvitePreview(token: string) {

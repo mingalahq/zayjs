@@ -50,7 +50,8 @@ export function Pagination({
     return null;
   }
 
-  const page = Math.min(Math.max(1, requestedPage), totalPages);
+  const safeRequestedPage = Number.isFinite(requestedPage) ? Math.floor(requestedPage) : 1;
+  const page = Math.min(Math.max(1, safeRequestedPage), totalPages);
   const pages = buildPageRange(page, totalPages);
 
   return (
@@ -79,11 +80,7 @@ export function Pagination({
             {entry}
           </Button>
         ) : (
-          <span
-            key={entry}
-            aria-hidden="true"
-            className="px-1.5 text-xs text-[var(--zay-fg-subtle,#94a3b8)]"
-          >
+          <span key={entry} aria-hidden="true" className="px-1.5 text-xs text-fg-subtle">
             …
           </span>
         ),

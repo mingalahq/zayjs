@@ -2,11 +2,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ConsoleNotificationProvider } from "#providers/defaults/console-notification.provider";
-import { FlatRateFulfillmentProvider } from "#providers/defaults/flat-rate-fulfillment.provider";
-import { FlatRateTaxProvider } from "#providers/defaults/flat-rate-tax.provider";
-import { LocalDiskStorageProvider } from "#providers/defaults/local-disk-storage.provider";
-import { ManualPaymentProvider } from "#providers/defaults/manual-payment.provider";
+import { ConsoleNotificationProvider } from "#providers/defaults/console-notification-provider";
+import { FlatRateFulfillmentProvider } from "#providers/defaults/flat-rate-fulfillment-provider";
+import { FlatRateTaxProvider } from "#providers/defaults/flat-rate-tax-provider";
+import { LocalDiskStorageProvider } from "#providers/defaults/local-disk-storage-provider";
+import { ManualPaymentProvider } from "#providers/defaults/manual-payment-provider";
 import { DuplicateProviderRegistrationError, ProviderRegistry } from "#providers/registry";
 
 describe("ProviderRegistry & 5 Built-In Default Providers", () => {

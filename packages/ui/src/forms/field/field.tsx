@@ -23,28 +23,22 @@ export function Field({
 }: FormFieldProps) {
   return (
     <BaseField.Root invalid={Boolean(error)} className={cn("space-y-1.5", className)}>
-      <BaseField.Label
-        htmlFor={htmlFor}
-        className="block text-xs font-medium text-[var(--zay-fg,#334155)]"
-      >
+      <BaseField.Label htmlFor={htmlFor} className="block text-xs font-medium text-fg">
         {label}
         {required && (
-          <span aria-hidden="true" className="ml-0.5 text-[var(--zay-danger,#f43f5e)]">
+          <span aria-hidden="true" className="ml-0.5 text-danger">
             *
           </span>
         )}
       </BaseField.Label>
       {children}
       {error ? (
-        <BaseField.Error
-          match
-          className="block text-xs font-medium text-[var(--zay-danger,#e11d48)]"
-        >
+        <BaseField.Error match className="block text-xs font-medium text-danger">
           {error}
         </BaseField.Error>
       ) : (
         hint && (
-          <BaseField.Description className="block text-xs text-[var(--zay-fg-subtle,#94a3b8)]">
+          <BaseField.Description className="block text-xs text-fg-subtle">
             {hint}
           </BaseField.Description>
         )

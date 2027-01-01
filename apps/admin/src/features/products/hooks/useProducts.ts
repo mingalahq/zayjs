@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { type ProductsListParams, productsApi } from "../api/products.api";
+import { type ProductsListParams, productsApi } from "../api/products-api";
 
 export function useProductsList(params: ProductsListParams, enabled = true) {
   return useQuery({

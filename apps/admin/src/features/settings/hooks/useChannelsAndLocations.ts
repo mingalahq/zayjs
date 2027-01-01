@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { settingsApi } from "../api/settings.api";
+import { settingsApi } from "../api/settings-api";
 
 type ListParams = { q?: string; sort?: string; direction?: "asc" | "desc" };
 

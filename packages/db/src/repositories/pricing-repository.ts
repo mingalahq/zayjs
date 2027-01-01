@@ -48,36 +48,42 @@ export class PostgresPricingRepository implements PricingRepository {
 
   async createPriceSet(initialPrices: PriceInput[]): Promise<PriceSetDTO> {
     const id = generateEntityId("pset");
-    const [setRow] = await this.db.insert(priceSets).values({ id }).returning();
 
-    const insertedPrices: PriceDTO[] = [];
+    return this.db.transaction(async (tx) => {
+      const [setRow] = await tx.insert(priceSets).values({ id }).returning();
 
-    for (const p of initialPrices) {
-      const [row] = await this.db
-        .insert(prices)
-        .values({
-          id: generateEntityId("price"),
-          priceSetId: id,
-          priceListId: null,
-          currencyCode: p.currencyCode.toLowerCase(),
-          amount: p.amount,
-          minQuantity: p.minQuantity ?? null,
-          maxQuantity: p.maxQuantity ?? null,
-          rules: p.rules ?? null,
-        })
-        .returning();
-
-      if (row) {
-        insertedPrices.push(this.toPriceDTO(row));
+      if (!setRow) {
+        throw new Error("Failed to create price set.");
       }
-    }
 
-    return {
-      id,
-      prices: insertedPrices,
-      createdAt: setRow!.createdAt.toISOString(),
-      updatedAt: setRow!.updatedAt.toISOString(),
-    };
+      let insertedPrices: PriceDTO[] = [];
+
+      if (initialPrices.length > 0) {
+        const rows = await tx
+          .insert(prices)
+          .values(
+            initialPrices.map((priceInput) => ({
+              id: generateEntityId("price"),
+              priceSetId: id,
+              priceListId: null,
+              currencyCode: priceInput.currencyCode.toLowerCase(),
+              amount: priceInput.amount,
+              minQuantity: priceInput.minQuantity ?? null,
+              maxQuantity: priceInput.maxQuantity ?? null,
+              rules: priceInput.rules ?? null,
+            })),
+          )
+          .returning();
+        insertedPrices = rows.map((row) => this.toPriceDTO(row));
+      }
+
+      return {
+        id,
+        prices: insertedPrices,
+        createdAt: setRow.createdAt.toISOString(),
+        updatedAt: setRow.updatedAt.toISOString(),
+      };
+    });
   }
 
   async findPriceSetsByIds(ids: string[]): Promise<PriceSetDTO[]> {
@@ -122,22 +128,26 @@ export class PostgresPricingRepository implements PricingRepository {
       return null;
     }
 
-    await this.db
-      .delete(prices)
-      .where(and(eq(prices.priceSetId, priceSetId), isNull(prices.priceListId)));
+    await this.db.transaction(async (tx) => {
+      await tx
+        .delete(prices)
+        .where(and(eq(prices.priceSetId, priceSetId), isNull(prices.priceListId)));
 
-    for (const p of nextPrices) {
-      await this.db.insert(prices).values({
-        id: generateEntityId("price"),
-        priceSetId,
-        priceListId: null,
-        currencyCode: p.currencyCode.toLowerCase(),
-        amount: p.amount,
-        minQuantity: p.minQuantity ?? null,
-        maxQuantity: p.maxQuantity ?? null,
-        rules: p.rules ?? null,
-      });
-    }
+      if (nextPrices.length > 0) {
+        await tx.insert(prices).values(
+          nextPrices.map((priceInput) => ({
+            id: generateEntityId("price"),
+            priceSetId,
+            priceListId: null,
+            currencyCode: priceInput.currencyCode.toLowerCase(),
+            amount: priceInput.amount,
+            minQuantity: priceInput.minQuantity ?? null,
+            maxQuantity: priceInput.maxQuantity ?? null,
+            rules: priceInput.rules ?? null,
+          })),
+        );
+      }
+    });
 
     const [hydrated] = await this.findPriceSetsByIds([priceSetId]);
 

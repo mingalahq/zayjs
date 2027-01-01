@@ -15,7 +15,7 @@ import { Hono } from "hono";
 import { BadRequestError, NotFoundError, parseJsonBody } from "#http/utils";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
-import type { CreateProductWorkflowResult } from "#workflows/create-products.workflow";
+import type { CreateProductWorkflowResult } from "#workflows/create-products-workflow";
 import { importCsvSchema, linkInventorySchema, setTagsSchema } from "./product-schemas.js";
 import type { ProductService } from "./product-service.js";
 

@@ -15,7 +15,7 @@ import {
 import { ZayApiError } from "@/shared/api/client";
 import { storeQueryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { CART_STORAGE_KEY, cartApi, REGION_STORAGE_KEY } from "../api/cart.api";
+import { CART_STORAGE_KEY, cartApi, REGION_STORAGE_KEY } from "../api/cart-api";
 
 interface CartContextValue {
   cart: CartDTO | null;

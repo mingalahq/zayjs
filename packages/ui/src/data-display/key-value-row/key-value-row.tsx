@@ -24,10 +24,10 @@ export const KeyValueRow = forwardRef<HTMLDivElement, KeyValueRowProps>(function
       )}
       {...props}
     >
-      <span className="min-w-0 text-[var(--zay-fg-muted,#475569)]">{label}</span>
+      <span className="min-w-0 text-fg-muted">{label}</span>
       <span
         className={cn(
-          "shrink-0 font-medium text-[var(--zay-fg,#0f172a)] tabular-nums",
+          "shrink-0 font-medium text-fg tabular-nums",
           mono ? "font-mono text-xs break-all" : "whitespace-nowrap",
         )}
       >

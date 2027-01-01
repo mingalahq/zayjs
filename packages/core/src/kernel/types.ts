@@ -50,8 +50,8 @@ import type { ProviderRegistry } from "#providers/registry";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
 import type { WorkflowEngine } from "#workflow/engine";
-import type { buildCompleteCartWorkflow } from "#workflows/complete-cart.workflow";
-import type { buildCreateProductsWorkflow } from "#workflows/create-products.workflow";
+import type { buildCompleteCartWorkflow } from "#workflows/complete-cart-workflow";
+import type { buildCreateProductsWorkflow } from "#workflows/create-products-workflow";
 import type {
   buildCreateOrderClaimWorkflow,
   buildCreateOrderExchangeWorkflow,

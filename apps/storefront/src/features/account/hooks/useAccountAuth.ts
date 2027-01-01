@@ -8,13 +8,13 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { storeQueryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { accountApi } from "../api/account.api";
+import { accountApi } from "../api/account-api";
 import {
   type AuthFormValues,
   authSchema,
   type ForgotFormValues,
   forgotSchema,
-} from "../schemas/account.schema";
+} from "../schemas/account-schema";
 
 export type AuthMode = "signin" | "signup" | "forgot";
 

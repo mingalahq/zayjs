@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { PromotionDTO } from "@zay/types";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { promotionsApi, type UpsertPromotionPayload } from "../api/promotions.api";
+import { promotionsApi, type UpsertPromotionPayload } from "../api/promotions-api";
 
 export function usePromotionsList(params: Parameters<typeof promotionsApi.list>[0] = {}) {
   return useQuery({

@@ -15,7 +15,7 @@ import {
   useStoreSettings,
   useUpdateStoreSettings,
 } from "../hooks/useSettings";
-import { type StoreFormValues, storeFormSchema } from "../schemas/settings.schema";
+import { type StoreFormValues, storeFormSchema } from "../schemas/settings-schema";
 
 export function StoreSettingsPage() {
   const storeQuery = useStoreSettings();

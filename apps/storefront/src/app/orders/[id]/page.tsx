@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { storeOrdersApi } from "@/features/orders/api/orders.api";
+import { storeOrdersApi } from "@/features/orders/api/orders-api";
 import { OrderConfirmationCard } from "@/features/orders/components/OrderConfirmationCard";
 
 export const dynamic = "force-dynamic";

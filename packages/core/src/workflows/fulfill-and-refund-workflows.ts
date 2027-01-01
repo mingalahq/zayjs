@@ -6,7 +6,7 @@ import type {
   PaymentCollectionDTO,
   PaymentRefundDTO,
 } from "@zay/types";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
 import { resolvePrioritizedLocationIds } from "#modules/inventory/allocator";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
@@ -43,7 +43,7 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
       } catch (err) {
         await deps.fulfillmentService
           .cancelFulfillment(fulfillment.id, input.order.id)
-          .catch((cleanupErr) => logNonCriticalError("workflow:fulfill-and-refund", cleanupErr));
+          .catch((cleanupErr) => nonCriticalError("workflow:fulfill-and-refund", cleanupErr));
 
         throw err;
       }
@@ -218,7 +218,7 @@ export function buildCreateFulfillmentWorkflow(deps: FulfillmentWorkflowDeps) {
           shipmentId: fulfillment.id,
           orderId: order.id,
         })
-        .catch((err) => logNonCriticalError("workflow:create-fulfillment:emit", err));
+        .catch((err) => nonCriticalError("workflow:create-fulfillment:emit", err));
 
       return { order: updatedOrder, fulfillment };
     },
@@ -366,7 +366,7 @@ export function buildRefundPaymentWorkflow(deps: RefundWorkflowDeps) {
           paymentId: targetPaymentId,
           amount: input.amount,
         })
-        .catch((err) => logNonCriticalError("workflow:refund-payment:emit", err));
+        .catch((err) => nonCriticalError("workflow:refund-payment:emit", err));
 
       return { order: updatedOrder, collection, refund };
     },

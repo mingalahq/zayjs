@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { onUnauthorizedSession, queryClient } from "../src/app/query-client";
-import { signInSchema } from "../src/features/auth/schemas/auth.schema";
-import { createPriceListFormSchema } from "../src/features/price-lists/schemas/price-list.schema";
-import { createProductFormSchema } from "../src/features/products/schemas/product.schema";
-import { promotionFormSchema } from "../src/features/promotions/schemas/promotion.schema";
+import { signInSchema } from "../src/features/auth/schemas/auth-schema";
+import { createPriceListFormSchema } from "../src/features/price-lists/schemas/price-list-schema";
+import { createProductFormSchema } from "../src/features/products/schemas/product-schema";
+import { promotionFormSchema } from "../src/features/promotions/schemas/promotion-schema";
 import {
   campaignFormSchema,
   createWebhookFormSchema,
-} from "../src/features/settings/schemas/settings.schema";
+} from "../src/features/settings/schemas/settings-schema";
 import { ZayApiError } from "../src/shared/api/client";
 import { sanitizeRedirectPath } from "../src/shared/lib/redirect";
 

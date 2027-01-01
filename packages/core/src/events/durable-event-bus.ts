@@ -93,18 +93,6 @@ export function verifyWebhookSignature(
 const MAX_TRACKED_DELIVERED_EVENTS = 5_000;
 const OUTBOX_INITIAL_LEASE_MS = 30_000;
 
-function formatWebhookDeliveryError(hookId: string, err: unknown): string {
-  if (err instanceof ZayHttpError) {
-    return `Webhook ${hookId}: ${err.message}`;
-  }
-
-  if (err instanceof Error && err.name === "AbortError") {
-    return `Webhook ${hookId}: delivery timed out`;
-  }
-
-  return `Webhook ${hookId}: delivery failed`;
-}
-
 /**
  * Durable Event Bus extending InMemoryEventBus:
  * - Delivers synchronously to in-process subscribers for zero regression.
@@ -271,6 +259,64 @@ export class DurableEventBus extends InMemoryEventBus {
     }
   }
 
+  private async deliverToEndpoint(
+    hook: { id: string; url: string; secret: string },
+    item: OutboxWebhookJobData,
+    timestamp: string,
+    rawBody: string,
+  ): Promise<string | null> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), this.deliveryTimeoutMs);
+
+    try {
+      const signature = signWebhookPayload(hook.secret, timestamp, rawBody);
+      const deliveryHeaders = {
+        "Content-Type": "application/json",
+        "Idempotency-Key": `${item.eventId}:${hook.id}`,
+        "X-Zay-Event": item.eventName,
+        "X-Zay-Delivery-Id": item.eventId,
+        "X-Zay-Signature": signature,
+      };
+
+      let res: { ok: boolean; status: number };
+
+      if (this.hasCustomFetcher) {
+        assertSafeWebhookUrl(hook.url);
+        res = await this.fetcher(hook.url, {
+          method: "POST",
+          headers: deliveryHeaders,
+          body: rawBody,
+          signal: controller.signal,
+          redirect: "error",
+        });
+      } else {
+        res = await pinnedWebhookPost(hook.url, {
+          headers: deliveryHeaders,
+          body: rawBody,
+          signal: controller.signal,
+        });
+      }
+
+      if (!res.ok) {
+        return `Webhook ${hook.id} returned HTTP ${res.status}`;
+      }
+
+      return null;
+    } catch (err) {
+      if (err instanceof ZayHttpError) {
+        return `Webhook ${hook.id}: ${err.message}`;
+      }
+
+      if (err instanceof Error && err.name === "AbortError") {
+        return `Webhook ${hook.id}: delivery timed out`;
+      }
+
+      return `Webhook ${hook.id}: delivery failed`;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   /**
    * Delivers a single outbox event to all matching active webhook endpoints.
    * Shared by both the in-process poller and the BullMQ distributed worker.
@@ -302,47 +348,12 @@ export class DurableEventBus extends InMemoryEventBus {
         continue;
       }
 
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), this.deliveryTimeoutMs);
+      const deliveryError = await this.deliverToEndpoint(hook, item, timestamp, rawBody);
 
-      try {
-        const signature = signWebhookPayload(hook.secret, timestamp, rawBody);
-        const deliveryHeaders = {
-          "Content-Type": "application/json",
-          "Idempotency-Key": `${item.eventId}:${hook.id}`,
-          "X-Zay-Event": item.eventName,
-          "X-Zay-Delivery-Id": item.eventId,
-          "X-Zay-Signature": signature,
-        };
-
-        let res: { ok: boolean; status: number };
-
-        if (this.hasCustomFetcher) {
-          assertSafeWebhookUrl(hook.url);
-          res = await this.fetcher(hook.url, {
-            method: "POST",
-            headers: deliveryHeaders,
-            body: rawBody,
-            signal: controller.signal,
-            redirect: "error",
-          });
-        } else {
-          res = await pinnedWebhookPost(hook.url, {
-            headers: deliveryHeaders,
-            body: rawBody,
-            signal: controller.signal,
-          });
-        }
-
-        if (!res.ok) {
-          errors.push(`Webhook ${hook.id} returned HTTP ${res.status}`);
-        } else {
-          alreadyDelivered.add(hook.id);
-        }
-      } catch (err) {
-        errors.push(formatWebhookDeliveryError(hook.id, err));
-      } finally {
-        clearTimeout(timeout);
+      if (deliveryError) {
+        errors.push(deliveryError);
+      } else {
+        alreadyDelivered.add(hook.id);
       }
     }
 

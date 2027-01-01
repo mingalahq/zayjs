@@ -29,9 +29,9 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
-import type { ApiKeyWithChannelsDTO } from "../api/settings.api";
+import type { ApiKeyWithChannelsDTO } from "../api/settings-api";
 import { useApiKeyMutations, useApiKeysList, useSalesChannelsList } from "../hooks/useSettings";
-import { type ApiKeyFormValues, apiKeyFormSchema } from "../schemas/settings.schema";
+import { type ApiKeyFormValues, apiKeyFormSchema } from "../schemas/settings-schema";
 
 const KEY_TYPE_OPTIONS = [
   { value: "publishable", label: "Publishable (pk_zay_*)" },

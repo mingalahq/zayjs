@@ -34,7 +34,7 @@ import { usePriceListDetail, usePriceListDetailActions } from "../hooks/usePrice
 import {
   type AddPriceOverrideFormValues,
   addPriceOverrideFormSchema,
-} from "../schemas/price-list.schema";
+} from "../schemas/price-list-schema";
 
 export function PriceListDetailPage() {
   const { id } = useParams<{ id: string }>();

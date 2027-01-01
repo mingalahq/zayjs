@@ -46,16 +46,20 @@ export class PostgresRbacRepository implements RbacRepository {
   }
 
   async upsertPermissions(definitions: PermissionDefinition[]): Promise<void> {
-    for (const def of definitions) {
-      await this.db
-        .insert(zayPermissions)
-        .values({
-          key: def.key,
-          description: def.description,
-          module: def.module ?? "core",
-        })
-        .onConflictDoNothing();
+    if (definitions.length === 0) {
+      return;
     }
+
+    await this.db
+      .insert(zayPermissions)
+      .values(
+        definitions.map((definition) => ({
+          key: definition.key,
+          description: definition.description,
+          module: definition.module ?? "core",
+        })),
+      )
+      .onConflictDoNothing();
   }
 
   async upsertRole(role: RoleDefinition): Promise<RoleDefinition> {
@@ -64,14 +68,16 @@ export class PostgresRbacRepository implements RbacRepository {
 
     return this.db.transaction(async (tx) => {
       // Ensure every permission key (including wildcards like "*" or "orders:*") exists before FK insert
-      for (const key of uniquePerms) {
+      if (uniquePerms.length > 0) {
         await tx
           .insert(zayPermissions)
-          .values({
-            key,
-            description: `Permission ${key}`,
-            module: key.includes(":") ? (key.split(":")[0] ?? "core") : "core",
-          })
+          .values(
+            uniquePerms.map((key) => ({
+              key,
+              description: `Permission ${key}`,
+              module: key.includes(":") ? (key.split(":")[0] ?? "core") : "core",
+            })),
+          )
           .onConflictDoNothing();
       }
 

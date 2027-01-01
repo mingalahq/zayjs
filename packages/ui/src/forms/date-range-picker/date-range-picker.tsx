@@ -53,10 +53,7 @@ export function DateRangePicker({
           onValueChange={(from) => update({ ...current, from })}
         />
       </BaseField.Root>
-      <span
-        aria-hidden="true"
-        className="hidden text-xs text-[var(--zay-fg-subtle,#94a3b8)] sm:inline"
-      >
+      <span aria-hidden="true" className="hidden text-xs text-fg-subtle sm:inline">
         →
       </span>
       <BaseField.Root className="w-full min-w-0">

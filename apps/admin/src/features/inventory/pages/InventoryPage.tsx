@@ -9,9 +9,10 @@ import {
 import { PermissionGate } from "@zay/admin-sdk";
 import type { InventoryItemDTO } from "@zay/types";
 import { Button, Drawer, Field, IconButton, Input, PageHeader, Select } from "@zay/ui";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
+import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -27,7 +28,7 @@ import {
   type CreateInventoryItemFormValues,
   type StockLevelFormValues,
   stockLevelFormSchema,
-} from "../schemas/inventory.schema";
+} from "../schemas/inventory-schema";
 
 type InventoryOverlay = { type: "create" } | { type: "level"; item: InventoryItemDTO };
 
@@ -104,21 +105,32 @@ export function InventoryPage() {
     created_before: createdBefore,
   };
 
+  const confirm = useConfirm();
   const levelForm = useForm<StockLevelFormValues>({
     resolver: zodResolver(stockLevelFormSchema),
     defaultValues: { locationId: "", stockedQuantity: 0, incomingQuantity: 0 },
   });
 
+  const lastOpenedLevelItemIdRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (levelItem) {
-      const initialLocationId = levelItem.levels[0]?.locationId ?? locations[0]?.id ?? "";
-      const existingLevel = levelItem.levels.find((lvl) => lvl.locationId === initialLocationId);
-      levelForm.reset({
-        locationId: initialLocationId,
-        stockedQuantity: existingLevel?.stockedQuantity ?? 0,
-        incomingQuantity: existingLevel?.incomingQuantity ?? 0,
-      });
+    if (!levelItem) {
+      lastOpenedLevelItemIdRef.current = null;
+      return;
     }
+
+    if (lastOpenedLevelItemIdRef.current === levelItem.id) {
+      return;
+    }
+
+    lastOpenedLevelItemIdRef.current = levelItem.id;
+    const initialLocationId = levelItem.levels[0]?.locationId ?? locations[0]?.id ?? "";
+    const existingLevel = levelItem.levels.find((lvl) => lvl.locationId === initialLocationId);
+    levelForm.reset({
+      locationId: initialLocationId,
+      stockedQuantity: existingLevel?.stockedQuantity ?? 0,
+      incomingQuantity: existingLevel?.incomingQuantity ?? 0,
+    });
   }, [levelForm, levelItem, locations]);
 
   async function onCreateItem(vals: CreateInventoryItemFormValues) {
@@ -144,6 +156,23 @@ export function InventoryPage() {
   const { mutate: deleteItem } = deleteMutation;
   const openOverlay = overlay.open;
 
+  const handleDeleteItem = useCallback(
+    (item: InventoryItemDTO) => {
+      const label = item.title ?? item.sku ?? item.id;
+      void confirm({
+        title: "Delete inventory item?",
+        description: `Inventory item "${label}" and its stock levels will be removed.`,
+        confirmLabel: "Delete",
+        variant: "danger",
+      }).then((confirmed) => {
+        if (confirmed) {
+          deleteItem(item.id);
+        }
+      });
+    },
+    [confirm, deleteItem],
+  );
+
   const columns = useMemo<DataTableColumn<InventoryItemDTO>[]>(
     () => [
       {
@@ -154,12 +183,14 @@ export function InventoryPage() {
         text: (item) => `${item.title ?? item.sku ?? item.id}${item.sku ? ` - ${item.sku}` : ""}`,
         render: (item) => (
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
               <Boxes className="h-4 w-4" />
             </div>
-            <div>
-              <p className="font-medium text-slate-900">{item.title ?? item.sku ?? item.id}</p>
-              <p className="font-mono text-xs text-slate-500">{item.sku ?? "No SKU"}</p>
+            <div className="min-w-0">
+              <p className="truncate font-medium text-slate-900">
+                {item.title ?? item.sku ?? item.id}
+              </p>
+              <p className="truncate font-mono text-xs text-slate-500">{item.sku ?? "No SKU"}</p>
             </div>
           </div>
         ),
@@ -284,8 +315,8 @@ export function InventoryPage() {
               <Button
                 size="sm"
                 variant="ghost"
-                aria-label={`Delete inventory item ${item.title ?? item.sku}`}
-                onClick={() => deleteItem(item.id)}
+                aria-label={`Delete inventory item ${item.title ?? item.sku ?? item.id}`}
+                onClick={() => handleDeleteItem(item)}
               >
                 <Trash2 className="h-3.5 w-3.5 text-rose-500" />
               </Button>
@@ -294,7 +325,7 @@ export function InventoryPage() {
         ),
       },
     ],
-    [adjustStock, deleteItem, locationMap, openOverlay],
+    [adjustStock, handleDeleteItem, locationMap, openOverlay],
   );
 
   return (

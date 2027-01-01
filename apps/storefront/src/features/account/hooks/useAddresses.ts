@@ -6,8 +6,8 @@ import { useForm } from "react-hook-form";
 import { storeQueryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
-import { accountApi } from "../api/account.api";
-import { type AddressFormValues, addressSchema } from "../schemas/account.schema";
+import { accountApi } from "../api/account-api";
+import { type AddressFormValues, addressSchema } from "../schemas/account-schema";
 
 export function useSaveAddress(options: {
   editingAddress: CustomerAddressDTO | null;

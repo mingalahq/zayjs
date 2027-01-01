@@ -2,7 +2,7 @@ import { STOREFRONT_DEFAULTS } from "@zay/config/client";
 import type { RegionDTO } from "@zay/types";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { catalogApi, type PublicStoreConfig } from "@/features/catalog/api/catalog.api";
+import { catalogApi, type PublicStoreConfig } from "@/features/catalog/api/catalog-api";
 
 export const REGION_COOKIE_NAME = STOREFRONT_DEFAULTS.regionCookieName;
 

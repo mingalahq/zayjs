@@ -11,7 +11,7 @@ import type {
 } from "@zay/types";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { operationsApi } from "../api/operations.api";
+import { operationsApi } from "../api/operations-api";
 
 type ListParams = { q?: string; sort?: string; direction?: "asc" | "desc" };
 

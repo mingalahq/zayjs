@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { ZayBreadcrumbs } from "@/shared/components/ZayBreadcrumbs";
 import { useResetPassword } from "../hooks/useAccountAuth";
-import { type ResetPasswordFormValues, resetPasswordSchema } from "../schemas/account.schema";
+import { type ResetPasswordFormValues, resetPasswordSchema } from "../schemas/account-schema";
 
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();

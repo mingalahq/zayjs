@@ -5,7 +5,7 @@ import { formatOrderNumber } from "@zay/utils";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { formatMinorAmount } from "@/shared/lib/format";
-import { type RefundOrderFormValues, refundOrderFormSchema } from "../schemas/order.schema";
+import { type RefundOrderFormValues, refundOrderFormSchema } from "../schemas/order-schema";
 
 export function RefundDrawer({
   open,

@@ -7,7 +7,7 @@ import type {
   OrderExchangeAdditionalItemDTO,
   WorkflowRunHelper,
 } from "@zay/types";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import { createStep, createWorkflow, stepResponse } from "#workflow/builders";
 import {
   buildAtomicAllocationRequests,
@@ -59,7 +59,7 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
     async (comp) => {
       await deps.linkRegistry
         .dismissLink(orderFulfillmentLink, comp.orderId, comp.fulfillmentId)
-        .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+        .catch((err) => nonCriticalError("workflow:exchange-claim", err));
       await deps.fulfillmentService.cancelFulfillment(comp.fulfillmentId, comp.orderId);
     },
   );
@@ -135,7 +135,7 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
 
       await deps.orderService
         .updateStatuses(input.orderId, { paymentStatus: refunded.collection.status })
-        .catch((err) => logNonCriticalError("workflow:claim:payment-status", err));
+        .catch((err) => nonCriticalError("workflow:claim:payment-status", err));
 
       const updated = await deps.orderLifecycleRepo.updateClaim(input.claimId, {
         status: "resolved",
@@ -393,7 +393,7 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
             fulfillmentId: fulfillment?.id ?? null,
           },
         })
-        .catch((err) => logNonCriticalError("workflow:exchange-claim", err));
+        .catch((err) => nonCriticalError("workflow:exchange-claim", err));
 
       await deps.events
         .emit("order.claim_created", {
@@ -402,7 +402,7 @@ export function buildCreateOrderClaimWorkflow(deps: ExchangeClaimWorkflowDeps) {
           type: input.type,
           refundAmount,
         })
-        .catch((err) => logNonCriticalError("workflow:claim:emit", err));
+        .catch((err) => nonCriticalError("workflow:claim:emit", err));
 
       return claim;
     },

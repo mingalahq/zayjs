@@ -63,7 +63,11 @@ const textCollator = new Intl.Collator("en");
 
 /** True for clicks on a control in the row, or in a menu or dialog portaled out of it. */
 function isNestedInteraction(event: MouseEvent<HTMLTableRowElement>): boolean {
-  const target = event.target as Element;
+  if (!(event.target instanceof Element)) {
+    return false;
+  }
+
+  const target = event.target;
 
   if (!event.currentTarget.contains(target)) {
     return true;
@@ -230,7 +234,7 @@ export function DataTable<T>({
                     <button
                       type="button"
                       onClick={() => toggleSort(col.id)}
-                      className="inline-flex cursor-pointer items-center gap-1 hover:text-[var(--zay-fg,#0f172a)]"
+                      className="inline-flex cursor-pointer items-center gap-1 hover:text-fg"
                     >
                       <span>{col.header}</span>
                       {sortIcon}
@@ -273,7 +277,7 @@ export function DataTable<T>({
               }
               className={
                 onRowClick
-                  ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zay-ring,#0f172a)] focus-visible:ring-inset"
+                  ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                   : undefined
               }
             >

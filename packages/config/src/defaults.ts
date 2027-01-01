@@ -1,4 +1,4 @@
-import { PORTS } from "./client.js";
+import { formatHostWithPort, PORTS } from "./client.js";
 
 export { PORTS };
 
@@ -23,15 +23,7 @@ export function buildOriginUrl(
   host: string = DEFAULTS.host,
   protocol: "http" | "https" = "http",
 ): string {
-  const formattedHost = host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
-  const isDefaultPort =
-    (protocol === "http" && port === 80) || (protocol === "https" && port === 443);
-
-  if (isDefaultPort) {
-    return `${protocol}://${formattedHost}`;
-  }
-
-  return `${protocol}://${formattedHost}:${port}`;
+  return formatHostWithPort(`${protocol}:`, host, port);
 }
 
 export function getDefaultCorsOrigins(ports?: {

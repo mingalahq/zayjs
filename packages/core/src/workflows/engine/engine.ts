@@ -19,7 +19,7 @@ import {
   type WorkflowStep,
   WorkflowStepTimeoutError,
 } from "@zay/types";
-import { logNonCriticalError, zayLogger } from "#kernel/logger";
+import { nonCriticalError, zayLogger } from "#kernel/logger";
 import { unwrapStepResult } from "./builders.js";
 import { formatError, invokeWithTimeout, sleep } from "./step-runner.js";
 
@@ -455,7 +455,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
     } catch (causeError) {
       await this.executionRepo
         ?.markExecutionStatus(runId, "compensating")
-        .catch((err) => logNonCriticalError("workflow", err));
+        .catch((err) => nonCriticalError("workflow", err));
 
       const compensations = await this.runCompensations(completedStack, stepCtx);
 
@@ -541,13 +541,13 @@ export class WorkflowEngine implements WorkflowEngineLike {
 
       await this.executionRepo
         ?.updateStepStatus(entry.stepId, "compensating")
-        .catch((err) => logNonCriticalError("workflow", err));
+        .catch((err) => nonCriticalError("workflow", err));
 
       try {
         await entry.step.compensate(entry.compensateInput, stepCtx);
         await this.executionRepo
           ?.updateStepStatus(entry.stepId, "compensated")
-          .catch((err) => logNonCriticalError("workflow", err));
+          .catch((err) => nonCriticalError("workflow", err));
         compensations.push({
           stepName: entry.step.name,
           status: "compensated",
@@ -555,7 +555,7 @@ export class WorkflowEngine implements WorkflowEngineLike {
       } catch (compError) {
         await this.executionRepo
           ?.updateStepStatus(entry.stepId, "comp_failed", formatError(compError))
-          .catch((err) => logNonCriticalError("workflow", err));
+          .catch((err) => nonCriticalError("workflow", err));
         compensations.push({
           stepName: entry.step.name,
           status: "failed",

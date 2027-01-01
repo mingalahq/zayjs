@@ -356,54 +356,68 @@ export class PostgresProductRepository implements ProductRepository {
 
   async create(input: CreateProductInput & { handle: string }): Promise<ProductDTO> {
     const productId = generateEntityId("prod");
-    const [inserted] = await withPersistenceErrors(() =>
-      this.db
-        .insert(products)
-        .values({
-          id: productId,
-          title: input.title,
-          subtitle: input.subtitle ?? null,
-          handle: input.handle,
-          description: input.description ?? null,
-          status: input.status ?? "draft",
-          thumbnail: input.thumbnail ?? null,
-          collectionId: input.collectionId ?? null,
-          metadata: input.metadata ?? null,
-        })
-        .returning(),
+    const inserted = await withPersistenceErrors(() =>
+      this.db.transaction(async (tx) => {
+        const [productRow] = await tx
+          .insert(products)
+          .values({
+            id: productId,
+            title: input.title,
+            subtitle: input.subtitle ?? null,
+            handle: input.handle,
+            description: input.description ?? null,
+            status: input.status ?? "draft",
+            thumbnail: input.thumbnail ?? null,
+            collectionId: input.collectionId ?? null,
+            metadata: input.metadata ?? null,
+          })
+          .returning();
+
+        const optionInputs = input.options ?? [];
+
+        if (optionInputs.length > 0) {
+          await tx.insert(productOptions).values(
+            optionInputs.map((option) => ({
+              id: generateEntityId("opt"),
+              productId,
+              title: option.title,
+              values: option.values ?? [],
+            })),
+          );
+        }
+
+        const variantInputs =
+          input.variants && input.variants.length > 0
+            ? input.variants
+            : [{ title: "Default Variant" }];
+
+        await tx.insert(productVariants).values(
+          variantInputs.map((variantInput, index) => ({
+            id: generateEntityId("var"),
+            productId,
+            title: variantInput.title,
+            sku: variantInput.sku ?? null,
+            barcode: variantInput.barcode ?? null,
+            options: variantInput.options ?? {},
+            manageInventory: variantInput.manageInventory ?? true,
+            allowBackorder: variantInput.allowBackorder ?? false,
+            variantRank: variantInput.variantRank ?? index,
+            metadata: variantInput.metadata ?? null,
+          })),
+        );
+
+        return productRow;
+      }),
     );
 
-    for (const opt of input.options ?? []) {
-      await this.db.insert(productOptions).values({
-        id: generateEntityId("opt"),
-        productId,
-        title: opt.title,
-        values: opt.values ?? [],
-      });
-    }
-
-    const variantInputs =
-      input.variants && input.variants.length > 0 ? input.variants : [{ title: "Default Variant" }];
-
-    for (let idx = 0; idx < variantInputs.length; idx++) {
-      const v = variantInputs[idx]!;
-      await this.db.insert(productVariants).values({
-        id: generateEntityId("var"),
-        productId,
-        title: v.title,
-        sku: v.sku ?? null,
-        barcode: v.barcode ?? null,
-        options: v.options ?? {},
-        manageInventory: v.manageInventory ?? true,
-        allowBackorder: v.allowBackorder ?? false,
-        variantRank: v.variantRank ?? idx,
-        metadata: v.metadata ?? null,
-      });
-    }
-
     const hydrated = await this.hydrateProducts(inserted ? [inserted] : []);
+    const createdProduct = hydrated[0];
 
-    return hydrated[0]!;
+    if (!createdProduct) {
+      throw new Error("Failed to hydrate created product.");
+    }
+
+    return createdProduct;
   }
 
   async update(id: string, input: UpdateProductInput): Promise<ProductDTO | null> {

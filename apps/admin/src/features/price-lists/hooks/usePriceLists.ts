@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { PriceListStatus } from "@zay/types";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { priceListsApi } from "../api/price-lists.api";
+import { priceListsApi } from "../api/price-lists-api";
 
 export function usePriceLists(params: Parameters<typeof priceListsApi.list>[0] = {}) {
   return useQuery({

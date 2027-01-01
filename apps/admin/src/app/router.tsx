@@ -5,7 +5,7 @@ import { Card, ZayLogo } from "@zay/ui";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthProvider";
-import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding.constants";
+import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding-constants";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { AppShell } from "@/shared/components/layout/AppShell";

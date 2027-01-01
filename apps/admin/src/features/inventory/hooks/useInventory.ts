@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { inventoryApi } from "../api/inventory.api";
+import { inventoryApi } from "../api/inventory-api";
 
 export function useInventoryItems(
   params?: Parameters<typeof inventoryApi.listItems>[0],

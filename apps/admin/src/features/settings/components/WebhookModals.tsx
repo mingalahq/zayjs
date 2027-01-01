@@ -2,7 +2,7 @@ import { IconCheck as Check, IconCopy as Copy } from "@tabler/icons-react";
 import type { WebhookEndpointDTO } from "@zay/types";
 import { Button, Checkbox, DialogModal, Drawer, Field, Input } from "@zay/ui";
 import type { UseFormReturn } from "react-hook-form";
-import type { CreateWebhookFormValues } from "../schemas/settings.schema";
+import type { CreateWebhookFormValues } from "../schemas/settings-schema";
 
 export interface WebhookModalsProps {
   isCreateOpen: boolean;

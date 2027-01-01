@@ -10,7 +10,7 @@ import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import {
   type CampaignsListParams,
   catalogAndOperationsApi,
-} from "../api/catalog-and-operations.api";
+} from "../api/catalog-and-operations-api";
 
 export function useProductTypesAndTags() {
   const typesQuery = useQuery({

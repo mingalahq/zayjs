@@ -55,7 +55,11 @@ export interface ProxyEnvConfig {
   readonly trustProxyIpHeader?: string;
 }
 
-function formatHostWithPort(protocol: "http:" | "https:", hostname: string, port: number): string {
+export function formatHostWithPort(
+  protocol: "http:" | "https:",
+  hostname: string,
+  port: number,
+): string {
   const formattedHost =
     hostname.includes(":") && !hostname.startsWith("[") ? `[${hostname}]` : hostname;
   const isDefaultPort =

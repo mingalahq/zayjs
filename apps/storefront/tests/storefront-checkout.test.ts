@@ -3,7 +3,7 @@ import {
   buildCheckoutFingerprint,
   checkoutFormSchema,
   promoCodeFormSchema,
-} from "../src/features/checkout/schemas/checkout.schema";
+} from "../src/features/checkout/schemas/checkout-schema";
 import { storeQueryKeys } from "../src/shared/api/query-keys";
 
 describe("@zay/storefront checkout & query key contracts", () => {

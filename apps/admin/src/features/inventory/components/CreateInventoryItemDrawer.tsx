@@ -8,7 +8,7 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import {
   type CreateInventoryItemFormValues,
   createInventoryItemFormSchema,
-} from "../schemas/inventory.schema";
+} from "../schemas/inventory-schema";
 
 export interface CreateInventoryItemDrawerProps {
   open: boolean;

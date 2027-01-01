@@ -10,10 +10,10 @@ export interface HeadingProps extends HTMLAttributes<HTMLHeadingElement> {
 }
 
 const HEADING_SIZE_CLASSES: Record<HeadingSize, string> = {
-  xs: "text-xs font-semibold uppercase tracking-wide text-[var(--zay-fg-muted,#475569)]",
-  sm: "text-sm font-semibold text-[var(--zay-fg,#0f172a)]",
-  md: "text-base font-semibold text-[var(--zay-fg,#0f172a)]",
-  lg: "text-xl font-semibold tracking-tight text-[var(--zay-fg,#0f172a)]",
+  xs: "text-xs font-semibold uppercase tracking-wide text-fg-muted",
+  sm: "text-sm font-semibold text-fg",
+  md: "text-base font-semibold text-fg",
+  lg: "text-xl font-semibold tracking-tight text-fg",
 };
 
 export const Heading = forwardRef<HTMLHeadingElement, HeadingProps>(function Heading(
@@ -46,12 +46,12 @@ const TEXT_SIZE_CLASSES: Record<TextSize, string> = {
 };
 
 const TEXT_TONE_CLASSES: Record<TextTone, string> = {
-  default: "text-[var(--zay-fg,#0f172a)]",
-  muted: "text-[var(--zay-fg-muted,#475569)]",
-  subtle: "text-[var(--zay-fg-subtle,#94a3b8)]",
-  mono: "font-mono text-[var(--zay-fg-muted,#475569)]",
-  danger: "text-[var(--zay-danger,#e11d48)]",
-  success: "text-[var(--zay-success,#059669)]",
+  default: "text-fg",
+  muted: "text-fg-muted",
+  subtle: "text-fg-subtle",
+  mono: "font-mono text-fg-muted",
+  danger: "text-danger",
+  success: "text-success",
 };
 
 export const Text = forwardRef<HTMLElement, TextProps>(function Text(

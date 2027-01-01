@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
 import { useAcceptInvite, useInvitePreview } from "../hooks/useInvite";
-import { type AcceptInviteFormValues, acceptInviteSchema } from "../schemas/auth.schema";
+import { type AcceptInviteFormValues, acceptInviteSchema } from "../schemas/auth-schema";
 
 export function AcceptInvitePage() {
   const [searchParams] = useSearchParams();

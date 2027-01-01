@@ -6,7 +6,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode, StatusCode } from "hono/utils/http-status";
 import { resolveClientIp } from "#http/middleware/rate-limit";
 import { MUTATING_METHODS } from "#http/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 
 const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);
@@ -45,9 +45,9 @@ function resolveScopedIdempotencyKey(
   rawKey: string,
   trustProxy: boolean | number = false,
 ): string {
-  const principal = c.get("principal") as { id?: string } | null | undefined;
-  const authUser = c.get("authUser") as { id?: string } | null | undefined;
-  const apiKey = c.get("apiKey") as { id?: string } | null | undefined;
+  const principal = c.get("principal");
+  const authUser = c.get("authUser");
+  const apiKey = c.get("apiKey");
 
   let actorPrefix: string;
 
@@ -240,7 +240,7 @@ export function createIdempotencyMiddleware(
       try {
         await repo.complete(storageKey, status, envelope);
       } catch (completeErr) {
-        logNonCriticalError("idempotency:complete", completeErr);
+        nonCriticalError("idempotency:complete", completeErr);
       }
     } catch (err) {
       if (!handlerCompleted) {

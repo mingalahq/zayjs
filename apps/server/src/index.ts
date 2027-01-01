@@ -186,14 +186,13 @@ async function bootstrap(): Promise<void> {
         }
       }
 
-      zayLogger.info("[Server] Server started", {
-        persistence: "postgres",
-        queueMode: activeKernel.queueMode,
-        workerMode: activeKernel.workerMode,
-        auth: "enabled",
-        loadedPlugins: activeKernel.plugins.length,
-        loadedModules: activeKernel.customModules.length,
-      });
+      zayLogger.info("[Server] Persistence: postgres");
+      zayLogger.info(
+        `[Server] Queue/Scale: ${activeKernel.queueMode} (role=${activeKernel.workerMode})`,
+      );
+      zayLogger.info("[Server] Auth:        enabled (/auth/*)");
+      zayLogger.info(`[Server] Loaded plugins: ${activeKernel.plugins.length}`);
+      zayLogger.info(`[Server] Loaded modules: ${activeKernel.customModules.length}`);
     });
 
     if ("keepAliveTimeout" in server) {

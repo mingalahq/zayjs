@@ -1,4 +1,4 @@
-import { catalogApi } from "@/features/catalog/api/catalog.api";
+import { catalogApi } from "@/features/catalog/api/catalog-api";
 import { CatalogSection } from "@/features/catalog/components/CatalogSection";
 import { PRODUCTS_PAGE_SIZE } from "@/shared/constants/pagination";
 import { resolveStoreContext } from "@/shared/lib/region";

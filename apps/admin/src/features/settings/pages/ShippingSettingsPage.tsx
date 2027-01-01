@@ -31,7 +31,7 @@ import {
   serviceZoneFormSchema,
   shippingOptionFormSchema,
   shippingProfileFormSchema,
-} from "../schemas/settings.schema";
+} from "../schemas/settings-schema";
 
 type ShippingOverlay =
   | { type: "create-set" }
@@ -413,13 +413,22 @@ export function ShippingSettingsPage() {
           </PermissionGate>
         </div>
 
-        {profilesQuery.isError ? (
+        {profilesQuery.isLoading && (
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-7 w-28 rounded-xl" />
+            <Skeleton className="h-7 w-24 rounded-xl" />
+          </div>
+        )}
+
+        {!profilesQuery.isLoading && profilesQuery.isError && (
           <QueryErrorCard
             title="Unable to load shipping profiles"
             error={profilesQuery.error}
             onRetry={() => void profilesQuery.refetch()}
           />
-        ) : (
+        )}
+
+        {!profilesQuery.isLoading && !profilesQuery.isError && (
           <div className="flex flex-wrap gap-2">
             {profiles.length === 0 ? (
               <span className="text-xs text-slate-400">No shipping profiles yet.</span>

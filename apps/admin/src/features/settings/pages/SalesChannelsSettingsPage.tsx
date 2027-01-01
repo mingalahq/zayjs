@@ -32,7 +32,7 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useSalesChannelMutations, useSalesChannelsList } from "../hooks/useSettings";
-import { type SalesChannelFormValues, salesChannelFormSchema } from "../schemas/settings.schema";
+import { type SalesChannelFormValues, salesChannelFormSchema } from "../schemas/settings-schema";
 
 type SalesChannelOverlay = { type: "create" } | { type: "link-products"; channel: SalesChannelDTO };
 

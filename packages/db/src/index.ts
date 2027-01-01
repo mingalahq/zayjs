@@ -45,4 +45,4 @@ export {
   getCoreMigrationsFolder,
   runCoreMigrations,
 } from "./migrate.js";
-export { InsufficientInventoryError } from "./repositories/inventory.repository.js";
+export { InsufficientInventoryError } from "./repositories/inventory-repository.js";

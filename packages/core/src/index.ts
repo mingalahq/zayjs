@@ -20,11 +20,11 @@ export type {
   ZayKernelOptions,
 } from "./kernel/types.js";
 // Built-in default provider implementations
-export { ConsoleNotificationProvider } from "./providers/defaults/console-notification.provider.js";
-export { FlatRateFulfillmentProvider } from "./providers/defaults/flat-rate-fulfillment.provider.js";
-export { FlatRateTaxProvider } from "./providers/defaults/flat-rate-tax.provider.js";
-export { LocalDiskStorageProvider } from "./providers/defaults/local-disk-storage.provider.js";
-export { ManualPaymentProvider } from "./providers/defaults/manual-payment.provider.js";
+export { ConsoleNotificationProvider } from "./providers/defaults/console-notification-provider.js";
+export { FlatRateFulfillmentProvider } from "./providers/defaults/flat-rate-fulfillment-provider.js";
+export { FlatRateTaxProvider } from "./providers/defaults/flat-rate-tax-provider.js";
+export { LocalDiskStorageProvider } from "./providers/defaults/local-disk-storage-provider.js";
+export { ManualPaymentProvider } from "./providers/defaults/manual-payment-provider.js";
 export { DuplicateProviderRegistrationError } from "./providers/registry.js";
 export { requirePermission, type ZayHonoEnv } from "./rbac/middleware.js";
 

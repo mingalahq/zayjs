@@ -17,7 +17,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
-import { type CampaignFormValues, campaignFormSchema } from "../schemas/settings.schema";
+import { type CampaignFormValues, campaignFormSchema } from "../schemas/settings-schema";
 
 export function CampaignsPage() {
   const list = useListParams();

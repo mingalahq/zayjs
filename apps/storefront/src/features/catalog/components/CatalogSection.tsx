@@ -6,7 +6,7 @@ import { Button, Chip, EmptyState, SearchInput, Skeleton } from "@zay/ui";
 import { useEffect, useState } from "react";
 import { QueryErrorState } from "@/shared/components/QueryErrorState";
 import { PRODUCTS_PAGE_SIZE } from "@/shared/constants/pagination";
-import { catalogApi } from "../api/catalog.api";
+import { catalogApi } from "../api/catalog-api";
 import { ProductCard } from "./ProductCard";
 
 export function CatalogSection({

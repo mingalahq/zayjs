@@ -4,11 +4,11 @@ export const queryKeys = {
   },
   auditLogs: {
     all: () => ["audit-logs"] as const,
-    list: (params: Record<string, unknown>) => ["audit-logs", "list", params] as const,
+    list: (params: object) => ["audit-logs", "list", params] as const,
   },
   orders: {
     all: () => ["orders"] as const,
-    list: (params: Record<string, unknown>) => ["orders", "list", params] as const,
+    list: (params: object) => ["orders", "list", params] as const,
     detail: (id: string) => ["orders", "detail", id] as const,
     events: (id: string) => ["orders", "events", id] as const,
     customerEvents: (customerId: string, params: { limit: number; offset: number }) =>
@@ -16,16 +16,16 @@ export const queryKeys = {
   },
   products: {
     all: () => ["products"] as const,
-    list: (params: Record<string, unknown>) => ["products", "list", params] as const,
+    list: (params: object) => ["products", "list", params] as const,
     detail: (id: string) => ["products", "detail", id] as const,
   },
   collections: {
     all: () => ["collections"] as const,
-    list: (params: Record<string, unknown>) => ["collections", "list", params] as const,
+    list: (params: object) => ["collections", "list", params] as const,
   },
   categories: {
     all: () => ["categories"] as const,
-    list: (params: Record<string, unknown>) => ["categories", "list", params] as const,
+    list: (params: object) => ["categories", "list", params] as const,
   },
   inventory: {
     all: () => ["inventory"] as const,
@@ -34,7 +34,7 @@ export const queryKeys = {
   },
   customers: {
     all: () => ["customers"] as const,
-    list: (params: Record<string, unknown>) => ["customers", "list", params] as const,
+    list: (params: object) => ["customers", "list", params] as const,
     detail: (id: string) => ["customers", "detail", id] as const,
     groups: () => ["customers", "groups"] as const,
   },

@@ -91,46 +91,63 @@ function comparePrereleaseIdentifiers(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
+function formatSemverInput(version: string | ParsedSemver): string {
+  if (typeof version === "string") {
+    return version;
+  }
+
+  return `${version.major}.${version.minor}.${version.patch}`;
+}
+
 /**
  * Orders two versions by SemVer precedence, ignoring build metadata.
  * Throws when either version is invalid.
  */
 export function compareSemver(a: string | ParsedSemver, b: string | ParsedSemver): number {
-  const pa = typeof a === "string" ? parseSemver(a) : a;
-  const pb = typeof b === "string" ? parseSemver(b) : b;
+  const parsedA = typeof a === "string" ? parseSemver(a) : a;
+  const parsedB = typeof b === "string" ? parseSemver(b) : b;
 
-  if (!pa || !pb) {
-    throw new Error(`Invalid SemVer comparison: "${String(a)}" vs "${String(b)}"`);
+  if (!parsedA || !parsedB) {
+    throw new Error(
+      `Invalid SemVer comparison: "${formatSemverInput(a)}" vs "${formatSemverInput(b)}"`,
+    );
   }
 
-  if (pa.major !== pb.major) {
-    return pa.major - pb.major;
+  if (parsedA.major !== parsedB.major) {
+    return parsedA.major - parsedB.major;
   }
 
-  if (pa.minor !== pb.minor) {
-    return pa.minor - pb.minor;
+  if (parsedA.minor !== parsedB.minor) {
+    return parsedA.minor - parsedB.minor;
   }
 
-  if (pa.patch !== pb.patch) {
-    return pa.patch - pb.patch;
+  if (parsedA.patch !== parsedB.patch) {
+    return parsedA.patch - parsedB.patch;
   }
 
-  if (pa.prerelease.length === 0 || pb.prerelease.length === 0) {
+  if (parsedA.prerelease.length === 0 || parsedB.prerelease.length === 0) {
     // A release outranks its own prereleases.
-    return Math.sign(pb.prerelease.length - pa.prerelease.length);
+    return Math.sign(parsedB.prerelease.length - parsedA.prerelease.length);
   }
 
-  const sharedLength = Math.min(pa.prerelease.length, pb.prerelease.length);
+  const sharedLength = Math.min(parsedA.prerelease.length, parsedB.prerelease.length);
 
   for (let i = 0; i < sharedLength; i++) {
-    const difference = comparePrereleaseIdentifiers(pa.prerelease[i]!, pb.prerelease[i]!);
+    const idA = parsedA.prerelease[i];
+    const idB = parsedB.prerelease[i];
+
+    if (idA === undefined || idB === undefined) {
+      break;
+    }
+
+    const difference = comparePrereleaseIdentifiers(idA, idB);
 
     if (difference !== 0) {
       return difference;
     }
   }
 
-  return pa.prerelease.length - pb.prerelease.length;
+  return parsedA.prerelease.length - parsedB.prerelease.length;
 }
 
 function parsePartialNumber(raw: string | undefined): number | undefined {

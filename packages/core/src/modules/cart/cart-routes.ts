@@ -1,4 +1,4 @@
-import { InsufficientInventoryError, PersistenceError } from "@zay/db";
+import { InsufficientInventoryError } from "@zay/db";
 import { respond } from "@zay/module-sdk";
 import {
   type CartDTO,
@@ -7,14 +7,7 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { type Context, Hono } from "hono";
-import { ZodError } from "zod";
-import {
-  BadRequestError,
-  ForbiddenError,
-  NotFoundError,
-  ZayHttpError,
-  parseJsonBody,
-} from "#http/utils";
+import { ForbiddenError, NotFoundError, parseJsonBody } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { WorkflowEngine } from "#workflow/engine";
 import type { CompleteCartInput, CompleteCartResult } from "#workflows/types";
@@ -62,14 +55,6 @@ export function assertStoreCartAccess(c: Context<ZayHonoEnv>, cart: CartDTO): vo
   }
 }
 
-function handleCartMutationError(err: unknown): never {
-  if (err instanceof ZayHttpError || err instanceof PersistenceError || err instanceof ZodError) {
-    throw err;
-  }
-
-  throw new BadRequestError(err instanceof Error ? err.message : String(err));
-}
-
 export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
@@ -102,17 +87,14 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
       }
     }
 
-    try {
-      const cart = await deps.cartService.create({
-        ...safeBody,
-        salesChannelId: resolvedSalesChannelId,
-        ...(authUser?.id ? { customerId: authUser.id } : {}),
-        ...(authUser?.email && !safeBody.email ? { email: authUser.email } : {}),
-      });
-      return respond.created(c, { cart });
-    } catch (err) {
-      handleCartMutationError(err);
-    }
+    const cart = await deps.cartService.create({
+      ...safeBody,
+      salesChannelId: resolvedSalesChannelId,
+      ...(authUser?.id ? { customerId: authUser.id } : {}),
+      ...(authUser?.email && !safeBody.email ? { email: authUser.email } : {}),
+    });
+
+    return respond.created(c, { cart });
   });
 
   router.get("/:id", async (c) => {
@@ -139,12 +121,8 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     await requireAccessibleCart(c, cartId);
     const body = await parseJsonBody<Parameters<CartService["addLineItem"]>[1]>(c);
 
-    try {
-      const cart = await deps.cartService.addLineItem(cartId, body);
-      return respond.created(c, { cart });
-    } catch (err) {
-      handleCartMutationError(err);
-    }
+    const cart = await deps.cartService.addLineItem(cartId, body);
+    return respond.created(c, { cart });
   });
 
   router.patch("/:id/line-items/:lineId", async (c) => {
@@ -181,12 +159,8 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
       { allowEmpty: true },
     );
 
-    try {
-      const cart = await deps.cartService.addShippingMethod(cartId, body);
-      return respond.created(c, { cart });
-    } catch (err) {
-      handleCartMutationError(err);
-    }
+    const cart = await deps.cartService.addShippingMethod(cartId, body);
+    return respond.created(c, { cart });
   });
 
   router.post("/:id/promotions", async (c) => {
@@ -194,12 +168,8 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
     await requireAccessibleCart(c, cartId);
     const body = await parseJsonBody<Parameters<CartService["applyPromoCode"]>[1]>(c);
 
-    try {
-      const cart = await deps.cartService.applyPromoCode(cartId, body);
-      return respond.ok(c, { cart });
-    } catch (err) {
-      handleCartMutationError(err);
-    }
+    const cart = await deps.cartService.applyPromoCode(cartId, body);
+    return respond.ok(c, { cart });
   });
 
   router.delete("/:id/promotions/:code", async (c) => {

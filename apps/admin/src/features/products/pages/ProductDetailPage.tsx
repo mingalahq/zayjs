@@ -20,7 +20,7 @@ import {
 } from "@/shared/components/QueryState";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount, getErrorMessage } from "@/shared/lib/format";
-import { extractVariantPrices } from "../api/products.api";
+import { extractVariantPrices } from "../api/products-api";
 import {
   AddVariantDrawer,
   EditProductDrawer,

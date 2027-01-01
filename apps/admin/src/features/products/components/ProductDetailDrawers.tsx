@@ -3,7 +3,7 @@ import type { ProductDTO, ProductStatus, ProductVariantDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, Select, Textarea } from "@zay/ui";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { extractVariantPrices } from "../api/products.api";
+import { extractVariantPrices } from "../api/products-api";
 import { buildPricesPayload, useActiveCurrencies } from "../hooks/useActiveCurrencies";
 import {
   type AddVariantFormValues,
@@ -12,7 +12,7 @@ import {
   editProductFormSchema,
   type VariantPricesFormValues,
   variantPricesFormSchema,
-} from "../schemas/product.schema";
+} from "../schemas/product-schema";
 import { CurrencyPriceFields } from "./CurrencyPriceFields";
 import { ProductThumbnailField } from "./ProductThumbnailField";
 

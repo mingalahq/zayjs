@@ -26,7 +26,7 @@ import {
   customerAddressFormSchema,
   type EditCustomerFormValues,
   editCustomerFormSchema,
-} from "../schemas/customer.schema";
+} from "../schemas/customer-schema";
 
 type CustomerDetailOverlay = { type: "edit" } | { type: "address" };
 

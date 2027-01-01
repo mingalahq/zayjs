@@ -154,40 +154,24 @@ function extractRawErrorDetails(error: unknown): {
   status?: number;
   message?: string;
 } {
-  if (error instanceof Error) {
-    const structured = error as Error & StructuredErrorLike;
-    let code: string | undefined;
-
-    if (typeof structured.code === "string") {
-      code = structured.code;
-    } else if (typeof structured.error === "string") {
-      code = structured.error;
-    }
-
-    return {
-      code,
-      status: typeof structured.status === "number" ? structured.status : undefined,
-      message: error.message || undefined,
-    };
+  if (typeof error !== "object" || error === null) {
+    return {};
   }
 
-  if (typeof error === "object" && error !== null) {
-    const record = error as StructuredErrorLike;
-    let code: string | undefined;
+  const record = error as StructuredErrorLike;
+  let code: string | undefined;
 
-    if (typeof record.code === "string") {
-      code = record.code;
-    } else if (typeof record.error === "string") {
-      code = record.error;
-    }
-
-    const status = typeof record.status === "number" ? record.status : undefined;
-    const message = typeof record.message === "string" ? record.message : undefined;
-
-    return { code, status, message };
+  if (typeof record.code === "string") {
+    code = record.code;
+  } else if (typeof record.error === "string") {
+    code = record.error;
   }
 
-  return {};
+  const status = typeof record.status === "number" ? record.status : undefined;
+  const message =
+    typeof record.message === "string" && record.message.length > 0 ? record.message : undefined;
+
+  return { code, status, message };
 }
 
 /**

@@ -11,7 +11,7 @@ import type { OrderEventDTO, OrderEventType } from "@zay/types";
 import { Button, Card, Skeleton, Textarea } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { formatDateTime } from "@/shared/lib/format";
-import { type OrderNoteFormValues, orderNoteFormSchema } from "../schemas/order.schema";
+import { type OrderNoteFormValues, orderNoteFormSchema } from "../schemas/order-schema";
 
 export function OrderEventIcon({ type }: { type: OrderEventType }) {
   switch (type) {

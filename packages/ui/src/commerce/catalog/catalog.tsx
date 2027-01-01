@@ -14,16 +14,12 @@ import type {
 } from "./types.js";
 
 const IMAGE_PLACEHOLDER_CLASSES =
-  "flex h-full w-full items-center justify-center text-xs text-[var(--zay-fg-subtle,#94a3b8)]";
+  "flex h-full w-full items-center justify-center text-xs text-fg-subtle";
 
 function ProductCardImage({ src, alt }: { src?: string | null; alt: string }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  if (!src) {
-    return <div className={IMAGE_PLACEHOLDER_CLASSES}>No image</div>;
-  }
-
-  if (failedSrc === src) {
+  if (!src || failedSrc === src) {
     return (
       <div role="img" aria-label={alt} className={IMAGE_PLACEHOLDER_CLASSES}>
         No image
@@ -72,7 +68,7 @@ export function ProductCard({
 
   return (
     <Card className={cn("overflow-hidden p-0 sm:p-0", disabled && "opacity-60", className)}>
-      <div className="relative aspect-[4/3] w-full bg-[var(--zay-bg-muted,#f1f5f9)]">
+      <div className="relative aspect-[4/3] w-full bg-surface-muted">
         <ProductCardImage src={imageUrl} alt={imageAlt ?? title} />
         {badge && (
           <Badge variant="accent" size="sm" className="absolute top-3 left-3">
@@ -82,7 +78,7 @@ export function ProductCard({
       </div>
       <div className="space-y-3 p-4">
         <div>
-          <h3 className="text-sm font-semibold text-[var(--zay-fg,#0f172a)]">
+          <h3 className="text-sm font-semibold text-fg">
             {onSelect ? (
               <button
                 type="button"
@@ -96,9 +92,7 @@ export function ProductCard({
               title
             )}
           </h3>
-          {subtitle && (
-            <p className="mt-0.5 text-xs text-[var(--zay-fg-muted,#475569)]">{subtitle}</p>
-          )}
+          {subtitle && <p className="mt-0.5 text-xs text-fg-muted">{subtitle}</p>}
         </div>
         <div className="flex items-center justify-between gap-2">
           <PriceDisplay
@@ -159,11 +153,11 @@ export function ProductVariantSelector({
           <label
             key={opt.id}
             className={cn(
-              "inline-flex cursor-pointer items-center rounded-xl px-3 py-1.5 text-xs font-medium ring-1 transition has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--zay-ring,#0f172a)]",
+              "inline-flex cursor-pointer items-center rounded-xl px-3 py-1.5 text-xs font-medium ring-1 transition has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
               isDisabled && "cursor-not-allowed opacity-40",
               selected
-                ? "bg-[var(--zay-primary,#0f172a)] text-[var(--zay-primary-fg,#ffffff)] ring-[var(--zay-ring,#0f172a)]"
-                : "bg-[var(--zay-bg,#ffffff)] text-[var(--zay-fg,#334155)] ring-[var(--zay-border,#e2e8f0)] hover:bg-[var(--zay-bg-subtle,#f8fafc)]",
+                ? "bg-primary text-primary-fg ring-ring"
+                : "bg-surface text-fg ring-border hover:bg-surface-subtle",
             )}
           >
             <input

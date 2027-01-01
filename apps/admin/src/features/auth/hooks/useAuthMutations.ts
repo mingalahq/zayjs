@@ -3,13 +3,13 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getErrorMessage } from "@/shared/lib/format";
 import { sanitizeRedirectPath } from "@/shared/lib/redirect";
-import { authApi } from "../api/auth.api";
+import { authApi } from "../api/auth-api";
 import { useAuth } from "../context/AuthProvider";
 import type {
   ForgotPasswordFormValues,
   ResetPasswordFormValues,
   SignUpFormValues,
-} from "../schemas/auth.schema";
+} from "../schemas/auth-schema";
 
 /** Sign-in (or first Super Admin setup) submit handler with toasts + redirect. */
 export function useLoginSubmit(isInitialSetup: boolean) {

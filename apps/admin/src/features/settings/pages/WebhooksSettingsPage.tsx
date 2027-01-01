@@ -18,7 +18,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
-import type { PublicWebhookDTO } from "../api/settings.api";
+import type { PublicWebhookDTO } from "../api/settings-api";
 import { WebhookModals } from "../components/WebhookModals";
 import {
   useFlushOutbox,
@@ -26,7 +26,7 @@ import {
   useWebhookMutations,
   useWebhooksList,
 } from "../hooks/useSettings";
-import { type CreateWebhookFormValues, createWebhookFormSchema } from "../schemas/settings.schema";
+import { type CreateWebhookFormValues, createWebhookFormSchema } from "../schemas/settings-schema";
 
 const WEBHOOK_EVENT_PRESETS = [
   "order.*",

@@ -32,7 +32,7 @@ import {
   useStockLocationMutations,
   useStockLocationsList,
 } from "../hooks/useSettings";
-import { type StockLocationFormValues, stockLocationFormSchema } from "../schemas/settings.schema";
+import { type StockLocationFormValues, stockLocationFormSchema } from "../schemas/settings-schema";
 
 type StockLocationWithChannels = StockLocationDTO & { salesChannelIds?: string[] };
 type LocationOverlay = { type: "create" } | { type: "link-channels"; locationId: string };

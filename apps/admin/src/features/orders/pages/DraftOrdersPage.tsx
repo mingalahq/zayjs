@@ -24,7 +24,7 @@ import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { useDraftOrdersList } from "../hooks/useOrders";
-import { type DraftOrderFormValues, draftOrderFormSchema } from "../schemas/order.schema";
+import { type DraftOrderFormValues, draftOrderFormSchema } from "../schemas/order-schema";
 
 const DRAFT_ORDER_STATUS_OPTIONS = [
   { value: "open", label: "Open" },
@@ -160,8 +160,12 @@ export function DraftOrdersPage() {
 
   const handleConvert = useCallback(
     async (draft: DraftOrderDTO) => {
-      const res = await convertDraftAsync(draft.id);
-      navigate(`/orders/${res.order.id}`);
+      try {
+        const res = await convertDraftAsync(draft.id);
+        navigate(`/orders/${res.order.id}`);
+      } catch {
+        // Error toast is already handled by useAppMutation
+      }
     },
     [convertDraftAsync, navigate],
   );

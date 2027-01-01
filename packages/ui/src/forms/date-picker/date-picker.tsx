@@ -57,10 +57,10 @@ export interface DatePickerProps
 }
 
 const NAV_BUTTON_CLASSES =
-  "flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[var(--zay-fg-muted,#475569)] transition hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)]";
+  "flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-fg-muted transition hover:bg-surface-muted hover:text-fg";
 
 const FOOTER_BUTTON_CLASSES =
-  "cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-[var(--zay-fg-muted,#475569)] transition hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#0f172a)]";
+  "cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-fg-muted transition hover:bg-surface-muted hover:text-fg";
 
 const DEFAULT_TIME: Pick<ParsedDateTime, "hours" | "minutes"> = { hours: 9, minutes: 0 };
 
@@ -321,7 +321,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
         >
           <BasePopover.Popup
             aria-label={modeLabels.popupLabel}
-            className="w-[296px] max-w-[calc(100vw-2rem)] rounded-2xl bg-[var(--zay-bg,#ffffff)] p-3.5 text-[var(--zay-fg,#0f172a)] shadow-xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none"
+            className="w-[296px] max-w-[calc(100vw-2rem)] rounded-2xl bg-surface p-3.5 text-fg shadow-xl ring-1 ring-border outline-none"
           >
             <div className="flex items-center justify-between gap-2 pb-2.5">
               <button
@@ -332,10 +332,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span
-                aria-live="polite"
-                className="text-xs font-semibold text-[var(--zay-fg,#0f172a)]"
-              >
+              <span aria-live="polite" className="text-xs font-semibold text-fg">
                 {MONTHS[viewMonth]} {viewYear}
               </span>
               <button
@@ -361,7 +358,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
               <TimeControls hours={selectedHours} minutes={selectedMinutes} onChange={updateTime} />
             )}
 
-            <div className="mt-3 flex items-center justify-between border-t border-[var(--zay-border-subtle,rgba(15,23,42,0.06))] pt-2.5">
+            <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-2.5">
               <button type="button" onClick={clearValue} className={FOOTER_BUTTON_CLASSES}>
                 Clear
               </button>
@@ -381,7 +378,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="cursor-pointer rounded-lg bg-[var(--zay-primary,#0f172a)] px-2.5 py-1 text-xs font-medium text-[var(--zay-primary-fg,#ffffff)] transition hover:opacity-90"
+                    className="cursor-pointer rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-fg transition hover:opacity-90"
                   >
                     Done
                   </button>

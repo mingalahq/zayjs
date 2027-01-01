@@ -3,7 +3,7 @@ import { IconCircleCheck as CheckCircle2 } from "@tabler/icons-react";
 import { Button, Card, Field, Input, ZayLogo } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { useForgotPassword } from "../hooks/useAuthMutations";
-import { type ForgotPasswordFormValues, forgotPasswordSchema } from "../schemas/auth.schema";
+import { type ForgotPasswordFormValues, forgotPasswordSchema } from "../schemas/auth-schema";
 
 export function ForgotPasswordPage() {
   const { submittedEmail, onSubmit } = useForgotPassword();

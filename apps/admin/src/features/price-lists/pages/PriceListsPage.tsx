@@ -27,7 +27,7 @@ import { useCreatePriceList, usePriceLists } from "../hooks/usePriceLists";
 import {
   type CreatePriceListFormValues,
   createPriceListFormSchema,
-} from "../schemas/price-list.schema";
+} from "../schemas/price-list-schema";
 
 const TYPE_OPTIONS = [
   { value: "sale", label: "Sale (lowest wins)" },

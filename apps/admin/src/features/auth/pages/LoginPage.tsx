@@ -6,7 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
 import { useAuth } from "../context/AuthProvider";
 import { useLoginSubmit } from "../hooks/useAuthMutations";
-import { type SignUpFormValues, signInSchema, signUpSchema } from "../schemas/auth.schema";
+import { type SignUpFormValues, signInSchema, signUpSchema } from "../schemas/auth-schema";
 
 export function LoginPage() {
   const { hasAdmin } = useAuth();

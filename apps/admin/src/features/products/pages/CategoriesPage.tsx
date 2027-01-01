@@ -26,7 +26,7 @@ import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { getSaveButtonLabel } from "@/shared/lib/button-label";
 import { useCategoriesList, useCategoryMutations } from "../hooks/useProducts";
-import { type CategoryFormValues, categoryFormSchema } from "../schemas/product.schema";
+import { type CategoryFormValues, categoryFormSchema } from "../schemas/product-schema";
 
 type CategoryOverlay = { type: "create" } | { type: "edit"; category: ProductCategoryDTO };
 

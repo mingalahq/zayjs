@@ -20,7 +20,7 @@ import {
   parseJsonBody,
   toWorkflowHttpError,
 } from "#http/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import type { ZayCoreWorkflows } from "#kernel/types";
 import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
 import type { InventoryService } from "#modules/inventory/inventory-service";
@@ -203,7 +203,7 @@ export function createOrderAdvancedRouter(deps: {
             restockedItems,
           },
         })
-        .catch((err) => logNonCriticalError("order:returns-exchanges-routes", err));
+        .catch((err) => nonCriticalError("order:returns-exchanges-routes", err));
 
       return respond.ok(c, { return: received, restocked_items: restockedItems });
     },
@@ -286,7 +286,7 @@ export function createOrderAdvancedRouter(deps: {
         message: `Order edited (${body.actions.length} change${body.actions.length > 1 ? "s" : ""})`,
         metadata: { changeId: change.id, differenceAmount: change.differenceAmount },
       })
-      .catch((err) => logNonCriticalError("order:returns-exchanges-routes", err));
+      .catch((err) => nonCriticalError("order:returns-exchanges-routes", err));
 
     const updatedOrder = await deps.orderService.retrieve(orderId);
 
@@ -358,7 +358,7 @@ export function createOrderAdvancedRouter(deps: {
       for (const resId of reservationIds) {
         await deps.inventoryService
           .deleteReservation(resId)
-          .catch((err) => logNonCriticalError("order:returns-exchanges-routes", err));
+          .catch((err) => nonCriticalError("order:returns-exchanges-routes", err));
       }
 
       if (existing.fulfillmentId && deps.fulfillmentService) {
@@ -367,7 +367,7 @@ export function createOrderAdvancedRouter(deps: {
         if (ful && ful.status === "created") {
           await deps.fulfillmentService
             .cancelFulfillment(ful.id, orderId)
-            .catch((err) => logNonCriticalError("order:returns-exchanges-routes", err));
+            .catch((err) => nonCriticalError("order:returns-exchanges-routes", err));
         }
       }
 
@@ -382,7 +382,7 @@ export function createOrderAdvancedRouter(deps: {
           message: `Exchange ${exchangeId} canceled`,
           metadata: { exchangeId },
         })
-        .catch((err) => logNonCriticalError("order:returns-exchanges-routes", err));
+        .catch((err) => nonCriticalError("order:returns-exchanges-routes", err));
       await deps.events.emit("order.exchange_canceled", { orderId, exchangeId });
 
       return respond.ok(c, { exchange: canceled });
@@ -450,7 +450,7 @@ export function createOrderAdvancedRouter(deps: {
           message: `Claim ${claimId} resolved`,
           metadata: { claimId },
         })
-        .catch((err) => logNonCriticalError("order:returns-exchanges-routes", err));
+        .catch((err) => nonCriticalError("order:returns-exchanges-routes", err));
       await deps.events.emit("order.claim_resolved", { orderId, claimId });
 
       return respond.ok(c, { claim: resolved });

@@ -15,7 +15,7 @@ import {
   parseJsonBody,
   toWorkflowHttpError,
 } from "#http/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { OrderAdminRouteDeps } from "./admin-routes.js";
 import { hydrateOrder } from "./order-hydration.js";
@@ -124,7 +124,7 @@ export async function syncFulfillmentAndCompletion(
       actor,
       message: "Order completed",
     })
-    .catch((err) => logNonCriticalError("order:admin-routes", err));
+    .catch((err) => nonCriticalError("order:admin-routes", err));
 
   return completed ? await hydrateOrder(completed, deps) : { ...current, status: "completed" };
 }
@@ -156,7 +156,7 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
             trackingNumber: res.output.fulfillment.trackingNumber,
           },
         })
-        .catch((err) => logNonCriticalError("order:admin-routes", err));
+        .catch((err) => nonCriticalError("order:admin-routes", err));
 
       return respond.created(c, {
         order: await hydrateOrder(res.output.order, deps),
@@ -231,7 +231,7 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
             trackingNumber: fulfillment.trackingNumber,
           },
         })
-        .catch((err) => logNonCriticalError("order:admin-routes", err));
+        .catch((err) => nonCriticalError("order:admin-routes", err));
 
       const order = await deps.orderService.retrieve(orderId);
       const hydratedOrder = order ? await syncFulfillmentAndCompletion(order, deps, actor) : null;
@@ -282,7 +282,7 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
           message: `Shipment ${fulfillment.id} delivered`,
           metadata: { fulfillmentId: fulfillment.id },
         })
-        .catch((err) => logNonCriticalError("order:admin-routes", err));
+        .catch((err) => nonCriticalError("order:admin-routes", err));
 
       const order = await deps.orderService.retrieve(orderId);
       const hydratedOrder = order ? await syncFulfillmentAndCompletion(order, deps, actor) : null;
@@ -329,7 +329,7 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
           message: `Fulfillment ${fulfillmentId} canceled`,
           metadata: { fulfillmentId },
         })
-        .catch((err) => logNonCriticalError("order:admin-routes", err));
+        .catch((err) => nonCriticalError("order:admin-routes", err));
 
       return respond.ok(c, {
         order: updatedOrder ? await hydrateOrder(updatedOrder, deps) : null,

@@ -3,7 +3,7 @@ import type { FulfillmentDTO } from "@zay/types";
 import { Button, DialogModal, Field, Input } from "@zay/ui";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { type ShipFulfillmentFormValues, shipFulfillmentFormSchema } from "../schemas/order.schema";
+import { type ShipFulfillmentFormValues, shipFulfillmentFormSchema } from "../schemas/order-schema";
 
 export function ShipFulfillmentModal({
   fulfillment,

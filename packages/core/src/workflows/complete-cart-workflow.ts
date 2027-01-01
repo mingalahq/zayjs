@@ -1,7 +1,7 @@
 import { cartPaymentCollectionLink, orderPaymentCollectionLink } from "@zay/db/internal";
 import type { CartDTO, OrderDTO, PaymentCollectionDTO, PaymentRecordDTO } from "@zay/types";
 import { formatOrderNumber } from "@zay/utils";
-import { logNonCriticalError, zayLogger } from "#kernel/logger";
+import { nonCriticalError, zayLogger } from "#kernel/logger";
 import {
   buildAtomicAllocationRequests,
   resolvePrioritizedLocationIds,
@@ -111,13 +111,13 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
     for (const entry of [...campaignDeltas].reverse()) {
       await deps.promotionService
         .releaseCampaignBudget(entry.campaignId, entry.delta)
-        .catch((compErr) => logNonCriticalError("workflow:complete-cart", compErr));
+        .catch((compErr) => nonCriticalError("workflow:complete-cart", compErr));
     }
 
     for (const id of [...promoIds].reverse()) {
       await deps.promotionService
         .decrementUsage(id)
-        .catch((compErr) => logNonCriticalError("workflow:complete-cart", compErr));
+        .catch((compErr) => nonCriticalError("workflow:complete-cart", compErr));
     }
   }
 
@@ -274,7 +274,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
           type: "order.payment_failed",
           message: "Order canceled after checkout rollback",
         })
-        .catch((err) => logNonCriticalError("workflow:complete-cart", err));
+        .catch((err) => nonCriticalError("workflow:complete-cart", err));
     },
   );
 
@@ -321,18 +321,18 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
         if (orderLinked) {
           await deps.linkRegistry
             .dismissLink(orderPaymentCollectionLink, input.order.id, collection.id)
-            .catch((cleanupErr) => logNonCriticalError("workflow:complete-cart", cleanupErr));
+            .catch((cleanupErr) => nonCriticalError("workflow:complete-cart", cleanupErr));
         }
 
         if (cartLinked) {
           await deps.linkRegistry
             .dismissLink(cartPaymentCollectionLink, input.cart.id, collection.id)
-            .catch((cleanupErr) => logNonCriticalError("workflow:complete-cart", cleanupErr));
+            .catch((cleanupErr) => nonCriticalError("workflow:complete-cart", cleanupErr));
         }
 
         await deps.paymentService
           .cancelCollection(collection.id, payment.providerId, payment.externalTransactionId)
-          .catch((cleanupErr) => logNonCriticalError("workflow:complete-cart", cleanupErr));
+          .catch((cleanupErr) => nonCriticalError("workflow:complete-cart", cleanupErr));
 
         throw err;
       }
@@ -340,10 +340,10 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
     async (comp) => {
       await deps.linkRegistry
         .dismissLink(orderPaymentCollectionLink, comp.orderId, comp.collectionId)
-        .catch((err) => logNonCriticalError("workflow:complete-cart", err));
+        .catch((err) => nonCriticalError("workflow:complete-cart", err));
       await deps.linkRegistry
         .dismissLink(cartPaymentCollectionLink, comp.cartId, comp.collectionId)
-        .catch((err) => logNonCriticalError("workflow:complete-cart", err));
+        .catch((err) => nonCriticalError("workflow:complete-cart", err));
       await deps.paymentService.cancelCollection(
         comp.collectionId,
         comp.providerId,
@@ -444,7 +444,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
           total: authResult.order.total,
           currencyCode: authResult.order.currencyCode,
         })
-        .catch((err) => logNonCriticalError("workflow:complete-cart:emit", err));
+        .catch((err) => nonCriticalError("workflow:complete-cart:emit", err));
 
       if (authResult.order.email) {
         const notifier = deps.providers.getNotificationByChannel("email");
@@ -460,7 +460,7 @@ export function buildCompleteCartWorkflow(deps: CompleteCartWorkflowDeps) {
               currencyCode: authResult.order.currencyCode,
             },
           })
-          .catch((err) => logNonCriticalError("workflow:complete-cart", err));
+          .catch((err) => nonCriticalError("workflow:complete-cart", err));
       }
 
       return {

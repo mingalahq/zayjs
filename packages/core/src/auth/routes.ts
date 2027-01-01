@@ -9,7 +9,7 @@ import {
   ZayHttpError,
   parseJsonBody,
 } from "#http/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import type { RbacService } from "#rbac/rbac-service";
 import { acceptInviteBodySchema, adminSetupSchema } from "./schemas.js";
@@ -149,7 +149,7 @@ async function withSetupLock<T>(
           ADMIN_SETUP_ADVISORY_LOCK_KEY,
         ])
         .catch((err) => {
-          logNonCriticalError("auth:setup-lock", err);
+          nonCriticalError("auth:setup-lock", err);
         });
     }
 

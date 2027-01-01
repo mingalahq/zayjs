@@ -10,7 +10,7 @@ import { Badge, Button, Card, Field, Input, Select, ZayLogo } from "@zay/ui";
 import { getCurrencyDecimals } from "@zay/utils";
 import { Controller } from "react-hook-form";
 import { APP_NAME } from "@/shared/constants/brand";
-import { COUNTRY_OPTIONS, CURRENCY_OPTIONS } from "../constants/onboarding.constants";
+import { COUNTRY_OPTIONS, CURRENCY_OPTIONS } from "../constants/onboarding-constants";
 import { useOnboarding } from "../hooks/useOnboarding";
 
 const STEPS = [

@@ -41,11 +41,11 @@ export function PriceDisplay({
 
   return (
     <span className={cn("inline-flex items-baseline gap-2 tabular-nums", sizeClass, className)}>
-      <span className="font-semibold text-[var(--zay-fg,#0f172a)]">
+      <span className="font-semibold text-fg">
         {formatMinorUnits(amount, currencyCode, formatOptions)}
       </span>
       {hasDiscount && (
-        <span className="text-xs text-[var(--zay-fg-subtle,#94a3b8)] line-through">
+        <span className="text-xs text-fg-subtle line-through">
           {formatMinorUnits(originalAmount, currencyCode, formatOptions)}
         </span>
       )}
@@ -114,7 +114,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
         {symbol && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 text-xs font-medium text-[var(--zay-fg-muted,#475569)]"
+            className="pointer-events-none absolute left-3.5 text-xs font-medium text-fg-muted"
           >
             {symbol}
           </span>
@@ -128,7 +128,8 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
           {...getInvalidProps(isInvalid)}
           className={cn(
             CONTROL_BASE_CLASSES,
-            "py-2 pr-14 text-sm tabular-nums",
+            "py-2 text-sm tabular-nums",
+            currencyCode ? "pr-14" : "pr-3.5",
             symbol ? "pl-8" : "pl-3.5",
           )}
           {...getLabelProps(props)}
@@ -137,7 +138,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
         {currencyCode && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute right-3 text-[11px] font-semibold text-[var(--zay-fg-subtle,#94a3b8)] uppercase"
+            className="pointer-events-none absolute right-3 text-[11px] font-semibold text-fg-subtle uppercase"
           >
             {currencyCode}
           </span>

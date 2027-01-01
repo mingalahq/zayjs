@@ -49,13 +49,17 @@ export class ShippingService {
     stockLocationId?: string,
   ): Promise<FulfillmentSetDTO> {
     const parsed = createFulfillmentSetSchema.parse(rawInput);
-    const fset = await this.repo.createFulfillmentSet(parsed);
+    const fulfillmentSet = await this.repo.createFulfillmentSet(parsed);
 
     if (stockLocationId && this.linkRegistry) {
-      await this.linkRegistry.createLink(stockLocationFulfillmentSetLink, stockLocationId, fset.id);
+      await this.linkRegistry.createLink(
+        stockLocationFulfillmentSetLink,
+        stockLocationId,
+        fulfillmentSet.id,
+      );
     }
 
-    return fset;
+    return fulfillmentSet;
   }
 
   deleteFulfillmentSet(id: string): Promise<boolean> {

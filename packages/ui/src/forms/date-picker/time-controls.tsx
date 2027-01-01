@@ -6,7 +6,7 @@ const HOURS_12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
 const MINUTES = Array.from({ length: 60 }, (_, minute) => minute);
 
 const SELECT_CLASSES =
-  "h-7 cursor-pointer rounded-lg bg-[var(--zay-bg-muted,#f1f5f9)] px-1.5 text-xs font-medium tabular-nums text-[var(--zay-fg,#0f172a)] outline-none focus:ring-2 focus:ring-[var(--zay-ring,#0f172a)]";
+  "h-7 cursor-pointer rounded-lg bg-surface-muted px-1.5 text-xs font-medium tabular-nums text-fg outline-none focus:ring-2 focus:ring-ring";
 
 export interface TimeControlsProps {
   /** 24-hour clock hours (0-23). */
@@ -24,11 +24,11 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
   return (
     <div
       className={cn(
-        "mt-3 flex items-center justify-between gap-2 border-t border-[var(--zay-border-subtle,rgba(15,23,42,0.06))] pt-3",
+        "mt-3 flex items-center justify-between gap-2 border-t border-border-subtle pt-3",
         className,
       )}
     >
-      <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--zay-fg-muted,#475569)]">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
         <Clock className="h-3.5 w-3.5" />
         <span>Time</span>
       </div>
@@ -56,7 +56,7 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
             </option>
           ))}
         </select>
-        <span className="text-xs font-semibold text-[var(--zay-fg-subtle,#94a3b8)]">:</span>
+        <span className="text-xs font-semibold text-fg-subtle">:</span>
         <select
           aria-label="Minute"
           value={minutes}
@@ -69,7 +69,7 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
             </option>
           ))}
         </select>
-        <div className="flex overflow-hidden rounded-lg bg-[var(--zay-bg-muted,#f1f5f9)] p-0.5 text-[11px] font-medium">
+        <div className="flex overflow-hidden rounded-lg bg-surface-muted p-0.5 text-[11px] font-medium">
           <button
             type="button"
             aria-pressed={!isPm}
@@ -80,9 +80,7 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
             }}
             className={cn(
               "cursor-pointer rounded-md px-1.5 py-0.5 transition",
-              !isPm
-                ? "bg-[var(--zay-primary,#0f172a)] text-[var(--zay-primary-fg,#ffffff)]"
-                : "text-[var(--zay-fg-muted,#475569)] hover:text-[var(--zay-fg,#0f172a)]",
+              !isPm ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg",
             )}
           >
             AM
@@ -97,9 +95,7 @@ export function TimeControls({ hours, minutes, onChange, className }: TimeContro
             }}
             className={cn(
               "cursor-pointer rounded-md px-1.5 py-0.5 transition",
-              isPm
-                ? "bg-[var(--zay-primary,#0f172a)] text-[var(--zay-primary-fg,#ffffff)]"
-                : "text-[var(--zay-fg-muted,#475569)] hover:text-[var(--zay-fg,#0f172a)]",
+              isPm ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg",
             )}
           >
             PM

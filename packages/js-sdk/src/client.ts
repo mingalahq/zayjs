@@ -322,15 +322,19 @@ export class ZayHttpClient {
     // A slow token store must not let an already cancelled request reach the server.
     assertNotAborted(signal);
 
+    let requestBody: BodyInit | undefined;
+
+    if (body !== undefined) {
+      requestBody = body instanceof FormData ? body : JSON.stringify(body);
+    }
+
     const init: RequestInit = {
       method: upperMethod,
       headers,
       signal,
       ...(options.cache ? { cache: options.cache } : {}),
       ...(credentials ? { credentials } : {}),
-      ...(body !== undefined
-        ? { body: isFormData ? (body as FormData) : JSON.stringify(body) }
-        : {}),
+      ...(requestBody !== undefined ? { body: requestBody } : {}),
     };
 
     const response = await this.fetchImpl(url, init);
@@ -356,21 +360,20 @@ export class ZayHttpClient {
       return { data: undefined as T, meta };
     }
 
-    const res = response;
-
-    const text = await res.text();
+    const text = await response.text();
     let parsed: unknown;
 
     if (text) {
       try {
-        parsed = JSON.parse(text) as unknown;
+        parsed = JSON.parse(text);
       } catch (err) {
         throw new ZayApiError({
-          status: res.status,
+          status: response.status,
           code: "INVALID_JSON_RESPONSE",
           message: `Expected JSON response from ${method} ${path}, received invalid JSON.`,
           requestId,
           details: err instanceof Error ? err.message : undefined,
+          cause: err,
         });
       }
     }

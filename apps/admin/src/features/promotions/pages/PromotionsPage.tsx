@@ -16,7 +16,7 @@ import { useListParams } from "@/shared/hooks/useListParams";
 import { getSaveButtonLabel } from "@/shared/lib/button-label";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { usePromotionMutations, usePromotionsList } from "../hooks/usePromotions";
-import { type PromotionFormValues, promotionFormSchema } from "../schemas/promotion.schema";
+import { type PromotionFormValues, promotionFormSchema } from "../schemas/promotion-schema";
 
 type PromotionOverlay = { type: "create" } | { type: "edit"; promotion: PromotionDTO };
 

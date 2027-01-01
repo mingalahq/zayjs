@@ -12,7 +12,7 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useRegionMutations, useRegionsList } from "../hooks/useSettings";
-import { type RegionFormValues, regionFormSchema } from "../schemas/settings.schema";
+import { type RegionFormValues, regionFormSchema } from "../schemas/settings-schema";
 
 function buildRegionCountries(iso2Codes: string[]) {
   return iso2Codes

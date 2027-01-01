@@ -62,17 +62,17 @@ import { SalesChannelService } from "#modules/sales-channel/sales-channel-servic
 import { StockLocationService } from "#modules/stock-location/stock-location-service";
 import { DatabaseTaxProvider, TaxService } from "#modules/tax/tax-service";
 import { UserInviteService } from "#modules/users/users-service";
-import { BasicSearchProvider } from "#providers/defaults/basic-search.provider";
-import { ConsoleNotificationProvider } from "#providers/defaults/console-notification.provider";
-import { FlatRateFulfillmentProvider } from "#providers/defaults/flat-rate-fulfillment.provider";
-import { FlatRateTaxProvider } from "#providers/defaults/flat-rate-tax.provider";
-import { LocalDiskStorageProvider } from "#providers/defaults/local-disk-storage.provider";
-import { ManualPaymentProvider } from "#providers/defaults/manual-payment.provider";
+import { BasicSearchProvider } from "#providers/defaults/basic-search-provider";
+import { ConsoleNotificationProvider } from "#providers/defaults/console-notification-provider";
+import { FlatRateFulfillmentProvider } from "#providers/defaults/flat-rate-fulfillment-provider";
+import { FlatRateTaxProvider } from "#providers/defaults/flat-rate-tax-provider";
+import { LocalDiskStorageProvider } from "#providers/defaults/local-disk-storage-provider";
+import { ManualPaymentProvider } from "#providers/defaults/manual-payment-provider";
 import { ProviderRegistry } from "#providers/registry";
 import { RbacService } from "#rbac/rbac-service";
 import { WorkflowEngine } from "#workflow/engine";
-import { buildCompleteCartWorkflow } from "#workflows/complete-cart.workflow";
-import { buildCreateProductsWorkflow } from "#workflows/create-products.workflow";
+import { buildCompleteCartWorkflow } from "#workflows/complete-cart-workflow";
+import { buildCreateProductsWorkflow } from "#workflows/create-products-workflow";
 import {
   buildCreateOrderClaimWorkflow,
   buildCreateOrderExchangeWorkflow,

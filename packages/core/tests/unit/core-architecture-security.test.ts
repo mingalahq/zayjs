@@ -11,7 +11,7 @@ import {
   type ModuleDatabaseScope,
   validateModuleSqlScope,
 } from "../../src/kernel/module-db-guard.js";
-import { LocalDiskStorageProvider } from "../../src/providers/defaults/local-disk-storage.provider.js";
+import { LocalDiskStorageProvider } from "../../src/providers/defaults/local-disk-storage-provider.js";
 import { ProviderRegistry } from "../../src/providers/registry.js";
 import { createStep, createWorkflow } from "../../src/workflows/engine/builders.js";
 import { WorkflowEngine } from "../../src/workflows/engine/engine.js";

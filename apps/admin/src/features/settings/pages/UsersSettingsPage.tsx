@@ -31,7 +31,7 @@ import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { useStaffInvites, useStaffUsers, useTeamMutations } from "../hooks/useOperations";
 import { useRbacRoles } from "../hooks/useSettings";
-import { type InviteFormValues, inviteFormSchema } from "../schemas/settings.schema";
+import { type InviteFormValues, inviteFormSchema } from "../schemas/settings-schema";
 
 type UsersOverlay = { type: "invite" } | { type: "roles"; user: StaffUserDTO };
 

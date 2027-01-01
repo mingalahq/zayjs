@@ -21,7 +21,7 @@ import {
   parseJsonBody,
   parsePagination,
 } from "#http/utils";
-import { logNonCriticalError } from "#kernel/logger";
+import { nonCriticalError } from "#kernel/logger";
 import {
   buildAtomicAllocationRequests,
   resolvePrioritizedLocationIds,
@@ -166,7 +166,7 @@ export function createDraftOrdersAdminRouter(deps: {
     if (params.linkCreated && params.createdOrder) {
       await deps.linkRegistry
         .dismissLink(orderPaymentCollectionLink, params.createdOrder.id, params.collectionId)
-        .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+        .catch((cleanupErr) => nonCriticalError("order:draft-orders-routes", cleanupErr));
     }
 
     await deps.paymentService
@@ -175,12 +175,12 @@ export function createDraftOrdersAdminRouter(deps: {
         params.payment.providerId,
         params.payment.externalTransactionId,
       )
-      .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+      .catch((cleanupErr) => nonCriticalError("order:draft-orders-routes", cleanupErr));
 
     for (const resId of params.reservationIds) {
       await deps.inventoryService
         ?.deleteReservation(resId)
-        .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+        .catch((cleanupErr) => nonCriticalError("order:draft-orders-routes", cleanupErr));
     }
 
     if (params.createdOrder) {
@@ -189,7 +189,7 @@ export function createDraftOrdersAdminRouter(deps: {
           status: "canceled",
           paymentStatus: "canceled",
         })
-        .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+        .catch((cleanupErr) => nonCriticalError("order:draft-orders-routes", cleanupErr));
     }
   }
 
@@ -224,7 +224,7 @@ export function createDraftOrdersAdminRouter(deps: {
       for (const resId of reservationIds) {
         await deps.inventoryService
           ?.deleteReservation(resId)
-          .catch((cleanupErr) => logNonCriticalError("order:draft-orders-routes", cleanupErr));
+          .catch((cleanupErr) => nonCriticalError("order:draft-orders-routes", cleanupErr));
       }
 
       throw err;

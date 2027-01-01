@@ -6,7 +6,7 @@ import type { PricingService } from "#modules/pricing/pricing-service";
 import type { RegionService } from "#modules/region/region-service";
 import type { SalesChannelService } from "#modules/sales-channel/sales-channel-service";
 import type { WorkflowEngine } from "#workflow/engine";
-import type { CreateProductWorkflowResult } from "#workflows/create-products.workflow";
+import type { CreateProductWorkflowResult } from "#workflows/create-products-workflow";
 import type { ProductService } from "./product-service.js";
 
 export interface ProductRouteDeps {

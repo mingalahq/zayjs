@@ -11,7 +11,7 @@ import { Badge, Button, Card, Input } from "@zay/ui";
 import type { UseFormReturn } from "react-hook-form";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";
-import type { PromoCodeFormValues } from "../schemas/checkout.schema";
+import type { PromoCodeFormValues } from "../schemas/checkout-schema";
 
 export interface CheckoutOrderSummaryProps {
   cart: CartDTO;
@@ -119,7 +119,9 @@ export function CheckoutOrderSummary({
                 disabled={isApplyingPromo}
                 aria-label={`Remove promo code ${code}`}
                 onClick={() => {
-                  void onRemovePromo(code).catch(() => {});
+                  void onRemovePromo(code).catch((error) => {
+                    console.warn("[Checkout] Failed to remove promo code", { code, error });
+                  });
                 }}
                 className="ml-0.5 cursor-pointer rounded-full p-0.5 transition hover:bg-emerald-200/70 disabled:cursor-not-allowed disabled:opacity-50"
               >

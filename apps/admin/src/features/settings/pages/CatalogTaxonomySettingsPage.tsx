@@ -12,7 +12,7 @@ import {
   type ProductTypeFormValues,
   productTagFormSchema,
   productTypeFormSchema,
-} from "@/features/settings/schemas/settings.schema";
+} from "@/features/settings/schemas/settings-schema";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { QueryErrorCard } from "@/shared/components/QueryState";
 

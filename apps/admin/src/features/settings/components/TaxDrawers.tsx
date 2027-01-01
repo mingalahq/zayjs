@@ -4,7 +4,7 @@ import type { TaxRateDTO, TaxRegionDTO } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, Select } from "@zay/ui";
 import { COUNTRY_OPTIONS } from "@zay/utils";
 import { Controller, type UseFormReturn } from "react-hook-form";
-import type { TaxRateFormValues, TaxRegionFormValues } from "../schemas/settings.schema";
+import type { TaxRateFormValues, TaxRegionFormValues } from "../schemas/settings-schema";
 
 export interface TaxDrawersProps {
   regionDrawerOpen: boolean;

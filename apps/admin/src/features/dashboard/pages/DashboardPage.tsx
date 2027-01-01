@@ -5,7 +5,7 @@ import { Card, PageHeader, Skeleton, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { Link } from "react-router-dom";
 import { OnboardingChecklistCard } from "@/features/onboarding/components/OnboardingChecklistCard";
-import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding.constants";
+import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding-constants";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { QueryErrorCard } from "@/shared/components/QueryState";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";

@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import {
   type CreateReturnFormValues,
   createReturnFormSchema,
-} from "@/features/orders/schemas/order.schema";
+} from "@/features/orders/schemas/order-schema";
 import { formatMinorAmount } from "@/shared/lib/format";
 
 export interface ReturnableOrderLine {

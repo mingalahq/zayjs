@@ -42,7 +42,7 @@ export const TooltipContent = forwardRef<HTMLDivElement, TooltipContentProps>(
           <BaseTooltip.Popup
             ref={ref}
             className={cn(
-              "rounded-lg bg-[var(--zay-primary,#0f172a)] px-2.5 py-1 text-xs font-medium text-[var(--zay-primary-fg,#ffffff)] shadow-md outline-none",
+              "rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-fg shadow-md outline-none",
               className,
             )}
             {...props}

@@ -5,13 +5,13 @@ import { createIdempotencyKey } from "@zay/js-sdk";
 import { formatOrderNumber } from "@zay/utils";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
-import { accountApi } from "@/features/account/api/account.api";
+import { accountApi } from "@/features/account/api/account-api";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { ZayApiError } from "@/shared/api/client";
 import { storeQueryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
-import { checkoutApi, type StoreShippingOptionDTO } from "../api/checkout.api";
-import { buildCheckoutFingerprint, type CheckoutFormValues } from "../schemas/checkout.schema";
+import { checkoutApi, type StoreShippingOptionDTO } from "../api/checkout-api";
+import { buildCheckoutFingerprint, type CheckoutFormValues } from "../schemas/checkout-schema";
 
 export function useCheckoutCustomer() {
   return useQuery({

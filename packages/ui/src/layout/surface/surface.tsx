@@ -10,12 +10,11 @@ export interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const VARIANT_CLASSES: Record<SurfaceVariant, string> = {
-  subtle: "rounded-xl bg-[var(--zay-bg-subtle,#f8fafc)]",
-  bordered:
-    "rounded-xl bg-[var(--zay-bg-subtle,#f8fafc)] ring-1 ring-[var(--zay-border-subtle,rgba(15,23,42,0.06))]",
+  subtle: "rounded-xl bg-surface-subtle",
+  bordered: "rounded-xl bg-surface-subtle ring-1 ring-border-subtle",
   interactive:
-    "rounded-xl bg-[var(--zay-bg-subtle,#f8fafc)] ring-1 ring-[var(--zay-border-subtle,rgba(15,23,42,0.06))] transition hover:bg-[var(--zay-bg-muted,#f1f5f9)]",
-  accent: "rounded-xl bg-[var(--zay-accent-bg,#eef2ff)] ring-1 ring-[var(--zay-accent,#4f46e5)]/30",
+    "rounded-xl bg-surface-subtle ring-1 ring-border-subtle transition hover:bg-surface-muted",
+  accent: "rounded-xl bg-accent-bg ring-1 ring-accent/30",
 };
 
 const PADDING_CLASSES: Record<SurfacePadding, string> = {

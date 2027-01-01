@@ -95,53 +95,44 @@ function ToastViewportRenderer({ position }: { position: ToastPosition }) {
               role={isAlert ? "alert" : "status"}
               aria-live={isAlert ? "assertive" : "polite"}
               aria-atomic="true"
-              className="flex items-start gap-3 rounded-2xl bg-[var(--zay-bg,#ffffff)] p-4 shadow-lg ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))]"
+              className="flex items-start gap-3 rounded-2xl bg-surface p-4 shadow-lg ring-1 ring-border"
             >
               {toastType === "success" && (
-                <CheckCircle2
-                  aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zay-success,#059669)]"
-                />
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
               )}
               {toastType === "error" && (
-                <XCircle
-                  aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zay-danger,#e11d48)]"
-                />
+                <XCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
               )}
               {toastType === "warning" && (
                 <TriangleAlert
                   aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zay-warning,#d97706)]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-warning"
                 />
               )}
               {toastType === "info" && (
-                <Info
-                  aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zay-accent,#4f46e5)]"
-                />
+                <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
               )}
               {toastType === "loading" && (
                 <Loader2
                   aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[var(--zay-fg-muted,#64748b)]"
+                  className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-fg-muted"
                 />
               )}
               <div className="min-w-0 flex-1">
                 {t.title && (
-                  <BaseToast.Title className="text-sm font-semibold text-[var(--zay-fg,#0f172a)]">
+                  <BaseToast.Title className="text-sm font-semibold text-fg">
                     {t.title}
                   </BaseToast.Title>
                 )}
                 {t.description && (
-                  <BaseToast.Description className="mt-0.5 text-xs text-[var(--zay-fg-muted,#64748b)]">
+                  <BaseToast.Description className="mt-0.5 text-xs text-fg-muted">
                     {t.description}
                   </BaseToast.Description>
                 )}
               </div>
               <BaseToast.Close
                 aria-label="Dismiss notification"
-                className="cursor-pointer rounded-lg p-1 text-[var(--zay-fg-subtle,#94a3b8)] hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg-muted,#475569)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zay-ring,#0f172a)]"
+                className="cursor-pointer rounded-lg p-1 text-fg-subtle hover:bg-surface-muted hover:text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </BaseToast.Close>

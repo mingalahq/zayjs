@@ -17,7 +17,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
           orientation="vertical"
           className="flex w-2 touch-none p-0.5 select-none"
         >
-          <BaseScrollArea.Thumb className="w-full rounded-full bg-[var(--zay-fg-subtle,#cbd5e1)]" />
+          <BaseScrollArea.Thumb className="w-full rounded-full bg-fg-subtle" />
         </BaseScrollArea.Scrollbar>
       </BaseScrollArea.Root>
     );

@@ -22,10 +22,7 @@ export function CalendarGrid({
   return (
     <div className="grid grid-cols-7 gap-0.5 text-center">
       {WEEKDAYS.map((day) => (
-        <span
-          key={day}
-          className="py-1 text-[11px] font-medium text-[var(--zay-fg-subtle,#94a3b8)]"
-        >
+        <span key={day} className="py-1 text-[11px] font-medium text-fg-subtle">
           {day}
         </span>
       ))}
@@ -38,17 +35,14 @@ export function CalendarGrid({
           (minDayKey !== null && key < minDayKey) ||
           (maxDayKey !== null && key > maxDayKey);
 
-        let dayStateClass =
-          "text-[var(--zay-fg-subtle,#94a3b8)] hover:bg-[var(--zay-bg-subtle,#f8fafc)]";
+        let dayStateClass = "text-fg-subtle hover:bg-surface-subtle";
 
         if (isSelected) {
-          dayStateClass =
-            "bg-[var(--zay-primary,#0f172a)] font-semibold text-[var(--zay-primary-fg,#ffffff)]";
+          dayStateClass = "bg-primary font-semibold text-primary-fg";
         } else if (isToday) {
-          dayStateClass =
-            "bg-[var(--zay-bg-muted,#f1f5f9)] font-semibold text-[var(--zay-fg,#0f172a)] hover:bg-[var(--zay-bg-subtle,#f8fafc)]";
+          dayStateClass = "bg-surface-muted font-semibold text-fg hover:bg-surface-subtle";
         } else if (cell.inMonth) {
-          dayStateClass = "text-[var(--zay-fg,#0f172a)] hover:bg-[var(--zay-bg-muted,#f1f5f9)]";
+          dayStateClass = "text-fg hover:bg-surface-muted";
         }
 
         return (

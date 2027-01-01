@@ -16,7 +16,7 @@ import { useCart } from "@/features/cart/hooks/useCart";
 import { QueryErrorState } from "@/shared/components/QueryErrorState";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { formatStorePrice } from "@/shared/lib/format";
-import type { StoreShippingOptionDTO } from "../api/checkout.api";
+import type { StoreShippingOptionDTO } from "../api/checkout-api";
 import {
   useCheckoutCustomer,
   usePaymentProviders,
@@ -29,7 +29,7 @@ import {
   checkoutFormSchema,
   type PromoCodeFormValues,
   promoCodeFormSchema,
-} from "../schemas/checkout.schema";
+} from "../schemas/checkout-schema";
 import { CheckoutOrderSummary } from "./CheckoutOrderSummary";
 import { SavedAddressSelector } from "./SavedAddressSelector";
 
@@ -356,10 +356,16 @@ export function CheckoutView() {
         <form
           onSubmit={checkoutForm.handleSubmit((values) => {
             const matchedAddress = savedAddresses.find((a) => a.id === selectedAddressId);
+            const stillMatchesSaved =
+              matchedAddress !== undefined &&
+              matchedAddress.address1 === values.address1 &&
+              matchedAddress.city === values.city &&
+              matchedAddress.countryCode === values.countryCode;
+
             placeOrderMutation.mutate({
               values,
               customerId: customer?.id ?? null,
-              shippingAddressExtras: matchedAddress
+              shippingAddressExtras: stillMatchesSaved
                 ? {
                     firstName: matchedAddress.firstName,
                     lastName: matchedAddress.lastName,

@@ -35,7 +35,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
       <BaseDialog.Popup
         ref={ref}
         className={cn(
-          "fixed top-10 left-1/2 z-50 max-h-[calc(100dvh-5rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl bg-[var(--zay-bg,#ffffff)] p-6 text-[var(--zay-fg,#0f172a)] shadow-2xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none sm:top-24",
+          "fixed top-10 left-1/2 z-50 max-h-[calc(100dvh-5rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl bg-surface p-6 text-fg shadow-2xl ring-1 ring-border outline-none sm:top-24",
           className,
         )}
         {...props}
@@ -44,9 +44,9 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
         {showCloseButton && (
           <BaseDialog.Close
             aria-label="Close dialog"
-            className="absolute top-4 right-4 cursor-pointer rounded-xl p-1.5 text-[var(--zay-fg-subtle,#94a3b8)] transition hover:bg-[var(--zay-bg-muted,#f1f5f9)] hover:text-[var(--zay-fg,#334155)]"
+            className="absolute top-4 right-4 cursor-pointer rounded-xl p-1.5 text-fg-subtle transition hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </BaseDialog.Close>
         )}
       </BaseDialog.Popup>
@@ -60,20 +60,12 @@ export function DialogHeader({ className, ...props }: HTMLAttributes<HTMLDivElem
 
 export function DialogTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <BaseDialog.Title
-      className={cn("text-base font-semibold text-[var(--zay-fg,#0f172a)]", className)}
-      {...props}
-    />
+    <BaseDialog.Title className={cn("text-base font-semibold text-fg", className)} {...props} />
   );
 }
 
 export function DialogDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
-  return (
-    <BaseDialog.Description
-      className={cn("text-xs text-[var(--zay-fg-muted,#64748b)]", className)}
-      {...props}
-    />
-  );
+  return <BaseDialog.Description className={cn("text-xs text-fg-muted", className)} {...props} />;
 }
 
 export function DialogFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -104,7 +96,7 @@ export function DialogModal({ open, onClose, ariaLabel, className, children }: D
         <BaseDialog.Popup
           aria-label={ariaLabel}
           className={cn(
-            "fixed top-10 left-1/2 z-50 max-h-[calc(100dvh-5rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl text-[var(--zay-fg,inherit)] bg-[var(--zay-bg,#ffffff)] shadow-2xl ring-1 ring-[var(--zay-border,rgba(15,23,42,0.1))] outline-none sm:top-24",
+            "fixed top-10 left-1/2 z-50 max-h-[calc(100dvh-5rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto rounded-2xl text-fg bg-surface shadow-2xl ring-1 ring-border outline-none sm:top-24",
             className,
           )}
         >

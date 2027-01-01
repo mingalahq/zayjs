@@ -9,7 +9,7 @@ import type {
   UpdateTaxRegionInput,
 } from "@zay/types";
 import { adminSdk } from "@/shared/api/client";
-import type { SettingsListParams } from "./settings.api";
+import type { SettingsListParams } from "./settings-api";
 
 export const operationsApi = {
   // Team Users & Invites

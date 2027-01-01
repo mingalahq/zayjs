@@ -66,12 +66,12 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         aria-invalid={invalid || undefined}
         data-invalid={invalid ? "" : undefined}
         className={cn(
-          "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-[var(--zay-bg,#ffffff)] ring-1 ring-[var(--zay-fg-subtle,#cbd5e1)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zay-ring,#0f172a)] data-[checked]:bg-[var(--zay-primary,#0f172a)] data-[checked]:ring-[var(--zay-ring,#0f172a)] data-[indeterminate]:bg-[var(--zay-primary,#0f172a)] data-[indeterminate]:ring-[var(--zay-ring,#0f172a)] data-[invalid]:ring-[var(--zay-danger,#f43f5e)]",
+          "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-surface ring-1 ring-fg-subtle transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[checked]:bg-primary data-[checked]:ring-ring data-[indeterminate]:bg-primary data-[indeterminate]:ring-ring data-[invalid]:ring-danger",
         )}
       >
         <BaseCheckbox.Indicator
           keepMounted={false}
-          className="flex items-center justify-center text-[var(--zay-primary-fg,#ffffff)]"
+          className="flex items-center justify-center text-primary-fg"
         >
           {indeterminate ? (
             <Minus className="h-3 w-3 stroke-[2.5]" />
@@ -81,11 +81,9 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         </BaseCheckbox.Indicator>
       </BaseCheckbox.Root>
       {(label || description) && (
-        <span className="text-sm leading-snug text-[var(--zay-fg,#334155)]">
+        <span className="text-sm leading-snug text-fg">
           {label && <span className="block">{label}</span>}
-          {description && (
-            <span className="block text-xs text-[var(--zay-fg-subtle,#94a3b8)]">{description}</span>
-          )}
+          {description && <span className="block text-xs text-fg-subtle">{description}</span>}
         </span>
       )}
     </label>

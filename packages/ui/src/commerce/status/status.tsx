@@ -10,52 +10,35 @@ const DOT_CLASSES: Record<BadgeVariant, string> = {
   outline: "bg-slate-400",
 };
 
+const STATUS_VARIANT_MAP: Readonly<Record<string, BadgeVariant>> = {
+  published: "success",
+  active: "success",
+  captured: "success",
+  fulfilled: "success",
+  delivered: "success",
+  completed: "success",
+  created: "success",
+  in_stock: "success",
+  paid: "success",
+  shipped: "accent",
+  authorized: "warning",
+  partially_fulfilled: "warning",
+  partially_shipped: "warning",
+  partially_delivered: "warning",
+  partially_captured: "warning",
+  partially_refunded: "warning",
+  pending: "warning",
+  requested: "warning",
+  low_stock: "warning",
+  canceled: "danger",
+  rejected: "danger",
+  refunded: "danger",
+  out_of_stock: "danger",
+  failed: "danger",
+};
+
 export function resolveStatusVariant(status: string): BadgeVariant {
-  const lower = status.toLowerCase();
-
-  if (
-    lower === "published" ||
-    lower === "active" ||
-    lower === "captured" ||
-    lower === "fulfilled" ||
-    lower === "delivered" ||
-    lower === "completed" ||
-    lower === "created" ||
-    lower === "in_stock" ||
-    lower === "paid"
-  ) {
-    return "success";
-  }
-
-  if (lower === "shipped") {
-    return "accent";
-  }
-
-  if (
-    lower === "authorized" ||
-    lower === "partially_fulfilled" ||
-    lower === "partially_shipped" ||
-    lower === "partially_delivered" ||
-    lower === "partially_captured" ||
-    lower === "partially_refunded" ||
-    lower === "pending" ||
-    lower === "requested" ||
-    lower === "low_stock"
-  ) {
-    return "warning";
-  }
-
-  if (
-    lower === "canceled" ||
-    lower === "rejected" ||
-    lower === "refunded" ||
-    lower === "out_of_stock" ||
-    lower === "failed"
-  ) {
-    return "danger";
-  }
-
-  return "neutral";
+  return STATUS_VARIANT_MAP[status.toLowerCase()] ?? "neutral";
 }
 
 export interface StatusBadgeProps {

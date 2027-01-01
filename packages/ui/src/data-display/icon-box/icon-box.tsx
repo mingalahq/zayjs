@@ -10,12 +10,12 @@ export interface IconBoxProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const TONE_CLASSES: Record<IconBoxTone, string> = {
-  neutral: "bg-[var(--zay-bg-muted,#f1f5f9)] text-[var(--zay-fg-muted,#475569)]",
-  accent: "bg-[var(--zay-accent-bg,#eef2ff)] text-[var(--zay-accent,#4f46e5)]",
-  primary: "bg-[var(--zay-primary,#0f172a)] text-[var(--zay-primary-fg,#ffffff)]",
-  success: "bg-[var(--zay-success-bg,#ecfdf5)] text-[var(--zay-success,#059669)]",
-  warning: "bg-[var(--zay-warning-bg,#fffbeb)] text-[var(--zay-warning,#d97706)]",
-  danger: "bg-[var(--zay-danger-bg,#fff1f2)] text-[var(--zay-danger,#e11d48)]",
+  neutral: "bg-surface-muted text-fg-muted",
+  accent: "bg-accent-bg text-accent",
+  primary: "bg-primary text-primary-fg",
+  success: "bg-success-bg text-success",
+  warning: "bg-warning-bg text-warning",
+  danger: "bg-danger-bg text-danger",
 };
 
 const SIZE_CLASSES: Record<IconBoxSize, string> = {

@@ -3,7 +3,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { storeQueryKeys } from "@/shared/api/query-keys";
 import { ORDERS_PAGE_SIZE } from "@/shared/constants/pagination";
-import { accountApi } from "../api/account.api";
+import { accountApi } from "../api/account-api";
 
 export function useCustomerSession() {
   return useQuery({

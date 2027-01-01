@@ -6,7 +6,7 @@ import { InMemoryEventBus } from "#events/event-bus";
 import { ExtensionLifecycleTracker } from "#kernel/lifecycle";
 import type { ZayLogger } from "#kernel/logger";
 import { PluginLoader } from "#kernel/plugins/plugin-loader";
-import { FlatRateTaxProvider } from "#providers/defaults/flat-rate-tax.provider";
+import { FlatRateTaxProvider } from "#providers/defaults/flat-rate-tax-provider";
 import { ProviderRegistry } from "#providers/registry";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import { RbacService } from "#rbac/rbac-service";
