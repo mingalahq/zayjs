@@ -3,7 +3,8 @@ import {
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
   IconRefresh as RefreshCw,
-  IconArrowsSort as Sort,
+  IconSortAscending as SortAscending,
+  IconSortDescending as SortDescending,
 } from "@tabler/icons-react";
 import {
   Button,
@@ -341,7 +342,11 @@ export function DataTable<T>({
                 <DropdownMenuTrigger
                   render={<IconButton aria-label="Sort table" variant="outline" size="sm" />}
                 >
-                  <Sort className="h-4 w-4" />
+                  {effectiveSort?.direction === "asc" ? (
+                    <SortAscending className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <SortDescending className="h-4 w-4" aria-hidden="true" />
+                  )}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuLabel>Sort by</DropdownMenuLabel>

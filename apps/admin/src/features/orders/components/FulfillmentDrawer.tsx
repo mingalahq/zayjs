@@ -1,12 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { OrderItemDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, Select } from "@zay/ui";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import {
   type CreateFulfillmentFormValues,
   createFulfillmentFormSchema,
 } from "@/features/orders/schemas/order-schema";
+import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 import { useOrderStockLocations } from "../hooks/useOrders";
 
 export function FulfillmentDrawer({
@@ -43,6 +44,18 @@ export function FulfillmentDrawer({
   const quantities = watch("quantities");
 
   const { data: locData } = useOrderStockLocations(open);
+  const { data: storeData } = useStoreSettings({ enabled: open });
+
+  const locations = locData?.stock_locations ?? [];
+  const defaultLocationId = useMemo(() => {
+    const configuredId = storeData?.store.defaultLocationId ?? null;
+
+    if (configuredId && locations.some((loc) => loc.id === configuredId)) {
+      return configuredId;
+    }
+
+    return configuredId ?? locations[0]?.id ?? "";
+  }, [locations, storeData?.store.defaultLocationId]);
 
   useEffect(() => {
     if (!open) {
@@ -56,18 +69,21 @@ export function FulfillmentDrawer({
     }
 
     reset({
-      locationId: "",
+      locationId: defaultLocationId,
       quantities: initial,
     });
-  }, [open, unfulfilledItems, reset]);
+  }, [open, unfulfilledItems, reset, defaultLocationId]);
 
-  const locationOptions = [
-    { value: "", label: "Default Warehouse" },
-    ...(locData?.stock_locations ?? []).map((loc) => ({
-      value: loc.id,
-      label: loc.name,
-    })),
-  ];
+  useEffect(() => {
+    if (open && !locationId && defaultLocationId) {
+      setValue("locationId", defaultLocationId);
+    }
+  }, [open, locationId, defaultLocationId, setValue]);
+
+  const locationOptions = locations.map((loc) => ({
+    value: loc.id,
+    label: loc.name,
+  }));
 
   const selectedItems = Object.entries(quantities)
     .filter(([, qty]) => qty > 0)
@@ -90,7 +106,7 @@ export function FulfillmentDrawer({
       open={open}
       onClose={onClose}
       title="Create Fulfillment Shipment"
-      description="Choose a warehouse and quantities to ship."
+      description="Choose a location and quantities to ship."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -112,11 +128,12 @@ export function FulfillmentDrawer({
         className="space-y-4"
         noValidate
       >
-        <Field label="Stock Location">
+        <Field label="Location">
           <Select
             value={locationId}
             onValueChange={(value) => setValue("locationId", String(value ?? ""))}
             options={locationOptions}
+            placeholder="Select location..."
           />
         </Field>
 

@@ -28,6 +28,7 @@ import {
 
 type InventoryOverlay = { type: "create" } | { type: "level"; item: InventoryItemDTO };
 
+const ALL_LOCATIONS_VALUE = "__all__";
 const INVENTORY_FILTER_KEYS = ["location_id", ...CREATED_DATE_FILTER_KEYS] as const;
 
 function summarizeInventoryLevels(
@@ -132,7 +133,7 @@ export function InventoryPage() {
     () => [
       {
         key: "location_id",
-        label: "Warehouse",
+        label: "Location",
         type: "select",
         options: locationOptions,
         searchable: true,
@@ -156,6 +157,21 @@ export function InventoryPage() {
     defaultValues: { locationId: "", stockedQuantity: 0, incomingQuantity: 0 },
   });
 
+  const drawerLocationOptions = useMemo(
+    () => [{ value: ALL_LOCATIONS_VALUE, label: "All locations" }, ...locationOptions],
+    [locationOptions],
+  );
+
+  const watchedLocationId = levelForm.watch("locationId");
+  const isAllLocationsSelected = !watchedLocationId || watchedLocationId === ALL_LOCATIONS_VALUE;
+  const selectedLocationLevel = useMemo(
+    () =>
+      isAllLocationsSelected
+        ? null
+        : (levelItem?.levels.find((lvl) => lvl.locationId === watchedLocationId) ?? null),
+    [isAllLocationsSelected, levelItem, watchedLocationId],
+  );
+
   const lastOpenedLevelItemIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -169,14 +185,12 @@ export function InventoryPage() {
     }
 
     lastOpenedLevelItemIdRef.current = levelItem.id;
-    const initialLocationId = levelItem.levels[0]?.locationId ?? locations[0]?.id ?? "";
-    const existingLevel = levelItem.levels.find((lvl) => lvl.locationId === initialLocationId);
     levelForm.reset({
-      locationId: initialLocationId,
-      stockedQuantity: existingLevel?.stockedQuantity ?? 0,
-      incomingQuantity: existingLevel?.incomingQuantity ?? 0,
+      locationId: ALL_LOCATIONS_VALUE,
+      stockedQuantity: 0,
+      incomingQuantity: 0,
     });
-  }, [levelForm, levelItem, locations]);
+  }, [levelForm, levelItem]);
 
   const handleCreateItem = async (vals: CreateInventoryItemFormValues) => {
     await createItemMutation.mutateAsync({
@@ -189,7 +203,7 @@ export function InventoryPage() {
   };
 
   const handleSaveLevel = async (vals: StockLevelFormValues) => {
-    if (!levelItem) {
+    if (!levelItem || !vals.locationId || vals.locationId === ALL_LOCATIONS_VALUE) {
       return;
     }
 
@@ -260,7 +274,7 @@ export function InventoryPage() {
               onClick={() => overlay.open({ type: "level", item })}
               className="cursor-pointer transition-opacity hover:opacity-80"
             >
-              <Badge variant="neutral">{scopedLevels.length} warehouses</Badge>
+              <Badge variant="neutral">{scopedLevels.length} locations</Badge>
             </button>
           );
         },
@@ -422,6 +436,88 @@ export function InventoryPage() {
     [adjustStock, handleDeleteItem, locationFilter, locationMap, overlay.open],
   );
 
+  const renderAllLocationsList = () => {
+    if (!levelItem || levelItem.levels.length === 0) {
+      return (
+        <p className="text-xs text-slate-500">
+          Select a specific location above to assign stock to this item.
+        </p>
+      );
+    }
+
+    return (
+      <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+        {levelItem.levels.map((lvl) => (
+          <div
+            key={lvl.id}
+            className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                levelForm.setValue("locationId", lvl.locationId);
+                levelForm.setValue("stockedQuantity", lvl.stockedQuantity);
+                levelForm.setValue("incomingQuantity", lvl.incomingQuantity);
+              }}
+              className="min-w-0 flex-1 cursor-pointer text-left transition-opacity hover:opacity-75"
+            >
+              <p className="truncate font-medium text-slate-900">
+                {locationMap.get(lvl.locationId) ?? lvl.locationId.slice(0, 8)}
+              </p>
+              <p className="text-[11px] text-slate-500 tabular-nums">
+                {lvl.reservedQuantity > 0 ? `${lvl.reservedQuantity} reserved · ` : ""}
+                {lvl.incomingQuantity > 0 ? `+${lvl.incomingQuantity} incoming` : "No incoming"}
+              </p>
+            </button>
+            <div className="inline-flex items-center gap-1.5 tabular-nums">
+              <PermissionGate permission="inventory:write">
+                <IconButton
+                  variant="secondary"
+                  size="xs"
+                  title="Decrease by 1"
+                  aria-label="Decrease stock by 1"
+                  onClick={() =>
+                    adjustStock({
+                      itemId: levelItem.id,
+                      locationId: lvl.locationId,
+                      delta: -1,
+                    })
+                  }
+                  className="h-6 w-6 rounded-md"
+                >
+                  <Minus className="h-3 w-3" />
+                </IconButton>
+              </PermissionGate>
+              <span
+                className={`min-w-12 text-center font-semibold ${getAvailabilityTone(lvl.availableQuantity)}`}
+              >
+                {lvl.availableQuantity} / {lvl.stockedQuantity}
+              </span>
+              <PermissionGate permission="inventory:write">
+                <IconButton
+                  variant="secondary"
+                  size="xs"
+                  title="Increase by 5"
+                  aria-label="Increase stock by 5"
+                  onClick={() =>
+                    adjustStock({
+                      itemId: levelItem.id,
+                      locationId: lvl.locationId,
+                      delta: 5,
+                    })
+                  }
+                  className="h-6 w-6 rounded-md"
+                >
+                  <Plus className="h-3 w-3" />
+                </IconButton>
+              </PermissionGate>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -482,151 +578,146 @@ export function InventoryPage() {
       <Drawer
         open={Boolean(levelItem)}
         onClose={overlay.close}
-        title="Warehouse Stock Levels"
+        title="Edit Stock Level"
         description={
           levelItem ? `Item: ${levelItem.title ?? levelItem.sku ?? levelItem.id}` : undefined
         }
         footer={
           <>
             <Button variant="secondary" onClick={overlay.close}>
-              Cancel
+              {isAllLocationsSelected ? "Close" : "Cancel"}
             </Button>
-            <Button type="submit" form="stock-level-form" disabled={upsertLevelMutation.isPending}>
-              {upsertLevelMutation.isPending ? "Saving..." : "Save"}
-            </Button>
+            {!isAllLocationsSelected && (
+              <Button
+                type="submit"
+                form="stock-level-form"
+                disabled={upsertLevelMutation.isPending}
+              >
+                {upsertLevelMutation.isPending ? "Saving..." : "Save"}
+              </Button>
+            )}
           </>
         }
       >
-        <div className="space-y-6">
-          {levelItem && levelItem.levels.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-slate-500">Stock by Warehouse</p>
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-                {levelItem.levels.map((lvl) => {
-                  const isSelected = levelForm.watch("locationId") === lvl.locationId;
-                  return (
-                    <div
-                      key={lvl.id}
-                      className={`flex items-center justify-between gap-3 px-3 py-2.5 text-xs ${
-                        isSelected ? "bg-slate-50" : ""
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          levelForm.setValue("locationId", lvl.locationId);
-                          levelForm.setValue("stockedQuantity", lvl.stockedQuantity);
-                          levelForm.setValue("incomingQuantity", lvl.incomingQuantity);
-                        }}
-                        className="min-w-0 flex-1 cursor-pointer text-left"
-                      >
-                        <p className="truncate font-medium text-slate-900">
-                          {locationMap.get(lvl.locationId) ?? lvl.locationId.slice(0, 8)}
-                        </p>
-                        <p className="text-[11px] text-slate-500 tabular-nums">
-                          {lvl.reservedQuantity > 0 ? `${lvl.reservedQuantity} reserved · ` : ""}
-                          {lvl.incomingQuantity > 0
-                            ? `+${lvl.incomingQuantity} incoming`
-                            : "No incoming"}
-                        </p>
-                      </button>
-                      <div className="inline-flex items-center gap-1.5 tabular-nums">
-                        <PermissionGate permission="inventory:write">
-                          <IconButton
-                            variant="secondary"
-                            size="xs"
-                            title="Decrease by 1"
-                            aria-label="Decrease stock by 1"
-                            onClick={() =>
-                              adjustStock({
-                                itemId: levelItem.id,
-                                locationId: lvl.locationId,
-                                delta: -1,
-                              })
-                            }
-                            className="h-6 w-6 rounded-md"
-                          >
-                            <Minus className="h-3 w-3" />
-                          </IconButton>
-                        </PermissionGate>
-                        <span
-                          className={`min-w-12 text-center font-semibold ${getAvailabilityTone(lvl.availableQuantity)}`}
-                        >
-                          {lvl.availableQuantity} / {lvl.stockedQuantity}
-                        </span>
-                        <PermissionGate permission="inventory:write">
-                          <IconButton
-                            variant="secondary"
-                            size="xs"
-                            title="Increase by 5"
-                            aria-label="Increase stock by 5"
-                            onClick={() =>
-                              adjustStock({
-                                itemId: levelItem.id,
-                                locationId: lvl.locationId,
-                                delta: 5,
-                              })
-                            }
-                            className="h-6 w-6 rounded-md"
-                          >
-                            <Plus className="h-3 w-3" />
-                          </IconButton>
-                        </PermissionGate>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+        <form
+          id="stock-level-form"
+          onSubmit={levelForm.handleSubmit(handleSaveLevel)}
+          className="space-y-4"
+          noValidate
+        >
+          <Field label="Location" required error={levelForm.formState.errors.locationId?.message}>
+            <Controller
+              control={levelForm.control}
+              name="locationId"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={(nextLocationId) => {
+                    field.onChange(nextLocationId);
 
-          <form
-            id="stock-level-form"
-            onSubmit={levelForm.handleSubmit(handleSaveLevel)}
-            className="space-y-4"
-            noValidate
-          >
-            <Field
-              label="Stock Location"
-              required
-              error={levelForm.formState.errors.locationId?.message}
-            >
-              <Controller
-                control={levelForm.control}
-                name="locationId"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={(nextLocationId) => {
-                      field.onChange(nextLocationId);
-                      const existingLevel = levelItem?.levels.find(
-                        (lvl) => lvl.locationId === nextLocationId,
-                      );
-                      levelForm.setValue("stockedQuantity", existingLevel?.stockedQuantity ?? 0);
-                      levelForm.setValue("incomingQuantity", existingLevel?.incomingQuantity ?? 0);
-                    }}
-                    options={locationOptions}
-                    placeholder="Select warehouse..."
-                  />
-                )}
-              />
-            </Field>
-            <Field
-              label="Stocked Quantity"
-              hint="Physical units currently in this warehouse."
-              error={levelForm.formState.errors.stockedQuantity?.message}
-            >
-              <Input type="number" min={0} {...levelForm.register("stockedQuantity")} />
-            </Field>
-            <Field
-              label="Incoming Quantity"
-              hint="Units ordered or in transit; not included in available stock until received."
-              error={levelForm.formState.errors.incomingQuantity?.message}
-            >
-              <Input type="number" min={0} {...levelForm.register("incomingQuantity")} />
-            </Field>
-          </form>
-        </div>
+                    if (nextLocationId === ALL_LOCATIONS_VALUE) {
+                      levelForm.setValue("stockedQuantity", 0);
+                      levelForm.setValue("incomingQuantity", 0);
+                      return;
+                    }
+
+                    const existingLevel = levelItem?.levels.find(
+                      (lvl) => lvl.locationId === nextLocationId,
+                    );
+                    levelForm.setValue("stockedQuantity", existingLevel?.stockedQuantity ?? 0);
+                    levelForm.setValue("incomingQuantity", existingLevel?.incomingQuantity ?? 0);
+                  }}
+                  options={drawerLocationOptions}
+                  placeholder="Select location..."
+                />
+              )}
+            />
+          </Field>
+
+          {isAllLocationsSelected ? (
+            renderAllLocationsList()
+          ) : (
+            <>
+              {levelItem && selectedLocationLevel && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs tabular-nums">
+                  <div className="space-y-0.5">
+                    <p className="font-medium text-slate-700">
+                      Available:{" "}
+                      <span
+                        className={`font-semibold ${getAvailabilityTone(selectedLocationLevel.availableQuantity)}`}
+                      >
+                        {selectedLocationLevel.availableQuantity}
+                      </span>
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Reserved: {selectedLocationLevel.reservedQuantity}
+                    </p>
+                  </div>
+                  <PermissionGate permission="inventory:write">
+                    <div className="inline-flex items-center gap-1.5">
+                      <IconButton
+                        variant="secondary"
+                        size="xs"
+                        title="Decrease by 1"
+                        aria-label="Decrease stock by 1"
+                        onClick={() => {
+                          const nextStocked = Math.max(
+                            0,
+                            selectedLocationLevel.stockedQuantity - 1,
+                          );
+                          levelForm.setValue("stockedQuantity", nextStocked);
+                          adjustStock({
+                            itemId: levelItem.id,
+                            locationId: selectedLocationLevel.locationId,
+                            delta: -1,
+                          });
+                        }}
+                        className="h-7 w-7 rounded-md"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </IconButton>
+                      <IconButton
+                        variant="secondary"
+                        size="xs"
+                        title="Increase by 5"
+                        aria-label="Increase stock by 5"
+                        onClick={() => {
+                          levelForm.setValue(
+                            "stockedQuantity",
+                            selectedLocationLevel.stockedQuantity + 5,
+                          );
+                          adjustStock({
+                            itemId: levelItem.id,
+                            locationId: selectedLocationLevel.locationId,
+                            delta: 5,
+                          });
+                        }}
+                        className="h-7 w-7 rounded-md"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </IconButton>
+                    </div>
+                  </PermissionGate>
+                </div>
+              )}
+
+              <Field
+                label="Stocked Quantity"
+                hint="Physical units currently at this location."
+                error={levelForm.formState.errors.stockedQuantity?.message}
+              >
+                <Input type="number" min={0} {...levelForm.register("stockedQuantity")} />
+              </Field>
+              <Field
+                label="Incoming Quantity"
+                hint="Units ordered or in transit; not included in available stock until received."
+                error={levelForm.formState.errors.incomingQuantity?.message}
+              >
+                <Input type="number" min={0} {...levelForm.register("incomingQuantity")} />
+              </Field>
+            </>
+          )}
+        </form>
       </Drawer>
     </div>
   );

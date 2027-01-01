@@ -171,7 +171,7 @@ delete(id: string): Promise<boolean>;
 - **Functions & handlers**: Top-level exported components/hooks use `function` declarations; internal handlers use `handle*` arrow functions (`const handleCreate = async (...) => {}`); `on*` is reserved for component props.
 - **Prop ordering**: List data/config props before `on*` callbacks (e.g., `error`, `title`, `onRetry`).
 - **Routes & colocation**: Centralize app paths in `src/shared/constants/routes.ts` (`ROUTES`). Keep single-page overlay types and page-specific filter keys colocated; promote constants/types to feature or `shared/constants/` only when reused across 2+ files.
-- **Minimal chrome**: Use single-verb action/confirm labels (`Create`, `Save`, `Cancel`, `Edit`, `View`, `Delete`). Render `<EmptyState>` directly without `<Card>`, and omit decorative icon boxes in `DataTable` rows (keep product thumbnails and ISO badges).
+- **Minimal chrome**: In Admin, use single-verb action/confirm labels (`Create`, `Save`, `Cancel`, `Edit`, `View`, `Delete`). In Storefront, use descriptive labels that name the result (`Add to bag`, `Continue shopping`, `Save address`). Render `<EmptyState>` directly without `<Card>`, and omit decorative icon boxes in `DataTable` rows (keep product thumbnails and ISO badges).
 
 ### State, Forms & Accessibility
 - **Server state & forms**: Use TanStack Query with centralized `queryKeys` (no `useState` + `useEffect` mirrors), `react-hook-form` + `zodResolver`, `DatePicker` instead of `<input type="date">`, and `Select` backed by `@zay/utils` `COUNTRY_OPTIONS` / `CURRENCY_OPTIONS`.

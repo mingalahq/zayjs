@@ -1,3 +1,4 @@
+import { IconFilter as Filter } from "@tabler/icons-react";
 import {
   Button,
   DropdownMenu,
@@ -136,7 +137,8 @@ export function DataTableFilters({
           <DropdownMenuTrigger
             render={<Button variant="outline" size="sm" className="h-7 rounded-lg px-2.5" />}
           >
-            Add
+            <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+            Filter
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
             {availableDefinitions.map((def) => (

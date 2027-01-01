@@ -59,7 +59,7 @@ export function AddressesTab({
           action={
             <Button size="sm" onClick={openNewAddressModal}>
               <Plus className="h-3.5 w-3.5" />
-              Add
+              Add address
             </Button>
           }
         />
@@ -88,10 +88,10 @@ export function AddressesTab({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3">
                 <Button size="sm" variant="secondary" onClick={() => openEditAddressModal(addr)}>
                   <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Edit
+                  Edit address
                 </Button>
                 <Button
                   size="sm"
@@ -100,7 +100,7 @@ export function AddressesTab({
                   onClick={() => deleteConfirm.open(addr.id)}
                 >
                   <Trash2 className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
-                  Remove
+                  Remove address
                 </Button>
               </div>
             </Card>
@@ -127,7 +127,7 @@ export function AddressesTab({
           </div>
           <Button size="sm" onClick={openNewAddressModal}>
             <Plus className="h-3.5 w-3.5" />
-            Add
+            Add address
           </Button>
         </div>
 
@@ -137,7 +137,7 @@ export function AddressesTab({
       <DialogModal
         open={addressModalOpen}
         onClose={() => !saveAddressMutation.isPending && setAddressModalOpen(false)}
-        ariaLabel={editingAddress ? "Edit address" : "Add"}
+        ariaLabel={editingAddress ? "Edit address" : "Add address"}
         className="max-w-md"
       >
         <form
@@ -229,7 +229,7 @@ export function AddressesTab({
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={saveAddressMutation.isPending}>
-              {saveAddressMutation.isPending ? "Saving..." : "Save"}
+              {saveAddressMutation.isPending ? "Saving..." : "Save address"}
             </Button>
           </div>
         </form>
@@ -272,7 +272,7 @@ export function AddressesTab({
                 });
               }}
             >
-              {deleteAddressMutation.isPending ? "Removing..." : "Remove"}
+              {deleteAddressMutation.isPending ? "Removing..." : "Remove address"}
             </Button>
           </div>
         </div>

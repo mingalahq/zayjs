@@ -80,7 +80,7 @@ export function ResetPasswordForm() {
               />
             </Field>
             <Button type="submit" size="lg" className="w-full" disabled={resetMutation.isPending}>
-              {resetMutation.isPending ? "Updating..." : "Update"}
+              {resetMutation.isPending ? "Updating..." : "Update password"}
             </Button>
           </form>
         )}

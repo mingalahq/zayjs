@@ -82,7 +82,7 @@ export function CheckoutOrderSummary({
         className="flex items-start gap-2 pt-1"
         noValidate
       >
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Input
             {...promoForm.register("code")}
             aria-label="Promo code"
@@ -102,9 +102,9 @@ export function CheckoutOrderSummary({
           size="sm"
           variant="secondary"
           disabled={isApplyingPromo || isUpdatingQuantity}
-          className="h-9 px-4"
+          className="h-9 shrink-0 px-4"
         >
-          Apply
+          Apply code
         </Button>
       </form>
 

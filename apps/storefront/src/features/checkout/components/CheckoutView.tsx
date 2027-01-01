@@ -333,7 +333,7 @@ export function CheckoutView() {
           description="Add items from the catalog before checkout."
           action={
             <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
-              Browse
+              Browse products
             </Button>
           }
         />

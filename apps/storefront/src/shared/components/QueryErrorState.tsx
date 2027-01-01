@@ -33,7 +33,7 @@ export function QueryErrorState({
         {onRetry && (
           <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
             <RefreshCw className="h-3.5 w-3.5" />
-            Retry
+            Try again
           </Button>
         )}
       </div>
@@ -50,7 +50,7 @@ export function QueryErrorState({
       {onRetry && (
         <Button type="button" size="sm" variant="secondary" className="mt-4" onClick={onRetry}>
           <RefreshCw className="h-3.5 w-3.5" />
-          Retry
+          Try again
         </Button>
       )}
     </Card>

@@ -16,6 +16,7 @@ import {
 } from "@zay/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -51,6 +52,7 @@ export function ReservationsPage() {
     createDrawer.isOpen,
   );
   const locationsQuery = useInventoryLocations();
+  const { data: storeData } = useStoreSettings({ enabled: createDrawer.isOpen });
   const { createMutation, releaseMutation } = useReservationMutations();
 
   const items = itemsQuery.data?.inventory_items ?? [];
@@ -75,19 +77,29 @@ export function ReservationsPage() {
     },
   });
 
+  const defaultLocationId = useMemo(() => {
+    const configuredId = storeData?.store.defaultLocationId ?? null;
+
+    if (configuredId && locations.some((loc) => loc.id === configuredId)) {
+      return configuredId;
+    }
+
+    return configuredId ?? locations[0]?.id ?? "";
+  }, [locations, storeData?.store.defaultLocationId]);
+
   useEffect(() => {
     if (createDrawer.isOpen) {
       setItemSearch("");
       setSelectedItemOption(null);
       form.reset({
         inventoryItemId: "",
-        locationId: locations[0]?.id ?? "",
+        locationId: defaultLocationId,
         quantity: 1,
         description: "",
         allowBackorder: false,
       });
     }
-  }, [createDrawer.isOpen, form, locations]);
+  }, [createDrawer.isOpen, form, defaultLocationId]);
 
   const handleCreate = async (vals: ReservationFormValues) => {
     await createMutation.mutateAsync({

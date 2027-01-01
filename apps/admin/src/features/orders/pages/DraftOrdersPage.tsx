@@ -12,9 +12,10 @@ import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } 
 import { formatOrderNumber } from "@zay/utils";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useDraftOrderMutations } from "@/features/settings/hooks/useCatalogAndOperations";
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
+import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
@@ -119,10 +120,21 @@ export function DraftOrdersPage() {
     updated_before: updatedBefore,
   };
 
+  const { data: storeData } = useStoreSettings({ enabled: createDrawer.isOpen });
+  const defaultRegionId = useMemo(() => {
+    const configuredId = storeData?.store.defaultRegionId ?? null;
+
+    if (configuredId && regions.some((r) => r.id === configuredId)) {
+      return configuredId;
+    }
+
+    return configuredId ?? regions[0]?.id ?? "";
+  }, [regions, storeData?.store.defaultRegionId]);
+
   const form = useForm<DraftOrderFormValues>({
     resolver: zodResolver(draftOrderFormSchema),
     defaultValues: {
-      regionId: regions[0]?.id ?? "",
+      regionId: defaultRegionId,
       email: "",
       itemTitle: "",
       unitPrice: 0,
@@ -131,6 +143,12 @@ export function DraftOrdersPage() {
       note: "",
     },
   });
+
+  useEffect(() => {
+    if (createDrawer.isOpen && defaultRegionId && !form.getValues("regionId")) {
+      form.setValue("regionId", defaultRegionId);
+    }
+  }, [createDrawer.isOpen, defaultRegionId, form]);
 
   const handleCreate = async (vals: DraftOrderFormValues) => {
     const region = regions.find((r) => r.id === vals.regionId) ?? regions[0];

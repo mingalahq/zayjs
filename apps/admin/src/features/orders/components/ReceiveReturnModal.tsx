@@ -7,6 +7,7 @@ import {
   type ReceiveReturnFormValues,
   receiveReturnFormSchema,
 } from "@/features/orders/schemas/order-schema";
+import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 
 function isDamagedReason(reason: string | null | undefined): boolean {
   if (!reason) {
@@ -48,16 +49,21 @@ export function ReceiveReturnModal({
   const restock = watch("restock");
   const locationId = watch("locationId");
 
+  const { data: storeData } = useStoreSettings({ enabled: Boolean(orderReturn) });
+
   useEffect(() => {
     if (!orderReturn) {
       return;
     }
 
+    const fallbackLocationId =
+      defaultLocationId ?? storeData?.store.defaultLocationId ?? locations[0]?.id ?? "";
+
     reset({
       restock: !isDamagedReason(orderReturn.reason),
-      locationId: defaultLocationId ?? locations[0]?.id ?? "",
+      locationId: fallbackLocationId,
     });
-  }, [orderReturn, defaultLocationId, locations, reset]);
+  }, [orderReturn, defaultLocationId, storeData?.store.defaultLocationId, locations, reset]);
 
   const handleReceive = async (values: ReceiveReturnFormValues) => {
     await onConfirm({
@@ -101,13 +107,13 @@ export function ReceiveReturnModal({
         </div>
 
         {restock && (
-          <Field label="Warehouse Location" required error={errors.locationId?.message}>
+          <Field label="Location" required error={errors.locationId?.message}>
             <Select
               value={locationId}
               onValueChange={(value) => {
                 setValue("locationId", String(value ?? ""), { shouldValidate: true });
               }}
-              placeholder="Select warehouse"
+              placeholder="Select location"
             >
               {locations.map((loc) => (
                 <SelectItem key={loc.id} value={loc.id}>

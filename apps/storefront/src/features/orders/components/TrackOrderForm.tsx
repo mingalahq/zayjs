@@ -73,7 +73,7 @@ export function TrackOrderForm() {
         </Field>
 
         <Button type="submit" className="w-full" disabled={lookupMutation.isPending}>
-          {lookupMutation.isPending ? "Finding order..." : "Track"}
+          {lookupMutation.isPending ? "Finding order..." : "Track order"}
         </Button>
       </form>
 

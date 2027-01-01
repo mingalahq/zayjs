@@ -60,7 +60,7 @@ export function CartDrawer() {
               size="lg"
               className="w-full"
             >
-              Checkout
+              Proceed to checkout
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
@@ -74,7 +74,7 @@ export function CartDrawer() {
           action={
             <Button variant="secondary" onClick={closeDrawer}>
               <ShoppingBag className="h-4 w-4" />
-              Continue
+              Continue shopping
             </Button>
           }
         />

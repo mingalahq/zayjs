@@ -80,7 +80,7 @@ export function AuthPanel({ auth }: { auth: AuthPanelState }) {
             <Input type="email" {...forgotForm.register("email")} placeholder="you@example.com" />
           </Field>
           <Button type="submit" size="lg" className="w-full" disabled={forgotMutation.isPending}>
-            {forgotMutation.isPending ? "Sending..." : "Send"}
+            {forgotMutation.isPending ? "Sending..." : "Send reset link"}
           </Button>
         </form>
       );

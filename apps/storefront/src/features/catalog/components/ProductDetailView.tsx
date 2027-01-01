@@ -159,7 +159,7 @@ export function ProductDetailView({
                 className="flex-1 py-3"
               >
                 <ShoppingBag className="h-4 w-4" />
-                {adding ? "Adding..." : "Add"}
+                {adding ? "Adding..." : "Add to bag"}
               </Button>
             </div>
           )}

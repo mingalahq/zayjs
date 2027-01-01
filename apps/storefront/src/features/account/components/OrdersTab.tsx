@@ -40,7 +40,7 @@ export function OrdersTab({
           description="Orders placed with your account appear here."
           action={
             <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
-              Browse
+              Browse products
             </Button>
           }
         />
@@ -88,7 +88,7 @@ export function OrdersTab({
                     variant="secondary"
                     className="shrink-0"
                   >
-                    View
+                    View order
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 </div>

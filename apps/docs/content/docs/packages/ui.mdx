@@ -50,6 +50,16 @@ Compound components also export their parts and prop types (for example `DialogC
 - Pricing: `PriceDisplay`, `DiscountBadge`, `CurrencyInput`, plus the `formatMinorUnits` and `getCurrencyDecimalDigits` helpers.
 - Status: `StatusBadge`, `OrderStatus`, `PaymentStatus`, `InventoryStatus`, `StockIndicator`, `OrderTimeline`.
 
+`StatusBadge` picks a `Badge` variant from the status value. Unlisted statuses, such as `draft` and `not_paid`, use `neutral` (grey).
+
+| Stage | Variant | Statuses |
+| --- | --- | --- |
+| Waiting | `warning` (amber) | `pending`, `authorized`, `requested`, `awaiting_return`, `partially_*`, `low_stock` |
+| Prepared | `info` (blue) | `created`, `fulfilled`, `in_transit` |
+| Shipped | `accent` (violet) | `shipped` |
+| Done | `success` (green) | `delivered`, `completed`, `captured`, `paid`, `active`, `published`, `in_stock` |
+| Canceled or failed | `danger` (red) | `canceled`, `rejected`, `refunded`, `failed`, `error`, `out_of_stock` |
+
 ### Theme Tokens
 
 `@zay/ui/tokens.css` defines light (`:root`) and dark (`.dark`, `[data-theme="dark"]`) values for these CSS variables:

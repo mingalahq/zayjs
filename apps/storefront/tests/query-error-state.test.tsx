@@ -22,7 +22,7 @@ describe("Storefront QueryErrorState", () => {
     expect(screen.getByText("Unable to load products")).toBeInTheDocument();
     expect(screen.getByText("Connection refused")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -42,7 +42,7 @@ describe("Storefront QueryErrorState", () => {
     expect(screen.getByText("Unable to load shipping options")).toBeInTheDocument();
     expect(screen.getByText("Server 503")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });
