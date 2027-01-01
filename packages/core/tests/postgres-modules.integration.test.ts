@@ -8,32 +8,27 @@ import { createRealPostgresDbClient, createTestZayKernel } from "./helpers/test-
 const DATABASE_URL = process.env.DATABASE_URL;
 
 describe.skipIf(!DATABASE_URL)("Real PostgreSQL (pg.Pool) Module System Integration", () => {
-  it("verifies multi-connection transactions, SQL function migrations, advisory lock contention/release, and checksums", async () => {
+  it("verifies multi-connection transactions, dollar-quoted migrations, privileged SQL blocking, advisory lock contention/release, and checksums", async () => {
     const dbClient = await createRealPostgresDbClient(DATABASE_URL!);
 
     const pgMigrations = [
       {
-        id: "0001_pg_module_with_function",
-        description: "Create table and PL/pgSQL function containing semicolons",
+        id: "0001_pg_module_with_dollar_quotes",
+        description: "Create table with dollar-quoted default containing semicolons and index",
         upSql: `
             -- Table owned by pg-test module
             CREATE TABLE IF NOT EXISTS mod_pg_test_items (
               id TEXT PRIMARY KEY,
-              label TEXT NOT NULL
+              label TEXT NOT NULL DEFAULT $$default;with;semicolons$$
             );
-            CREATE OR REPLACE FUNCTION mod_pg_test_double(val INTEGER)
-            RETURNS INTEGER AS $$
-            BEGIN
-              RETURN val * 2;
-            END;
-            $$ LANGUAGE plpgsql;
+            CREATE INDEX IF NOT EXISTS idx_mod_pg_test_items_label
+              ON mod_pg_test_items (label);
           `,
       },
     ];
 
     // Clean slate for repeated CI runs
     await dbClient.pool.query(`DROP TABLE IF EXISTS mod_pg_test_items`);
-    await dbClient.pool.query(`DROP FUNCTION IF EXISTS mod_pg_test_double(INTEGER)`);
     await dbClient.pool
       .query(`DELETE FROM zay_module_migrations WHERE module_name = 'pg-test'`)
       .catch(() => {});
@@ -74,7 +69,29 @@ describe.skipIf(!DATABASE_URL)("Real PostgreSQL (pg.Pool) Module System Integrat
         holder.release();
       }
 
-      // 2. Once released, migration runs unsplit SQL (including $$ PL/pgSQL semicolons)
+      // 2. Privileged routine DDL (CREATE FUNCTION) must be blocked by SQL isolation
+      await expect(
+        applyModuleMigrations(dbClient, [
+          {
+            moduleName: "pg-test",
+            migrations: [
+              {
+                id: "0000_blocked_function",
+                upSql: `
+                  CREATE OR REPLACE FUNCTION mod_pg_test_double(val INTEGER)
+                  RETURNS INTEGER AS $$
+                  BEGIN
+                    RETURN val * 2;
+                  END;
+                  $$ LANGUAGE plpgsql;
+                `,
+              },
+            ],
+          },
+        ]),
+      ).rejects.toThrow(/forbidden in module queries/i);
+
+      // 3. Once released, multi-statement migration with dollar-quoted semicolons succeeds
       const applied = await applyModuleMigrations(dbClient, [
         { moduleName: "pg-test", migrations: pgMigrations },
       ]);
@@ -86,18 +103,23 @@ describe.skipIf(!DATABASE_URL)("Real PostgreSQL (pg.Pool) Module System Integrat
       ]);
       expect(rerun.skipped).toHaveLength(1);
 
-      // Function created by unsplit SQL works
-      const fnRes = await dbClient.pool.query(`SELECT mod_pg_test_double(21) AS res`);
-      expect((fnRes.rows[0] as { res: number }).res).toBe(42);
+      // Dollar-quoted default containing semicolons works on real PostgreSQL
+      await dbClient.pool.query(`INSERT INTO mod_pg_test_items (id) VALUES ($1)`, ["default_1"]);
+      const defaultRes = await dbClient.pool.query(
+        `SELECT label FROM mod_pg_test_items WHERE id = $1`,
+        ["default_1"],
+      );
+      expect((defaultRes.rows[0] as { label: string }).label).toBe("default;with;semicolons");
+      await dbClient.pool.query(`DELETE FROM mod_pg_test_items WHERE id = $1`, ["default_1"]);
 
-      // 3. Checksum mismatch fails when historical migration SQL changes
+      // 4. Checksum mismatch fails when historical migration SQL changes
       await expect(
         applyModuleMigrations(dbClient, [
           {
             moduleName: "pg-test",
             migrations: [
               {
-                id: "0001_pg_module_with_function",
+                id: "0001_pg_module_with_dollar_quotes",
                 upSql: `CREATE TABLE mod_pg_test_tampered (id TEXT PRIMARY KEY);`,
               },
             ],
