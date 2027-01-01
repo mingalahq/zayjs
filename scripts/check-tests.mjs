@@ -7,7 +7,8 @@
  * 2. Every test file in split-suite packages (packages/core/tests, packages/db/tests)
  *    is explicitly classified under unit/, *.integration.test.ts(x), or *.workflow.test.ts(x).
  * 3. Every workspace package, plugin, or app containing *.test.ts(x) files is wired into
- *    root package.json test scripts (test:unit, test:integration, or test:workflow).
+ *    CI test execution (via `test:unit`, `test:integration`, or `test:workflow` scripts
+ *    picked up by root `pnpm -r --if-present test:*`, or explicit `--filter <pkg>`).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -53,11 +54,15 @@ function walk(dir, files = []) {
 }
 
 const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-const ciTestScripts = [
-  rootPkg.scripts?.["test:unit"] ?? "",
-  rootPkg.scripts?.["test:integration"] ?? "",
-  rootPkg.scripts?.["test:workflow"] ?? "",
-].join(" ");
+const CI_TEST_TARGETS = ["test:unit", "test:integration", "test:workflow"];
+const recursiveTargets = new Set(
+  CI_TEST_TARGETS.filter((target) => {
+    const script = rootPkg.scripts?.[target] ?? "";
+
+    return script.includes("pnpm -r") && script.includes(target);
+  }),
+);
+const ciTestScripts = CI_TEST_TARGETS.map((target) => rootPkg.scripts?.[target] ?? "").join(" ");
 
 let totalTestFiles = 0;
 let checkedPackagesWithTests = 0;
@@ -104,9 +109,14 @@ for (const wsRoot of WORKSPACE_ROOTS) {
     totalTestFiles += testFiles.length;
 
     // 1. Verify package is wired into root CI test scripts
-    if (!ciTestScripts.includes(`--filter ${pkgName}`)) {
+    const isWiredByRecursion = CI_TEST_TARGETS.some(
+      (target) => recursiveTargets.has(target) && Boolean(pkgJson.scripts?.[target]),
+    );
+    const isWiredByFilter = ciTestScripts.includes(`--filter ${pkgName}`);
+
+    if (!isWiredByRecursion && !isWiredByFilter) {
       errors.push(
-        `[unwired] ${pkgName} has ${testFiles.length} test file(s) but is not referenced in root package.json test:unit / test:integration / test:workflow`,
+        `[unwired] ${pkgName} has ${testFiles.length} test file(s) but defines no test:unit / test:integration / test:workflow script wired into root package.json`,
       );
     }
 

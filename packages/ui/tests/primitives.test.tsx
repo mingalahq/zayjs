@@ -172,6 +172,41 @@ describe("ZayUI Phase 1 Primitives", () => {
     });
   });
 
+  describe("Input password visibility toggle", () => {
+    it("toggles between password and text with accessible button state", async () => {
+      const user = userEvent.setup();
+
+      render(<Input type="password" aria-label="Password" defaultValue="secret123" />);
+
+      const input = screen.getByLabelText("Password");
+      expect(input).toHaveAttribute("type", "password");
+
+      const toggle = screen.getByRole("button", { name: "Show password" });
+      expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+      await user.click(toggle);
+      expect(input).toHaveAttribute("type", "text");
+      expect(screen.getByRole("button", { name: "Hide password" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+
+      await user.click(screen.getByRole("button", { name: "Hide password" }));
+      expect(input).toHaveAttribute("type", "password");
+    });
+
+    it("omits the toggle button when showPasswordToggle is false or type is not password", () => {
+      render(
+        <div>
+          <Input type="password" showPasswordToggle={false} aria-label="Hidden toggle" />
+          <Input type="text" aria-label="Plain text" />
+        </div>,
+      );
+
+      expect(screen.queryByRole("button", { name: "Show password" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("Badge, Skeleton & Spinner", () => {
     it("renders accessible Spinner status and Badge variants", () => {
       render(

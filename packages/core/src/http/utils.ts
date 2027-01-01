@@ -252,6 +252,26 @@ export function applyPagination<T>(
   };
 }
 
+/**
+ * Unwraps a `WorkflowExecutionError` into a clean HTTP error without exposing the
+ * internal `Workflow "<name>" failed at step "<step>":` wrapper prefix to end users.
+ */
+export function toWorkflowHttpError(
+  err: WorkflowExecutionError,
+  fallbackCode: string,
+): ZayHttpError {
+  if (err.causeError instanceof ZayHttpError) {
+    return err.causeError;
+  }
+
+  const message =
+    err.causeError instanceof Error && err.causeError.message.trim().length > 0
+      ? err.causeError.message
+      : err.message;
+
+  return new ZayHttpError(400, fallbackCode, message);
+}
+
 export function handleKernelError(err: Error, c: Context): Response {
   const requestId = extractRequestId(c);
 

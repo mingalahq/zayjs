@@ -8,7 +8,7 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { parseJsonBody, toWorkflowHttpError, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { OrderAdminRouteDeps } from "./admin-routes.js";
@@ -158,7 +158,7 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
       });
     } catch (err) {
       if (err instanceof WorkflowExecutionError) {
-        throw new ZayHttpError(400, "FULFILLMENT_FAILED", err.message);
+        throw toWorkflowHttpError(err, "FULFILLMENT_FAILED");
       }
 
       throw err;
@@ -194,6 +194,14 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
           );
         }
       } catch (err) {
+        if (err instanceof WorkflowExecutionError) {
+          throw toWorkflowHttpError(err, "INVALID_FULFILLMENT_STATE");
+        }
+
+        if (err instanceof ZayHttpError) {
+          throw err;
+        }
+
         throw new ZayHttpError(
           400,
           "INVALID_FULFILLMENT_STATE",
@@ -243,6 +251,14 @@ export function createOrderFulfillmentAdminRouter(deps: OrderAdminRouteDeps): Ho
       try {
         fulfillment = await deps.fulfillmentService.markDelivered(fulfillmentId, orderId);
       } catch (err) {
+        if (err instanceof WorkflowExecutionError) {
+          throw toWorkflowHttpError(err, "INVALID_FULFILLMENT_STATE");
+        }
+
+        if (err instanceof ZayHttpError) {
+          throw err;
+        }
+
         throw new ZayHttpError(
           400,
           "INVALID_FULFILLMENT_STATE",

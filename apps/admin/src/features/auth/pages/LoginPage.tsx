@@ -8,14 +8,6 @@ import { useAuth } from "../context/AuthProvider";
 import { useLoginSubmit } from "../hooks/useAuthMutations";
 import { type SignUpFormValues, signInSchema, signUpSchema } from "../schemas/auth.schema";
 
-function getSubmitButtonLabel(isSubmitting: boolean, isInitialSetup: boolean): string {
-  if (isSubmitting) {
-    return isInitialSetup ? "Creating account..." : "Signing in...";
-  }
-
-  return isInitialSetup ? "Create Super Admin & Continue" : "Sign In";
-}
-
 export function LoginPage() {
   const { hasAdmin } = useAuth();
   const [searchParams] = useSearchParams();
@@ -36,6 +28,10 @@ export function LoginPage() {
       password: isDemoLogin && !isInitialSetup ? "12345678" : "",
     },
   });
+
+  const idleLabel = isInitialSetup ? "Create Super Admin & Continue" : "Sign In";
+  const submittingLabel = isInitialSetup ? "Creating account..." : "Signing in...";
+  const submitLabel = isSubmitting ? submittingLabel : idleLabel;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
@@ -86,7 +82,7 @@ export function LoginPage() {
             />
           </Field>
           <Button type="submit" disabled={isSubmitting} className="w-full">
-            {getSubmitButtonLabel(isSubmitting, isInitialSetup)}
+            {submitLabel}
           </Button>
         </form>
 

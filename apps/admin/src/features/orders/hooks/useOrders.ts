@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { type DraftOrdersListParams, type OrdersListParams, ordersApi } from "../api/orders.api";
@@ -77,6 +77,7 @@ export function useRefundReasons(enabled: boolean) {
 }
 
 export function useOrderActions(id: string) {
+  const queryClient = useQueryClient();
   const orderKeys = [
     queryKeys.orders.detail(id),
     queryKeys.orders.events(id),
@@ -109,6 +110,11 @@ export function useOrderActions(id: string) {
         items: payload.items,
       }),
     invalidateKeys: orderAndInventoryKeys,
+    onError: () => {
+      for (const queryKey of orderKeys) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
     successMessage: "Shipment created successfully.",
     errorMessage: "Unable to create shipment.",
   });

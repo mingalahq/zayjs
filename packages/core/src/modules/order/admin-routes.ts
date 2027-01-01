@@ -13,7 +13,13 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseDateRangeQuery, parseJsonBody, parsePagination, ZayHttpError } from "#http/utils";
+import {
+  parseDateRangeQuery,
+  parseJsonBody,
+  parsePagination,
+  toWorkflowHttpError,
+  ZayHttpError,
+} from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
 import type { InventoryService } from "#modules/inventory/inventory-service";
@@ -308,7 +314,7 @@ export function createOrderAdminRouter(deps: OrderAdminRouteDeps): Hono<ZayHonoE
       });
     } catch (err) {
       if (err instanceof WorkflowExecutionError) {
-        throw new ZayHttpError(400, "REFUND_FAILED", err.message);
+        throw toWorkflowHttpError(err, "REFUND_FAILED");
       }
 
       throw err;

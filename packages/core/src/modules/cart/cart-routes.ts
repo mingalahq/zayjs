@@ -249,10 +249,15 @@ export function createCartStoreRouter(deps: CartStoreRouteDeps): Hono<ZayHonoEnv
           });
         }
 
+        const causeMessage =
+          err.causeError instanceof Error && err.causeError.message.trim().length > 0
+            ? err.causeError.message
+            : err.message;
+
         return respond.error(c, {
           status: 400,
           code: "CHECKOUT_FAILED",
-          message: err.message,
+          message: causeMessage,
           details: {
             failedStep: err.failedStep,
             compensations: err.compensations,

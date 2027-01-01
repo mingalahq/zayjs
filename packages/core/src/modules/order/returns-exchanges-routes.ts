@@ -11,7 +11,7 @@ import {
   WorkflowExecutionError,
 } from "@zay/types";
 import { Hono } from "hono";
-import { parseJsonBody, ZayHttpError } from "#http/utils";
+import { parseJsonBody, toWorkflowHttpError, ZayHttpError } from "#http/utils";
 import { logNonCriticalError } from "#kernel/logger";
 import type { ZayCoreWorkflows } from "#kernel/types";
 import type { FulfillmentService } from "#modules/fulfillment/fulfillment-service";
@@ -296,7 +296,7 @@ export function createOrderAdvancedRouter(deps: {
       return respond.created(c, { exchange: res.output });
     } catch (err) {
       if (err instanceof WorkflowExecutionError) {
-        throw new ZayHttpError(400, "EXCHANGE_FAILED", err.message);
+        throw toWorkflowHttpError(err, "EXCHANGE_FAILED");
       }
 
       throw err;
@@ -394,7 +394,7 @@ export function createOrderAdvancedRouter(deps: {
       return respond.created(c, { claim: res.output });
     } catch (err) {
       if (err instanceof WorkflowExecutionError) {
-        throw new ZayHttpError(400, "CLAIM_FAILED", err.message);
+        throw toWorkflowHttpError(err, "CLAIM_FAILED");
       }
 
       throw err;
