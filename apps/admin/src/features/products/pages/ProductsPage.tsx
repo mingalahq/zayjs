@@ -204,7 +204,7 @@ export function ProductsPage() {
         actions={
           <Button disabled={!canWrite} onClick={createDrawer.open}>
             <Plus className="h-4 w-4" />
-            Create Product
+            Create
           </Button>
         }
       />

@@ -193,7 +193,7 @@ export function ShippingSettingsPage() {
             <PermissionGate permission="settings:manage">
               <Button onClick={() => overlay.open({ type: "create-set" })}>
                 <Plus className="h-4 w-4" />
-                New Fulfillment Set
+                Create
               </Button>
             </PermissionGate>
           }
@@ -376,7 +376,7 @@ export function ShippingSettingsPage() {
           <PermissionGate permission="settings:manage">
             <Button onClick={() => overlay.open({ type: "create-set" })}>
               <Plus className="h-4 w-4" />
-              New Fulfillment Set
+              Create
             </Button>
           </PermissionGate>
         }

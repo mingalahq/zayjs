@@ -287,7 +287,7 @@ export function DraftOrdersPage() {
                 size="sm"
                 variant="secondary"
               >
-                View Order
+                View
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             );
@@ -314,7 +314,7 @@ export function DraftOrdersPage() {
               }}
             >
               <Plus className="h-4 w-4" />
-              Create Draft Order
+              Create
             </Button>
           </PermissionGate>
         }
@@ -355,7 +355,7 @@ export function DraftOrdersPage() {
               Cancel
             </Button>
             <Button type="submit" form="draft-order-form" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create Draft"}
+              {createMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

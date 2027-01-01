@@ -218,7 +218,7 @@ export function LocationsSettingsPage() {
           <PermissionGate permission="inventory:write">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Add Location
+              Create
             </Button>
           </PermissionGate>
         }
@@ -251,7 +251,7 @@ export function LocationsSettingsPage() {
               Cancel
             </Button>
             <Button type="submit" form="location-form" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Saving..." : "Create Location"}
+              {createMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

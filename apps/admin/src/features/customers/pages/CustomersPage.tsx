@@ -203,7 +203,7 @@ export function CustomersPage() {
             <PermissionGate permission="customers:write">
               <Button onClick={createDrawer.open}>
                 <Plus className="h-4 w-4" />
-                Create Customer
+                Create
               </Button>
             </PermissionGate>
           </div>
@@ -246,7 +246,7 @@ export function CustomersPage() {
               Cancel
             </Button>
             <Button type="submit" form="create-customer-form" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create Customer"}
+              {createMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

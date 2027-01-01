@@ -127,7 +127,7 @@ export function CampaignsPage() {
           <PermissionGate permission="products:write">
             <Button onClick={createDrawer.open}>
               <Plus className="h-4 w-4" />
-              Create Campaign
+              Create
             </Button>
           </PermissionGate>
         }
@@ -161,7 +161,7 @@ export function CampaignsPage() {
               Cancel
             </Button>
             <Button type="submit" form="campaign-form" disabled={createMutation.isPending}>
-              Create Campaign
+              {createMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

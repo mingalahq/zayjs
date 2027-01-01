@@ -219,7 +219,7 @@ export function TaxSettingsPage() {
           <PermissionGate permission="settings:manage">
             <Button onClick={() => overlay.open({ type: "create-region" })}>
               <Plus className="h-4 w-4" />
-              Add Tax Region
+              Create
             </Button>
           </PermissionGate>
         }

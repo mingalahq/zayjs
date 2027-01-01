@@ -219,7 +219,7 @@ export function RolesSettingsPage() {
           <PermissionGate permission="settings:manage">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Create Custom Role
+              Create
             </Button>
           </PermissionGate>
         }
@@ -270,7 +270,7 @@ export function RolesSettingsPage() {
                 Cancel
               </Button>
               <Button type="submit" form="role-form" disabled={saveMutation.isPending}>
-                {saveMutation.isPending ? "Saving..." : "Save Role"}
+                {saveMutation.isPending ? "Saving..." : "Save"}
               </Button>
             </>
           )

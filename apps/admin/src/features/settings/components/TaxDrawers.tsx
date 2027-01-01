@@ -45,7 +45,7 @@ export function TaxDrawers({
               Cancel
             </Button>
             <Button type="submit" form="tax-region-form" disabled={isCreatingRegion}>
-              {isCreatingRegion ? "Creating..." : "Create Region"}
+              {isCreatingRegion ? "Saving..." : "Save"}
             </Button>
           </>
         }

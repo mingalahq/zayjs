@@ -274,7 +274,7 @@ export function ApiKeysSettingsPage() {
           <PermissionGate permission="settings:manage">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Create API Key
+              Create
             </Button>
           </PermissionGate>
         }
@@ -314,7 +314,7 @@ export function ApiKeysSettingsPage() {
               Cancel
             </Button>
             <Button type="submit" form="api-key-form" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Generating..." : "Generate Key"}
+              {createMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

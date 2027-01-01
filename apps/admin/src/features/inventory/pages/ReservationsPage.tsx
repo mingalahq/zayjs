@@ -197,7 +197,7 @@ export function ReservationsPage() {
           <PermissionGate permission="inventory:write">
             <Button onClick={createDrawer.open}>
               <Plus className="h-4 w-4" />
-              Create Reservation
+              Create
             </Button>
           </PermissionGate>
         }
@@ -230,7 +230,7 @@ export function ReservationsPage() {
               Cancel
             </Button>
             <Button type="submit" form="reservation-form" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Reserving..." : "Reserve Stock"}
+              {createMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

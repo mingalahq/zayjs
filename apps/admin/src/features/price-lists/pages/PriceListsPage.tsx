@@ -191,7 +191,7 @@ export function PriceListsPage() {
           <PermissionGate permission="products:write">
             <Button onClick={createDrawer.open}>
               <Plus className="h-4 w-4" />
-              Create Price List
+              Create
             </Button>
           </PermissionGate>
         }
@@ -233,7 +233,7 @@ export function PriceListsPage() {
               Cancel
             </Button>
             <Button type="submit" form="create-pricelist-form" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create Price List"}
+              {createMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

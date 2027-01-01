@@ -14,7 +14,6 @@ import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
-import { getSaveButtonLabel } from "@/shared/lib/button-label";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { usePromotionMutations, usePromotionsList } from "../hooks/usePromotions";
 import { type PromotionFormValues, promotionFormSchema } from "../schemas/promotion-schema";
@@ -236,7 +235,7 @@ export function PromotionsPage() {
           <PermissionGate permission="products:write">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Create Promotion
+              Create
             </Button>
           </PermissionGate>
         }
@@ -277,7 +276,7 @@ export function PromotionsPage() {
               Cancel
             </Button>
             <Button type="submit" form="promotion-form" disabled={saveMutation.isPending}>
-              {getSaveButtonLabel(saveMutation.isPending, Boolean(editing))}
+              {saveMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

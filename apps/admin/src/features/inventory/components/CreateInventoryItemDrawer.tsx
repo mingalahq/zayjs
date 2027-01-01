@@ -90,7 +90,7 @@ export function CreateInventoryItemDrawer({
             Cancel
           </Button>
           <Button type="submit" form="create-inv-item-form" disabled={isPending}>
-            {isPending ? "Creating..." : "Create Item"}
+            {isPending ? "Saving..." : "Save"}
           </Button>
         </>
       }

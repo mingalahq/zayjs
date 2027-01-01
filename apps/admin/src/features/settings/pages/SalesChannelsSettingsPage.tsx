@@ -244,7 +244,7 @@ export function SalesChannelsSettingsPage() {
           <PermissionGate permission="products:write">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Create Channel
+              Create
             </Button>
           </PermissionGate>
         }
@@ -277,7 +277,7 @@ export function SalesChannelsSettingsPage() {
               Cancel
             </Button>
             <Button type="submit" form="sales-channel-form" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create Channel"}
+              {createMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

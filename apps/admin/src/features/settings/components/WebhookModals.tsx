@@ -42,7 +42,7 @@ export function WebhookModals({
               Cancel
             </Button>
             <Button type="submit" form="webhook-form" disabled={isCreating}>
-              {isCreating ? "Creating..." : "Create Webhook"}
+              {isCreating ? "Saving..." : "Save"}
             </Button>
           </>
         }

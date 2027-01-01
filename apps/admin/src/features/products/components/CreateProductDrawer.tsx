@@ -123,7 +123,7 @@ export function CreateProductDrawer({
             <Button onClick={() => void handleNextStep()}>Continue</Button>
           ) : (
             <Button type="submit" form="create-product-form" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Publishing..." : "Create Product"}
+              {createMutation.isPending ? "Saving..." : "Save"}
             </Button>
           )}
         </>

@@ -256,7 +256,7 @@ export function WebhooksSettingsPage() {
           <PermissionGate permission="settings:manage">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Add Webhook
+              Create
             </Button>
           </PermissionGate>
         }

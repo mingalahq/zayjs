@@ -342,7 +342,7 @@ export function InventoryPage() {
             <PermissionGate permission="inventory:write">
               <Button onClick={() => overlay.open({ type: "create" })}>
                 <Plus className="h-4 w-4" />
-                Add Inventory Item
+                Create
               </Button>
             </PermissionGate>
           </div>
@@ -395,7 +395,7 @@ export function InventoryPage() {
               Cancel
             </Button>
             <Button type="submit" form="stock-level-form" disabled={upsertLevelMutation.isPending}>
-              {upsertLevelMutation.isPending ? "Saving..." : "Save Stock Level"}
+              {upsertLevelMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

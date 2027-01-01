@@ -93,7 +93,7 @@ export function EditProductDrawer({
             Cancel
           </Button>
           <Button type="submit" form="edit-product-form" disabled={isPending}>
-            {isPending ? "Saving..." : "Save Changes"}
+            {isPending ? "Saving..." : "Save"}
           </Button>
         </>
       }
@@ -197,7 +197,7 @@ export function AddVariantDrawer({
             Cancel
           </Button>
           <Button type="submit" form="add-variant-form" disabled={isPending}>
-            {isPending ? "Creating..." : "Create Variant"}
+            {isPending ? "Saving..." : "Save"}
           </Button>
         </>
       }
@@ -299,7 +299,7 @@ export function VariantPricesDrawer({
             Cancel
           </Button>
           <Button type="submit" form="variant-prices-form" disabled={isPending}>
-            {isPending ? "Saving..." : "Save Prices"}
+            {isPending ? "Saving..." : "Save"}
           </Button>
         </>
       }

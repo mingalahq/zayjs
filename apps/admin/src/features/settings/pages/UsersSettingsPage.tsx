@@ -389,7 +389,7 @@ export function UsersSettingsPage() {
               Cancel
             </Button>
             <Button type="submit" form="invite-form" disabled={createInviteMutation.isPending}>
-              {createInviteMutation.isPending ? "Creating..." : "Create Invite"}
+              {createInviteMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

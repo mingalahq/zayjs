@@ -111,7 +111,7 @@ export function CustomerGroupsPage() {
           <PermissionGate permission="customers:write">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Create Group
+              Create
             </Button>
           </PermissionGate>
         }
@@ -144,7 +144,7 @@ export function CustomerGroupsPage() {
               Cancel
             </Button>
             <Button type="submit" form="create-group-form" disabled={createGroupMutation.isPending}>
-              {createGroupMutation.isPending ? "Creating..." : "Create Group"}
+              {createGroupMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

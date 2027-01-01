@@ -53,7 +53,7 @@ export function ShippingDrawers({
               Cancel
             </Button>
             <Button type="submit" form="fulfillment-set-form" disabled={isCreatingSet}>
-              Create Set
+              {isCreatingSet ? "Saving..." : "Save"}
             </Button>
           </>
         }
@@ -114,7 +114,7 @@ export function ShippingDrawers({
               Cancel
             </Button>
             <Button type="submit" form="zone-form" disabled={isCreatingZone}>
-              Add Zone
+              {isCreatingZone ? "Saving..." : "Save"}
             </Button>
           </>
         }
@@ -154,7 +154,7 @@ export function ShippingDrawers({
               Cancel
             </Button>
             <Button type="submit" form="option-form" disabled={isCreatingOption}>
-              Create Option
+              {isCreatingOption ? "Saving..." : "Save"}
             </Button>
           </>
         }

@@ -10,7 +10,6 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
-import { getSaveButtonLabel } from "@/shared/lib/button-label";
 import { useCollectionMutations, useCollectionsList } from "../hooks/useProducts";
 import { type CollectionFormValues, collectionFormSchema } from "../schemas/product-schema";
 
@@ -137,7 +136,7 @@ export function CollectionsPage() {
           <PermissionGate permission="products:write">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Create Collection
+              Create
             </Button>
           </PermissionGate>
         }
@@ -174,7 +173,7 @@ export function CollectionsPage() {
               Cancel
             </Button>
             <Button type="submit" form="collection-form" disabled={saveMutation.isPending}>
-              {getSaveButtonLabel(saveMutation.isPending, Boolean(editing))}
+              {saveMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

@@ -26,14 +26,6 @@ function buildRegionCountries(iso2Codes: string[]) {
     });
 }
 
-function getRegionSubmitLabel(isPending: boolean, isEditing: boolean): string {
-  if (isPending) {
-    return "Saving...";
-  }
-
-  return isEditing ? "Save Region" : "Create Region";
-}
-
 type RegionOverlay = { type: "create" } | { type: "edit"; region: RegionDTO };
 
 export function RegionsSettingsPage() {
@@ -194,7 +186,7 @@ export function RegionsSettingsPage() {
           <PermissionGate permission="settings:manage">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Create Region
+              Create
             </Button>
           </PermissionGate>
         }
@@ -227,7 +219,7 @@ export function RegionsSettingsPage() {
               Cancel
             </Button>
             <Button type="submit" form="region-form" disabled={saveMutation.isPending}>
-              {getRegionSubmitLabel(saveMutation.isPending, Boolean(editing))}
+              {saveMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

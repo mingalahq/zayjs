@@ -509,7 +509,7 @@ export function CustomerDetailPage() {
               Cancel
             </Button>
             <Button type="submit" form="edit-customer-form" disabled={updateMutation.isPending}>
-              {updateMutation.isPending ? "Saving..." : "Save Changes"}
+              {updateMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }
@@ -545,7 +545,7 @@ export function CustomerDetailPage() {
               Cancel
             </Button>
             <Button type="submit" form="add-address-form" disabled={addAddressMutation.isPending}>
-              {addAddressMutation.isPending ? "Adding..." : "Save Address"}
+              {addAddressMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }

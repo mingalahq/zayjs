@@ -24,7 +24,6 @@ import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
-import { getSaveButtonLabel } from "@/shared/lib/button-label";
 import { useCategoriesList, useCategoryMutations } from "../hooks/useProducts";
 import { type CategoryFormValues, categoryFormSchema } from "../schemas/product-schema";
 
@@ -193,7 +192,7 @@ export function CategoriesPage() {
           <PermissionGate permission="products:write">
             <Button onClick={() => overlay.open({ type: "create" })}>
               <Plus className="h-4 w-4" />
-              Create Category
+              Create
             </Button>
           </PermissionGate>
         }
@@ -230,7 +229,7 @@ export function CategoriesPage() {
               Cancel
             </Button>
             <Button type="submit" form="category-form" disabled={saveMutation.isPending}>
-              {getSaveButtonLabel(saveMutation.isPending, Boolean(editing))}
+              {saveMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </>
         }
