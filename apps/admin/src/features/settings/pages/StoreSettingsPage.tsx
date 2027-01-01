@@ -1,13 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconBuildingStore as Store } from "@tabler/icons-react";
+import { IconMoon as Moon, IconBuildingStore as Store } from "@tabler/icons-react";
 import { PermissionGate, PluginSlot } from "@zay/admin-sdk";
-import { Button, Card, Field, IconBox, Input, PageHeader, Select, Skeleton } from "@zay/ui";
+import { Button, Card, Field, IconBox, Input, PageHeader, Select, Skeleton, Switch } from "@zay/ui";
 import { DEFAULT_CURRENCY_CODE, DEFAULT_CURRENCY_CODES } from "@zay/utils";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { CurrencyChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { QueryErrorState, SectionTableLoading } from "@/shared/components/QueryState";
+import { useTheme } from "@/shared/hooks/useTheme";
 import {
   useRegionsList,
   useSalesChannelsList,
@@ -18,6 +19,7 @@ import {
 import { type StoreFormValues, storeFormSchema } from "../schemas/settings-schema";
 
 export function StoreSettingsPage() {
+  const { isDark, setTheme } = useTheme();
   const storeQuery = useStoreSettings();
   const regionsQuery = useRegionsList();
   const channelsQuery = useSalesChannelsList();
@@ -260,6 +262,27 @@ export function StoreSettingsPage() {
           )}
         </Card>
       )}
+
+      <Card className="max-w-2xl">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <IconBox tone="primary" size="md">
+              <Moon className="h-4 w-4" />
+            </IconBox>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Appearance</h2>
+              <p className="text-xs text-slate-500">
+                Switch between light and dark theme for the Admin Console.
+              </p>
+            </div>
+          </div>
+          <Switch
+            aria-label="Toggle dark mode"
+            checked={isDark}
+            onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+          />
+        </div>
+      </Card>
 
       {storeQuery.isLoading ? (
         <SectionTableLoading />

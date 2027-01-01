@@ -2,7 +2,9 @@
 
 import {
   IconMenu as Menu,
+  IconMoon as Moon,
   IconShoppingBag as ShoppingBag,
+  IconSun as Sun,
   IconUser as User,
   IconX as X,
 } from "@tabler/icons-react";
@@ -13,6 +15,28 @@ import { useState } from "react";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { ROUTES } from "@/shared/constants/routes";
+import { useTheme } from "@/shared/hooks/useTheme";
+
+function ThemeToggleButton() {
+  const { isDark, mounted, toggleTheme } = useTheme();
+  const showSun = mounted && isDark;
+
+  return (
+    <IconButton
+      variant="ghost"
+      size="md"
+      aria-label={showSun ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={toggleTheme}
+      className="rounded-full"
+    >
+      {showSun ? (
+        <Sun className="h-4 w-4" aria-hidden="true" />
+      ) : (
+        <Moon className="h-4 w-4" aria-hidden="true" />
+      )}
+    </IconButton>
+  );
+}
 
 export function StorefrontHeader({ storeName }: { storeName: string }) {
   const pathname = usePathname();
@@ -54,17 +78,6 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
               }
             >
               Shop
-            </Link>
-            <Link
-              href={ROUTES.checkout}
-              aria-current={isCheckout ? "page" : undefined}
-              className={
-                isCheckout
-                  ? "text-neutral-950 transition"
-                  : "text-neutral-500 transition hover:text-neutral-950"
-              }
-            >
-              Checkout
             </Link>
             <Link
               href={ROUTES.trackOrder}
@@ -133,6 +146,8 @@ export function StorefrontHeader({ storeName }: { storeName: string }) {
               {itemCount}
             </span>
           </button>
+
+          <ThemeToggleButton />
         </div>
       </div>
 

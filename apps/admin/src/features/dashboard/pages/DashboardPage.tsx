@@ -99,7 +99,7 @@ function RecentOrdersBody({
         <Link
           key={order.id}
           to={ROUTES.orderDetail(order.id)}
-          className="flex flex-col gap-2 py-3 text-sm transition hover:bg-slate-50/60 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          className="-mx-3 flex flex-col gap-2 rounded-lg px-3 py-3 text-sm transition hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
         >
           <div className="min-w-0">
             <p className="truncate font-medium text-slate-900">

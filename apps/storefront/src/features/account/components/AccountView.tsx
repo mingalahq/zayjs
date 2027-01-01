@@ -45,7 +45,7 @@ export function AccountView() {
 
   if (sessionQuery.isLoading) {
     return (
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <Card className="space-y-4">
           <Skeleton className="h-7 w-48" />
           <Skeleton className="h-24 w-full" />
@@ -56,7 +56,7 @@ export function AccountView() {
 
   if (sessionQuery.isError) {
     return (
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <QueryErrorState
           title="Unable to load your account"
           error={sessionQuery.error}
@@ -80,7 +80,7 @@ export function AccountView() {
   );
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200/70 pb-6">
         <div className="flex min-w-0 items-center gap-3.5">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-neutral-950 text-white">

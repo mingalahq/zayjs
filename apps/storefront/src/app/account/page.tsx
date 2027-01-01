@@ -14,7 +14,7 @@ export default function AccountPage() {
   return (
     <>
       <ZayBreadcrumbs
-        className="mx-auto max-w-5xl px-4 pt-4 sm:px-6"
+        className="mx-auto max-w-6xl px-4 pt-4 sm:px-6"
         items={[{ label: "Shop", href: ROUTES.catalog }, { label: "Account" }]}
       />
       <AccountView />

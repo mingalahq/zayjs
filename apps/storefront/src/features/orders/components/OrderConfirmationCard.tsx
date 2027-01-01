@@ -52,7 +52,7 @@ export function OrderConfirmationCard({ order }: { order: OrderDTO }) {
   const totalItemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-12">
       <ZayBreadcrumbs
         className="mb-6"
         items={[

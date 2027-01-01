@@ -297,7 +297,11 @@ export function CheckoutView() {
   if (isLoading) {
     return (
       <main className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-12 sm:pt-4">
-        <div className="grid gap-10 lg:grid-cols-12">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <Skeleton className="h-8 w-36" />
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <div className="mt-6 grid items-start gap-6 sm:mt-8 lg:grid-cols-12 lg:gap-10">
           <Card className="space-y-4 lg:col-span-7">
             <Skeleton className="h-6 w-48" />
             <Skeleton className="h-10 w-full" />

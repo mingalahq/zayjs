@@ -14,6 +14,8 @@ const inter = Inter({
   display: "swap",
 });
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("zay_storefront_theme");if(t==="dark"){document.documentElement.classList.add("dark");document.documentElement.setAttribute("data-theme","dark");document.documentElement.style.colorScheme="dark";}}catch(e){}})();`;
+
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,7 +33,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const ctx = await resolveStoreContext();
 
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline pre-paint theme bootstrap */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body
         suppressHydrationWarning
         className="flex min-h-screen flex-col bg-white text-neutral-950 antialiased selection:bg-neutral-900 selection:text-white"
