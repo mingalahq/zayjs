@@ -8,12 +8,12 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { formatDateTime } from "@/shared/lib/format";
 
 interface AuditLogSectionProps {
+  enabled?: boolean;
   resourceType: AuditResourceType;
   resourceId?: string;
   title?: string;
   emptyMessage?: string;
   pageSize?: number;
-  enabled?: boolean;
 }
 
 const ACTION_LABELS: Record<string, string> = {
@@ -68,7 +68,7 @@ function stableArrayEntries(items: unknown[]): Array<{ key: string; item: unknow
   });
 }
 
-function AuditValueView({ value, strike = false }: { value: unknown; strike?: boolean }) {
+function AuditValueView({ strike = false, value }: { strike?: boolean; value: unknown }) {
   const textClass = strike ? "text-slate-500 line-through" : "font-medium text-slate-900";
 
   if (value === null || value === undefined || typeof value !== "object") {
@@ -208,12 +208,12 @@ export function AuditLogDiffContent({ log }: { log: AuditLogDTO }) {
 }
 
 export function AuditLogSection({
+  enabled = true,
   resourceType,
   resourceId,
   title = "Change History",
   emptyMessage = "No changes recorded yet.",
   pageSize = 10,
-  enabled = true,
 }: AuditLogSectionProps) {
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");

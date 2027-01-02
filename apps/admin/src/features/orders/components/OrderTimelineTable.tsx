@@ -35,16 +35,16 @@ export function OrderEventIcon({ type }: { type: OrderEventType }) {
 }
 
 export function OrderTimelineTable({
-  events,
   isLoading,
   canWrite,
   isAddingNote,
+  events,
   onAddNote,
 }: {
-  events: OrderEventDTO[];
   isLoading: boolean;
   canWrite: boolean;
   isAddingNote: boolean;
+  events: OrderEventDTO[];
   onAddNote: (message: string) => Promise<void>;
 }) {
   const form = useForm<OrderNoteFormValues>({
@@ -90,7 +90,7 @@ export function OrderTimelineTable({
   );
 }
 
-function OrderEventsTable({ events, isLoading }: { events: OrderEventDTO[]; isLoading: boolean }) {
+function OrderEventsTable({ isLoading, events }: { isLoading: boolean; events: OrderEventDTO[] }) {
   if (isLoading) {
     return (
       <div className="space-y-3">

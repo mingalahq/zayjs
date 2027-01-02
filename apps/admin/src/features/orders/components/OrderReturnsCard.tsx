@@ -4,12 +4,12 @@ import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatMinorAmount } from "@/shared/lib/format";
 
 interface OrderReturnsCardProps {
-  order: OrderDTO;
   canWrite: boolean;
   canCreateReturn: boolean;
-  remainingRefundable: number;
   isReceiving: boolean;
   isCanceling: boolean;
+  remainingRefundable: number;
+  order: OrderDTO;
   onCreateReturn: () => void;
   onOpenReceiveReturn: (orderReturn: OrderReturnDTO) => void;
   onRequestCancelReturn: (returnId: string) => void;
@@ -17,12 +17,12 @@ interface OrderReturnsCardProps {
 }
 
 export function OrderReturnsCard({
-  order,
   canWrite,
   canCreateReturn,
-  remainingRefundable,
   isReceiving,
   isCanceling,
+  remainingRefundable,
+  order,
   onCreateReturn,
   onOpenReceiveReturn,
   onRequestCancelReturn,

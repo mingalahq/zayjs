@@ -8,9 +8,9 @@ import { formatPersonName } from "@/shared/lib/format";
 import { useCustomersList } from "../hooks/useCustomers";
 
 interface AssignCustomerDrawerProps {
+  isPending: boolean;
   group: CustomerGroupDTO | null;
   onClose: () => void;
-  isPending: boolean;
   onAssign: (groupId: string, customerId: string) => Promise<void>;
 }
 
@@ -23,9 +23,9 @@ export function AssignCustomerDrawer(props: AssignCustomerDrawerProps) {
 }
 
 function AssignCustomerDrawerContent({
+  isPending,
   group,
   onClose,
-  isPending,
   onAssign,
 }: Omit<AssignCustomerDrawerProps, "group"> & { group: CustomerGroupDTO }) {
   const [selectedCustomer, setSelectedCustomer] = useState<ComboboxOption | null>(null);

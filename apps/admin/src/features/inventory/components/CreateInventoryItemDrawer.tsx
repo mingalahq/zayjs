@@ -12,9 +12,9 @@ import {
 
 interface CreateInventoryItemDrawerProps {
   open: boolean;
-  onClose: () => void;
-  existingSkus: Set<string>;
   isPending: boolean;
+  existingSkus: Set<string>;
+  onClose: () => void;
   onSubmit: (values: CreateInventoryItemFormValues) => Promise<void>;
 }
 
@@ -28,9 +28,9 @@ export function CreateInventoryItemDrawer(props: CreateInventoryItemDrawerProps)
 
 function CreateInventoryItemDrawerContent({
   open,
-  onClose,
-  existingSkus,
   isPending,
+  existingSkus,
+  onClose,
   onSubmit,
 }: CreateInventoryItemDrawerProps) {
   const [variantSearch, setVariantSearch] = useState("");

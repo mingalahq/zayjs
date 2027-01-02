@@ -3,11 +3,11 @@ import { cn } from "#utils";
 import { normalizeHours, padTwoDigits } from "./date-value.js";
 
 export interface TimeControlsProps {
+  className?: string;
   /** 24-hour clock hours (0-23). */
   hours: number;
   minutes: number;
   onChange: (hours: number, minutes: number) => void;
-  className?: string;
 }
 
 const HOURS_12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
@@ -18,7 +18,7 @@ const SELECT_CLASSES =
   "h-7 cursor-pointer rounded-lg bg-surface-muted px-1.5 text-xs font-medium tabular-nums text-fg outline-none focus:ring-2 focus:ring-ring";
 
 /** Hour, minute, and AM/PM controls used by `datetime` mode. */
-export function TimeControls({ hours, minutes, onChange, className }: TimeControlsProps) {
+export function TimeControls({ className, hours, minutes, onChange }: TimeControlsProps) {
   const isPm = hours >= 12;
   const displayHour12 = hours % 12 === 0 ? 12 : hours % 12;
 

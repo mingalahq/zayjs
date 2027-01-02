@@ -9,8 +9,8 @@ import {
 } from "../input/input.js";
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
-  size?: ControlSize;
   invalid?: boolean;
+  size?: ControlSize;
 }
 
 const SIZE_CLASSES: Record<ControlSize, string> = {
@@ -20,7 +20,7 @@ const SIZE_CLASSES: Record<ControlSize, string> = {
 };
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-  { className, size = "md", invalid, "aria-invalid": ariaInvalid, ...props },
+  { invalid, className, size = "md", "aria-invalid": ariaInvalid, ...props },
   ref,
 ) {
   const isInvalid = Boolean(invalid || ariaInvalid === true || ariaInvalid === "true");

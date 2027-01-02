@@ -3,37 +3,37 @@ import { IconMinus as Minus, IconPlus as Plus } from "@tabler/icons-react";
 import { cn } from "#utils";
 
 export interface NumberInputProps {
-  id?: string;
-  name?: string;
-  value?: number | null;
-  defaultValue?: number;
-  onValueChange?: (value: number | null) => void;
-  min?: number;
-  max?: number;
-  step?: number;
   disabled?: boolean;
   required?: boolean;
   invalid?: boolean;
+  id?: string;
+  name?: string;
   placeholder?: string;
   "aria-label"?: string;
   className?: string;
+  value?: number | null;
+  defaultValue?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  onValueChange?: (value: number | null) => void;
 }
 
 export function NumberInput({
-  id,
-  name,
-  value,
-  defaultValue,
-  onValueChange,
-  min,
-  max,
-  step = 1,
   disabled,
   required,
   invalid,
+  id,
+  name,
   placeholder,
   "aria-label": ariaLabel,
   className,
+  value,
+  defaultValue,
+  min,
+  max,
+  step = 1,
+  onValueChange,
 }: NumberInputProps) {
   return (
     <BaseNumberField.Root

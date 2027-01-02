@@ -6,35 +6,35 @@ import { cn } from "#utils";
 import { formatMinorUnits } from "./money.js";
 
 export interface PriceDisplayProps {
+  currencyCode: string;
+  locale?: string;
+  size?: "sm" | "md" | "lg";
+  className?: string;
   /** Minor-unit amount (e.g. `1999` for `$19.99`, `1500` for `¥1,500`). */
   amount: number;
-  currencyCode: string;
   originalAmount?: number | null;
   /**
    * Overrides the precision derived from `currencyCode`.
    * Leave unset so zero-decimal (MMK, JPY) and three-decimal (KWD) currencies format correctly.
    */
   decimalDigits?: number;
-  locale?: string;
-  size?: "sm" | "md" | "lg";
-  className?: string;
 }
 
 export interface DiscountBadgeProps {
-  /** Rounded to a whole percent. Zero, negative, and non-finite values render nothing. */
-  percentage?: number;
   label?: string;
   className?: string;
+  /** Rounded to a whole percent. Zero, negative, and non-finite values render nothing. */
+  percentage?: number;
 }
 
 export interface CurrencyInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange"> {
+  invalid?: boolean;
   /** Defaults to `$` only when `currencyCode` is unset or `USD`. */
   currencySymbol?: string;
   currencyCode?: string;
   value?: string;
   onValueChange?: (value: string) => void;
-  invalid?: boolean;
 }
 
 const PRICE_SIZE_CLASSES = {
@@ -44,13 +44,13 @@ const PRICE_SIZE_CLASSES = {
 } as const;
 
 export function PriceDisplay({
-  amount,
   currencyCode,
-  originalAmount,
-  decimalDigits,
   locale = "en-US",
   size = "md",
   className,
+  amount,
+  originalAmount,
+  decimalDigits,
 }: PriceDisplayProps) {
   const hasDiscount = typeof originalAmount === "number" && originalAmount > amount;
   const sizeClass = PRICE_SIZE_CLASSES[size];
@@ -70,7 +70,7 @@ export function PriceDisplay({
   );
 }
 
-export function DiscountBadge({ percentage, label, className }: DiscountBadgeProps) {
+export function DiscountBadge({ label, className, percentage }: DiscountBadgeProps) {
   let text = label ?? "Sale";
 
   if (label === undefined && percentage !== undefined) {
@@ -93,13 +93,13 @@ export function DiscountBadge({ percentage, label, className }: DiscountBadgePro
 export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
   function CurrencyInput(
     {
+      invalid,
       currencySymbol,
       currencyCode,
       value,
-      onValueChange,
-      invalid,
       className,
       "aria-invalid": ariaInvalid,
+      onValueChange,
       ...props
     },
     ref,

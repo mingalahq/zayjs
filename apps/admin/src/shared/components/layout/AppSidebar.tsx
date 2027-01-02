@@ -20,26 +20,26 @@ import { ROUTES } from "@/shared/constants/routes";
 import type { NavItemConfig } from "./navigation";
 
 interface AppSidebarProps {
-  appName?: string;
   collapsed?: boolean;
   isSettingsMode: boolean;
   canSettings: boolean;
+  appName?: string;
+  roleLabel: string;
   navItems: NavItemConfig[];
   user: { name?: string | null; email?: string | null } | null;
-  roleLabel: string;
   onNavigate?: () => void;
   onRequestSignOut: () => void;
 }
 
 function SidebarHeader({
-  appName,
   collapsed,
   isSettingsMode,
+  appName,
   onNavigate,
 }: {
-  appName: string;
   collapsed: boolean;
   isSettingsMode: boolean;
+  appName: string;
   onNavigate?: () => void;
 }) {
   return (
@@ -92,13 +92,13 @@ function SidebarHeader({
 }
 
 export function AppSidebar({
-  appName = APP_NAME,
   collapsed = false,
   isSettingsMode,
   canSettings,
+  appName = APP_NAME,
+  roleLabel,
   navItems,
   user,
-  roleLabel,
   onNavigate,
   onRequestSignOut,
 }: AppSidebarProps) {

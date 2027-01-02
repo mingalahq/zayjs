@@ -30,17 +30,17 @@ export const ContextMenuContent = forwardRef<HTMLDivElement, HTMLAttributes<HTML
 );
 
 export function ContextMenuItem({
-  onSelect,
   disabled,
   destructive,
   className,
   children,
+  onSelect,
 }: {
-  onSelect?: () => void;
   disabled?: boolean;
   destructive?: boolean;
   className?: string;
   children: ReactNode;
+  onSelect?: () => void;
 }) {
   return (
     <BaseContextMenu.Item

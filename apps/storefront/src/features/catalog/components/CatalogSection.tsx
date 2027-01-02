@@ -10,19 +10,19 @@ import { catalogApi } from "../api/catalog-api";
 import { ProductCard } from "./ProductCard";
 
 export function CatalogSection({
-  products: initialProducts,
-  initialCount,
-  collections,
+  offline,
   activeCurrency,
   activeRegionId,
-  offline,
+  initialCount,
+  products: initialProducts,
+  collections,
 }: {
-  products: ProductDTO[];
-  initialCount?: number;
-  collections: ProductCollectionDTO[];
+  offline: boolean;
   activeCurrency: string;
   activeRegionId?: string;
-  offline: boolean;
+  initialCount?: number;
+  products: ProductDTO[];
+  collections: ProductCollectionDTO[];
 }) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");

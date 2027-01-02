@@ -7,7 +7,7 @@ export interface SeparatorProps extends ComponentPropsWithoutRef<typeof BaseSepa
 }
 
 export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(function Separator(
-  { className, orientation = "horizontal", ...props },
+  { orientation = "horizontal", className, ...props },
   ref,
 ) {
   return (

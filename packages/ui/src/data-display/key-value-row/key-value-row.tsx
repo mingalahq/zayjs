@@ -2,14 +2,14 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "#utils";
 
 export interface KeyValueRowProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
-  label: ReactNode;
-  value: ReactNode;
   mono?: boolean;
   stackOnMobile?: boolean;
+  label: ReactNode;
+  value: ReactNode;
 }
 
 export const KeyValueRow = forwardRef<HTMLDivElement, KeyValueRowProps>(function KeyValueRow(
-  { label, value, mono = false, stackOnMobile = false, className, ...props },
+  { mono = false, stackOnMobile = false, className, label, value, ...props },
   ref,
 ) {
   return (

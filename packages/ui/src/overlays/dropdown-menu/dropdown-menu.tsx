@@ -5,8 +5,8 @@ import { cn } from "#utils";
 export interface DropdownMenuProps {
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement> {
@@ -16,15 +16,15 @@ export interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement>
 }
 
 export interface DropdownMenuItemProps {
-  onSelect?: () => void;
-  onClick?: () => void;
   disabled?: boolean;
   destructive?: boolean;
   className?: string;
   children: ReactNode;
+  onSelect?: () => void;
+  onClick?: () => void;
 }
 
-export function DropdownMenu({ open, defaultOpen, onOpenChange, children }: DropdownMenuProps) {
+export function DropdownMenu({ open, defaultOpen, children, onOpenChange }: DropdownMenuProps) {
   return (
     <BaseMenu.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {children}
@@ -64,12 +64,12 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuConten
 );
 
 export function DropdownMenuItem({
-  onSelect,
-  onClick,
   disabled,
   destructive,
   className,
   children,
+  onSelect,
+  onClick,
 }: DropdownMenuItemProps) {
   return (
     <BaseMenu.Item

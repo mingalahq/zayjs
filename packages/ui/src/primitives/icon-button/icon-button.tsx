@@ -17,7 +17,7 @@ const ICON_SIZE_CLASSES: Record<IconButtonSize, string> = {
 };
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { className, size = "md", ...props },
+  { size = "md", className, ...props },
   ref,
 ) {
   const buttonSize: ButtonSize = size === "xs" ? "sm" : size;

@@ -9,18 +9,18 @@ import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
 
 interface OrdersTabProps {
-  orders: OrderDTO[];
   isLoading: boolean;
   hasMore: boolean;
   isFetchingMore: boolean;
+  orders: OrderDTO[];
   onLoadMore: () => void;
 }
 
 export function OrdersTab({
-  orders,
   isLoading,
   hasMore,
   isFetchingMore,
+  orders,
   onLoadMore,
 }: OrdersTabProps) {
   const renderOrdersContent = () => {

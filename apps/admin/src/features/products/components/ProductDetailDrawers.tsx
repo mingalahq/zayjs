@@ -25,9 +25,9 @@ const PRODUCT_STATUS_OPTIONS = [
 
 interface EditProductDrawerProps {
   open: boolean;
-  onClose: () => void;
-  product: ProductDTO;
   isPending: boolean;
+  product: ProductDTO;
+  onClose: () => void;
   onSave: (payload: {
     title: string;
     subtitle: string | null;
@@ -47,9 +47,9 @@ export function EditProductDrawer(props: EditProductDrawerProps) {
 
 function EditProductDrawerContent({
   open,
-  onClose,
-  product,
   isPending,
+  product,
+  onClose,
   onSave,
 }: EditProductDrawerProps) {
   const {
@@ -142,8 +142,8 @@ function EditProductDrawerContent({
 
 interface AddVariantDrawerProps {
   open: boolean;
-  onClose: () => void;
   isPending: boolean;
+  onClose: () => void;
   onCreate: (payload: {
     title: string;
     sku: string | null;
@@ -159,7 +159,7 @@ export function AddVariantDrawer(props: AddVariantDrawerProps) {
   return <AddVariantDrawerContent {...props} />;
 }
 
-function AddVariantDrawerContent({ open, onClose, isPending, onCreate }: AddVariantDrawerProps) {
+function AddVariantDrawerContent({ open, isPending, onClose, onCreate }: AddVariantDrawerProps) {
   const { currencies } = useActiveCurrencies();
 
   const {
@@ -226,9 +226,9 @@ function AddVariantDrawerContent({ open, onClose, isPending, onCreate }: AddVari
 }
 
 interface VariantPricesDrawerProps {
+  isPending: boolean;
   variant: ProductVariantDTO | null;
   onClose: () => void;
-  isPending: boolean;
   onSavePrices: (
     variantId: string,
     prices: Array<{ currencyCode: string; amount: number }>,
@@ -244,9 +244,9 @@ export function VariantPricesDrawer(props: VariantPricesDrawerProps) {
 }
 
 function VariantPricesDrawerContent({
+  isPending,
   variant,
   onClose,
-  isPending,
   onSavePrices,
 }: Omit<VariantPricesDrawerProps, "variant"> & { variant: ProductVariantDTO }) {
   const existingVariantPrices = useMemo(

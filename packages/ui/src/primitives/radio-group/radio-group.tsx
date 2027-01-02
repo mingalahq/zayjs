@@ -4,39 +4,39 @@ import { forwardRef, type ReactNode, useId } from "react";
 import { cn } from "#utils";
 
 export interface RadioGroupProps {
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
-  name?: string;
   disabled?: boolean;
   required?: boolean;
+  value?: string;
+  defaultValue?: string;
+  name?: string;
   orientation?: "vertical" | "horizontal";
   "aria-label"?: string;
   className?: string;
   children: ReactNode;
+  onValueChange?: (value: string) => void;
 }
 
 export interface RadioGroupItemProps {
+  disabled?: boolean;
   value: string;
   id?: string;
-  label?: ReactNode;
   description?: string;
-  disabled?: boolean;
   className?: string;
+  label?: ReactNode;
 }
 
 export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function RadioGroup(
   {
-    value,
-    defaultValue,
-    onValueChange,
-    name,
     disabled,
     required,
+    value,
+    defaultValue,
+    name,
     orientation = "vertical",
     "aria-label": ariaLabel,
     className,
     children,
+    onValueChange,
   },
   ref,
 ) {
@@ -66,7 +66,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
 });
 
 export const RadioGroupItem = forwardRef<HTMLButtonElement, RadioGroupItemProps>(
-  function RadioGroupItem({ value, id, label, description, disabled, className }, ref) {
+  function RadioGroupItem({ disabled, value, id, description, className, label }, ref) {
     const generatedId = useId();
     const controlId = id ?? generatedId;
 

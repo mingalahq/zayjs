@@ -60,40 +60,40 @@ interface FilterPill {
 }
 
 interface DataTableProps<T> {
-  rows: T[];
-  columns: DataTableColumn<T>[];
-  rowKey: (row: T) => string;
-  onRowClick?: (row: T) => void;
   loading?: boolean;
-  error?: unknown;
-  onRetry?: () => void;
   searchValue?: string;
-  onSearchChange?: (q: string) => void;
   searchableName?: string;
-  filters?: FilterPill[];
   activeFilter?: string;
-  onFilterChange?: (val: string) => void;
-  filterDefinitions?: readonly DataTableFilterDefinition[];
-  filterValues?: Record<string, string>;
-  onFilterValuesChange?: (updates: Record<string, string | null>) => void;
-  onClearAllFilters?: () => void;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  sortKey?: string;
+  sortDirection?: DataTableSortDirection;
   count?: number;
   limit?: number;
   offset?: number;
-  onPageChange?: (nextOffset: number) => void;
-  emptyTitle?: string;
-  emptyDescription?: string;
+  rows: T[];
+  columns: DataTableColumn<T>[];
+  error?: unknown;
+  filters?: FilterPill[];
+  filterDefinitions?: readonly DataTableFilterDefinition[];
+  filterValues?: Record<string, string>;
   emptyAction?: ReactNode;
-  sortKey?: string;
-  sortDirection?: DataTableSortDirection;
+  rowKey: (row: T) => string;
+  onRowClick?: (row: T) => void;
+  onRetry?: () => void;
+  onSearchChange?: (q: string) => void;
+  onFilterChange?: (val: string) => void;
+  onFilterValuesChange?: (updates: Record<string, string | null>) => void;
+  onClearAllFilters?: () => void;
+  onPageChange?: (nextOffset: number) => void;
   onSortChange?: (sort: DataTableSort) => void;
 }
 
 interface DataTableTruncatedCellProps {
-  children: ReactNode;
   tooltipText?: string | null;
-  maxWidth?: number;
   className?: string;
+  maxWidth?: number;
+  children: ReactNode;
 }
 
 function getReactNodeText(node: ReactNode): string {
@@ -110,10 +110,10 @@ function getReactNodeText(node: ReactNode): string {
 }
 
 function DataTableTruncatedCell({
-  children,
   tooltipText,
-  maxWidth = 200,
   className,
+  maxWidth = 200,
+  children,
 }: DataTableTruncatedCellProps) {
   const textRef = useRef<HTMLDivElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
@@ -158,32 +158,32 @@ function DataTableTruncatedCell({
 }
 
 export function DataTable<T>({
-  rows,
-  columns,
-  rowKey,
-  onRowClick,
   loading,
-  error,
-  onRetry,
   searchValue,
-  onSearchChange,
   searchableName = "records",
-  filters,
   activeFilter,
-  onFilterChange,
-  filterDefinitions,
-  filterValues,
-  onFilterValuesChange,
-  onClearAllFilters,
+  emptyTitle = "No records found",
+  emptyDescription = "Try adjusting your search or filter criteria.",
+  sortKey,
+  sortDirection = "asc",
   count,
   limit = DEFAULT_PAGE_SIZE,
   offset = 0,
-  onPageChange,
-  emptyTitle = "No records found",
-  emptyDescription = "Try adjusting your search or filter criteria.",
+  rows,
+  columns,
+  error,
+  filters,
+  filterDefinitions,
+  filterValues,
   emptyAction,
-  sortKey,
-  sortDirection = "asc",
+  rowKey,
+  onRowClick,
+  onRetry,
+  onSearchChange,
+  onFilterChange,
+  onFilterValuesChange,
+  onClearAllFilters,
+  onPageChange,
   onSortChange,
 }: DataTableProps<T>) {
   const isControlledPagination = Boolean(onPageChange);

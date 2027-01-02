@@ -10,12 +10,12 @@ import { ROUTES } from "@/shared/constants/routes";
 
 export function StorefrontFooter({
   storeName,
-  regions,
   activeRegionId,
+  regions,
 }: {
   storeName: string;
-  regions: RegionDTO[];
   activeRegionId: string | null;
+  regions: RegionDTO[];
 }) {
   const router = useRouter();
 

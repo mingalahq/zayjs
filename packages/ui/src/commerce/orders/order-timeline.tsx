@@ -9,9 +9,9 @@ export interface OrderTimelineEvent {
 }
 
 export interface OrderTimelineProps {
-  events: OrderTimelineEvent[];
   emptyMessage?: string;
   className?: string;
+  events: OrderTimelineEvent[];
 }
 
 const TONE_DOT: Record<NonNullable<OrderTimelineEvent["tone"]>, string> = {
@@ -22,9 +22,9 @@ const TONE_DOT: Record<NonNullable<OrderTimelineEvent["tone"]>, string> = {
 };
 
 export function OrderTimeline({
-  events,
   emptyMessage = "No order activity yet.",
   className,
+  events,
 }: OrderTimelineProps) {
   if (events.length === 0) {
     return <p className={cn("text-xs text-fg-muted", className)}>{emptyMessage}</p>;

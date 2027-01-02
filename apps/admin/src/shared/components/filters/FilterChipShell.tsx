@@ -3,21 +3,21 @@ import { Popover, PopoverContent, PopoverTrigger } from "@zay/ui";
 import type { ReactNode } from "react";
 
 interface FilterChipShellProps {
-  label: string;
   open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onRemove: () => void;
+  label: string;
   triggerContent: ReactNode;
   children: ReactNode;
+  onOpenChange: (open: boolean) => void;
+  onRemove: () => void;
 }
 
 export function FilterChipShell({
-  label,
   open,
-  onOpenChange,
-  onRemove,
+  label,
   triggerContent,
   children,
+  onOpenChange,
+  onRemove,
 }: FilterChipShellProps) {
   return (
     <div className="inline-flex h-7 items-stretch overflow-hidden rounded-lg border border-slate-200/90 bg-white text-xs shadow-2xs">

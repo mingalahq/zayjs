@@ -4,38 +4,38 @@ import { forwardRef, type ReactNode, useId } from "react";
 import { cn } from "#utils";
 
 export interface CheckboxProps {
-  id?: string;
-  name?: string;
-  value?: string;
   checked?: boolean;
   defaultChecked?: boolean;
   indeterminate?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
-  label?: ReactNode;
-  description?: string;
   disabled?: boolean;
   required?: boolean;
   invalid?: boolean;
+  id?: string;
+  name?: string;
+  value?: string;
+  description?: string;
   "aria-label"?: string;
   className?: string;
+  label?: ReactNode;
+  onCheckedChange?: (checked: boolean) => void;
 }
 
 export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Checkbox(
   {
-    id,
-    name,
-    value,
     checked,
     defaultChecked,
     indeterminate,
-    onCheckedChange,
-    label,
-    description,
     disabled,
     required,
     invalid,
+    id,
+    name,
+    value,
+    description,
     "aria-label": ariaLabel,
     className,
+    label,
+    onCheckedChange,
   },
   ref,
 ) {

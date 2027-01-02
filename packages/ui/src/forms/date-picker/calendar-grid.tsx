@@ -2,21 +2,21 @@ import { cn } from "#utils";
 import { type CalendarCell, isSupportedYear, MONTHS, toDayKey, WEEKDAYS } from "./date-value.js";
 
 export interface CalendarGridProps {
-  days: CalendarCell[];
   selectedKey: string | null;
   todayKey: string;
   minDayKey: string | null;
   maxDayKey: string | null;
+  days: CalendarCell[];
   onSelect: (year: number, month: number, day: number) => void;
 }
 
 /** Weekday header plus the 6x7 day grid rendered inside the picker popover. */
 export function CalendarGrid({
-  days,
   selectedKey,
   todayKey,
   minDayKey,
   maxDayKey,
+  days,
   onSelect,
 }: CalendarGridProps) {
   return (

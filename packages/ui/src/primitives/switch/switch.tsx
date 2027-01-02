@@ -5,34 +5,34 @@ import { cn } from "#utils";
 export type SwitchSize = "sm" | "md";
 
 export interface SwitchProps {
-  id?: string;
-  name?: string;
   checked?: boolean;
   defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
-  label?: ReactNode;
-  description?: string;
   disabled?: boolean;
   required?: boolean;
+  id?: string;
+  name?: string;
+  description?: string;
   size?: SwitchSize;
   "aria-label"?: string;
   className?: string;
+  label?: ReactNode;
+  onCheckedChange?: (checked: boolean) => void;
 }
 
 export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
   {
-    id,
-    name,
     checked,
     defaultChecked,
-    onCheckedChange,
-    label,
-    description,
     disabled,
     required,
+    id,
+    name,
+    description,
     size = "md",
     "aria-label": ariaLabel,
     className,
+    label,
+    onCheckedChange,
   },
   ref,
 ) {

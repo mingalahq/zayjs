@@ -4,17 +4,17 @@ import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatMinorAmount } from "@/shared/lib/format";
 
 interface OrderPaymentCardProps {
-  order: OrderDTO;
   canWrite: boolean;
   isCapturing: boolean;
+  order: OrderDTO;
   onCapture: () => void;
   onOpenRefund: () => void;
 }
 
 export function OrderPaymentCard({
-  order,
   canWrite,
   isCapturing,
+  order,
   onCapture,
   onOpenRefund,
 }: OrderPaymentCardProps) {

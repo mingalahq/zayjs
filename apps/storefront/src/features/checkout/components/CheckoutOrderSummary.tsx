@@ -14,20 +14,20 @@ import { formatStorePrice, getInitials } from "@/shared/lib/format";
 import type { PromoCodeFormValues } from "../schemas/checkout-schema";
 
 interface CheckoutOrderSummaryProps {
-  cart: CartDTO;
-  promoForm: UseFormReturn<PromoCodeFormValues>;
   isApplyingPromo: boolean;
   isUpdatingQuantity: boolean;
+  cart: CartDTO;
+  promoForm: UseFormReturn<PromoCodeFormValues>;
   onUpdateQuantity: (itemId: string, quantity: number) => Promise<void>;
   onApplyPromo: (vals: PromoCodeFormValues) => void | Promise<void>;
   onRemovePromo: (code: string) => Promise<void>;
 }
 
 export function CheckoutOrderSummary({
-  cart,
-  promoForm,
   isApplyingPromo,
   isUpdatingQuantity,
+  cart,
+  promoForm,
   onUpdateQuantity,
   onApplyPromo,
   onRemovePromo,

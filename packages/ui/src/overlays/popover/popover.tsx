@@ -5,8 +5,8 @@ import { cn } from "#utils";
 export interface PopoverProps {
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export interface PopoverContentProps extends HTMLAttributes<HTMLDivElement> {
@@ -15,7 +15,7 @@ export interface PopoverContentProps extends HTMLAttributes<HTMLDivElement> {
   sideOffset?: number;
 }
 
-export function Popover({ open, defaultOpen, onOpenChange, children }: PopoverProps) {
+export function Popover({ open, defaultOpen, children, onOpenChange }: PopoverProps) {
   return (
     <BasePopover.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {children}

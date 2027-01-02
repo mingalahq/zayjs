@@ -7,9 +7,9 @@ export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "dan
 export type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps extends ComponentPropsWithoutRef<typeof BaseButton> {
+  loading?: boolean;
   variant?: ButtonVariant;
   size?: ButtonSize;
-  loading?: boolean;
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
@@ -31,13 +31,13 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
-    className,
+    loading = false,
+    disabled,
     variant = "primary",
     size = "md",
     type = "button",
-    loading = false,
-    disabled,
     children,
+    className,
     ...props
   },
   ref,

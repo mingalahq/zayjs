@@ -9,7 +9,7 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
 }
 
 export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function PageHeader(
-  { title, description, actions, breadcrumb, className, ...props },
+  { title, description, className, actions, breadcrumb, ...props },
   ref,
 ) {
   return (

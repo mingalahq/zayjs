@@ -8,12 +8,12 @@ import { getInvoiceNumber, getOrderAddressLines } from "../lib/invoice-utils";
 
 interface OrderInvoiceDrawerProps {
   open: boolean;
-  onClose: () => void;
-  order: OrderDTO;
   storeName: string;
+  order: OrderDTO;
+  onClose: () => void;
 }
 
-export function OrderInvoiceDrawer({ open, onClose, order, storeName }: OrderInvoiceDrawerProps) {
+export function OrderInvoiceDrawer({ open, storeName, order, onClose }: OrderInvoiceDrawerProps) {
   const { toast } = useToast();
 
   const [exporting, setExporting] = useState<"download" | "print" | null>(null);

@@ -9,25 +9,25 @@ export interface DateRangeValue {
 }
 
 export interface DateRangePickerProps {
+  disabled?: boolean;
+  invalid?: boolean;
+  fromLabel?: string;
+  toLabel?: string;
+  className?: string;
   value?: DateRangeValue;
   defaultValue?: DateRangeValue;
   onValueChange?: (range: DateRangeValue) => void;
-  fromLabel?: string;
-  toLabel?: string;
-  disabled?: boolean;
-  invalid?: boolean;
-  className?: string;
 }
 
 export function DateRangePicker({
+  disabled,
+  invalid,
+  fromLabel = "Start date",
+  toLabel = "End date",
+  className,
   value,
   defaultValue,
   onValueChange,
-  fromLabel = "Start date",
-  toLabel = "End date",
-  disabled,
-  invalid,
-  className,
 }: DateRangePickerProps) {
   const [internal, setInternal] = useState<DateRangeValue>(defaultValue ?? {});
   const current = value ?? internal;

@@ -6,9 +6,9 @@ import { cn } from "#utils";
 export type ControlSize = "sm" | "md" | "lg";
 
 export interface InputProps extends Omit<ComponentPropsWithoutRef<typeof BaseInput>, "size"> {
-  size?: ControlSize;
   invalid?: boolean;
   showPasswordToggle?: boolean;
+  size?: ControlSize;
 }
 
 const SIZE_CLASSES: Record<ControlSize, string> = {
@@ -38,13 +38,13 @@ export function getLabelProps(props: { "aria-label"?: string; "aria-labelledby"?
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   {
-    className,
-    size = "md",
     invalid,
     showPasswordToggle = true,
-    type,
     disabled,
+    size = "md",
+    type,
     "aria-invalid": ariaInvalid,
+    className,
     ...props
   },
   ref,

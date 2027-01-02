@@ -5,14 +5,14 @@ import { useForm } from "react-hook-form";
 import { type ShipFulfillmentFormValues, shipFulfillmentFormSchema } from "../schemas/order-schema";
 
 export function ShipFulfillmentModal({
+  isPending,
   fulfillment,
   onClose,
-  isPending,
   onConfirm,
 }: {
+  isPending: boolean;
   fulfillment: FulfillmentDTO | null;
   onClose: () => void;
-  isPending: boolean;
   onConfirm: (trackingNumber?: string) => Promise<void>;
 }) {
   if (!fulfillment) {
@@ -31,14 +31,14 @@ export function ShipFulfillmentModal({
 }
 
 function ShipFulfillmentModalContent({
+  isPending,
   fulfillment,
   onClose,
-  isPending,
   onConfirm,
 }: {
+  isPending: boolean;
   fulfillment: FulfillmentDTO;
   onClose: () => void;
-  isPending: boolean;
   onConfirm: (trackingNumber?: string) => Promise<void>;
 }) {
   const form = useForm<ShipFulfillmentFormValues>({

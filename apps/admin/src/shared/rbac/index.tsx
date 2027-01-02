@@ -8,8 +8,8 @@ export interface RbacContextValue {
 }
 
 export interface RbacProviderProps {
-  permissions: readonly PermissionString[];
   roleLabel?: string;
+  permissions: readonly PermissionString[];
   children: ReactNode;
 }
 
@@ -39,7 +39,7 @@ export function hasPermissionMatch(
 
 const RbacContext = createContext<RbacContextValue>(DEFAULT_RBAC_CONTEXT);
 
-export function RbacProvider({ permissions, roleLabel, children }: RbacProviderProps) {
+export function RbacProvider({ roleLabel, permissions, children }: RbacProviderProps) {
   const value = useMemo<RbacContextValue>(
     () => ({ permissions, roleLabel }),
     [permissions, roleLabel],

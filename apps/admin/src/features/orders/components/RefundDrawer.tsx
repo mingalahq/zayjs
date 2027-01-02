@@ -8,13 +8,13 @@ import { type RefundOrderFormValues, refundOrderFormSchema } from "../schemas/or
 
 interface RefundDrawerProps {
   open: boolean;
-  onClose: () => void;
-  order: OrderDTO;
   isPending: boolean;
-  initialAmount?: number;
   initialReason?: string;
+  initialAmount?: number;
   maxRefundable?: number;
+  order: OrderDTO;
   refundReasons?: RefundReasonDTO[];
+  onClose: () => void;
   onSubmitRefund: (values: { amount: number; reason: string }) => Promise<void>;
 }
 
@@ -28,13 +28,13 @@ export function RefundDrawer(props: RefundDrawerProps) {
 
 function RefundDrawerContent({
   open,
-  onClose,
-  order,
   isPending,
-  initialAmount,
   initialReason,
+  initialAmount,
   maxRefundable,
+  order,
   refundReasons = [],
+  onClose,
   onSubmitRefund,
 }: RefundDrawerProps) {
   const {

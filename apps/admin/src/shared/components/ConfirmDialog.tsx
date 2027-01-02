@@ -3,14 +3,14 @@ import { Button, DialogModal } from "@zay/ui";
 
 interface ConfirmDialogProps {
   open: boolean;
-  onClose: () => void;
-  onConfirm: () => void | Promise<void>;
+  loading?: boolean;
   title: string;
   description: string;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "danger" | "primary";
-  loading?: boolean;
+  onClose: () => void;
+  onConfirm: () => void | Promise<void>;
 }
 
 /**
@@ -18,14 +18,14 @@ interface ConfirmDialogProps {
  */
 export function ConfirmDialog({
   open,
-  onClose,
-  onConfirm,
+  loading = false,
   title,
   description,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   variant = "danger",
-  loading = false,
+  onClose,
+  onConfirm,
 }: ConfirmDialogProps) {
   return (
     <DialogModal open={open} onClose={onClose} ariaLabel={title} className="max-w-md">

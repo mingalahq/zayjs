@@ -5,21 +5,21 @@ import { cn } from "#utils";
 export interface TabsProps {
   value?: string;
   defaultValue?: string;
-  onValueChange?: (value: string) => void;
   className?: string;
   children: ReactNode;
+  onValueChange?: (value: string) => void;
 }
 
 export interface TabsTriggerProps extends HTMLAttributes<HTMLButtonElement> {
-  value: string;
   disabled?: boolean;
+  value: string;
 }
 
 export interface TabsContentProps extends HTMLAttributes<HTMLDivElement> {
   value: string;
 }
 
-export function Tabs({ value, defaultValue, onValueChange, className, children }: TabsProps) {
+export function Tabs({ value, defaultValue, className, children, onValueChange }: TabsProps) {
   return (
     <BaseTabs.Root
       value={value}
@@ -49,7 +49,7 @@ export const TabsList = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement
 );
 
 export const TabsTrigger = forwardRef<HTMLButtonElement, TabsTriggerProps>(function TabsTrigger(
-  { className, value, disabled, ...props },
+  { disabled, className, value, ...props },
   ref,
 ) {
   return (

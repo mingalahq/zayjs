@@ -12,9 +12,9 @@ import { useOrderStockLocations } from "../hooks/useOrders";
 
 interface FulfillmentDrawerProps {
   open: boolean;
-  onClose: () => void;
-  unfulfilledItems: OrderItemDTO[];
   isPending: boolean;
+  unfulfilledItems: OrderItemDTO[];
+  onClose: () => void;
   onCreateShipment: (payload: {
     locationId: string | null;
     items: Array<{ orderItemId: string; quantity: number }>;
@@ -31,9 +31,9 @@ export function FulfillmentDrawer(props: FulfillmentDrawerProps) {
 
 function FulfillmentDrawerContent({
   open,
-  onClose,
-  unfulfilledItems,
   isPending,
+  unfulfilledItems,
+  onClose,
   onCreateShipment,
 }: FulfillmentDrawerProps) {
   const { data: locData } = useOrderStockLocations(true);

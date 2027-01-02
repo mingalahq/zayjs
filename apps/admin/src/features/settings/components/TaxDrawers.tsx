@@ -8,12 +8,12 @@ import type { TaxRateFormValues, TaxRegionFormValues } from "../schemas/settings
 
 interface TaxDrawersProps {
   regionDrawerOpen: boolean;
-  activeRegion: TaxRegionDTO | null;
-  regionForm: UseFormReturn<TaxRegionFormValues>;
-  rateForm: UseFormReturn<TaxRateFormValues>;
   isCreatingRegion: boolean;
   isCreatingRate: boolean;
   isDeletingRate: boolean;
+  activeRegion: TaxRegionDTO | null;
+  regionForm: UseFormReturn<TaxRegionFormValues>;
+  rateForm: UseFormReturn<TaxRateFormValues>;
   onClose: () => void;
   onCreateRegion: (vals: TaxRegionFormValues) => void | Promise<void>;
   onCreateRate: (vals: TaxRateFormValues) => void | Promise<void>;
@@ -22,12 +22,12 @@ interface TaxDrawersProps {
 
 export function TaxDrawers({
   regionDrawerOpen,
-  activeRegion,
-  regionForm,
-  rateForm,
   isCreatingRegion,
   isCreatingRate,
   isDeletingRate,
+  activeRegion,
+  regionForm,
+  rateForm,
   onClose,
   onCreateRegion,
   onCreateRate,

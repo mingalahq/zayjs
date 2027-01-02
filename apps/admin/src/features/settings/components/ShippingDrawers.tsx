@@ -10,15 +10,15 @@ import type {
 
 interface ShippingDrawersProps {
   setDrawerOpen: boolean;
+  isCreatingSet: boolean;
+  isCreatingZone: boolean;
+  isCreatingOption: boolean;
   zoneTarget: FulfillmentSetDTO | null;
   optionTarget: ServiceZoneDTO | null;
   locations: StockLocationDTO[];
   fulfillmentSetForm: UseFormReturn<FulfillmentSetFormValues>;
   zoneForm: UseFormReturn<ServiceZoneFormValues>;
   optionForm: UseFormReturn<ShippingOptionFormValues>;
-  isCreatingSet: boolean;
-  isCreatingZone: boolean;
-  isCreatingOption: boolean;
   onClose: () => void;
   onCreateSet: (vals: FulfillmentSetFormValues) => void | Promise<void>;
   onCreateZone: (vals: ServiceZoneFormValues) => void | Promise<void>;
@@ -27,15 +27,15 @@ interface ShippingDrawersProps {
 
 export function ShippingDrawers({
   setDrawerOpen,
+  isCreatingSet,
+  isCreatingZone,
+  isCreatingOption,
   zoneTarget,
   optionTarget,
   locations,
   fulfillmentSetForm,
   zoneForm,
   optionForm,
-  isCreatingSet,
-  isCreatingZone,
-  isCreatingOption,
   onClose,
   onCreateSet,
   onCreateZone,

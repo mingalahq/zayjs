@@ -9,17 +9,17 @@ import { uploadAdminFile } from "@/shared/api/client";
 import { getErrorMessage } from "@/shared/lib/format";
 
 interface ProductThumbnailFieldProps {
-  value: string;
-  onChange: (nextValue: string) => void;
-  error?: string;
   disabled?: boolean;
+  value: string;
+  error?: string;
+  onChange: (nextValue: string) => void;
 }
 
 export function ProductThumbnailField({
-  value,
-  onChange,
-  error,
   disabled = false,
+  value,
+  error,
+  onChange,
 }: ProductThumbnailFieldProps) {
   const { toast } = useToast();
 

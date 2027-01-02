@@ -4,13 +4,13 @@ import { cn, Tooltip, TooltipContent, TooltipTrigger } from "@zay/ui";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 
 export function TruncatedText({
-  children,
   className,
   maxWidth = 220,
+  children,
 }: {
-  children: ReactNode;
   className?: string;
   maxWidth?: number;
+  children: ReactNode;
 }) {
   const textRef = useRef<HTMLSpanElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);

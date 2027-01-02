@@ -58,11 +58,11 @@ export function computeReturnableLines(order: OrderDTO): ReturnableOrderLine[] {
 
 interface ReturnDrawerProps {
   open: boolean;
-  onClose: () => void;
+  isPending: boolean;
   order: OrderDTO;
   returnableLines: ReturnableOrderLine[];
   returnReasons?: ReturnReasonDTO[];
-  isPending: boolean;
+  onClose: () => void;
   onSubmitReturn: (payload: {
     items: Array<{ orderItemId: string; quantity: number }>;
     reason?: string;
@@ -79,11 +79,11 @@ export function ReturnDrawer(props: ReturnDrawerProps) {
 
 function ReturnDrawerContent({
   open,
-  onClose,
+  isPending,
   order,
   returnableLines,
   returnReasons = [],
-  isPending,
+  onClose,
   onSubmitReturn,
 }: ReturnDrawerProps) {
   const defaultQuantities = useMemo(() => {

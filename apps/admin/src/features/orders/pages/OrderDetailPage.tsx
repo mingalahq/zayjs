@@ -62,10 +62,12 @@ function isOrderCancelable(order: OrderDTO): boolean {
 }
 
 function OrderSummaryCard({
-  order,
   refundedTotal,
   netTotal,
+  order,
 }: {
+  refundedTotal: number;
+  netTotal: number;
   order: {
     currencyCode: string;
     subtotal: number;
@@ -84,8 +86,6 @@ function OrderSummaryCard({
       subtotal: number;
     }>;
   };
-  refundedTotal: number;
-  netTotal: number;
 }) {
   return (
     <Card className="space-y-4">

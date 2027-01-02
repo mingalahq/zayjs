@@ -38,20 +38,20 @@ function ProductCardImage({ src, alt }: { src?: string | null; alt: string }) {
 }
 
 export function ProductCard({
+  loading = false,
+  disabled = false,
   title,
   subtitle,
   imageUrl,
   imageAlt,
+  currencyCode,
+  badge,
+  className,
   amount,
   originalAmount,
-  currencyCode,
   decimalDigits,
-  badge,
   action,
-  loading = false,
-  disabled = false,
   onSelect,
-  className,
 }: ProductCardProps) {
   if (loading) {
     return (
@@ -113,13 +113,13 @@ export function ProductCard({
 }
 
 export function ProductSelector({
-  products,
+  disabled,
   value,
-  onValueChange,
   placeholder = "Select product...",
   emptyMessage = "No products found.",
-  disabled,
   className,
+  products,
+  onValueChange,
 }: ProductSelectorProps) {
   return (
     <Combobox
@@ -136,13 +136,13 @@ export function ProductSelector({
 }
 
 export function ProductVariantSelector({
-  options,
+  disabled = false,
   value,
-  onValueChange,
   label = "Variant",
   name,
-  disabled = false,
   className,
+  options,
+  onValueChange,
 }: ProductVariantSelectorProps) {
   const generatedName = useId();
   const radioName = name ?? generatedName;
@@ -182,12 +182,12 @@ export function ProductVariantSelector({
 }
 
 export function WarehouseSelector({
-  warehouses,
-  value,
-  onValueChange,
-  placeholder = "Select warehouse...",
   disabled,
+  value,
+  placeholder = "Select warehouse...",
   className,
+  warehouses,
+  onValueChange,
 }: WarehouseSelectorProps) {
   return (
     <Select

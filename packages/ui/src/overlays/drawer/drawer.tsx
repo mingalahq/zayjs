@@ -8,15 +8,15 @@ export type DrawerSide = "right" | "left" | "top" | "bottom";
 export interface DrawerProps {
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  onClose?: () => void;
   title: string;
   description?: string;
-  children: ReactNode;
-  footer?: ReactNode;
   width?: string;
   side?: DrawerSide;
   className?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  onOpenChange?: (open: boolean) => void;
+  onClose?: () => void;
 }
 
 const SIDE_CLASSES: Record<DrawerSide, string> = {
@@ -29,15 +29,15 @@ const SIDE_CLASSES: Record<DrawerSide, string> = {
 export function Drawer({
   open,
   defaultOpen,
-  onOpenChange,
-  onClose,
   title,
   description,
-  children,
-  footer,
   width = "max-w-lg",
   side = "right",
   className,
+  children,
+  footer,
+  onOpenChange,
+  onClose,
 }: DrawerProps) {
   const isHorizontal = side === "left" || side === "right";
 

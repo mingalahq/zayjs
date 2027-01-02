@@ -11,11 +11,11 @@ import { cn } from "#utils";
 export interface AlertDialogProps {
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export function AlertDialog({ open, defaultOpen, onOpenChange, children }: AlertDialogProps) {
+export function AlertDialog({ open, defaultOpen, children, onOpenChange }: AlertDialogProps) {
   return (
     <BaseAlertDialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {children}

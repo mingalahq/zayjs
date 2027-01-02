@@ -20,11 +20,11 @@ import { formatPersonName } from "@/shared/lib/format";
 import { useAddressEditor, useDeleteAddress } from "../hooks/useAddresses";
 
 export function AddressesTab({
-  customer,
   isLoading,
+  customer,
 }: {
-  customer: CustomerDTO | null;
   isLoading: boolean;
+  customer: CustomerDTO | null;
 }) {
   const {
     addressForm,

@@ -154,11 +154,11 @@ const styles = StyleSheet.create({
 });
 
 export function OrderInvoicePdfDocument({
-  order,
   storeName,
+  order,
 }: {
-  order: OrderDTO;
   storeName: string;
+  order: OrderDTO;
 }) {
   const invoiceNumber = getInvoiceNumber(order.displayId);
   const orderNumber = formatOrderNumber(order.displayId);

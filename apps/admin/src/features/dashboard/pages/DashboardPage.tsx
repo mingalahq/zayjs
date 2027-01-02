@@ -123,19 +123,19 @@ function RecentOrdersBody({
 }
 
 function DashboardStatCard({
+  isLoading,
+  tabularSubtitle = false,
   to,
   label,
-  isLoading,
-  value,
   subtitle,
-  tabularSubtitle = false,
+  value,
 }: {
+  isLoading: boolean;
+  tabularSubtitle?: boolean;
   to: string;
   label: string;
-  isLoading: boolean;
-  value: number;
   subtitle: string;
-  tabularSubtitle?: boolean;
+  value: number;
 }) {
   return (
     <Link to={to} className="group block">

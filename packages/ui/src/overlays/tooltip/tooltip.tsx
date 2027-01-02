@@ -5,8 +5,8 @@ import { cn } from "#utils";
 export interface TooltipProps {
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export interface TooltipContentProps extends HTMLAttributes<HTMLDivElement> {
@@ -24,7 +24,7 @@ export function TooltipProvider({
   return <BaseTooltip.Provider delay={delay}>{children}</BaseTooltip.Provider>;
 }
 
-export function Tooltip({ open, defaultOpen, onOpenChange, children }: TooltipProps) {
+export function Tooltip({ open, defaultOpen, children, onOpenChange }: TooltipProps) {
   return (
     <BaseTooltip.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {children}

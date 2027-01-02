@@ -43,22 +43,22 @@ function resolveThumbnailUploadLabel(uploading: boolean, hasThumbnail: boolean):
 }
 
 function ProductThumbnailSection({
+  canWrite,
+  isBusy,
   thumbnail,
   title,
   failedSrc,
-  onError,
-  canWrite,
-  isBusy,
   uploadLabel,
+  onError,
   onSelectFile,
 }: {
+  canWrite: boolean;
+  isBusy: boolean;
   thumbnail: string | null | undefined;
   title: string;
   failedSrc: string | null;
-  onError: (src: string | null) => void;
-  canWrite: boolean;
-  isBusy: boolean;
   uploadLabel: string;
+  onError: (src: string | null) => void;
   onSelectFile: (file: File | undefined) => void;
 }) {
   const showImage = Boolean(thumbnail && failedSrc !== thumbnail);

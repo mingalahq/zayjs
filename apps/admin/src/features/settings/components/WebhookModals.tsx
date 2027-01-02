@@ -6,11 +6,11 @@ import type { CreateWebhookFormValues } from "../schemas/settings-schema";
 
 interface WebhookModalsProps {
   isCreateOpen: boolean;
+  isCreating: boolean;
   createdSecret: WebhookEndpointDTO | null;
   eventPresets: readonly string[];
   selectedEvents: string[];
   form: UseFormReturn<CreateWebhookFormValues>;
-  isCreating: boolean;
   onClose: () => void;
   onCreate: (vals: CreateWebhookFormValues) => void | Promise<void>;
   onCopySecret: (secret: string) => void;
@@ -18,11 +18,11 @@ interface WebhookModalsProps {
 
 export function WebhookModals({
   isCreateOpen,
+  isCreating,
   createdSecret,
   eventPresets,
   selectedEvents,
   form,
-  isCreating,
   onClose,
   onCreate,
   onCopySecret,

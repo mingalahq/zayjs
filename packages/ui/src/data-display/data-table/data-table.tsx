@@ -29,17 +29,17 @@ export interface DataTableColumn<T> {
 }
 
 export interface DataTableProps<T> {
-  data: T[];
-  columns: DataTableColumn<T>[];
-  getRowKey: (row: T, index: number) => string;
   loading?: boolean;
-  emptyState?: ReactNode;
+  className?: string;
   /** Rows per page, rounded down. Values below 1 disable pagination. */
   pageSize?: number;
+  data: T[];
+  columns: DataTableColumn<T>[];
+  emptyState?: ReactNode;
   sort?: DataTableSort | null;
+  getRowKey: (row: T, index: number) => string;
   onSortChange?: (sort: DataTableSort | null) => void;
   onRowClick?: (row: T) => void;
-  className?: string;
 }
 
 const INTERACTIVE_SELECTOR = [
@@ -107,16 +107,16 @@ function compareSortValues(
 }
 
 export function DataTable<T>({
+  loading = false,
+  className,
+  pageSize,
   data,
   columns,
-  getRowKey,
-  loading = false,
   emptyState,
-  pageSize,
   sort: controlledSort,
+  getRowKey,
   onSortChange,
   onRowClick,
-  className,
 }: DataTableProps<T>) {
   const [internalSort, setInternalSort] = useState<DataTableSort | null>(null);
   const [page, setPage] = useState(1);

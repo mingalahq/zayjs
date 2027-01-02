@@ -12,13 +12,13 @@ import { formatStorePrice } from "@/shared/lib/format";
 import { ProductImage } from "./ImagePlaceholder";
 
 export function ProductCard({
-  product,
   activeCurrency,
   activeRegionId,
+  product,
 }: {
-  product: ProductDTO;
   activeCurrency: string;
   activeRegionId?: string;
+  product: ProductDTO;
 }) {
   const { addToCart } = useCart();
 

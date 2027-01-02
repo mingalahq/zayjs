@@ -6,10 +6,10 @@ import { Button } from "#primitives/button/button";
 import { cn } from "#utils";
 
 export interface PaginationProps {
+  className?: string;
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  className?: string;
 }
 
 type PageEntry = number | "ellipsis-left" | "ellipsis-right";
@@ -41,10 +41,10 @@ function buildPageRange(current: number, total: number, siblingCount = 1): PageE
 }
 
 export function Pagination({
+  className,
   page: requestedPage,
   totalPages,
   onPageChange,
-  className,
 }: PaginationProps) {
   if (totalPages <= 1) {
     return null;

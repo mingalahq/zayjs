@@ -7,10 +7,10 @@ export interface StatusBadgeProps {
 }
 
 export interface StockIndicatorProps {
-  quantity: number;
-  lowStockThreshold?: number;
   allowBackorder?: boolean;
   className?: string;
+  quantity: number;
+  lowStockThreshold?: number;
 }
 
 type StockStatus = "in_stock" | "low_stock" | "backorder" | "out_of_stock";
@@ -125,10 +125,10 @@ function formatStockLabel(status: StockStatus, quantity: number): string {
 }
 
 export function StockIndicator({
-  quantity,
-  lowStockThreshold = 5,
   allowBackorder = false,
   className,
+  quantity,
+  lowStockThreshold = 5,
 }: StockIndicatorProps) {
   const status = resolveStockStatus(quantity, lowStockThreshold, allowBackorder);
   const label = formatStockLabel(status, quantity);

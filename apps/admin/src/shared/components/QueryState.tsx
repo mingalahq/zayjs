@@ -8,12 +8,12 @@ import { ZayApiError } from "@/shared/api/client";
 import { getErrorMessage } from "@/shared/lib/format";
 
 export function QueryErrorState({
-  error,
   title,
+  error,
   onRetry,
 }: {
-  error: unknown;
   title?: string;
+  error: unknown;
   onRetry?: () => void;
 }) {
   const isForbidden = error instanceof ZayApiError && error.status === 403;
@@ -42,11 +42,11 @@ export function QueryErrorState({
 }
 
 export function SectionTableLoading({
-  rows = 3,
   withSearch = true,
+  rows = 3,
 }: {
-  rows?: number;
   withSearch?: boolean;
+  rows?: number;
 }) {
   return (
     <div className="space-y-3">

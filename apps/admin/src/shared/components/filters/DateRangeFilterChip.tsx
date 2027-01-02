@@ -12,20 +12,20 @@ import { FilterChipShell } from "./FilterChipShell";
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function DateRangeFilterChip({
-  definition,
+  autoOpen,
   preset,
   after,
   before,
-  autoOpen,
+  definition,
   onChange,
   onRemove,
   onAutoOpenHandled,
 }: {
-  definition: DataTableDateRangeFilterDefinition;
+  autoOpen: boolean;
   preset: string;
   after: string;
   before: string;
-  autoOpen: boolean;
+  definition: DataTableDateRangeFilterDefinition;
   onChange: (updates: Record<string, string | null>) => void;
   onRemove: () => void;
   onAutoOpenHandled: () => void;

@@ -5,12 +5,12 @@ import type { CustomerAddressDTO } from "@zay/types";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 
 export function SavedAddressSelector({
-  addresses,
   selectedAddressId,
+  addresses,
   onSelect,
 }: {
-  addresses: readonly CustomerAddressDTO[];
   selectedAddressId: string;
+  addresses: readonly CustomerAddressDTO[];
   onSelect: (addr: CustomerAddressDTO) => void;
 }) {
   if (addresses.length === 0) {

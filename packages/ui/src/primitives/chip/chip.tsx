@@ -8,8 +8,8 @@ export type ChipSize = "sm" | "md";
 export interface ChipProps extends ComponentPropsWithoutRef<typeof BaseButton> {
   active?: boolean;
   size?: ChipSize;
-  onRemove?: () => void;
   removeLabel?: string;
+  onRemove?: () => void;
 }
 
 const SIZE_CLASSES: Record<ChipSize, string> = {
@@ -19,14 +19,14 @@ const SIZE_CLASSES: Record<ChipSize, string> = {
 
 export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(
   {
-    className,
     active = false,
+    disabled,
     size = "sm",
-    onRemove,
     removeLabel = "Remove",
     type = "button",
-    disabled,
     children,
+    className,
+    onRemove,
     ...props
   },
   ref,

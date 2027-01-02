@@ -15,29 +15,29 @@ export interface ComboboxOption {
 }
 
 export interface ComboboxProps {
-  options: ComboboxOption[];
-  value?: string | null;
-  defaultValue?: string | null;
-  onValueChange?: (value: string | null) => void;
-  /** Called when the user types in the search input (use with `filterMode="server"` for large datasets). */
-  onInputValueChange?: (query: string) => void;
-  /** `"client"` filters `options` locally (bounded config data); `"server"` disables local filtering for async/paginated user data. */
-  filterMode?: "client" | "server";
   /** Displays a loading indicator while server-side options are being fetched. */
   loading?: boolean;
-  /** Preserves the currently selected option when server-side search results replace `options`. */
-  selectedOption?: ComboboxOption | null;
-  leadingContent?: ReactNode;
+  disabled?: boolean;
+  invalid?: boolean;
+  value?: string | null;
+  defaultValue?: string | null;
+  /** `"client"` filters `options` locally (bounded config data); `"server"` disables local filtering for async/paginated user data. */
+  filterMode?: "client" | "server";
   placeholder?: string;
   emptyMessage?: string;
   loadingMessage?: string;
-  disabled?: boolean;
-  invalid?: boolean;
   id?: string;
   name?: string;
   inputClassName?: string;
   "aria-label"?: string;
   className?: string;
+  options: ComboboxOption[];
+  /** Preserves the currently selected option when server-side search results replace `options`. */
+  selectedOption?: ComboboxOption | null;
+  leadingContent?: ReactNode;
+  onValueChange?: (value: string | null) => void;
+  /** Called when the user types in the search input (use with `filterMode="server"` for large datasets). */
+  onInputValueChange?: (query: string) => void;
 }
 
 function resolveSelectedOption(
@@ -63,25 +63,25 @@ function resolveSelectedOption(
 }
 
 export function Combobox({
-  options,
+  loading = false,
+  disabled,
+  invalid,
   value,
   defaultValue,
-  onValueChange,
-  onInputValueChange,
   filterMode = "client",
-  loading = false,
-  selectedOption,
-  leadingContent,
   placeholder = "Search...",
   emptyMessage = "No results found.",
   loadingMessage = "Searching...",
-  disabled,
-  invalid,
   id,
   name,
   inputClassName,
   "aria-label": ariaLabel,
   className,
+  options,
+  selectedOption,
+  leadingContent,
+  onValueChange,
+  onInputValueChange,
 }: ComboboxProps) {
   const resolvedValue = resolveSelectedOption(value, options, selectedOption);
   const [anchorElement, setAnchorElement] = useState<HTMLDivElement | null>(null);

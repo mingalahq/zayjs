@@ -5,15 +5,15 @@ import { Button, Card } from "@zay/ui";
 import { getErrorMessage } from "@/shared/lib/format";
 
 export function QueryErrorState({
+  compact = false,
+  title = "Unable to load data",
   error,
   onRetry,
-  title = "Unable to load data",
-  compact = false,
 }: {
+  compact?: boolean;
+  title?: string;
   error: unknown;
   onRetry?: () => void;
-  title?: string;
-  compact?: boolean;
 }) {
   const message = getErrorMessage(error, "Please check your connection and try again.");
 

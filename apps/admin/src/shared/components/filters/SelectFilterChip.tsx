@@ -5,16 +5,16 @@ import type { DataTableSelectFilterDefinition } from "../DataTableFilters";
 import { FilterChipShell } from "./FilterChipShell";
 
 export function SelectFilterChip({
-  definition,
-  value,
   autoOpen,
+  value,
+  definition,
   onSelect,
   onRemove,
   onAutoOpenHandled,
 }: {
-  definition: DataTableSelectFilterDefinition;
-  value: string;
   autoOpen: boolean;
+  value: string;
+  definition: DataTableSelectFilterDefinition;
   onSelect: (nextValue: string) => void;
   onRemove: () => void;
   onAutoOpenHandled: () => void;

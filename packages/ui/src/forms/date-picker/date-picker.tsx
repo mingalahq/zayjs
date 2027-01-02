@@ -40,20 +40,20 @@ export interface DatePickerProps
     InputHTMLAttributes<HTMLInputElement>,
     "type" | "value" | "defaultValue" | "onChange"
   > {
+  invalid?: boolean;
   mode?: DatePickerMode;
   /** Controlled value as `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`. */
   value?: string;
   defaultValue?: string;
+  /** Earliest selectable day, as `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`. */
+  min?: string;
+  /** Latest selectable day, as `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`. */
+  max?: string;
   /**
    * Receives the raw text while typing, including incomplete or out-of-range dates.
    * Such text marks the field invalid once it loses focus.
    */
   onValueChange?: (value: string) => void;
-  /** Earliest selectable day, as `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`. */
-  min?: string;
-  /** Latest selectable day, as `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`. */
-  max?: string;
-  invalid?: boolean;
 }
 
 export type DateTimePickerProps = Omit<DatePickerProps, "mode">;
@@ -119,19 +119,19 @@ function resolveDefaultDay(
 
 export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function DatePicker(
   {
+    disabled,
+    readOnly,
+    invalid,
     mode = "date",
     className,
     value,
     defaultValue,
-    onValueChange,
     min,
     max,
-    disabled,
-    readOnly,
-    onBlur,
     placeholder,
-    invalid,
     "aria-invalid": ariaInvalid,
+    onValueChange,
+    onBlur,
     ...props
   },
   ref,

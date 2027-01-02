@@ -144,7 +144,7 @@ function ToastViewportRenderer({ position }: { position: ToastPosition }) {
   );
 }
 
-export function ToastProvider({ children, position = "top-center", timeout }: ToastProviderProps) {
+export function ToastProvider({ position = "top-center", timeout, children }: ToastProviderProps) {
   const [activeDedupeMap] = useState(() => new Map<string, string>());
   const contextValue = useMemo(
     () => ({ activeDedupeMap, defaultTimeout: timeout }),

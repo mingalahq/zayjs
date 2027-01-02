@@ -9,7 +9,7 @@ export interface EmptyStateProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
-  { title, description, icon, action, className, ...props },
+  { title, description, className, icon, action, ...props },
   ref,
 ) {
   return (

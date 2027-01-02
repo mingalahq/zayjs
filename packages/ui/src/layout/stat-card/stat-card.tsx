@@ -6,9 +6,9 @@ export type StatTrend = "up" | "down" | "neutral";
 
 export interface StatCardProps extends HTMLAttributes<HTMLDivElement> {
   label: string;
-  value: string | number;
   change?: string;
   trend?: StatTrend;
+  value: string | number;
   icon?: ReactNode;
 }
 
@@ -20,11 +20,11 @@ const TREND_CLASSES: Record<StatTrend, string> = {
 
 export function StatCard({
   label,
-  value,
   change,
   trend = "neutral",
-  icon,
   className,
+  value,
+  icon,
   ...props
 }: StatCardProps) {
   return (

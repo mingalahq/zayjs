@@ -4,21 +4,21 @@ import type { ReactNode } from "react";
 import { cn } from "#utils";
 
 export interface AccordionProps {
-  value?: string[];
-  defaultValue?: string[];
-  onValueChange?: (value: string[]) => void;
   multiple?: boolean;
   className?: string;
+  value?: string[];
+  defaultValue?: string[];
   children: ReactNode;
+  onValueChange?: (value: string[]) => void;
 }
 
 export function Accordion({
-  value,
-  defaultValue,
-  onValueChange,
   multiple = false,
   className,
+  value,
+  defaultValue,
   children,
+  onValueChange,
 }: AccordionProps) {
   return (
     <BaseAccordion.Root

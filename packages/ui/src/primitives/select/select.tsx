@@ -11,26 +11,26 @@ export interface SelectOption {
 }
 
 export interface SelectProps {
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
-  options?: SelectOption[];
-  placeholder?: string;
   disabled?: boolean;
   required?: boolean;
   invalid?: boolean;
+  value?: string;
+  defaultValue?: string;
+  placeholder?: string;
   name?: string;
   id?: string;
   ariaLabel?: string;
   "aria-label"?: string;
   className?: string;
   size?: ControlSize;
+  options?: SelectOption[];
   children?: ReactNode;
+  onValueChange?: (value: string) => void;
 }
 
 export interface SelectItemProps {
-  value: string;
   disabled?: boolean;
+  value: string;
   className?: string;
   children: ReactNode;
 }
@@ -62,21 +62,21 @@ const SIZE_CLASSES: Record<ControlSize, string> = {
 
 export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select(
   {
-    value,
-    defaultValue,
-    onValueChange,
-    options = [],
-    placeholder = "Select...",
     disabled,
     required,
     invalid,
+    value,
+    defaultValue,
+    placeholder = "Select...",
     name,
     id,
     ariaLabel,
     "aria-label": nativeAriaLabel,
     className,
     size = "md",
+    options = [],
     children,
+    onValueChange,
   },
   ref,
 ) {
@@ -162,7 +162,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
   );
 });
 
-export function SelectItem({ value, disabled, className, children }: SelectItemProps) {
+export function SelectItem({ disabled, value, className, children }: SelectItemProps) {
   return (
     <BaseSelect.Item
       value={value}

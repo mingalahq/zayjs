@@ -6,8 +6,8 @@ import { cn } from "#utils";
 export interface DialogProps {
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export interface DialogContentProps extends HTMLAttributes<HTMLDivElement> {
@@ -16,13 +16,13 @@ export interface DialogContentProps extends HTMLAttributes<HTMLDivElement> {
 
 export interface DialogModalProps {
   open: boolean;
-  onClose: () => void;
   ariaLabel?: string;
   className?: string;
   children: ReactNode;
+  onClose: () => void;
 }
 
-export function Dialog({ open, defaultOpen, onOpenChange, children }: DialogProps) {
+export function Dialog({ open, defaultOpen, children, onOpenChange }: DialogProps) {
   return (
     <BaseDialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {children}
@@ -35,7 +35,7 @@ export const DialogTrigger = BaseDialog.Trigger;
 export const DialogClose = BaseDialog.Close;
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(function DialogContent(
-  { className, children, showCloseButton = true, ...props },
+  { showCloseButton = true, className, children, ...props },
   ref,
 ) {
   return (
@@ -89,7 +89,7 @@ export function DialogFooter({ className, ...props }: HTMLAttributes<HTMLDivElem
 /**
  * Backward-compatible modal wrapper preserved for existing Admin & Storefront consumers.
  */
-export function DialogModal({ open, onClose, ariaLabel, className, children }: DialogModalProps) {
+export function DialogModal({ open, ariaLabel, className, children, onClose }: DialogModalProps) {
   return (
     <BaseDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <BaseDialog.Portal>

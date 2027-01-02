@@ -4,8 +4,8 @@ import { cn } from "./utils.js";
 export type ZayLogoVariant = "default" | "admin" | "storefront";
 
 export interface ZayLogoProps extends Omit<SVGProps<SVGSVGElement>, "width" | "height"> {
-  size?: number;
   variant?: ZayLogoVariant;
+  size?: number;
 }
 
 const ARIA_LABELS: Record<ZayLogoVariant, string> = {
@@ -18,7 +18,7 @@ const ARIA_LABELS: Record<ZayLogoVariant, string> = {
  * Zay brand mark: monochrome rounded square with product-specific white geometry
  * (`default`: ZayJS hexagon-Z, `admin`: console grid-Z, `storefront`: shopping bag-Z).
  */
-export function ZayLogo({ size = 32, variant = "default", className, ...props }: ZayLogoProps) {
+export function ZayLogo({ variant = "default", className, size = 32, ...props }: ZayLogoProps) {
   return (
     <svg
       width={size}

@@ -17,11 +17,11 @@ function isDamagedReason(reason: string | null | undefined): boolean {
 }
 
 interface ReceiveReturnModalProps {
+  isPending: boolean;
+  defaultLocationId?: string | null;
   orderReturn: OrderReturnDTO | null;
   locations: StockLocationDTO[];
-  defaultLocationId?: string | null;
   onClose: () => void;
-  isPending: boolean;
   onConfirm: (payload: { restock: boolean; locationId?: string }) => Promise<void>;
 }
 
@@ -40,11 +40,11 @@ export function ReceiveReturnModal(props: ReceiveReturnModalProps) {
 }
 
 function ReceiveReturnModalContent({
+  isPending,
+  defaultLocationId,
   orderReturn,
   locations,
-  defaultLocationId,
   onClose,
-  isPending,
   onConfirm,
 }: Omit<ReceiveReturnModalProps, "orderReturn"> & { orderReturn: OrderReturnDTO }) {
   const { data: storeData } = useStoreSettings({ enabled: true });

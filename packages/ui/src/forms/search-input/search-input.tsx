@@ -8,10 +8,10 @@ export type SearchInputSize = "sm" | "md";
 export interface SearchInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "size"> {
   value: string;
-  onValueChange: (value: string) => void;
   size?: SearchInputSize;
   clearLabel?: string;
   containerClassName?: string;
+  onValueChange: (value: string) => void;
 }
 
 const INPUT_SIZE_CLASSES: Record<SearchInputSize, string> = {
@@ -21,15 +21,15 @@ const INPUT_SIZE_CLASSES: Record<SearchInputSize, string> = {
 
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
   {
+    disabled,
+    readOnly,
     value,
-    onValueChange,
     size = "sm",
     clearLabel = "Clear search",
     placeholder = "Search...",
     className,
     containerClassName,
-    disabled,
-    readOnly,
+    onValueChange,
     ...props
   },
   ref,

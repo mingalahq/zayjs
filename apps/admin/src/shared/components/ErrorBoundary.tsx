@@ -4,9 +4,9 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { getErrorMessage } from "@/shared/lib/format";
 
 interface ErrorBoundaryProps {
-  children: ReactNode;
   resetKey?: string;
   title?: string;
+  children: ReactNode;
 }
 
 interface ErrorBoundaryState {

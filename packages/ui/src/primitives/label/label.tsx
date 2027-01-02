@@ -6,7 +6,7 @@ export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
 }
 
 export const Label = forwardRef<HTMLLabelElement, LabelProps>(function Label(
-  { className, htmlFor, required, children, ...props },
+  { required, className, htmlFor, children, ...props },
   ref,
 ) {
   return (

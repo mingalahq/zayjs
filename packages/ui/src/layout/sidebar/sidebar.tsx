@@ -55,8 +55,8 @@ export function SidebarGroup({
 
 export function SidebarItem({
   active = false,
-  icon,
   className,
+  icon,
   children,
   ...props
 }: SidebarItemProps) {

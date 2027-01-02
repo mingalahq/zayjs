@@ -2,14 +2,14 @@ import { Progress as BaseProgress } from "@base-ui/react/progress";
 import { cn } from "#utils";
 
 export interface ProgressProps {
+  showValue?: boolean;
+  label?: string;
+  className?: string;
   value: number | null;
   max?: number;
-  label?: string;
-  showValue?: boolean;
-  className?: string;
 }
 
-export function Progress({ value, max = 100, label, showValue = false, className }: ProgressProps) {
+export function Progress({ showValue = false, label, className, value, max = 100 }: ProgressProps) {
   return (
     <BaseProgress.Root value={value} max={max} className={cn("w-full space-y-1.5", className)}>
       {(label || showValue) && (

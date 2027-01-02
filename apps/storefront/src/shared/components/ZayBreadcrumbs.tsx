@@ -17,11 +17,11 @@ interface ZayBreadcrumbs {
 }
 
 export function ZayBreadcrumbs({
-  items,
   className,
+  items,
 }: {
-  items: readonly ZayBreadcrumbs[];
   className?: string;
+  items: readonly ZayBreadcrumbs[];
 }) {
   return (
     <Breadcrumb className={cn("min-w-0 text-neutral-500", className)}>

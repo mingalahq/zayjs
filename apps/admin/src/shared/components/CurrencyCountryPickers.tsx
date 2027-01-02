@@ -28,21 +28,21 @@ function formatCountryOptionLabel(iso2: string): string {
 }
 
 export function CurrencyCombobox({
-  value,
-  onChange,
-  scope = "all",
-  placeholder = "Search currency...",
   invalid,
   disabled,
+  value,
+  scope = "all",
+  placeholder = "Search currency...",
   ariaLabel = "Currency",
+  onChange,
 }: {
-  value: string;
-  onChange: (nextCode: string) => void;
-  scope?: "all" | "store";
-  placeholder?: string;
   invalid?: boolean;
   disabled?: boolean;
+  value: string;
+  scope?: "all" | "store";
+  placeholder?: string;
   ariaLabel?: string;
+  onChange: (nextCode: string) => void;
 }) {
   const normalizedValue = value.trim().toLowerCase();
   const extraCodes = useMemo(() => (normalizedValue ? [normalizedValue] : []), [normalizedValue]);
@@ -86,17 +86,17 @@ export function CurrencyCombobox({
 }
 
 export function CurrencyChipSelect({
-  value,
-  onChange,
-  lockedCodes = [],
   placeholder = "Add currency...",
   ariaLabel = "Supported currencies",
+  value,
+  lockedCodes = [],
+  onChange,
 }: {
-  value: string[];
-  onChange: (nextCodes: string[]) => void;
-  lockedCodes?: string[];
   placeholder?: string;
   ariaLabel?: string;
+  value: string[];
+  lockedCodes?: string[];
+  onChange: (nextCodes: string[]) => void;
 }) {
   const [pickerValue, setPickerValue] = useState<string | null>(null);
 
@@ -185,15 +185,15 @@ export function CurrencyChipSelect({
 }
 
 export function CountryChipSelect({
-  value,
-  onChange,
   placeholder = "Add country...",
   ariaLabel = "Countries",
+  value,
+  onChange,
 }: {
-  value: string[];
-  onChange: (nextCodes: string[]) => void;
   placeholder?: string;
   ariaLabel?: string;
+  value: string[];
+  onChange: (nextCodes: string[]) => void;
 }) {
   const [pickerValue, setPickerValue] = useState<string | null>(null);
 

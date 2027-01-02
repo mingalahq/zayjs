@@ -9,12 +9,12 @@ import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatDateTime } from "@/shared/lib/format";
 
 interface OrderFulfillmentsCardProps {
-  order: OrderDTO;
   canFulfill: boolean;
   canCreateShipment: boolean;
   isShipping: boolean;
   isDelivering: boolean;
   isCanceling: boolean;
+  order: OrderDTO;
   onCreateShipment: () => void;
   onOpenShip: (fulfillment: FulfillmentDTO) => void;
   onMarkDelivered: (fulfillmentId: string) => void;
@@ -22,12 +22,12 @@ interface OrderFulfillmentsCardProps {
 }
 
 export function OrderFulfillmentsCard({
-  order,
   canFulfill,
   canCreateShipment,
   isShipping,
   isDelivering,
   isCanceling,
+  order,
   onCreateShipment,
   onOpenShip,
   onMarkDelivered,

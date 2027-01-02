@@ -9,11 +9,11 @@ import type { StoreWishlistItem } from "../api/wishlist-api";
 import { useClearWishlist, useRemoveWishlistItem } from "../hooks/useWishlist";
 
 interface WishlistTabProps {
-  items: StoreWishlistItem[];
   isLoading: boolean;
+  items: StoreWishlistItem[];
 }
 
-export function WishlistTab({ items, isLoading }: WishlistTabProps) {
+export function WishlistTab({ isLoading, items }: WishlistTabProps) {
   const removeMutation = useRemoveWishlistItem();
   const clearMutation = useClearWishlist();
 

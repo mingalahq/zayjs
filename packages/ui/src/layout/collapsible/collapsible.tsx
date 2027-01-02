@@ -5,17 +5,17 @@ import { cn } from "#utils";
 export interface CollapsibleProps {
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
   className?: string;
   children: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function Collapsible({
   open,
   defaultOpen,
-  onOpenChange,
   className,
   children,
+  onOpenChange,
 }: CollapsibleProps) {
   return (
     <BaseCollapsible.Root
