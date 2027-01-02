@@ -30,7 +30,7 @@ flowchart LR
   classDef app fill:#e0f2fe,stroke:#0284c7,stroke-width:1.5px,color:#0369a1,rx:6px,ry:6px;
 
   LEAF["<b>Leaf Packages</b><br/>@zay/types · @zay/config<br/>@zay/utils · @zay/ui"]:::leaf
-  MSDK["<b>@zay/module-sdk</b><br/>@zay/admin-sdk"]:::sdk
+  MSDK["<b>@zay/module-sdk</b><br/>@zay/js-sdk"]:::sdk
   JSDK["<b>@zay/js-sdk</b><br/>Typed HTTP Client"]:::sdk
   EXT["<b>Extensions</b><br/>Custom Modules · plugins/*"]:::ext
   APPS["<b>Frontend Apps</b><br/>@zay/admin · @zay/storefront"]:::app
@@ -76,7 +76,6 @@ On graceful shutdown, the kernel runs `onShutdown(ctx)` on modules and `teardown
 | `@zay/js-sdk` | Typed client for web, mobile, and server | React hooks, Node APIs |
 | `@zay/db` | Isolated Drizzle schemas, links, repositories | HTTP routes, workflows |
 | `@zay/core` | Kernel, workflows, auth, RBAC, local queues | Vendor SDKs (Stripe, S3, Redis) |
-| `@zay/admin-sdk` | Admin slots, module and plugin extensions, RBAC gates | App-specific pages |
 | `@zay/module-sdk` | Custom module SDK (`defineModule`, `ModuleContext`, `respond`) | Kernel internals |
 | `@zay/ui` | Shared Base UI and Tailwind components | Feature API calls |
 | `plugins/*` | Official ZayCore infrastructure plugins (`@zay/queue-bullmq`) | Business domains |

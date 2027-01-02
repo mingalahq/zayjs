@@ -7,7 +7,7 @@ import {
   IconSend as Send,
   IconTrash as Trash2,
 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import type { OutboxEventDTO, OutboxStatus, WebhookEndpointDTO } from "@zay/types";
 import { Badge, Button, PageHeader, StatusBadge, useToast } from "@zay/ui";
 import { useEffect } from "react";

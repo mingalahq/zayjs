@@ -4,7 +4,7 @@ import {
   IconPlus as Plus,
   IconTrash as Trash2,
 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import type { TaxRegionDTO } from "@zay/types";
 import { Badge, Button, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE } from "@zay/utils";

@@ -1,5 +1,5 @@
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import type { TaxRateDTO, TaxRegionDTO } from "@zay/types";
 import { Badge, Button, Checkbox, Drawer, Field, Input, Select } from "@zay/ui";
 import { COUNTRY_OPTIONS } from "@zay/utils";

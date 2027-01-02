@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import { Button, Card, Input, PageHeader } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import {

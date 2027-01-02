@@ -1,5 +1,5 @@
 import { IconFileText as FileText, IconCircleX as XCircle } from "@tabler/icons-react";
-import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
+import { useCanPermission } from "@/shared/rbac";
 import type { FulfillmentDTO, OrderDTO, OrderReturnDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
@@ -325,9 +325,6 @@ export function OrderDetailPage() {
       </div>
 
       <div className="space-y-6">
-        <PluginSlot name="order.details.before" context={{ orderId: order.id, order }} />
-        <PluginSlot name="order.details.side.before" context={{ orderId: order.id, order }} />
-
         <OrderSummaryCard order={order} refundedTotal={refundedTotal} netTotal={netTotal} />
 
         <Card className="space-y-3">
@@ -415,9 +412,6 @@ export function OrderDetailPage() {
           title="Change History"
           emptyMessage="No refund audit records for this order yet."
         />
-
-        <PluginSlot name="order.details.after" context={{ orderId: order.id, order }} />
-        <PluginSlot name="order.details.side.after" context={{ orderId: order.id, order }} />
       </div>
 
       <RefundDrawer

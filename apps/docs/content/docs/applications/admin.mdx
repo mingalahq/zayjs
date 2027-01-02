@@ -11,7 +11,7 @@ Custom modules and plugins can add UI to Admin without changing files in `apps/a
 
 1. Build-time discovery: the Vite plugin in `zay-plugins.vite.ts` reads the `resolve` entries in `zay.config.ts`. For each one it looks for a `./admin` package export or a local admin entry file such as `src/admin.tsx` or `dist/admin.js`, and bundles what it finds into `virtual:zay-admin-extensions`.
 2. Runtime metadata: `GET /admin/kernel/meta` returns the loaded modules' Admin navigation items and routes, plus the registered RBAC permissions.
-3. Permission filtering: `<ModuleSlot />`, `<PluginSlot />`, and `useAdminRoutes()` from `@zay/admin-sdk` show only the widgets, links, and routes the signed-in staff user is allowed to see. Each slot widget renders inside its own error boundary, so one failing widget does not break the page.
+3. Permission filtering: `PermissionGate` and `useCanPermission()` from `@/shared/rbac` show only the navigation links, pages, and actions the signed-in staff user is allowed to see.
 
 ## Stack and Structure
 

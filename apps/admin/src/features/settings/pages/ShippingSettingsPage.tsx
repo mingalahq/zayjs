@@ -6,7 +6,7 @@ import {
   IconTrash as Trash2,
   IconTruck as Truck,
 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { FulfillmentSetDTO, ServiceZoneDTO } from "@zay/types";
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton } from "@zay/ui";

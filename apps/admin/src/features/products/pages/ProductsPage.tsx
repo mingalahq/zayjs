@@ -1,5 +1,5 @@
 import { IconPlus as Plus } from "@tabler/icons-react";
-import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
+import { useCanPermission } from "@/shared/rbac";
 import type { ProductDTO } from "@zay/types";
 import { Badge, Button, PageHeader, StatusBadge } from "@zay/ui";
 import { useMemo, useState } from "react";
@@ -209,8 +209,6 @@ export function ProductsPage() {
         }
       />
 
-      <PluginSlot name="product.list.before" />
-
       <DataTable
         rows={data?.products ?? []}
         columns={PRODUCT_COLUMNS}
@@ -236,8 +234,6 @@ export function ProductsPage() {
         emptyTitle="No products found"
         emptyDescription="Add your first product to get started."
       />
-
-      <PluginSlot name="product.list.after" />
 
       <CreateProductDrawer
         open={createDrawer.isOpen}

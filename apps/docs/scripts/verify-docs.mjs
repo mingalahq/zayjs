@@ -183,7 +183,6 @@ if (fs.existsSync(stabilityPath)) {
       excludeFile: path.join(repoRoot, "packages/types/src/index.ts"),
     },
     { label: "@zay/js-sdk", file: path.join(repoRoot, "packages/js-sdk/src/index.ts") },
-    { label: "@zay/admin-sdk", file: path.join(repoRoot, "packages/admin-sdk/src/index.ts") },
     { label: "@zay/queue-bullmq", file: path.join(repoRoot, "plugins/queue-bullmq/src/index.ts") },
     {
       label: "@zay/types (providers)",

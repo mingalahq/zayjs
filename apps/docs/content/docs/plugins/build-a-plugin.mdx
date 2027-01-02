@@ -42,12 +42,10 @@ Export the backend entry (`.`) and the Admin entry (`./admin`) from `package.jso
   "version": "1.0.0",
   "type": "module",
   "exports": {
-    ".": "./dist/index.js",
-    "./admin": "./dist/admin.js"
+    ".": "./dist/index.js"
   },
   "dependencies": {
-    "@zay/types": "^0.1.0",
-    "@zay/admin-sdk": "^0.1.0"
+    "@zay/types": "^0.1.0"
   }
 }
 ```
@@ -98,28 +96,22 @@ export default function orderSmsPlugin(options: OrderSmsOptions) {
 </Step>
 
 <Step>
-### Admin Widget
+### Admin UI (Optional)
 
-Export an Admin extension from `src/admin.tsx`. The `requiredPermission` hides the widget from staff without that permission:
+Add any custom Admin status card directly inside `apps/admin/src/features/`, gated with `PermissionGate` from `@/shared/rbac`:
 
 ```tsx
-import { defineAdminExtension } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 
-export default defineAdminExtension({
-  pluginName: "@mgl/order-sms",
-  widgets: [
-    {
-      id: "order-sms.status",
-      zone: "order.details.after",
-      requiredPermission: "orders:read",
-      component: ({ context }) => (
-        <div className="rounded-xl bg-slate-50 p-4 text-xs text-slate-700">
-          SMS alert sent for order <strong>{String(context?.orderId)}</strong>
-        </div>
-      ),
-    },
-  ],
-});
+export function OrderSmsStatus({ orderId }: { orderId: string }) {
+  return (
+    <PermissionGate permission="orders:read">
+      <div className="rounded-xl bg-slate-50 p-4 text-xs text-slate-700">
+        SMS alert sent for order <strong>{orderId}</strong>
+      </div>
+    </PermissionGate>
+  );
+}
 ```
 </Step>
 

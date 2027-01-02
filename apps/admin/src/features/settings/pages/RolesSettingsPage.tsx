@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import type { RoleDefinition } from "@zay/types";
 import { Alert, Badge, Button, Checkbox, Drawer, Field, Input, PageHeader, Surface } from "@zay/ui";
 import { hasPermissionMatch } from "@zay/utils";

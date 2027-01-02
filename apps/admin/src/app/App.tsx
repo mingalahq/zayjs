@@ -1,6 +1,4 @@
-import { discoveredAdminExtensions } from "virtual:zay-admin-extensions";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { PluginRegistryProvider } from "@zay/admin-sdk";
 import { ToastProvider, TooltipProvider } from "@zay/ui";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/features/auth/context/AuthProvider";
@@ -16,13 +14,11 @@ export function App() {
         <TooltipProvider delay={250}>
           <ConfirmProvider>
             <AuthProvider>
-              <PluginRegistryProvider extensions={discoveredAdminExtensions}>
-                <BrowserRouter>
-                  <ErrorBoundary>
-                    <AdminRouter />
-                  </ErrorBoundary>
-                </BrowserRouter>
-              </PluginRegistryProvider>
+              <BrowserRouter>
+                <ErrorBoundary>
+                  <AdminRouter />
+                </ErrorBoundary>
+              </BrowserRouter>
             </AuthProvider>
           </ConfirmProvider>
         </TooltipProvider>

@@ -1,5 +1,4 @@
 import { IconShieldExclamation as ShieldAlert } from "@tabler/icons-react";
-import { hasPermissionMatch, useAdminRoutes, useCanPermission, useRbac } from "@zay/admin-sdk";
 import type { PermissionString } from "@zay/types";
 import { Card, ZayLogo } from "@zay/ui";
 import { lazy, Suspense } from "react";
@@ -7,11 +6,11 @@ import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthProvider";
 import { isStoreOnboardingCompleted } from "@/features/onboarding/constants/onboarding-constants";
 import { useStoreSettings } from "@/features/settings/hooks/useSettings";
-import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { AppShell } from "@/shared/components/layout/AppShell";
 import { SETTINGS_NAV_ITEMS } from "@/shared/components/layout/navigation";
 import { ROUTES } from "@/shared/constants/routes";
 import { sanitizeRedirectPath } from "@/shared/lib/redirect";
+import { hasPermissionMatch, useCanPermission, useRbac } from "@/shared/rbac";
 
 const AcceptInvitePage = lazy(() =>
   import("@/features/auth/pages/AcceptInvitePage").then((m) => ({ default: m.AcceptInvitePage })),
@@ -270,8 +269,6 @@ function PublicOnly() {
 }
 
 export function AdminRouter() {
-  const pluginRoutes = useAdminRoutes();
-
   return (
     <Suspense fallback={<AuthSplash />}>
       <Routes>
@@ -344,24 +341,6 @@ export function AdminRouter() {
                 <Route path={ROUTES.settings.auditLogs} element={<AuditLogsPage />} />
                 <Route path={ROUTES.settings.plugins} element={<PluginsSettingsPage />} />
               </Route>
-
-              {pluginRoutes.map((route) => {
-                const Component = route.component;
-                return (
-                  <Route
-                    key={route.id}
-                    path={route.path}
-                    element={
-                      <ErrorBoundary
-                        resetKey={route.path}
-                        title={`Extension "${route.label}" failed to render`}
-                      >
-                        <Component />
-                      </ErrorBoundary>
-                    }
-                  />
-                );
-              })}
             </Route>
           </Route>
         </Route>

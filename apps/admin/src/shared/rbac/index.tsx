@@ -1,7 +1,23 @@
 import type { PermissionString } from "@zay/types";
 import { hasPermissionMatch as matchGrantedPermissions } from "@zay/utils";
-import { createContext, useContext, useMemo } from "react";
-import type { PermissionGateProps, RbacContextValue, RbacProviderProps } from "./types.js";
+import { createContext, type ReactNode, useContext, useMemo } from "react";
+
+export interface RbacContextValue {
+  permissions: readonly PermissionString[];
+  roleLabel?: string;
+}
+
+export interface RbacProviderProps {
+  permissions: readonly PermissionString[];
+  roleLabel?: string;
+  children: ReactNode;
+}
+
+export interface PermissionGateProps {
+  permission: PermissionString;
+  fallback?: ReactNode;
+  children: ReactNode;
+}
 
 const DEFAULT_RBAC_CONTEXT: RbacContextValue = {
   permissions: [],
@@ -21,10 +37,6 @@ export function hasPermissionMatch(
   return matchGrantedPermissions(grantedPermissions, requiredPermission);
 }
 
-/**
- * Defaults to an empty permission list so components rendered outside
- * `RbacProvider` fail closed for permission-gated UI.
- */
 const RbacContext = createContext<RbacContextValue>(DEFAULT_RBAC_CONTEXT);
 
 export function RbacProvider({ permissions, roleLabel, children }: RbacProviderProps) {
@@ -40,13 +52,6 @@ export function useRbac(): RbacContextValue {
   return useContext(RbacContext);
 }
 
-/**
- * Returns `true` when the active session satisfies `requiredPermission`.
- *
- * Passing `undefined` intentionally returns `true` so callers can pass an
- * optional `requiredPermission` from route, widget, or navigation metadata
- * without extra branching.
- */
 export function useCanPermission(requiredPermission?: PermissionString): boolean {
   const { permissions } = useRbac();
 

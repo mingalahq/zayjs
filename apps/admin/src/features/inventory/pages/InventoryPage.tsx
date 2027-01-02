@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconMinus as Minus, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import type { InventoryItemDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, IconButton, Input, PageHeader, Select } from "@zay/ui";
 import { useCallback, useEffect, useMemo, useRef } from "react";

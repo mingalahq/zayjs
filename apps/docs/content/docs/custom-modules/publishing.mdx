@@ -13,11 +13,11 @@ Public modules created with `zay module create --public` include a `tsup.config.
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/admin.tsx"],
+  entry: ["src/index.ts"],
   format: ["esm"],
   dts: true,
   clean: true,
-  external: ["react", "react-dom", "@zay/admin-sdk"],
+  external: ["@zay/module-sdk", "hono", "zod"],
 });
 ```
 
@@ -35,7 +35,7 @@ Before you publish a reusable module (`distribution: "public"`):
 
 1. Set `"private": false` in `package.json` and keep `"files": ["dist"]`.
 2. Declare accurate `compatibility.core` and `compatibility.sdk` SemVer ranges in `manifest`.
-3. Keep shared framework packages such as `@zay/admin-sdk`, `drizzle-orm` and `react` in `peerDependencies` where appropriate, to avoid duplicate React or Drizzle instances.
+3. Keep shared framework packages such as `@zay/module-sdk`, `hono`, and `zod` in `peerDependencies` to avoid duplicate instances.
 4. Run `pnpm typecheck && pnpm test && pnpm build` and `zay module validate`.
 
 The loader rejects a module at boot when the running `@zay/core` or `@zay/module-sdk` version falls outside its declared ranges.

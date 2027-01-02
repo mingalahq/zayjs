@@ -102,22 +102,18 @@ Plugins extend ZayJS through the `ctx` object passed to `setup(ctx)`:
     ```
   </Tab>
   <Tab value="Admin UI">
-    Export `"./admin"` from your plugin's `package.json`. Zay Admin discovers the extension at build time and mounts its widgets into `<PluginSlot />` zones and its routes as sidebar pages.
+    Build custom Admin views directly inside `apps/admin/src/features/` calling your plugin's `/admin/*` endpoints, gated with `PermissionGate` from `@/shared/rbac`.
 
     ```tsx
-    import { defineAdminExtension } from "@zay/admin-sdk";
+    import { PermissionGate } from "@/shared/rbac";
 
-    export default defineAdminExtension({
-      pluginName: "@mgl/order-sms",
-      widgets: [
-        {
-          id: "order-sms.status",
-          zone: "order.details.after",
-          requiredPermission: "orders:read",
-          component: SmsStatusCard,
-        },
-      ],
-    });
+    export function SmsStatusCard({ orderId }: { orderId: string }) {
+      return (
+        <PermissionGate permission="orders:read">
+          <div className="rounded-xl p-4 text-xs">SMS status for {orderId}</div>
+        </PermissionGate>
+      );
+    }
     ```
   </Tab>
 </Tabs>

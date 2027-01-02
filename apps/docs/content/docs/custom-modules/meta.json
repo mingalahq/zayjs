@@ -1,14 +1,5 @@
 {
   "title": "Custom Modules",
-  "description": "Build private project-specific and public reusable custom business modules using @zay/module-sdk, Drizzle mod_<slug>_* tables, auditable SQL migrations, RBAC-guarded Hono routes, Admin Console UI extensions, Vitest suites, and tsup builds.",
-  "pages": [
-    "index",
-    "database",
-    "services",
-    "api",
-    "admin-ui",
-    "permissions",
-    "testing",
-    "publishing"
-  ]
+  "description": "Build private project-specific and public reusable custom business modules using @zay/module-sdk, Drizzle mod_<slug>_* tables, auditable SQL migrations, RBAC-guarded Hono routes, Vitest suites, and tsup builds.",
+  "pages": ["index", "database", "services", "api", "permissions", "testing", "publishing"]
 }

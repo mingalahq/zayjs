@@ -11,7 +11,6 @@ Each of the eleven packages under `packages/` has a focused responsibility and i
 | [`@zay/db`](/docs/packages/db) | Drizzle schemas, migrations, PostgreSQL repositories, `defineLink`, `RemoteQueryEngine` | Public and Developer (`@zay/db`), Internal (`@zay/db/internal`) |
 | [`@zay/types`](/docs/packages/types) | Shared DTOs, provider interfaces, plugin and module contracts, Zod schemas | Public, Developer, and Extension API |
 | [`@zay/module-sdk`](/docs/packages/module-sdk) | Official SDK (`defineModule`, `ModuleContext`, `respond`) for custom business modules | Developer API |
-| [`@zay/admin-sdk`](/docs/packages/admin-sdk) | Admin extension registration (`defineModuleAdminExtension`, `<PluginSlot />`) and RBAC gates | Developer API |
 | [`@zay/js-sdk`](/docs/packages/js-sdk) | Typed HTTP client for Storefront, Admin, React Native, and server scripts | Public API |
 | [`@zay/ui`](/docs/packages/ui) | Base UI + Tailwind CSS v4 React 19 component library (ZayUI) | Public API |
 | [`@zay/config`](/docs/packages/config) | Environment parsing, default ports, CORS, and origin resolution | Public API |
@@ -37,11 +36,6 @@ Each of the eleven packages under `packages/` has a focused responsibility and i
     title="@zay/module-sdk"
     description="Build private or public custom business modules with defineModule, scoped ctx.db transactions, RBAC helpers, and respond envelopes."
     href="/docs/packages/module-sdk"
-  />
-  <Card
-    title="@zay/admin-sdk"
-    description="Register custom Admin Console routes, navigation items, and widgets while matching RBAC permission scopes on the client."
-    href="/docs/packages/admin-sdk"
   />
   <Card
     title="@zay/js-sdk"

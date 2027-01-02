@@ -5,7 +5,7 @@ import {
   IconTrash as Trash2,
   IconUpload as Upload,
 } from "@tabler/icons-react";
-import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
+import { useCanPermission } from "@/shared/rbac";
 import type { ProductVariantDTO } from "@zay/types";
 import { Badge, Button, Card, StatusBadge, useToast } from "@zay/ui";
 import { useState } from "react";
@@ -219,12 +219,6 @@ export function ProductDetailPage() {
       </div>
 
       <div className="space-y-6">
-        <PluginSlot name="product.details.before" context={{ productId: product.id, product }} />
-        <PluginSlot
-          name="product.details.side.before"
-          context={{ productId: product.id, product }}
-        />
-
         <Card className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">General Information</h2>
           <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_2fr]">
@@ -385,12 +379,6 @@ export function ProductDetailPage() {
           resourceId={product.id}
           title="Change History"
           emptyMessage="No variant price changes recorded for this product yet."
-        />
-
-        <PluginSlot name="product.details.after" context={{ productId: product.id, product }} />
-        <PluginSlot
-          name="product.details.side.after"
-          context={{ productId: product.id, product }}
         />
       </div>
 

@@ -5,7 +5,7 @@ import {
   IconTrash as Trash2,
   IconUnlink as Unlink,
 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import type { StockLocationDTO } from "@zay/types";
 import {
   Badge,

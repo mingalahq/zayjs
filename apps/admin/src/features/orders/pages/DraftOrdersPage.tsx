@@ -5,7 +5,7 @@ import {
   IconPlus as Plus,
   IconCircleX as XCircle,
 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { DraftOrderDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";

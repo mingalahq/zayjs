@@ -76,4 +76,3 @@ pnpm --filter @zay/utils test
 - [Root README](../../README.md)
 - [`@zay/core`](../core/README.md)
 - [`@zay/js-sdk`](../js-sdk/README.md)
-- [`@zay/admin-sdk`](../admin-sdk/README.md)

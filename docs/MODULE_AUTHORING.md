@@ -33,7 +33,7 @@ zay generate admin-page loyalty
 
 ## Module Contract
 
-Modules import only `@zay/module-sdk`, `@zay/types`, and `@zay/admin-sdk`:
+Modules import only `@zay/module-sdk`, `@zay/types`, and `@zay/utils`:
 
 ```typescript
 import { Hono } from "hono";
@@ -66,7 +66,7 @@ export default defineModule<Hono>({
 - **Services** — Pure TypeScript classes registered on the module container.
 - **API Routes** — Admin and Store Hono routes returning `respond.ok`, `respond.created`, or `respond.error`.
 - **Workflows & Events** — Multi-step Saga workflows (`ctx.workflows`) and async subscribers (`ctx.events`).
-- **Admin UI** — Navigation items, pages, and widgets via `@zay/admin-sdk`.
+- **Admin UI** — Build custom Admin pages directly inside `apps/admin/src/features/` calling your `/admin/<module>/*` endpoints.
 
 ## Security & Guardrails
 

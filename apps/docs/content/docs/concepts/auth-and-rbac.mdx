@@ -67,7 +67,7 @@ adminApp.post(
 );
 ```
 
-In `@zay/admin`, UI controls mirror backend permissions with `PermissionGate` from `@zay/admin-sdk`. UI gates only hide controls; the server always enforces authorization.
+In `@zay/admin`, UI controls mirror backend permissions with `PermissionGate` from `@/shared/rbac`. UI gates only hide controls; the server always enforces authorization.
 
 ```tsx
 <PermissionGate permission="products:write">

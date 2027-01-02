@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconMapPin as MapPin, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
-import { PermissionGate, useCanPermission } from "@zay/admin-sdk";
+import { PermissionGate, useCanPermission } from "@/shared/rbac";
 import type { OrderDTO, OrderEventDTO } from "@zay/types";
 import { Badge, Button, Card, Drawer, Field, Input, Select, StatusBadge } from "@zay/ui";
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY_CODE, formatOrderNumber } from "@zay/utils";

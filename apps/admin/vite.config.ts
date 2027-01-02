@@ -3,7 +3,6 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { buildOriginUrl, PORTS } from "@zay/config";
 import { defineConfig, loadEnv } from "vite";
-import { zayAdminPlugins } from "./zay-plugins.vite";
 
 export default defineConfig(({ mode }) => {
   const rootEnv = loadEnv(mode, path.resolve(__dirname, "../.."), "");
@@ -22,7 +21,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     envPrefix: ["VITE_"],
-    plugins: [react(), tailwindcss(), zayAdminPlugins()],
+    plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),

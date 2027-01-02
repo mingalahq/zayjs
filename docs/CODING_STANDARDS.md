@@ -26,7 +26,7 @@ Authoritative TypeScript standards for `packages/`, `plugins/`, `apps/`, and cus
 
 | Location | Owns | Entry Points |
 |---|---|---|
-| `packages/*` | Core libraries, SDKs, scaffolders (`@zay/types`, `@zay/config`, `@zay/utils`, `@zay/db`, `@zay/core`, `@zay/module-sdk`, `@zay/admin-sdk`, `@zay/js-sdk`, `@zay/ui`, `create-zay-*`) | `src/index.ts` (public), `src/internal.ts` (internal) |
+| `packages/*` | Core libraries and SDKs (`@zay/types`, `@zay/config`, `@zay/utils`, `@zay/db`, `@zay/core`, `@zay/module-sdk`, `@zay/js-sdk`, `@zay/ui`) | `src/index.ts` (public), `src/internal.ts` (internal) |
 | `plugins/*` | Official infrastructure plugins (`@zay/queue-bullmq`, etc.) | `src/index.ts`, optional `src/admin.tsx` |
 | `apps/*` | Hosts & UIs (`@zay/server`, `@zay/admin`, `@zay/storefront`, `@zay/docs`) | `src/features/<domain>/{api,schemas,hooks,components,pages}` |
 | Custom modules | Business domains built on `@zay/module-sdk` | `src/{index,schema,service,routes}.ts`, `tests/` |
@@ -104,7 +104,7 @@ delete(id: string): Promise<boolean>;
 
 - **Core (`@zay/core`, `@zay/db`)**: Reusable commerce engine only — never merchant-specific business rules.
 - **Official Plugins (`plugins/*`)**: Infrastructure adapters via `definePlugin` using public contracts only.
-- **Custom Modules (`@zay/module-sdk`)**: Business domains via `defineModule` owning `mod_<slug>_*` tables, services, routes, and `@zay/admin-sdk` UI extensions.
+- **Custom Modules (`@zay/module-sdk`)**: Business domains via `defineModule` owning `mod_<slug>_*` tables, services, and routes.
 - **Lifecycle states**: Model explicit states (`"created" | "starting" | "running" | "stopping" | "stopped" | "failed"`), reject invalid transitions, roll back partial boot in reverse order, and keep `shutdown()` idempotent.
 - **Safe teardown**: Wrap teardown callbacks in `try { await fn(); } catch (err) { ... }` so sync throws cannot break rollback.
 - **Explicit migrations**: Never auto-run DB migrations on HTTP startup; use `pnpm db:migrate` / `runCoreMigrations` / `applyModuleMigrations`.

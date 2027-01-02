@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import type { CampaignDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
 import { useMemo } from "react";

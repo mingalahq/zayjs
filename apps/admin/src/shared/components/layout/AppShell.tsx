@@ -5,7 +5,6 @@ import {
   IconLayoutSidebarLeftExpand as PanelLeftOpen,
   IconSearch as Search,
 } from "@tabler/icons-react";
-import { hasPermissionMatch, useAdminRoutes, useRbac } from "@zay/admin-sdk";
 import { Button, cn, IconButton } from "@zay/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
@@ -16,6 +15,7 @@ import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { APP_NAME } from "@/shared/constants/brand";
 import { ROUTES } from "@/shared/constants/routes";
+import { hasPermissionMatch, useRbac } from "@/shared/rbac";
 import { AppSidebar } from "./AppSidebar";
 import { CORE_NAV_ITEMS, SETTINGS_NAV_ITEMS } from "./navigation";
 
@@ -68,7 +68,6 @@ export function AppShell() {
     });
   }, [appName, confirm, signOut, user?.email]);
 
-  const pluginRoutes = useAdminRoutes();
   const isSettingsMode = location.pathname.startsWith("/settings");
 
   useEffect(() => {
@@ -126,7 +125,6 @@ export function AppShell() {
           isSettingsMode={isSettingsMode}
           canSettings={canSettings}
           navItems={visibleNavItems}
-          pluginRoutes={pluginRoutes}
           user={user}
           roleLabel={roleLabel}
           onRequestSignOut={handleRequestSignOut}
@@ -152,7 +150,6 @@ export function AppShell() {
               isSettingsMode={isSettingsMode}
               canSettings={canSettings}
               navItems={visibleNavItems}
-              pluginRoutes={pluginRoutes}
               user={user}
               roleLabel={roleLabel}
               onNavigate={() => setMobileNavOpen(false)}

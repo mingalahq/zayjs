@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { RbacProvider } from "@zay/admin-sdk";
+import { RbacProvider } from "@/shared/rbac";
 import type { PermissionString } from "@zay/types";
 import {
   createContext,

@@ -88,7 +88,7 @@ export function createLoyaltyModule(rawOptions?: Record<string, unknown>) {
 ## Integration
 
 - In `@zay/core`, `ModuleLoader` invokes `register(ctx)`, enforces `ctx.db` table scope (`mod_<slug>_*`), mounts `/store/*` and `/admin/*` sub-routers, and runs `onStart`, `onHealthCheck`, and `onShutdown`.
-- For the Admin Console, export `"./admin"` with `defineModuleAdminExtension(...)` from `@zay/admin-sdk` so Admin discovers the module's navigation, pages, and slot widgets.
+- Build custom Admin pages directly inside `apps/admin/src/features/` calling your module's `/admin/<slug>/*` endpoints.
 - For database links, pair `defineModule` with `defineLink(..., { tableName: "mod_<slug>_..." })` from `@zay/db` to relate module tables to core entities without foreign keys.
 
 ## Stability

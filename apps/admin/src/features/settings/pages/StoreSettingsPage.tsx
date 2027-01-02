@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconMoon as Moon, IconBuildingStore as Store } from "@tabler/icons-react";
-import { PermissionGate, PluginSlot } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import { Button, Card, Field, IconBox, Input, PageHeader, Select, Skeleton, Switch } from "@zay/ui";
 import { DEFAULT_CURRENCY_CODE, DEFAULT_CURRENCY_CODES } from "@zay/utils";
 import { useEffect } from "react";
@@ -100,7 +100,6 @@ export function StoreSettingsPage() {
         title="Store Profile"
         description="Manage store name, currencies, and defaults."
       />
-      <PluginSlot name="settings.details.before" />
 
       {storeQuery.error ? (
         <QueryErrorState error={storeQuery.error} onRetry={() => void storeQuery.refetch()} />
@@ -296,8 +295,6 @@ export function StoreSettingsPage() {
           />
         )
       )}
-
-      <PluginSlot name="settings.details.after" />
     </div>
   );
 }

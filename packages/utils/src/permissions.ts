@@ -1,6 +1,6 @@
 /**
  * Canonical wildcard-capable RBAC permission matcher shared across
- * `@zay/core` (server middleware) and `@zay/admin-sdk` (client UI gates).
+ * `@zay/core` (server middleware) and `@zay/admin` (client UI gates).
  *
  * Supported patterns:
  * - `"*"` matches every permission

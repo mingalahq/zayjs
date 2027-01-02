@@ -4,7 +4,7 @@ Shared TypeScript contracts, DTOs, Zod validation schemas, error codes, provider
 
 ## Overview
 
-`@zay/types` is the foundation contract layer shared across `@zay/db`, `@zay/core`, `@zay/module-sdk`, `@zay/js-sdk`, `@zay/admin-sdk`, plugins, and frontend applications. It depends only on `zod` and contains zero database, HTTP, or framework runtime logic.
+`@zay/types` is the foundation contract layer shared across `@zay/db`, `@zay/core`, `@zay/module-sdk`, `@zay/js-sdk`, plugins, and frontend applications. It depends only on `zod` and contains zero database, HTTP, or framework runtime logic.
 
 ## Responsibilities
 

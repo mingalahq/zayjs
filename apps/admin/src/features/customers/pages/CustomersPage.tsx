@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import type { CustomerDTO } from "@zay/types";
 import { Badge, Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { useEffect } from "react";

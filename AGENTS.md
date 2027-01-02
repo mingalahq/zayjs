@@ -109,7 +109,6 @@ Never bypass the `WorkflowEngine` for multi-step business mutations without a do
 - `@zay/db`: database schemas, repositories, migrations, links, and remote queries.
 - `@zay/core`: business logic, kernel, services, workflows, authentication, RBAC, and event infrastructure.
 - `@zay/js-sdk`: typed API clients.
-- `@zay/admin-sdk`: admin extension and permission interfaces.
 - `@zay/module-sdk`: official SDK (`defineModule`, `ModuleContext`, `respond`, manifest/config validation) for private and public custom business modules.
 - `@zay/ui`: shared UI primitives.
 
@@ -126,7 +125,7 @@ Do not move responsibilities between packages without understanding the architec
 - Avoid circular dependencies across `packages/`, `plugins/`, and `apps/`.
 - Do not import application-specific code into foundation packages.
 - Keep vendor SDKs out of `@zay/core`.
-- Third-party integrations must be independent plugins depending only on `@zay/types`, `@zay/module-sdk`, and `@zay/admin-sdk` (never `@zay/core` or `@zay/db/internal`).
+- Third-party integrations must be independent plugins depending only on `@zay/types` and `@zay/module-sdk` (never `@zay/core` or `@zay/db/internal`).
 - Leaf packages (`@zay/types`, `@zay/config`, `@zay/utils`, `@zay/ui`) must have zero `@zay/*` dependencies.
 - Respect Public vs. Internal entry points:
   - `@zay/db` (Public/Developer) vs. `@zay/db/internal` (framework-internal for `@zay/core` ONLY).
@@ -203,7 +202,7 @@ All Admin, Storefront, and Docs screens must be responsive and mobile-first (`36
 ## 4.3 RBAC & Extension Security
 
 - Every protected Admin API route must enforce an explicit permission using `requirePermission(...)`.
-- Admin UI permission visibility must use the existing `@zay/admin-sdk` permission mechanisms.
+- Admin UI permission visibility must use `@/shared/rbac` (`PermissionGate`, `useCanPermission`, `useRbac`).
 - Never rely on frontend permission checks alone.
 - Authorization must be enforced on the server.
 - System RBAC roles (`isSystem`) are immutable and cannot be modified or deleted via API or extensions.

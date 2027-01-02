@@ -9,7 +9,7 @@ Merchant operations dashboard for managing ZayJS stores.
 ## Responsibilities
 
 - Provide merchant UI for catalog, pricing, promotions, inventory, orders, fulfillments, customers, and store settings.
-- Enforce client-side route and widget visibility using `@zay/admin-sdk` RBAC permissions.
+- Enforce client-side route and action visibility using `@/shared/rbac` RBAC permissions.
 - Auto-discover and mount Admin extensions from installed plugins via `virtual:zay-admin-extensions`.
 - Keep all HTTP calls routed through `@zay/js-sdk` (no raw `fetch()` in feature modules).
 
@@ -57,5 +57,4 @@ After deployment, add the Admin site's production origin to the server's `CORS_O
 - [Root README](../../README.md)
 - [`@zay/ui`](../../packages/ui/README.md)
 - [`@zay/js-sdk`](../../packages/js-sdk/README.md)
-- [`@zay/admin-sdk`](../../packages/admin-sdk/README.md)
 - [`@zay/server`](../server/README.md)

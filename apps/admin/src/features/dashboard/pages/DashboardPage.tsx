@@ -1,5 +1,5 @@
 import { IconArrowRight as ArrowRight } from "@tabler/icons-react";
-import { PluginSlot, useCanPermission } from "@zay/admin-sdk";
+import { useCanPermission } from "@/shared/rbac";
 import type { OrderDTO } from "@zay/types";
 import { Card, PageHeader, Skeleton, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
@@ -194,8 +194,6 @@ export function DashboardPage() {
     <div className="space-y-6">
       <PageHeader title="Dashboard" description="Store overview and recent activity." />
 
-      <PluginSlot name="dashboard.before" className="space-y-4" />
-
       {checklistReady && (
         <OnboardingChecklistCard
           storeConfigured={Boolean(channelsQuery.data?.sales_channels.length)}
@@ -277,8 +275,6 @@ export function DashboardPage() {
             {renderRecentOrdersBody()}
           </Card>
         ))}
-
-      <PluginSlot name="dashboard.after" className="space-y-4" />
     </div>
   );
 }

@@ -18,7 +18,7 @@ const CAPABILITIES = [
     icon: Blocks,
     title: "Extensible Modules & Plugins",
     description:
-      "Build custom commerce domains with @zay/module-sdk and @zay/admin-sdk. Extend functionality through configurable providers and plugins without modifying Core or existing modules.",
+      "Build custom commerce domains with @zay/module-sdk. Extend functionality through configurable providers and plugins without modifying Core or existing modules.",
   },
   {
     icon: Cpu,

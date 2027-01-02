@@ -5,7 +5,7 @@ import {
   IconShield as Shield,
   IconTrash as Trash2,
 } from "@tabler/icons-react";
-import { PermissionGate } from "@zay/admin-sdk";
+import { PermissionGate } from "@/shared/rbac";
 import type { StaffInviteDTO, StaffUserDTO } from "@zay/types";
 import {
   Badge,

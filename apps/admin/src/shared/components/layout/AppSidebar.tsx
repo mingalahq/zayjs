@@ -5,7 +5,6 @@ import {
   IconShieldCheck as ShieldCheck,
   IconX as X,
 } from "@tabler/icons-react";
-import type { ReactAdminRoute } from "@zay/admin-sdk";
 import {
   Badge,
   cn,
@@ -27,7 +26,6 @@ interface AppSidebarProps {
   isSettingsMode: boolean;
   canSettings: boolean;
   navItems: NavItemConfig[];
-  pluginRoutes: ReactAdminRoute[];
   user: { name?: string | null; email?: string | null } | null;
   roleLabel: string;
   onNavigate?: () => void;
@@ -100,7 +98,6 @@ export function AppSidebar({
   isSettingsMode,
   canSettings,
   navItems,
-  pluginRoutes,
   user,
   roleLabel,
   onNavigate,
@@ -251,37 +248,6 @@ export function AppSidebar({
               </div>
             );
           })}
-
-          {!isSettingsMode && pluginRoutes.length > 0 && (
-            <div className="pt-4">
-              {!collapsed && (
-                <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Extensions
-                </p>
-              )}
-              {pluginRoutes.map((route) => (
-                <NavLink
-                  key={route.id}
-                  to={route.path}
-                  title={collapsed ? route.label : undefined}
-                  aria-label={route.label}
-                  onClick={onNavigate}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex items-center rounded-xl py-2 text-sm font-medium transition",
-                      collapsed ? "justify-center px-2.5" : "gap-2.5 px-3",
-                      isActive
-                        ? "bg-slate-900 text-white"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-                    )
-                  }
-                >
-                  <Blocks className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{route.label}</span>}
-                </NavLink>
-              ))}
-            </div>
-          )}
         </nav>
       </div>
 

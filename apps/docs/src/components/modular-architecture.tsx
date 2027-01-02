@@ -31,7 +31,7 @@ const APPLICATIONS = [
   {
     icon: LayoutDashboard,
     title: "Admin Dashboard",
-    meta: "React 19 · @zay/admin-sdk",
+    meta: "React 19 · Vite · RBAC",
     href: "/docs/applications/admin",
   },
   {
@@ -165,9 +165,7 @@ export function ModularArchitecture() {
           <span className="text-[11px] font-semibold tracking-wider text-fd-muted-foreground uppercase">
             1 · Application Layer
           </span>
-          <span className="text-[11px] text-fd-muted-foreground">
-            HTTP · @zay/js-sdk · @zay/admin-sdk
-          </span>
+          <span className="text-[11px] text-fd-muted-foreground">HTTP · @zay/js-sdk</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {APPLICATIONS.map(({ icon: Icon, title, meta, href }) => (

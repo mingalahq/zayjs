@@ -12,7 +12,7 @@ ZayJS sorts every package export into one of four tiers. `pnpm check:imports` en
 | Tier | Audience | Packages and entry points | Stability |
 | --- | --- | --- | --- |
 | Public API | Application developers | `@zay/core`, `@zay/db`, `@zay/js-sdk`, `@zay/config` (and `./client`), `@zay/utils`, `@zay/ui`, `@zay/types` | Stable. Breaking changes only in major versions. |
-| Developer API | Custom module authors | `@zay/module-sdk`, `@zay/admin-sdk`, `@zay/db` (`defineLink`) | Stable. Additive changes in minor versions. |
+| Developer API | Custom module authors | `@zay/module-sdk`, `@zay/db` (`defineLink`) | Stable. Additive changes in minor versions. |
 | Extension API | Infrastructure and provider plugins | `@zay/types` (`ZayPlugin`, `definePlugin`, the six provider contracts, runtime adapters), `@zay/queue-bullmq` | Stable. Follows SemVer. |
 | Internal API | Framework internals and core tests | `@zay/core/internal`, `@zay/db/internal` | Internal. May change in any minor or patch release. Forbidden in `apps/*` and `plugins/*`. |
 
@@ -100,14 +100,6 @@ Contracts and helpers for building private and public custom modules (`ZayModule
 - HTTP response types: `ApiSuccessResponse`, `ApiListResponse`, `ApiErrorResponse`, `ApiErrorBody`, `ApiPaginationMetadata`, `HttpErrorStatus`, `HttpSuccessStatus`, `ListMetadataInput`, `RespondErrorInput`, `ResponseContextLike`
 - All `@zay/types` contracts, re-exported
 
-### `@zay/admin-sdk`
-
-- Extension definitions: `defineModuleAdminExtension`, `defineAdminExtension`
-- Registries and slots: `ModuleRegistryProvider`, `PluginRegistryProvider`, `PluginRegistryContextValue`, `PluginRegistryProviderProps`, `ModuleSlot`, `PluginSlot`, `PluginSlotProps`
-- RBAC: `PermissionGate`, `PermissionGateProps`, `RbacProvider`, `RbacProviderProps`, `RbacContextValue`, `useRbac`, `useCanPermission`, `hasPermissionMatch`
-- Routes and widgets: `useAdminRoutes`, `collectZoneWidgets`, `collectAdminRoutes`
-- Extension types: `ReactAdminWidget`, `ReactAdminRoute`, `ReactAdminExtension`, `ReactModuleAdminExtension`
-
 ### `@zay/types` (Modules)
 
 - Module definition: `ZayModule`, `AnyZayModule`, `ZayModuleEntry`, `ZayModuleDeclaration`
@@ -181,8 +173,8 @@ Importable by `@zay/core` only.
 `pnpm check:imports` uses the TypeScript Compiler API to enforce these rules:
 
 1. Leaf purity: `@zay/types`, `@zay/config`, `@zay/utils`, and `@zay/ui` cannot depend on any other `@zay/*` package.
-2. SDK purity: `@zay/module-sdk`, `@zay/admin-sdk`, and `@zay/js-sdk` depend only on leaf packages.
-3. Plugin isolation: `plugins/*` depend on `@zay/types`, `@zay/module-sdk`, and `@zay/admin-sdk`, never on `@zay/core`, `@zay/core/internal`, or `@zay/db/internal`.
+2. SDK purity: `@zay/module-sdk` and `@zay/js-sdk` depend only on leaf packages.
+3. Plugin isolation: `plugins/*` depend on `@zay/types`, `@zay/utils`, and `@zay/module-sdk`, never on `@zay/core`, `@zay/core/internal`, or `@zay/db/internal`.
 4. Internal subpath access: only `@zay/core` may import `@zay/db/internal`. Apps, plugins, and other packages may never import `@zay/core/internal`.
 5. No deep imports: imports of `@zay/*/src/*` or `@zay/*/dist/*`, and wildcard package exports (`"./*"`), are rejected.
 

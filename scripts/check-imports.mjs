@@ -41,7 +41,7 @@ const CLI_ONLY_PACKAGES = new Set();
 const LEAF_PACKAGES = new Set(["@zay/types", "@zay/config", "@zay/utils", "@zay/ui"]);
 
 /** Layer 2 SDK packages: allowed to depend only on Layer 1 leaf packages. */
-const SDK_PACKAGES = new Set(["@zay/module-sdk", "@zay/admin-sdk", "@zay/js-sdk"]);
+const SDK_PACKAGES = new Set(["@zay/module-sdk", "@zay/js-sdk"]);
 
 /** Frontend & docs apps: must never import server/DB packages (`@zay/core`, `@zay/db`). */
 const CLIENT_APPS = new Set(["@zay/admin", "@zay/storefront", "@zay/docs"]);

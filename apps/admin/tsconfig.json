@@ -10,7 +10,6 @@
     "paths": {
       "@/*": ["./src/*"],
       "@zay/types": ["../../packages/types/src/index.ts"],
-      "@zay/admin-sdk": ["../../packages/admin-sdk/src/index.ts"],
       "@zay/ui": ["../../packages/ui/src/index.ts"]
     }
   },

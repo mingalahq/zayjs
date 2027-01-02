@@ -11,7 +11,7 @@ ZayJS is a pnpm workspace (or an npm workspace if you ran `zay new --pm npm`). C
 | --- | --- | --- |
 | Purpose | Build and deploy a merchant store | Develop and test ZayJS itself |
 | Files you own | `src/modules/*`, `zay.config.ts`, `.env`, `zay.project.json` | Everything in `packages/*`, `plugins/*`, and `apps/*` |
-| Removed folders | `apps/docs` | None; all 14 workspace packages are present |
+| Removed folders | `apps/docs` | None; all 13 workspace packages are present |
 | Where extensions live | Private modules in `src/modules/<slug>`, public modules in `modules/<slug>` | Core domains in `packages/core/src/modules/*` |
 
 ## Monorepo Layout
@@ -32,7 +32,6 @@ ZayJS is a pnpm workspace (or an npm workspace if you ran `zay new --pm npm`). C
       <Folder name="db" />
       <Folder name="core" />
       <Folder name="js-sdk" />
-      <Folder name="admin-sdk" />
       <Folder name="ui" />
     </Folder>
     <Folder name="plugins" defaultOpen>
@@ -59,7 +58,6 @@ ZayJS is a pnpm workspace (or an npm workspace if you ran `zay new --pm npm`). C
 | `packages/db` | `@zay/db` | Drizzle schemas, migrations, repositories, `RemoteQuery` |
 | `packages/core` | `@zay/core` | Commerce kernel, domain services, Saga workflows, RBAC |
 | `packages/js-sdk` | `@zay/js-sdk` | Typed HTTP client for web, mobile, and server |
-| `packages/admin-sdk` | `@zay/admin-sdk` | Admin widget/route extension & RBAC helpers |
 | `packages/ui` | `@zay/ui` | Shared UI components built on Tailwind CSS v4 (`ZayUI`) |
 | `plugins/queue-bullmq` | `@zay/queue-bullmq` | Redis + BullMQ horizontal scale plugin |
 
@@ -69,7 +67,7 @@ Dependencies point from apps down to foundation packages:
 
 1. Foundation: `@zay/types`, `@zay/config`, and `@zay/utils` have no `@zay/*` dependencies, so server, browser, and mobile code share the same types and helpers.
 2. Persistence and kernel: `@zay/db` owns Drizzle schemas, migrations, and repositories. `@zay/core` implements domain services, Saga workflows, Better Auth, RBAC, and the Hono routers.
-3. Extensions: official plugins (`ZayPlugin`) depend only on `@zay/types`, `@zay/module-sdk`, and `@zay/admin-sdk`. Custom modules (`ZayModule`) use `@zay/module-sdk`, never `@zay/core/internal` or `@zay/db/internal`.
+3. Extensions: official plugins (`ZayPlugin`) depend only on `@zay/types`, `@zay/utils`, and `@zay/module-sdk`. Custom modules (`ZayModule`) use `@zay/module-sdk`, never `@zay/core/internal` or `@zay/db/internal`.
 4. Applications: `@zay/admin` and `@zay/storefront` talk to `@zay/server` only through `@zay/js-sdk`, and render shared components from `@zay/ui`.
 
 ## Related Documentation

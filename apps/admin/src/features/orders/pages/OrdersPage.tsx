@@ -1,4 +1,3 @@
-import { PluginSlot } from "@zay/admin-sdk";
 import type { OrderDTO } from "@zay/types";
 import { PageHeader, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
@@ -205,8 +204,6 @@ export function OrdersPage() {
     <div className="space-y-6">
       <PageHeader title="Orders" description="View orders, payments, and shipments." />
 
-      <PluginSlot name="order.list.before" />
-
       <DataTable
         rows={data?.orders ?? []}
         columns={ORDER_COLUMNS}
@@ -232,8 +229,6 @@ export function OrdersPage() {
         emptyTitle="No orders found"
         emptyDescription="New customer orders will appear right here."
       />
-
-      <PluginSlot name="order.list.after" />
     </div>
   );
 }

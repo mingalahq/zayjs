@@ -30,10 +30,10 @@ flowchart LR
 ## Package Layers
 
 - **Foundation** (`@zay/config`, `@zay/utils`, `@zay/types`, `@zay/ui`) — Leaf packages with zero `@zay/*` dependencies.
-- **SDK** (`@zay/module-sdk`, `@zay/admin-sdk`, `@zay/js-sdk`) — Stable contracts for modules, admin extensions, and clients.
+- **SDK** (`@zay/module-sdk`, `@zay/js-sdk`) — Stable contracts for modules and clients.
 - **Persistence** (`@zay/db`) — Drizzle schemas, repositories, migrations, link pivots, and `RemoteQueryEngine`.
 - **Kernel** (`@zay/core`) — Core commerce modules, Saga workflows, RBAC, and route factories.
-- **Plugins** (`@zay/queue-bullmq`, custom modules) — Depend only on `@zay/types`, `@zay/module-sdk`, and `@zay/admin-sdk`.
+- **Plugins** (`@zay/queue-bullmq`, custom modules) — Depend only on `@zay/types`, `@zay/utils`, and `@zay/module-sdk`.
 - **Apps** (`@zay/server`, `@zay/admin`, `@zay/storefront`, `@zay/docs`) — Runtime entry points consuming public exports.
 
 ## Public vs. Internal

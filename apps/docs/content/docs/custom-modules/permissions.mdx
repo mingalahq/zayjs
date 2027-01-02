@@ -1,6 +1,6 @@
 ---
 title: Permissions & RBAC
-description: "Declare RBAC permissions and roles in a custom module, enforce them on Admin routes, and match them in the Admin UI with @zay/admin-sdk."
+description: "Declare RBAC permissions and roles in a custom module, enforce them on Admin routes, and mirror them in the Admin UI."
 ---
 
 Every Admin endpoint and Admin UI surface in a custom module must enforce an explicit RBAC permission. The server is the source of truth; frontend checks only control visibility.
@@ -45,10 +45,10 @@ See [API Routes](/docs/custom-modules/api) for a complete router.
 
 ## 3. Gate Admin UI Visibility
 
-Mirror the server permissions in React with `<PermissionGate />` or `useCanPermission()` from `@zay/admin-sdk`:
+Mirror the server permissions in React with `<PermissionGate />` or `useCanPermission()` from `@/shared/rbac`:
 
 ```tsx
-import { PermissionGate, useCanPermission } from "@zay/admin-sdk";
+import { PermissionGate, useCanPermission } from "@/shared/rbac";
 
 export function LoyaltyActions() {
   const canWrite = useCanPermission("loyalty:write");

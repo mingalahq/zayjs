@@ -106,7 +106,6 @@ flowchart LR
 | `@zay/db` | Database schemas, link pivots, and repositories | Drizzle ORM, PostgreSQL |
 | `@zay/core` | Kernel, commerce modules, workflows, RBAC, queues, and webhooks | Hono, Better Auth |
 | `@zay/ui` | Shared accessible UI primitives and light/dark tokens | Base UI, Tailwind CSS v4 |
-| `@zay/admin-sdk` | Admin slots, module/plugin extensions, and permission gates | React 19, TypeScript |
 | `@zay/module-sdk` | Official SDK (`defineModule`, `respond`) for custom business modules | TypeScript, Zod |
 | `@zay/queue-bullmq` | Optional Redis + BullMQ distributed queue, cron, cache, and rate limiter | BullMQ, ioredis |
 | `@zay/server` | HTTP server runtime, static uploads, and module migration runner | Hono Node Server |

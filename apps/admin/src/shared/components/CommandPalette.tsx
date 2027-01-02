@@ -1,15 +1,13 @@
 import { IconSearch as Search } from "@tabler/icons-react";
-import { hasPermissionMatch, useAdminRoutes, useRbac } from "@zay/admin-sdk";
 import { DialogModal } from "@zay/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { hasPermissionMatch, useRbac } from "@/shared/rbac";
 import { COMMAND_PALETTE_ITEMS } from "./layout/navigation";
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const { permissions } = useRbac();
-
-  const pluginRoutes = useAdminRoutes();
 
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -26,15 +24,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   }, [open]);
 
   const filtered = useMemo(() => {
-    const coreItems = COMMAND_PALETTE_ITEMS.filter(
+    const allowedItems = COMMAND_PALETTE_ITEMS.filter(
       (item) => !item.permission || hasPermissionMatch(permissions, item.permission),
     );
-    const extensionItems = pluginRoutes.map((route) => ({
-      label: route.label,
-      path: route.path,
-      group: "Extensions",
-    }));
-    const allowedItems = [...coreItems, ...extensionItems];
     const q = query.trim().toLowerCase();
 
     if (!q) {
@@ -42,7 +34,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }
 
     return allowedItems.filter((item) => `${item.label} ${item.group}`.toLowerCase().includes(q));
-  }, [permissions, pluginRoutes, query]);
+  }, [permissions, query]);
 
   const safeIndex = filtered.length > 0 ? Math.min(activeIndex, filtered.length - 1) : 0;
 
