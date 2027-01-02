@@ -1,5 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconMinus as Minus, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import {
+  IconMinus as Minus,
+  IconPencil as Pencil,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { InventoryItemDTO } from "@zay/types";
 import { Button, Drawer, Field, IconButton, Input, PageHeader, Select } from "@zay/ui";
@@ -8,6 +13,7 @@ import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -404,19 +410,26 @@ export function InventoryPage() {
         align: "right",
         render: (item) => (
           <PermissionGate permission="inventory:write">
-            <div className="flex items-center justify-end gap-1.5">
-              <Button size="sm" variant="secondary" onClick={() => openLevelDrawer(item)}>
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Delete inventory item ${item.title ?? item.sku ?? item.id}`}
-                onClick={() => handleDeleteItem(item)}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-              </Button>
-            </div>
+            <RowActionsMenu
+              ariaLabel={`Actions for inventory item ${item.title ?? item.sku ?? item.id}`}
+              groups={[
+                [
+                  {
+                    label: "Edit",
+                    icon: <Pencil className="h-3.5 w-3.5" />,
+                    onSelect: () => openLevelDrawer(item),
+                  },
+                ],
+                [
+                  {
+                    destructive: true,
+                    label: "Delete",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => handleDeleteItem(item),
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         ),
       },

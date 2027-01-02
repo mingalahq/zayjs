@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { RoleDefinition } from "@zay/types";
 import { Alert, Button, Checkbox, Drawer, Field, Input, PageHeader, Surface } from "@zay/ui";
@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useRbacPermissions, useRbacRoleMutations, useRbacRoles } from "../hooks/useSettings";
@@ -151,31 +152,40 @@ export function RolesSettingsPage() {
         align: "right",
         render: (r) => (
           <PermissionGate permission="settings:manage">
-            <div className="flex items-center justify-end gap-1.5">
-              <Button size="sm" variant="secondary" onClick={() => openRoleDrawer(r)}>
-                {r.isSystem ? "View" : "Edit"}
-              </Button>
-              {!r.isSystem && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Delete role ${r.name}`}
-                  disabled={isDeletingRole}
-                  onClick={() => {
-                    void confirm({
-                      title: "Delete Role",
-                      description: `Delete custom role "${r.name}"? Staff assigned only this role will lose its permissions.`,
-                      confirmLabel: "Delete",
-                      onConfirm: async () => {
-                        await deleteRoleAsync(r.id);
-                      },
-                    });
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-                </Button>
-              )}
-            </div>
+            <RowActionsMenu
+              ariaLabel={`Actions for role ${r.name}`}
+              groups={[
+                [
+                  {
+                    label: r.isSystem ? "View" : "Edit",
+                    icon: <Pencil className="h-3.5 w-3.5" />,
+                    onSelect: () => openRoleDrawer(r),
+                  },
+                ],
+                ...(r.isSystem
+                  ? []
+                  : [
+                      [
+                        {
+                          disabled: isDeletingRole,
+                          destructive: true,
+                          label: "Delete",
+                          icon: <Trash2 className="h-3.5 w-3.5" />,
+                          onSelect: () => {
+                            void confirm({
+                              title: "Delete Role",
+                              description: `Delete custom role "${r.name}"? Staff assigned only this role will lose its permissions.`,
+                              confirmLabel: "Delete",
+                              onConfirm: async () => {
+                                await deleteRoleAsync(r.id);
+                              },
+                            });
+                          },
+                        },
+                      ],
+                    ]),
+              ]}
+            />
           </PermissionGate>
         ),
       },

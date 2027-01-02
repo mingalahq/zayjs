@@ -11,6 +11,7 @@ import {
   useCampaigns,
 } from "@/features/settings/hooks/useCatalogAndOperations";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -127,14 +128,19 @@ export function CampaignsPage() {
         align: "right",
         render: (c) => (
           <PermissionGate permission="products:write">
-            <Button
-              size="sm"
-              variant="danger"
-              aria-label={`Delete campaign ${c.name}`}
-              onClick={() => deleteCampaign(c.id)}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+            <RowActionsMenu
+              ariaLabel={`Actions for campaign ${c.name}`}
+              groups={[
+                [
+                  {
+                    destructive: true,
+                    label: "Delete",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => deleteCampaign(c.id),
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         ),
       },

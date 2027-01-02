@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ProductCategoryDTO } from "@zay/types";
 import { Button, Checkbox, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
@@ -7,6 +7,7 @@ import { useCallback, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -127,29 +128,36 @@ export function CategoriesPage() {
         align: "right",
         render: (cat) => (
           <PermissionGate permission="products:write">
-            <div className="flex items-center justify-end gap-1.5">
-              <Button size="sm" variant="secondary" onClick={() => openCategoryDrawer(cat)}>
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Delete category ${cat.name}`}
-                disabled={isDeletingCategory}
-                onClick={() => {
-                  void confirm({
-                    title: "Delete Category",
-                    description: `Delete "${cat.name}"? Products in this category will be unlinked. This cannot be undone.`,
-                    confirmLabel: "Delete",
-                    onConfirm: async () => {
-                      await deleteCategoryAsync(cat.id);
+            <RowActionsMenu
+              ariaLabel={`Actions for category ${cat.name}`}
+              groups={[
+                [
+                  {
+                    label: "Edit",
+                    icon: <Pencil className="h-3.5 w-3.5" />,
+                    onSelect: () => openCategoryDrawer(cat),
+                  },
+                ],
+                [
+                  {
+                    disabled: isDeletingCategory,
+                    destructive: true,
+                    label: "Delete",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      void confirm({
+                        title: "Delete Category",
+                        description: `Delete "${cat.name}"? Products in this category will be unlinked. This cannot be undone.`,
+                        confirmLabel: "Delete",
+                        onConfirm: async () => {
+                          await deleteCategoryAsync(cat.id);
+                        },
+                      });
                     },
-                  });
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-              </Button>
-            </div>
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         ),
       },

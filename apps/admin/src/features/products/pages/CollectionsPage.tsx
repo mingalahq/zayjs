@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ProductCollectionDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
@@ -7,6 +7,7 @@ import { useCallback, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -85,29 +86,36 @@ export function CollectionsPage() {
         align: "right",
         render: (col) => (
           <PermissionGate permission="products:write">
-            <div className="flex items-center justify-end gap-1.5">
-              <Button size="sm" variant="secondary" onClick={() => openCollectionDrawer(col)}>
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Delete collection ${col.title}`}
-                disabled={isDeletingCollection}
-                onClick={() => {
-                  void confirm({
-                    title: "Delete Collection",
-                    description: `Delete "${col.title}"? Products in this collection will be unlinked. This cannot be undone.`,
-                    confirmLabel: "Delete",
-                    onConfirm: async () => {
-                      await deleteCollectionAsync(col.id);
+            <RowActionsMenu
+              ariaLabel={`Actions for collection ${col.title}`}
+              groups={[
+                [
+                  {
+                    label: "Edit",
+                    icon: <Pencil className="h-3.5 w-3.5" />,
+                    onSelect: () => openCollectionDrawer(col),
+                  },
+                ],
+                [
+                  {
+                    disabled: isDeletingCollection,
+                    destructive: true,
+                    label: "Delete",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      void confirm({
+                        title: "Delete Collection",
+                        description: `Delete "${col.title}"? Products in this collection will be unlinked. This cannot be undone.`,
+                        confirmLabel: "Delete",
+                        onConfirm: async () => {
+                          await deleteCollectionAsync(col.id);
+                        },
+                      });
                     },
-                  });
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-              </Button>
-            </div>
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         ),
       },

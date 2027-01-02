@@ -24,6 +24,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useProductsList } from "@/features/products/hooks/useProducts";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -143,40 +144,44 @@ export function SalesChannelsSettingsPage() {
         align: "right",
         render: (sc) => (
           <PermissionGate permission="products:write">
-            <div className="flex items-center justify-end gap-1.5">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setSelectedProductOption(null);
-                  setProductSearch("");
-                  overlay.open({ type: "link-products", channel: sc });
-                }}
-              >
-                <Link2 className="h-3.5 w-3.5" />
-                Manage
-              </Button>
-              {!sc.isDefault && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Delete sales channel ${sc.name}`}
-                  disabled={isDeletingChannel}
-                  onClick={() => {
-                    void confirm({
-                      title: "Delete Sales Channel",
-                      description: `Delete "${sc.name}"? Products linked to this channel will no longer be published through it.`,
-                      confirmLabel: "Delete",
-                      onConfirm: async () => {
-                        await deleteChannelAsync(sc.id);
-                      },
-                    });
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-                </Button>
-              )}
-            </div>
+            <RowActionsMenu
+              ariaLabel={`Actions for sales channel ${sc.name}`}
+              groups={[
+                [
+                  {
+                    label: "Manage Products",
+                    icon: <Link2 className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      setSelectedProductOption(null);
+                      setProductSearch("");
+                      overlay.open({ type: "link-products", channel: sc });
+                    },
+                  },
+                ],
+                ...(sc.isDefault
+                  ? []
+                  : [
+                      [
+                        {
+                          disabled: isDeletingChannel,
+                          destructive: true,
+                          label: "Delete",
+                          icon: <Trash2 className="h-3.5 w-3.5" />,
+                          onSelect: () => {
+                            void confirm({
+                              title: "Delete Sales Channel",
+                              description: `Delete "${sc.name}"? Products linked to this channel will no longer be published through it.`,
+                              confirmLabel: "Delete",
+                              onConfirm: async () => {
+                                await deleteChannelAsync(sc.id);
+                              },
+                            });
+                          },
+                        },
+                      ],
+                    ]),
+              ]}
+            />
           </PermissionGate>
         ),
       },

@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import {
@@ -149,37 +150,39 @@ export function LocationsSettingsPage() {
         align: "right",
         render: (loc) => (
           <PermissionGate permission="inventory:write">
-            <div className="flex items-center justify-end gap-1.5">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setSelectedChannelId("");
-                  overlay.open({ type: "link-channels", locationId: loc.id });
-                }}
-              >
-                <Link2 className="h-3.5 w-3.5" />
-                Manage
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Delete stock location ${loc.name}`}
-                disabled={isDeletingLocation}
-                onClick={() => {
-                  void confirm({
-                    title: "Delete Stock Location",
-                    description: `Delete "${loc.name}"? Inventory levels linked to this location may be affected.`,
-                    confirmLabel: "Delete",
-                    onConfirm: async () => {
-                      await deleteLocationAsync(loc.id);
+            <RowActionsMenu
+              ariaLabel={`Actions for stock location ${loc.name}`}
+              groups={[
+                [
+                  {
+                    label: "Manage Channels",
+                    icon: <Link2 className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      setSelectedChannelId("");
+                      overlay.open({ type: "link-channels", locationId: loc.id });
                     },
-                  });
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-              </Button>
-            </div>
+                  },
+                ],
+                [
+                  {
+                    disabled: isDeletingLocation,
+                    destructive: true,
+                    label: "Delete",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      void confirm({
+                        title: "Delete Stock Location",
+                        description: `Delete "${loc.name}"? Inventory levels linked to this location may be affected.`,
+                        confirmLabel: "Delete",
+                        onConfirm: async () => {
+                          await deleteLocationAsync(loc.id);
+                        },
+                      });
+                    },
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         ),
       },

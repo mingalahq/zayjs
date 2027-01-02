@@ -22,6 +22,7 @@ const RESOURCE_LABELS: Record<AuditResourceType, string> = {
   webhook: "Webhook",
   promotion: "Promotion",
   draft_order: "Draft Order",
+  inventory: "Inventory",
 };
 
 const AUDIT_FILTER_DEFINITIONS: DataTableFilterDefinition[] = [
@@ -41,6 +42,7 @@ const AUDIT_FILTER_DEFINITIONS: DataTableFilterDefinition[] = [
       { value: "webhook", label: "Webhook" },
       { value: "promotion", label: "Promotion" },
       { value: "draft_order", label: "Draft Order" },
+      { value: "inventory", label: "Inventory" },
     ],
   },
   {
@@ -64,6 +66,8 @@ function resourcePath(log: AuditLogDTO): string | null {
       return "/settings/api-keys";
     case "store":
       return "/settings/store";
+    case "inventory":
+      return "/inventory";
     default:
       return null;
   }

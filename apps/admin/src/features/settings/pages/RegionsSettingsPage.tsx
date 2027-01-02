@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { RegionDTO } from "@zay/types";
 import { Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
@@ -9,6 +9,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CountryChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useRegionMutations, useRegionsList } from "../hooks/useSettings";
@@ -137,29 +138,36 @@ export function RegionsSettingsPage() {
         align: "right",
         render: (r) => (
           <PermissionGate permission="settings:manage">
-            <div className="flex items-center justify-end gap-1.5">
-              <Button size="sm" variant="secondary" onClick={() => openRegionDrawer(r)}>
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Delete region ${r.name}`}
-                disabled={isDeletingRegion}
-                onClick={() => {
-                  void confirm({
-                    title: "Delete Region",
-                    description: `Delete region "${r.name}"? Checkout sessions using this region may be affected.`,
-                    confirmLabel: "Delete",
-                    onConfirm: async () => {
-                      await deleteRegionAsync(r.id);
+            <RowActionsMenu
+              ariaLabel={`Actions for region ${r.name}`}
+              groups={[
+                [
+                  {
+                    label: "Edit",
+                    icon: <Pencil className="h-3.5 w-3.5" />,
+                    onSelect: () => openRegionDrawer(r),
+                  },
+                ],
+                [
+                  {
+                    disabled: isDeletingRegion,
+                    destructive: true,
+                    label: "Delete",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      void confirm({
+                        title: "Delete Region",
+                        description: `Delete region "${r.name}"? Checkout sessions using this region may be affected.`,
+                        confirmLabel: "Delete",
+                        onConfirm: async () => {
+                          await deleteRegionAsync(r.id);
+                        },
+                      });
                     },
-                  });
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-              </Button>
-            </div>
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         ),
       },

@@ -24,6 +24,7 @@ export const AUDIT_RESOURCE_TYPES = [
   "webhook",
   "promotion",
   "draft_order",
+  "inventory",
 ] as const;
 
 export const listAuditLogsQuerySchema = z.object({

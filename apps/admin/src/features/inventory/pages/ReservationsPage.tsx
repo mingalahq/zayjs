@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus } from "@tabler/icons-react";
+import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ReservationItemDTO } from "@zay/types";
 import {
@@ -18,6 +18,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -188,14 +189,20 @@ export function ReservationsPage() {
         align: "right",
         render: (r) => (
           <PermissionGate permission="inventory:write">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={isReleasing}
-              onClick={() => handleRelease(r)}
-            >
-              Release
-            </Button>
+            <RowActionsMenu
+              ariaLabel={`Actions for reservation ${r.id}`}
+              groups={[
+                [
+                  {
+                    disabled: isReleasing,
+                    destructive: true,
+                    label: "Release",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => handleRelease(r),
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         ),
       },

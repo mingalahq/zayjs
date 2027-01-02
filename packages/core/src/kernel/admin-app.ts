@@ -189,7 +189,7 @@ export function createAdminApp(opts: AdminAppOptions): Hono<ZayHonoEnv> {
   );
   adminApp.route(
     "/inventory-items",
-    createInventoryAdminRouter(modules.inventory, rbac, linkRegistry),
+    createInventoryAdminRouter(modules.inventory, rbac, linkRegistry, modules.auditLog),
   );
   adminApp.route("/reservations", createReservationAdminRouter(modules.inventory, rbac));
   adminApp.route("/customers", createCustomerAdminRouter(modules.customer, rbac));

@@ -4,7 +4,7 @@ import {
   IconPlus as Plus,
   IconTrash as Trash2,
 } from "@tabler/icons-react";
-import { PermissionGate } from "@/shared/rbac";
+import { PermissionGate, useCanPermission } from "@/shared/rbac";
 import type { TaxRegionDTO } from "@zay/types";
 import { Button, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE } from "@zay/utils";
@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { TaxDrawers } from "../components/TaxDrawers";
@@ -27,6 +28,7 @@ type TaxOverlay = { type: "create-region" } | { type: "manage-rates"; region: Ta
 
 export function TaxSettingsPage() {
   const confirm = useConfirm();
+  const canManage = useCanPermission("settings:manage");
   const overlay = useDisclosure<TaxOverlay>();
   const list = useListParams();
 
@@ -177,40 +179,44 @@ export function TaxSettingsPage() {
         header: "",
         align: "right",
         render: (r) => (
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => overlay.open({ type: "manage-rates", region: r })}
-            >
-              <Percent className="h-3.5 w-3.5" />
-              Rates
-            </Button>
-            <PermissionGate permission="settings:manage">
-              <Button
-                size="sm"
-                variant="danger"
-                aria-label={`Delete tax region ${r.countryCode.toUpperCase()}`}
-                disabled={isDeletingRegion}
-                onClick={() => {
-                  void confirm({
-                    title: "Delete Tax Region",
-                    description: `Delete tax region "${r.countryCode.toUpperCase()}${r.provinceCode ? ` · ${r.provinceCode}` : ""}" and all its override rates?`,
-                    confirmLabel: "Delete",
-                    onConfirm: async () => {
-                      await deleteRegionAsync(r.id);
-                    },
-                  });
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </PermissionGate>
-          </div>
+          <RowActionsMenu
+            ariaLabel={`Actions for tax region ${r.countryCode.toUpperCase()}`}
+            groups={[
+              [
+                {
+                  label: "Manage Rates",
+                  icon: <Percent className="h-3.5 w-3.5" />,
+                  onSelect: () => overlay.open({ type: "manage-rates", region: r }),
+                },
+              ],
+              ...(canManage
+                ? [
+                    [
+                      {
+                        disabled: isDeletingRegion,
+                        destructive: true,
+                        label: "Delete",
+                        icon: <Trash2 className="h-3.5 w-3.5" />,
+                        onSelect: () => {
+                          void confirm({
+                            title: "Delete Tax Region",
+                            description: `Delete tax region "${r.countryCode.toUpperCase()}${r.provinceCode ? ` · ${r.provinceCode}` : ""}" and all its override rates?`,
+                            confirmLabel: "Delete",
+                            onConfirm: async () => {
+                              await deleteRegionAsync(r.id);
+                            },
+                          });
+                        },
+                      },
+                    ],
+                  ]
+                : []),
+            ]}
+          />
         ),
       },
     ],
-    [confirm, deleteRegionAsync, isDeletingRegion, overlay.open],
+    [canManage, confirm, deleteRegionAsync, isDeletingRegion, overlay.open],
   );
 
   return (

@@ -6,6 +6,7 @@ import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -74,14 +75,18 @@ export function CustomerGroupsPage() {
         align: "right",
         render: (g) => (
           <PermissionGate permission="customers:write">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => overlay.open({ type: "assign", group: g })}
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              Assign
-            </Button>
+            <RowActionsMenu
+              ariaLabel={`Actions for customer group ${g.name}`}
+              groups={[
+                [
+                  {
+                    label: "Assign Customer",
+                    icon: <UserPlus className="h-3.5 w-3.5" />,
+                    onSelect: () => overlay.open({ type: "assign", group: g }),
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         ),
       },

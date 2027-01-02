@@ -1,5 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconCopy as Copy, IconLink as Link2, IconPlus as Plus } from "@tabler/icons-react";
+import {
+  IconCopy as Copy,
+  IconLink as Link2,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import {
   Button,
@@ -18,6 +23,7 @@ import { Controller, useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { type RowActionItem, RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -183,31 +189,32 @@ export function ApiKeysSettingsPage() {
         key: "actions",
         header: "",
         align: "right",
-        render: (k) => (
-          <div className="flex items-center justify-end gap-1.5">
-            {k.type === "publishable" && !k.revokedAt && (
-              <PermissionGate permission="settings:manage">
-                <Button size="sm" variant="secondary" onClick={() => handleOpenChannelDrawer(k)}>
-                  <Link2 className="h-3.5 w-3.5" />
-                  Manage
-                </Button>
-              </PermissionGate>
-            )}
-            {k.token && (
-              <PermissionGate permission="settings:manage">
-                <Button size="sm" variant="secondary" onClick={() => handleCopyToken(k)}>
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy
-                </Button>
-              </PermissionGate>
-            )}
-            {!k.revokedAt && (
-              <PermissionGate permission="settings:manage">
-                <Button
-                  size="sm"
-                  variant="danger"
-                  disabled={isRevokingKey}
-                  onClick={() => {
+        render: (k) => {
+          const primaryActions: RowActionItem[] = [];
+          if (k.type === "publishable" && !k.revokedAt) {
+            primaryActions.push({
+              label: "Manage Channels",
+              icon: <Link2 className="h-3.5 w-3.5" />,
+              onSelect: () => handleOpenChannelDrawer(k),
+            });
+          }
+          if (k.token) {
+            primaryActions.push({
+              label: "Copy Token",
+              icon: <Copy className="h-3.5 w-3.5" />,
+              onSelect: () => handleCopyToken(k),
+            });
+          }
+
+          const destructiveActions: RowActionItem[] = k.revokedAt
+            ? []
+            : [
+                {
+                  disabled: isRevokingKey,
+                  destructive: true,
+                  label: "Revoke",
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  onSelect: () => {
                     void confirm({
                       title: "Revoke API Key",
                       description: `Revoking "${k.title}" immediately invalidates all clients using this key. This cannot be undone.`,
@@ -216,14 +223,19 @@ export function ApiKeysSettingsPage() {
                         await revokeKeyAsync(k.id);
                       },
                     });
-                  }}
-                >
-                  Revoke
-                </Button>
-              </PermissionGate>
-            )}
-          </div>
-        ),
+                  },
+                },
+              ];
+
+          return (
+            <PermissionGate permission="settings:manage">
+              <RowActionsMenu
+                ariaLabel={`Actions for API key ${k.title}`}
+                groups={[primaryActions, destructiveActions]}
+              />
+            </PermissionGate>
+          );
+        },
       },
     ],
     [

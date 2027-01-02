@@ -10,13 +10,19 @@ import {
   parseJsonBody,
   parsePagination,
 } from "#http/utils";
+import { type AuditLogService, computeFieldDiff } from "#modules/platform/audit-log-service";
 import { requirePermission, type ZayHonoEnv } from "#rbac/middleware";
 import type { InventoryService } from "./inventory-service.js";
+
+function resolveInventoryLabel(item: { title?: string | null; sku?: string | null; id: string }) {
+  return item.title || item.sku || item.id;
+}
 
 export function createInventoryAdminRouter(
   inventoryService: InventoryService,
   rbac: RbacServiceLike,
   linkRegistry?: LinkRegistry,
+  auditLogService?: AuditLogService,
 ): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
@@ -86,6 +92,19 @@ export function createInventoryAdminRouter(
       await linkRegistry.createLink(variantInventoryItemLink, variantId, inventory_item.id);
     }
 
+    await auditLogService?.recordFromContext(c, {
+      action: "inventory.item_created",
+      resourceType: "inventory",
+      resourceId: inventory_item.id,
+      resourceLabel: resolveInventoryLabel(inventory_item),
+      diff: computeFieldDiff(null, {
+        title: inventory_item.title,
+        sku: inventory_item.sku,
+        requiresShipping: inventory_item.requiresShipping,
+        ...(variantId ? { variantId } : {}),
+      }),
+    });
+
     return respond.created(c, {
       inventory_item,
       ...(variantId ? { linked_variant_id: variantId } : {}),
@@ -93,8 +112,32 @@ export function createInventoryAdminRouter(
   });
 
   router.post("/:id/location-levels", requirePermission(rbac, "inventory:write"), async (c) => {
+    const itemId = c.req.param("id");
     const body = await parseJsonBody<Parameters<InventoryService["upsertLevel"]>[1]>(c);
-    const inventory_level = await inventoryService.upsertLevel(c.req.param("id"), body);
+    const existingItem = auditLogService ? await inventoryService.retrieveItem(itemId) : null;
+    const beforeLevel = existingItem?.levels.find((level) => level.locationId === body.locationId);
+    const inventory_level = await inventoryService.upsertLevel(itemId, body);
+
+    await auditLogService?.recordFromContext(c, {
+      action: "inventory.level_updated",
+      resourceType: "inventory",
+      resourceId: itemId,
+      resourceLabel: existingItem ? resolveInventoryLabel(existingItem) : itemId,
+      diff: computeFieldDiff(
+        beforeLevel
+          ? {
+              locationId: beforeLevel.locationId,
+              stockedQuantity: beforeLevel.stockedQuantity,
+              incomingQuantity: beforeLevel.incomingQuantity,
+            }
+          : null,
+        {
+          locationId: inventory_level.locationId,
+          stockedQuantity: inventory_level.stockedQuantity,
+          incomingQuantity: inventory_level.incomingQuantity,
+        },
+      ),
+    });
 
     return respond.created(c, { inventory_level });
   });
@@ -103,12 +146,12 @@ export function createInventoryAdminRouter(
     "/:id/location-levels/:locationId",
     requirePermission(rbac, "inventory:write"),
     async (c) => {
+      const itemId = c.req.param("id");
+      const locationId = c.req.param("locationId");
       const body = await parseJsonBody<Parameters<InventoryService["adjustLevel"]>[2]>(c);
-      const inventory_level = await inventoryService.adjustLevel(
-        c.req.param("id"),
-        c.req.param("locationId"),
-        body,
-      );
+      const existingItem = auditLogService ? await inventoryService.retrieveItem(itemId) : null;
+      const beforeLevel = existingItem?.levels.find((level) => level.locationId === locationId);
+      const inventory_level = await inventoryService.adjustLevel(itemId, locationId, body);
 
       if (!inventory_level) {
         return respond.error(c, {
@@ -118,12 +161,36 @@ export function createInventoryAdminRouter(
         });
       }
 
+      await auditLogService?.recordFromContext(c, {
+        action: "inventory.level_adjusted",
+        resourceType: "inventory",
+        resourceId: itemId,
+        resourceLabel: existingItem ? resolveInventoryLabel(existingItem) : itemId,
+        diff: computeFieldDiff(
+          beforeLevel
+            ? {
+                locationId: beforeLevel.locationId,
+                stockedQuantity: beforeLevel.stockedQuantity,
+                incomingQuantity: beforeLevel.incomingQuantity,
+              }
+            : null,
+          {
+            locationId: inventory_level.locationId,
+            stockedQuantity: inventory_level.stockedQuantity,
+            incomingQuantity: inventory_level.incomingQuantity,
+          },
+          { metadata: { delta: body.delta } },
+        ),
+      });
+
       return respond.ok(c, { inventory_level });
     },
   );
 
   router.delete("/:id", requirePermission(rbac, "inventory:write"), async (c) => {
-    const deleted = await inventoryService.deleteItem(c.req.param("id"));
+    const itemId = c.req.param("id");
+    const existingItem = auditLogService ? await inventoryService.retrieveItem(itemId) : null;
+    const deleted = await inventoryService.deleteItem(itemId);
 
     if (!deleted) {
       return respond.error(c, {
@@ -133,7 +200,24 @@ export function createInventoryAdminRouter(
       });
     }
 
-    return respond.ok(c, { id: c.req.param("id"), deleted: true });
+    await auditLogService?.recordFromContext(c, {
+      action: "inventory.item_deleted",
+      resourceType: "inventory",
+      resourceId: itemId,
+      resourceLabel: existingItem ? resolveInventoryLabel(existingItem) : itemId,
+      diff: existingItem
+        ? computeFieldDiff(
+            {
+              title: existingItem.title,
+              sku: existingItem.sku,
+              requiresShipping: existingItem.requiresShipping,
+            },
+            null,
+          )
+        : null,
+    });
+
+    return respond.ok(c, { id: itemId, deleted: true });
   });
 
   return router;

@@ -1,5 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import {
+  IconPlayerPause as Pause,
+  IconPencil as Pencil,
+  IconPlayerPlay as Play,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { PromotionDTO } from "@zay/types";
@@ -9,6 +15,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -206,32 +213,46 @@ export function PromotionsPage() {
         align: "right",
         render: (p) => (
           <PermissionGate permission="products:write">
-            <div className="flex items-center justify-end gap-1.5">
-              <Button size="sm" variant="secondary" onClick={() => togglePromotion(p)}>
-                {p.status === "active" ? "Pause" : "Activate"}
-              </Button>
-              <Button size="sm" variant="secondary" onClick={() => openPromotionDrawer(p)}>
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Delete promotion ${p.code}`}
-                disabled={isDeletingPromotion}
-                onClick={() => {
-                  void confirm({
-                    title: "Delete Promotion",
-                    description: `Delete promo code "${p.code}"? Customers will no longer be able to redeem it. This cannot be undone.`,
-                    confirmLabel: "Delete",
-                    onConfirm: async () => {
-                      await deletePromotionAsync(p.id);
+            <RowActionsMenu
+              ariaLabel={`Actions for promotion ${p.code}`}
+              groups={[
+                [
+                  {
+                    label: "Edit",
+                    icon: <Pencil className="h-3.5 w-3.5" />,
+                    onSelect: () => openPromotionDrawer(p),
+                  },
+                  {
+                    label: p.status === "active" ? "Pause" : "Activate",
+                    icon:
+                      p.status === "active" ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5" />
+                      ),
+                    onSelect: () => togglePromotion(p),
+                  },
+                ],
+                [
+                  {
+                    disabled: isDeletingPromotion,
+                    destructive: true,
+                    label: "Delete",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      void confirm({
+                        title: "Delete Promotion",
+                        description: `Delete promo code "${p.code}"? Customers will no longer be able to redeem it. This cannot be undone.`,
+                        confirmLabel: "Delete",
+                        onConfirm: async () => {
+                          await deletePromotionAsync(p.id);
+                        },
+                      });
                     },
-                  });
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-              </Button>
-            </div>
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         ),
       },

@@ -23,6 +23,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useAuth } from "@/features/auth/context/AuthProvider";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -159,30 +160,36 @@ export function UsersSettingsPage() {
       align: "right",
       render: (u) => (
         <PermissionGate permission="settings:manage">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button size="sm" variant="secondary" onClick={() => handleOpenRoleDrawer(u)}>
-              <Shield className="h-3.5 w-3.5" />
-              Roles
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              aria-label={`Remove ${u.name || u.email}`}
-              disabled={deleteUserMutation.isPending || u.id === currentUser?.id}
-              onClick={() => {
-                void confirm({
-                  title: "Remove Staff Account",
-                  description: `Remove "${u.email}" from the admin team? Their active sessions will be revoked.`,
-                  confirmLabel: "Remove",
-                  onConfirm: async () => {
-                    await deleteUserMutation.mutateAsync(u.id);
+          <RowActionsMenu
+            ariaLabel={`Actions for ${u.name || u.email}`}
+            groups={[
+              [
+                {
+                  label: "Manage Roles",
+                  icon: <Shield className="h-3.5 w-3.5" />,
+                  onSelect: () => handleOpenRoleDrawer(u),
+                },
+              ],
+              [
+                {
+                  disabled: deleteUserMutation.isPending || u.id === currentUser?.id,
+                  destructive: true,
+                  label: "Remove",
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  onSelect: () => {
+                    void confirm({
+                      title: "Remove Staff Account",
+                      description: `Remove "${u.email}" from the admin team? Their active sessions will be revoked.`,
+                      confirmLabel: "Remove",
+                      onConfirm: async () => {
+                        await deleteUserMutation.mutateAsync(u.id);
+                      },
+                    });
                   },
-                });
-              }}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
-          </div>
+                },
+              ],
+            ]}
+          />
         </PermissionGate>
       ),
     },
@@ -234,31 +241,40 @@ export function UsersSettingsPage() {
         const rawToken = inv.token || sessionInviteTokens[inv.id] || "";
         return (
           <PermissionGate permission="settings:manage">
-            <div className="flex items-center justify-end gap-1.5">
-              {!inv.acceptedAt && rawToken && (
-                <Button size="sm" variant="secondary" onClick={() => handleCopyInviteToken(inv)}>
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={deleteInviteMutation.isPending}
-                onClick={() => {
-                  void confirm({
-                    title: "Revoke Invitation",
-                    description: `Revoke the pending staff invitation for "${inv.email}"?`,
-                    confirmLabel: "Revoke",
-                    onConfirm: async () => {
-                      await deleteInviteMutation.mutateAsync(inv.id);
+            <RowActionsMenu
+              ariaLabel={`Actions for invite ${inv.email}`}
+              groups={[
+                ...(!inv.acceptedAt && rawToken
+                  ? [
+                      [
+                        {
+                          label: "Copy Link",
+                          icon: <Copy className="h-3.5 w-3.5" />,
+                          onSelect: () => handleCopyInviteToken(inv),
+                        },
+                      ],
+                    ]
+                  : []),
+                [
+                  {
+                    disabled: deleteInviteMutation.isPending,
+                    destructive: true,
+                    label: "Revoke",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      void confirm({
+                        title: "Revoke Invitation",
+                        description: `Revoke the pending staff invitation for "${inv.email}"?`,
+                        confirmLabel: "Revoke",
+                        onConfirm: async () => {
+                          await deleteInviteMutation.mutateAsync(inv.id);
+                        },
+                      });
                     },
-                  });
-                }}
-              >
-                Revoke
-              </Button>
-            </div>
+                  },
+                ],
+              ]}
+            />
           </PermissionGate>
         );
       },

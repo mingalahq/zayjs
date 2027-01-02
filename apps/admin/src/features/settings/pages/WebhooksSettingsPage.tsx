@@ -13,6 +13,7 @@ import { Button, PageHeader, StatusBadge, useToast } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -187,44 +188,41 @@ export function WebhooksSettingsPage() {
       align: "right",
       render: (w) => (
         <PermissionGate permission="settings:manage">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={toggleMutation.isPending}
-              onClick={() => toggleMutation.mutate({ id: w.id, isActive: !w.isActive })}
-            >
-              {w.isActive ? (
-                <>
-                  <Pause className="h-3.5 w-3.5" />
-                  Pause
-                </>
-              ) : (
-                <>
-                  <Play className="h-3.5 w-3.5" />
-                  Enable
-                </>
-              )}
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                void confirm({
-                  title: "Delete Webhook Endpoint",
-                  description: `Deleting "${w.url}" immediately stops all event deliveries to this endpoint. This cannot be undone.`,
-                  confirmLabel: "Delete",
-                  onConfirm: async () => {
-                    await deleteMutation.mutateAsync(w.id);
+          <RowActionsMenu
+            ariaLabel={`Actions for webhook ${w.url}`}
+            groups={[
+              [
+                {
+                  disabled: toggleMutation.isPending,
+                  label: w.isActive ? "Pause" : "Enable",
+                  icon: w.isActive ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  ),
+                  onSelect: () => toggleMutation.mutate({ id: w.id, isActive: !w.isActive }),
+                },
+              ],
+              [
+                {
+                  disabled: deleteMutation.isPending,
+                  destructive: true,
+                  label: "Delete",
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  onSelect: () => {
+                    void confirm({
+                      title: "Delete Webhook Endpoint",
+                      description: `Deleting "${w.url}" immediately stops all event deliveries to this endpoint. This cannot be undone.`,
+                      confirmLabel: "Delete",
+                      onConfirm: async () => {
+                        await deleteMutation.mutateAsync(w.id);
+                      },
+                    });
                   },
-                });
-              }}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Delete
-            </Button>
-          </div>
+                },
+              ],
+            ]}
+          />
         </PermissionGate>
       ),
     },

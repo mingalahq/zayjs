@@ -19,6 +19,8 @@ function requiredPermissionForResource(resourceType?: AuditResourceType): Permis
     case "order":
     case "draft_order":
       return "orders:read";
+    case "inventory":
+      return "inventory:read";
     default:
       return "settings:read";
   }

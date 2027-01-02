@@ -192,7 +192,8 @@ export type AuditResourceType =
   | "invite"
   | "webhook"
   | "promotion"
-  | "draft_order";
+  | "draft_order"
+  | "inventory";
 
 export interface AuditFieldChange {
   from: unknown;

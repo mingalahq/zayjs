@@ -11,13 +11,14 @@ import type { DraftOrderDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { Controller, useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useCallback, useMemo } from "react";
 import { useDraftOrderMutations } from "@/features/settings/hooks/useCatalogAndOperations";
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
 import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
+import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS, UPDATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -273,36 +274,47 @@ export function DraftOrdersPage() {
           if (d.status === "open") {
             return (
               <PermissionGate permission="orders:write">
-                <div className="flex items-center justify-end gap-1.5">
-                  <Button size="sm" disabled={isConverting} onClick={() => void handleConvert(d)}>
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Convert
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    aria-label={`Cancel draft order ${d.id}`}
-                    disabled={isCanceling}
-                    onClick={() => handleCancel(d)}
-                  >
-                    <XCircle className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                <RowActionsMenu
+                  ariaLabel={`Actions for draft order ${d.id}`}
+                  groups={[
+                    [
+                      {
+                        disabled: isConverting,
+                        label: "Convert to Order",
+                        icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+                        onSelect: () => void handleConvert(d),
+                      },
+                    ],
+                    [
+                      {
+                        disabled: isCanceling,
+                        destructive: true,
+                        label: "Cancel",
+                        icon: <XCircle className="h-3.5 w-3.5" />,
+                        onSelect: () => handleCancel(d),
+                      },
+                    ],
+                  ]}
+                />
               </PermissionGate>
             );
           }
 
           if (d.orderId) {
+            const orderId = d.orderId;
             return (
-              <Button
-                render={<Link to={ROUTES.orderDetail(d.orderId)} />}
-                nativeButton={false}
-                size="sm"
-                variant="secondary"
-              >
-                View
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
+              <RowActionsMenu
+                ariaLabel={`Actions for draft order ${d.id}`}
+                groups={[
+                  [
+                    {
+                      label: "View Order",
+                      icon: <ArrowRight className="h-3.5 w-3.5" />,
+                      onSelect: () => navigate(ROUTES.orderDetail(orderId)),
+                    },
+                  ],
+                ]}
+              />
             );
           }
 
@@ -310,7 +322,7 @@ export function DraftOrdersPage() {
         },
       },
     ],
-    [handleCancel, handleConvert, isCanceling, isConverting],
+    [handleCancel, handleConvert, isCanceling, isConverting, navigate],
   );
 
   return (

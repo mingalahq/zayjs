@@ -30,6 +30,10 @@ const ACTION_LABELS: Record<string, string> = {
   "api_key.sales_channels_updated": "API key channels updated",
   "order.refunded": "Order refunded",
   "store.updated": "Store settings updated",
+  "inventory.item_created": "Inventory item created",
+  "inventory.level_updated": "Stock level updated",
+  "inventory.level_adjusted": "Stock level adjusted",
+  "inventory.item_deleted": "Inventory item deleted",
 };
 
 export function formatAuditAction(action: string): string {
