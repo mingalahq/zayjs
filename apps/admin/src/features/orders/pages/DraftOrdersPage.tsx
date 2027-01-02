@@ -175,8 +175,8 @@ export function DraftOrdersPage() {
   const handleCancel = useCallback(
     (draft: DraftOrderDTO) => {
       void confirm({
-        title: "Cancel draft order?",
-        description: `Draft ${formatOrderNumber(draft.displayId)} will be marked as canceled and can no longer be converted to an order.`,
+        title: "Cancel Draft Order",
+        description: `Draft ${formatOrderNumber(draft.displayId)} will be canceled and cannot be converted.`,
         confirmLabel: "Cancel",
         variant: "danger",
         onConfirm: async () => {

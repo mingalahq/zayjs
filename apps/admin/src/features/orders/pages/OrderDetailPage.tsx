@@ -280,9 +280,8 @@ export function OrderDetailPage() {
                       icon: <XCircle className="h-3.5 w-3.5" />,
                       onSelect: () => {
                         void confirm({
-                          title: `Cancel Order ${formatOrderNumber(order.displayId)}`,
-                          description:
-                            "Canceling this order releases inventory reservations and marks the order as canceled. This action cannot be undone.",
+                          title: "Cancel Order",
+                          description: `Order ${formatOrderNumber(order.displayId)} will be canceled and reserved stock released.`,
                           confirmLabel: "Cancel",
                           onConfirm: async () => {
                             await cancelMutation.mutateAsync();
@@ -333,8 +332,7 @@ export function OrderDetailPage() {
           onRequestCancel={(fulId) => {
             void confirm({
               title: "Cancel Shipment",
-              description:
-                "Cancel this fulfillment shipment and return its items to unfulfilled status?",
+              description: "This shipment will be canceled and items marked unfulfilled.",
               confirmLabel: "Cancel",
               onConfirm: async () => {
                 await cancelFulfillmentMutation.mutateAsync(fulId);
@@ -356,9 +354,9 @@ export function OrderDetailPage() {
           }
           onRequestCancelReturn={(returnId) => {
             void confirm({
-              title: "Cancel Return Request",
+              title: "Cancel Return",
               description:
-                "Cancel this pending return request? No stock or payment changes will be made.",
+                "This return request will be canceled. No stock or payment changes will occur.",
               confirmLabel: "Cancel",
               onConfirm: async () => {
                 await cancelReturnMutation.mutateAsync(returnId);

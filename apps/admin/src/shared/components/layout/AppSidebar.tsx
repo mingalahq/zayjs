@@ -1,13 +1,18 @@
 import {
   IconBlocks as Blocks,
+  IconContrast as Contrast,
   IconLogout as LogOut,
+  IconDots as MoreHorizontal,
   IconSettings as Settings,
-  IconShieldCheck as ShieldCheck,
   IconX as X,
 } from "@tabler/icons-react";
 import {
   cn,
-  IconButton,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   Popover,
   PopoverClose,
   PopoverContent,
@@ -17,6 +22,7 @@ import {
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
 import { ROUTES } from "@/shared/constants/routes";
+import { useTheme } from "@/shared/hooks/useTheme";
 import type { NavItemConfig } from "./navigation";
 
 interface AppSidebarProps {
@@ -87,6 +93,81 @@ function SidebarHeader({
           <X className="h-4 w-4" />
         </button>
       )}
+    </div>
+  );
+}
+
+function SidebarUserMenu({
+  collapsed,
+  roleLabel,
+  user,
+  onRequestSignOut,
+}: {
+  collapsed: boolean;
+  roleLabel: string;
+  user: { name?: string | null; email?: string | null } | null;
+  onRequestSignOut: () => void;
+}) {
+  const { isDark, toggleTheme } = useTheme();
+  const displayName = user?.name || user?.email || "Admin";
+  const initial = displayName.trim().charAt(0).toUpperCase() || "A";
+
+  return (
+    <div className="border-t border-dashed border-border pt-3">
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          type="button"
+          title={collapsed ? displayName : undefined}
+          aria-label={`Account menu for ${displayName}`}
+          className={cn(
+            "flex w-full cursor-pointer items-center rounded-lg py-1.5 text-left transition hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            collapsed ? "justify-center px-1" : "justify-between gap-2.5 px-2",
+          )}
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface-subtle text-xs font-medium text-fg shadow-xs">
+              {initial}
+            </span>
+            {!collapsed && (
+              <span className="truncate text-sm font-medium text-fg">{displayName}</span>
+            )}
+          </div>
+          {!collapsed && <MoreHorizontal className="h-4 w-4 shrink-0 text-fg-subtle" />}
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          side={collapsed ? "right" : "top"}
+          align={collapsed ? "end" : "start"}
+          sideOffset={8}
+          className="w-56"
+        >
+          <div className="flex items-center gap-2.5 px-2.5 py-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface-subtle text-xs font-medium text-fg">
+              {initial}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-fg">{displayName}</p>
+              {user?.email && <p className="truncate text-[11px] text-fg-muted">{user.email}</p>}
+              <p className="truncate text-[10px] text-fg-subtle">{roleLabel}</p>
+            </div>
+          </div>
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuItem onSelect={toggleTheme}>
+            <Contrast className="h-3.5 w-3.5 text-fg-muted" />
+            <span className="flex-1">Theme</span>
+            <span className="text-[11px] text-fg-subtle">{isDark ? "Dark" : "Light"}</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuItem onSelect={onRequestSignOut}>
+            <LogOut className="h-3.5 w-3.5 text-fg-muted" />
+            <span>Log out</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
@@ -267,43 +348,12 @@ export function AppSidebar({
           </NavLink>
         )}
 
-        {collapsed ? (
-          <div className="flex justify-center">
-            <IconButton
-              variant="outline"
-              size="md"
-              title={`Sign out (${user?.email || user?.name || "Admin"})`}
-              aria-label="Sign out"
-              onClick={onRequestSignOut}
-            >
-              <LogOut className="h-4 w-4" />
-            </IconButton>
-          </div>
-        ) : (
-          <div className="rounded-2xl bg-slate-50 p-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-slate-900">
-                  {user?.name || user?.email || "Admin"}
-                </p>
-                {user?.email && <p className="truncate text-[11px] text-slate-500">{user.email}</p>}
-              </div>
-              <button
-                type="button"
-                title="Sign out"
-                aria-label="Sign out"
-                onClick={onRequestSignOut}
-                className="shrink-0 cursor-pointer rounded-lg p-1 text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div className="mt-2 flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-              <span className="text-[11px] font-medium text-slate-600">{roleLabel}</span>
-            </div>
-          </div>
-        )}
+        <SidebarUserMenu
+          collapsed={collapsed}
+          roleLabel={roleLabel}
+          user={user}
+          onRequestSignOut={onRequestSignOut}
+        />
       </div>
     </>
   );

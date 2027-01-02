@@ -92,7 +92,7 @@ export function PriceListDetailPage() {
 
     void confirm({
       title: "Delete Price List",
-      description: `Delete "${priceList.title}" and all its configured price overrides? This cannot be undone.`,
+      description: `"${priceList.title}" and its price overrides will be permanently deleted.`,
       confirmLabel: "Delete",
       onConfirm: async () => {
         await deleteMutation.mutateAsync();

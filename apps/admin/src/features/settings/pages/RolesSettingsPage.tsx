@@ -174,7 +174,7 @@ export function RolesSettingsPage() {
                           onSelect: () => {
                             void confirm({
                               title: "Delete Role",
-                              description: `Delete custom role "${r.name}"? Staff assigned only this role will lose its permissions.`,
+                              description: `Role "${r.name}" will be deleted and removed from assigned staff.`,
                               confirmLabel: "Delete",
                               onConfirm: async () => {
                                 await deleteRoleAsync(r.id);

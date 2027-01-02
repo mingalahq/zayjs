@@ -223,7 +223,7 @@ export function PromotionsPage() {
                     onSelect: () => {
                       void confirm({
                         title: "Delete Promotion",
-                        description: `Delete promo code "${p.code}"? Customers will no longer be able to redeem it. This cannot be undone.`,
+                        description: `Code "${p.code}" will be deleted and can no longer be redeemed.`,
                         confirmLabel: "Delete",
                         onConfirm: async () => {
                           await deletePromotionAsync(p.id);

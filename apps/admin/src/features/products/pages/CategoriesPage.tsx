@@ -141,7 +141,7 @@ export function CategoriesPage() {
                     onSelect: () => {
                       void confirm({
                         title: "Delete Category",
-                        description: `Delete "${cat.name}"? Products in this category will be unlinked. This cannot be undone.`,
+                        description: `"${cat.name}" will be deleted. Linked products will not be removed.`,
                         confirmLabel: "Delete",
                         onConfirm: async () => {
                           await deleteCategoryAsync(cat.id);

@@ -204,8 +204,8 @@ export function WebhooksSettingsPage() {
                   icon: <Trash2 className="h-3.5 w-3.5" />,
                   onSelect: () => {
                     void confirm({
-                      title: "Delete Webhook Endpoint",
-                      description: `Deleting "${w.url}" immediately stops all event deliveries to this endpoint. This cannot be undone.`,
+                      title: "Delete Webhook",
+                      description: `Event deliveries to "${w.url}" will stop immediately.`,
                       confirmLabel: "Delete",
                       onConfirm: async () => {
                         await deleteMutation.mutateAsync(w.id);

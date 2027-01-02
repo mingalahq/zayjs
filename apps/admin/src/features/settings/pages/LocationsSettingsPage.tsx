@@ -158,7 +158,7 @@ export function LocationsSettingsPage() {
                     onSelect: () => {
                       void confirm({
                         title: "Delete Stock Location",
-                        description: `Delete "${loc.name}"? Inventory levels linked to this location may be affected.`,
+                        description: `"${loc.name}" will be deleted. Linked inventory levels may be affected.`,
                         confirmLabel: "Delete",
                         onConfirm: async () => {
                           await deleteLocationAsync(loc.id);

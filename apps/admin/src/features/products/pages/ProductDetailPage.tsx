@@ -311,7 +311,7 @@ export function ProductDetailPage() {
 
     void confirm({
       title: "Delete Product",
-      description: `Delete "${product.title}" and all its variants? This cannot be undone.`,
+      description: `"${product.title}" and its variants will be permanently deleted.`,
       confirmLabel: "Delete",
       onConfirm: async () => {
         await deleteMutation.mutateAsync();

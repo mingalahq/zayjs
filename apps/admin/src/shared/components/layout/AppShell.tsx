@@ -59,14 +59,14 @@ export function AppShell() {
 
   const handleRequestSignOut = useCallback(() => {
     void confirm({
-      title: `Sign out of ${appName}?`,
-      description: `You will need to sign in again to access the admin console${user?.email ? ` as ${user.email}` : ""}.`,
-      confirmLabel: "Sign out",
+      title: "Log Out",
+      description: "You will need to log in again to continue.",
+      confirmLabel: "Log out",
       onConfirm: async () => {
         await signOut();
       },
     });
-  }, [appName, confirm, signOut, user?.email]);
+  }, [confirm, signOut]);
 
   const isSettingsMode = location.pathname.startsWith("/settings");
 

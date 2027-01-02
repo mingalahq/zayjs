@@ -366,8 +366,8 @@ export function CustomerDetailPage() {
 
   const handleDelete = () => {
     void confirm({
-      title: "Delete customer?",
-      description: `${displayName} and their saved addresses will be permanently removed.`,
+      title: "Delete Customer",
+      description: `"${displayName}" and their saved addresses will be permanently deleted.`,
       confirmLabel: "Delete",
       variant: "danger",
       onConfirm: async () => {

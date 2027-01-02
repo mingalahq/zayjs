@@ -116,8 +116,8 @@ export function ReservationsPage() {
       const itemLabel = item?.title ?? item?.sku ?? reservation.inventoryItemId;
 
       void confirm({
-        title: "Release reservation?",
-        description: `Release ${reservation.quantity} reserved unit(s) of ${itemLabel} back to available stock.`,
+        title: "Release Reservation",
+        description: `Return ${reservation.quantity} reserved unit(s) of "${itemLabel}" to available stock.`,
         confirmLabel: "Release",
         variant: "danger",
         onConfirm: async () => {

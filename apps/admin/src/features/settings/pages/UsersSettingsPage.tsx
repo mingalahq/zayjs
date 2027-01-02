@@ -174,7 +174,7 @@ export function UsersSettingsPage() {
                   onSelect: () => {
                     void confirm({
                       title: "Remove Staff Account",
-                      description: `Remove "${u.email}" from the admin team? Their active sessions will be revoked.`,
+                      description: `"${u.email}" will lose admin access and active sessions will end.`,
                       confirmLabel: "Remove",
                       onConfirm: async () => {
                         await deleteUserMutation.mutateAsync(u.id);
@@ -259,7 +259,7 @@ export function UsersSettingsPage() {
                     onSelect: () => {
                       void confirm({
                         title: "Revoke Invitation",
-                        description: `Revoke the pending staff invitation for "${inv.email}"?`,
+                        description: `Pending invitation for "${inv.email}" will be canceled.`,
                         confirmLabel: "Revoke",
                         onConfirm: async () => {
                           await deleteInviteMutation.mutateAsync(inv.id);

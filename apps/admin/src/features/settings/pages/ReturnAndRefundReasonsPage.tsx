@@ -124,7 +124,7 @@ export function ReturnAndRefundReasonsPage() {
                           onSelect: () => {
                             void confirm({
                               title: "Delete Return Reason",
-                              description: `Delete return reason "${r.label}" (${r.value})?`,
+                              description: `Return reason "${r.label}" will be permanently deleted.`,
                               confirmLabel: "Delete",
                               onConfirm: async () => {
                                 await deleteReturnReason.mutateAsync(r.id);
@@ -188,7 +188,7 @@ export function ReturnAndRefundReasonsPage() {
                           onSelect: () => {
                             void confirm({
                               title: "Delete Refund Reason",
-                              description: `Delete refund reason "${r.label}"?`,
+                              description: `Refund reason "${r.label}" will be permanently deleted.`,
                               confirmLabel: "Delete",
                               onConfirm: async () => {
                                 await deleteRefundReason.mutateAsync(r.id);

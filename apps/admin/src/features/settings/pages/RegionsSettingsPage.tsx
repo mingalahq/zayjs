@@ -140,7 +140,7 @@ export function RegionsSettingsPage() {
                     onSelect: () => {
                       void confirm({
                         title: "Delete Region",
-                        description: `Delete region "${r.name}"? Checkout sessions using this region may be affected.`,
+                        description: `Region "${r.name}" will be deleted. Active checkouts may be affected.`,
                         confirmLabel: "Delete",
                         onConfirm: async () => {
                           await deleteRegionAsync(r.id);

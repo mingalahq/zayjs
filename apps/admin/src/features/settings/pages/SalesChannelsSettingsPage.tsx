@@ -162,7 +162,7 @@ export function SalesChannelsSettingsPage() {
                           onSelect: () => {
                             void confirm({
                               title: "Delete Sales Channel",
-                              description: `Delete "${sc.name}"? Products linked to this channel will no longer be published through it.`,
+                              description: `"${sc.name}" will be deleted and unlinked from its products.`,
                               confirmLabel: "Delete",
                               onConfirm: async () => {
                                 await deleteChannelAsync(sc.id);

@@ -135,8 +135,8 @@ export function InventoryPage() {
     (item: InventoryItemDTO) => {
       const label = item.title ?? item.sku ?? item.id;
       void confirm({
-        title: "Delete inventory item?",
-        description: `Inventory item "${label}" and its stock levels will be removed.`,
+        title: "Delete Inventory Item",
+        description: `"${label}" and its stock levels will be permanently deleted.`,
         confirmLabel: "Delete",
         variant: "danger",
       }).then((confirmed) => {

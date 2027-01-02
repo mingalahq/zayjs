@@ -213,7 +213,7 @@ export function ApiKeysSettingsPage() {
                   onSelect: () => {
                     void confirm({
                       title: "Revoke API Key",
-                      description: `Revoking "${k.title}" immediately invalidates all clients using this key. This cannot be undone.`,
+                      description: `"${k.title}" will stop working immediately. This cannot be undone.`,
                       confirmLabel: "Revoke",
                       onConfirm: async () => {
                         await revokeKeyAsync(k.id);

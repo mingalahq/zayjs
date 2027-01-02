@@ -109,7 +109,7 @@ export function CatalogTaxonomySettingsPage() {
                     onClick={() => {
                       void confirm({
                         title: "Delete Product Type",
-                        description: `Delete product type "${t.value}"?`,
+                        description: `Product type "${t.value}" will be permanently deleted.`,
                         confirmLabel: "Delete",
                         onConfirm: async () => {
                           await deleteType.mutateAsync(t.id);
@@ -166,7 +166,7 @@ export function CatalogTaxonomySettingsPage() {
                     onClick={() => {
                       void confirm({
                         title: "Delete Product Tag",
-                        description: `Delete product tag "${t.value}"?`,
+                        description: `Product tag "${t.value}" will be permanently deleted.`,
                         confirmLabel: "Delete",
                         onConfirm: async () => {
                           await deleteTag.mutateAsync(t.id);

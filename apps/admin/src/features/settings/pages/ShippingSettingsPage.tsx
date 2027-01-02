@@ -230,7 +230,7 @@ export function ShippingSettingsPage() {
                         onSelect: () => {
                           void confirm({
                             title: "Delete Fulfillment Set",
-                            description: `Delete "${fulfillmentSet.name}" and its service zones and shipping options?`,
+                            description: `"${fulfillmentSet.name}" and its zones and shipping options will be deleted.`,
                             confirmLabel: "Delete",
                             onConfirm: async () => {
                               await deleteSetMutation.mutateAsync(fulfillmentSet.id);
@@ -286,7 +286,7 @@ export function ShippingSettingsPage() {
                                 onSelect: () => {
                                   void confirm({
                                     title: "Delete Service Zone",
-                                    description: `Delete service zone "${zone.name}" and its shipping options?`,
+                                    description: `Zone "${zone.name}" and its shipping options will be deleted.`,
                                     confirmLabel: "Delete",
                                     onConfirm: async () => {
                                       await deleteZoneMutation.mutateAsync({
@@ -333,7 +333,7 @@ export function ShippingSettingsPage() {
                                         onSelect: () => {
                                           void confirm({
                                             title: "Delete Shipping Option",
-                                            description: `Delete shipping option "${opt.name}"?`,
+                                            description: `Shipping option "${opt.name}" will be permanently deleted.`,
                                             confirmLabel: "Delete",
                                             onConfirm: async () => {
                                               await deleteOptionMutation.mutateAsync(opt.id);
@@ -446,7 +446,7 @@ export function ShippingSettingsPage() {
                             onSelect: () => {
                               void confirm({
                                 title: "Delete Shipping Profile",
-                                description: `Delete shipping profile "${p.name}"?`,
+                                description: `Shipping profile "${p.name}" will be permanently deleted.`,
                                 confirmLabel: "Delete",
                                 onConfirm: async () => {
                                   await deleteProfileMutation.mutateAsync(p.id);
