@@ -6,6 +6,25 @@ import { NotFoundError, parsePagination } from "#http/utils";
 import type { ZayHonoEnv } from "#rbac/middleware";
 import { hydrateProducts, type ProductRouteDeps } from "./hydrator.js";
 
+function resolveEffectiveSalesChannels(
+  scopedChannels: string[] | null | undefined,
+  salesChannelId: string | undefined,
+): { empty: true } | { empty: false; channelIds: string[] | null } {
+  if (scopedChannels && scopedChannels.length > 0) {
+    if (!salesChannelId) {
+      return { empty: false, channelIds: scopedChannels };
+    }
+
+    if (!scopedChannels.includes(salesChannelId)) {
+      return { empty: true };
+    }
+
+    return { empty: false, channelIds: [salesChannelId] };
+  }
+
+  return { empty: false, channelIds: salesChannelId ? [salesChannelId] : null };
+}
+
 export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEnv> {
   const router = new Hono<ZayHonoEnv>();
 
@@ -30,6 +49,7 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
 
   router.get("/", async (c) => {
     const salesChannelId = c.req.query("sales_channel_id");
+    const collectionId = c.req.query("collection_id")?.trim() || undefined;
     const regionId = c.req.query("region_id");
     const quantity = Number(c.req.query("quantity") ?? "1") || 1;
     const pagination = parsePagination(c);
@@ -37,35 +57,25 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
 
     let productIdsFilter: string[] | undefined;
     const scopedChannels = c.get("scopedSalesChannelIds");
-    let effectiveChannelIds: string[] | null = null;
+    const channelScope = resolveEffectiveSalesChannels(scopedChannels, salesChannelId);
 
-    if (scopedChannels && scopedChannels.length > 0) {
-      if (salesChannelId) {
-        if (!scopedChannels.includes(salesChannelId)) {
-          return respond.ok(c, {
-            products: [],
-            count: 0,
-            limit: pagination.limit,
-            offset: pagination.offset,
-          });
-        }
-
-        effectiveChannelIds = [salesChannelId];
-      } else {
-        effectiveChannelIds = scopedChannels;
-      }
-    } else if (salesChannelId) {
-      effectiveChannelIds = [salesChannelId];
+    if (channelScope.empty) {
+      return respond.ok(c, {
+        products: [],
+        count: 0,
+        limit: pagination.limit,
+        offset: pagination.offset,
+      });
     }
 
-    if (effectiveChannelIds) {
+    if (channelScope.channelIds) {
       const { map } = await deps.linkRegistry.findLinkedIds(
         "sales_channel",
         "product",
-        effectiveChannelIds,
+        channelScope.channelIds,
       );
       productIdsFilter = Array.from(
-        new Set(effectiveChannelIds.flatMap((cid) => map.get(cid) ?? [])),
+        new Set(channelScope.channelIds.flatMap((cid) => map.get(cid) ?? [])),
       );
 
       if (productIdsFilter.length === 0) {
@@ -80,6 +90,7 @@ export function createProductStoreRouter(deps: ProductRouteDeps): Hono<ZayHonoEn
 
     const page = await deps.productService.listPaginated({
       status: "published",
+      collectionId,
       ids: productIdsFilter,
       q: pagination.q,
       limit: pagination.limit,
