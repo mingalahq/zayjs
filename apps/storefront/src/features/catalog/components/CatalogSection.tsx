@@ -80,8 +80,8 @@ export function CatalogSection({
       return (
         <div className="rounded-2xl bg-neutral-50 py-6">
           <EmptyState
-            title="Storefront is temporarily unavailable"
-            description="Start the store server to load products."
+            title="Store temporarily unavailable"
+            description="Please try again in a moment."
           />
         </div>
       );
@@ -120,7 +120,7 @@ export function CatalogSection({
             description={
               hasActiveFilter
                 ? "Try clearing your search or collection filter."
-                : "Publish a product in Admin to display."
+                : "Check back soon for new arrivals."
             }
           />
         </div>

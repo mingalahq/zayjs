@@ -228,7 +228,7 @@ export function AuditLogsPage() {
           clearFilters(["resource_type", "created_preset", "created_after", "created_before"])
         }
         emptyTitle="No audit entries found"
-        emptyDescription="Staff actions on prices, roles, API keys, refunds, and store settings will appear here."
+        emptyDescription="Recorded staff actions will appear here."
       />
 
       <Drawer

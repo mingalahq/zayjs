@@ -227,7 +227,7 @@ export function OrdersPage() {
         sortDirection={sortDirection}
         onSortChange={(sort) => setSort(sort.key, sort.direction)}
         emptyTitle="No orders found"
-        emptyDescription="New customer orders will appear right here."
+        emptyDescription="New customer orders will appear here."
       />
     </div>
   );

@@ -1,4 +1,3 @@
-import { IconAlertTriangle as AlertTriangle } from "@tabler/icons-react";
 import { Button, Card } from "@zay/ui";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { getErrorMessage } from "@/shared/lib/format";
@@ -37,10 +36,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.error) {
       return (
         <Card className="mx-auto my-8 max-w-lg text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-            <AlertTriangle className="h-5 w-5" />
-          </div>
-          <h1 className="mt-4 text-base font-semibold text-slate-900">
+          <h1 className="text-base font-semibold text-slate-900">
             {this.props.title ?? "Something went wrong"}
           </h1>
           <p className="mt-1 text-xs text-slate-500">

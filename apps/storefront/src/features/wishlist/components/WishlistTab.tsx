@@ -34,7 +34,7 @@ export function WishlistTab({ isLoading, items }: WishlistTabProps) {
         <Card>
           <EmptyState
             title="Your wishlist is empty"
-            description="Tap the heart icon on any product to save it here for later."
+            description="Save products you like to find them here later."
             action={
               <Button render={<Link href={ROUTES.catalog} />} nativeButton={false}>
                 Browse products
