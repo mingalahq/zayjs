@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Checkbox, Drawer, Field, Input, Select, Textarea } from "@zay/ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { buildPricesPayload, useActiveCurrencies } from "../hooks/useActiveCurrencies";
 import { useCreateProduct, useProductFormOptions } from "../hooks/useProducts";
@@ -13,15 +13,21 @@ const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
 ];
 
-export function CreateProductDrawer({
-  open,
-  onClose,
-  onCreated,
-}: {
+interface CreateProductDrawerProps {
   open: boolean;
   onClose: () => void;
   onCreated: (productId: string) => void;
-}) {
+}
+
+export function CreateProductDrawer(props: CreateProductDrawerProps) {
+  if (!props.open) {
+    return null;
+  }
+
+  return <CreateProductDrawerContent {...props} />;
+}
+
+function CreateProductDrawerContent({ open, onClose, onCreated }: CreateProductDrawerProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const createMutation = useCreateProduct();
@@ -37,7 +43,6 @@ export function CreateProductDrawer({
     handleSubmit,
     setValue,
     watch,
-    reset,
     trigger,
     formState: { errors },
   } = useForm<CreateProductFormValues>({
@@ -55,13 +60,6 @@ export function CreateProductDrawer({
       prices: {},
     },
   });
-
-  useEffect(() => {
-    if (open) {
-      setStep(1);
-      reset();
-    }
-  }, [open, reset]);
 
   const handleNextStep = async () => {
     if (step === 1) {

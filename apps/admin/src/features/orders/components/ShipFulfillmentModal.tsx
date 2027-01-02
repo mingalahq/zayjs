@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { FulfillmentDTO } from "@zay/types";
 import { Button, DialogModal, Field, Input } from "@zay/ui";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { type ShipFulfillmentFormValues, shipFulfillmentFormSchema } from "../schemas/order-schema";
 
@@ -16,16 +15,36 @@ export function ShipFulfillmentModal({
   isPending: boolean;
   onConfirm: (trackingNumber?: string) => Promise<void>;
 }) {
+  if (!fulfillment) {
+    return null;
+  }
+
+  return (
+    <ShipFulfillmentModalContent
+      key={fulfillment.id}
+      fulfillment={fulfillment}
+      onClose={onClose}
+      isPending={isPending}
+      onConfirm={onConfirm}
+    />
+  );
+}
+
+function ShipFulfillmentModalContent({
+  fulfillment,
+  onClose,
+  isPending,
+  onConfirm,
+}: {
+  fulfillment: FulfillmentDTO;
+  onClose: () => void;
+  isPending: boolean;
+  onConfirm: (trackingNumber?: string) => Promise<void>;
+}) {
   const form = useForm<ShipFulfillmentFormValues>({
     resolver: zodResolver(shipFulfillmentFormSchema),
-    defaultValues: { trackingNumber: "" },
+    defaultValues: { trackingNumber: fulfillment.trackingNumber ?? "" },
   });
-
-  useEffect(() => {
-    if (fulfillment) {
-      form.reset({ trackingNumber: fulfillment.trackingNumber ?? "" });
-    }
-  }, [form, fulfillment]);
 
   const handleSubmit = async (values: ShipFulfillmentFormValues) => {
     await onConfirm(values.trackingNumber?.trim() || undefined);
@@ -33,7 +52,7 @@ export function ShipFulfillmentModal({
   };
 
   return (
-    <DialogModal open={Boolean(fulfillment)} onClose={onClose} ariaLabel="Mark Shipment as Shipped">
+    <DialogModal open onClose={onClose} ariaLabel="Mark Shipment as Shipped">
       <div className="border-b border-slate-100 px-6 py-5">
         <h2 className="text-base font-semibold text-slate-900">Mark Shipment as Shipped</h2>
         <p className="mt-0.5 text-xs text-slate-500">

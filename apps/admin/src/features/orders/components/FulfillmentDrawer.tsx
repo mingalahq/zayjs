@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { OrderItemDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, Select } from "@zay/ui";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import {
   type CreateFulfillmentFormValues,
@@ -10,13 +10,7 @@ import {
 import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 import { useOrderStockLocations } from "../hooks/useOrders";
 
-export function FulfillmentDrawer({
-  open,
-  onClose,
-  unfulfilledItems,
-  isPending,
-  onCreateShipment,
-}: {
+interface FulfillmentDrawerProps {
   open: boolean;
   onClose: () => void;
   unfulfilledItems: OrderItemDTO[];
@@ -25,26 +19,25 @@ export function FulfillmentDrawer({
     locationId: string | null;
     items: Array<{ orderItemId: string; quantity: number }>;
   }) => Promise<void>;
-}) {
-  const {
-    watch,
-    setValue,
-    reset,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<CreateFulfillmentFormValues>({
-    resolver: zodResolver(createFulfillmentFormSchema),
-    defaultValues: {
-      locationId: "",
-      quantities: {},
-    },
-  });
+}
 
-  const locationId = watch("locationId");
-  const quantities = watch("quantities");
+export function FulfillmentDrawer(props: FulfillmentDrawerProps) {
+  if (!props.open) {
+    return null;
+  }
 
-  const { data: locData } = useOrderStockLocations(open);
-  const { data: storeData } = useStoreSettings({ enabled: open });
+  return <FulfillmentDrawerContent {...props} />;
+}
+
+function FulfillmentDrawerContent({
+  open,
+  onClose,
+  unfulfilledItems,
+  isPending,
+  onCreateShipment,
+}: FulfillmentDrawerProps) {
+  const { data: locData } = useOrderStockLocations(true);
+  const { data: storeData } = useStoreSettings({ enabled: true });
 
   const locations = locData?.stock_locations ?? [];
   const defaultLocationId = useMemo(() => {
@@ -57,28 +50,34 @@ export function FulfillmentDrawer({
     return configuredId ?? locations[0]?.id ?? "";
   }, [locations, storeData?.store.defaultLocationId]);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
+  const initialQuantities = useMemo(() => {
     const initial: Record<string, number> = {};
-
     for (const item of unfulfilledItems) {
       initial[item.id] = item.quantity - item.fulfilledQuantity;
     }
+    return initial;
+  }, [unfulfilledItems]);
 
-    reset({
+  const {
+    watch,
+    setValue,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CreateFulfillmentFormValues>({
+    resolver: zodResolver(createFulfillmentFormSchema),
+    defaultValues: {
       locationId: defaultLocationId,
-      quantities: initial,
-    });
-  }, [open, unfulfilledItems, reset, defaultLocationId]);
+      quantities: initialQuantities,
+    },
+    values: {
+      locationId: defaultLocationId,
+      quantities: initialQuantities,
+    },
+    resetOptions: { keepDirtyValues: true },
+  });
 
-  useEffect(() => {
-    if (open && !locationId && defaultLocationId) {
-      setValue("locationId", defaultLocationId);
-    }
-  }, [open, locationId, defaultLocationId, setValue]);
+  const locationId = watch("locationId");
+  const quantities = watch("quantities");
 
   const locationOptions = locations.map((loc) => ({
     value: loc.id,

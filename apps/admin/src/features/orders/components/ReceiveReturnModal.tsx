@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { OrderReturnDTO, StockLocationDTO } from "@zay/types";
 import { Button, Checkbox, DialogModal, Field, Select, SelectItem } from "@zay/ui";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import {
   type ReceiveReturnFormValues,
@@ -17,53 +16,61 @@ function isDamagedReason(reason: string | null | undefined): boolean {
   return /damage|defect|broken|faulty/i.test(reason);
 }
 
-export function ReceiveReturnModal({
-  orderReturn,
-  locations,
-  defaultLocationId,
-  onClose,
-  isPending,
-  onConfirm,
-}: {
+interface ReceiveReturnModalProps {
   orderReturn: OrderReturnDTO | null;
   locations: StockLocationDTO[];
   defaultLocationId?: string | null;
   onClose: () => void;
   isPending: boolean;
   onConfirm: (payload: { restock: boolean; locationId?: string }) => Promise<void>;
-}) {
+}
+
+export function ReceiveReturnModal(props: ReceiveReturnModalProps) {
+  if (!props.orderReturn) {
+    return null;
+  }
+
+  return (
+    <ReceiveReturnModalContent
+      key={props.orderReturn.id}
+      {...props}
+      orderReturn={props.orderReturn}
+    />
+  );
+}
+
+function ReceiveReturnModalContent({
+  orderReturn,
+  locations,
+  defaultLocationId,
+  onClose,
+  isPending,
+  onConfirm,
+}: Omit<ReceiveReturnModalProps, "orderReturn"> & { orderReturn: OrderReturnDTO }) {
+  const { data: storeData } = useStoreSettings({ enabled: true });
+  const fallbackLocationId =
+    defaultLocationId ?? storeData?.store.defaultLocationId ?? locations[0]?.id ?? "";
+
   const {
     watch,
     setValue,
-    reset,
     handleSubmit,
     formState: { errors },
   } = useForm<ReceiveReturnFormValues>({
     resolver: zodResolver(receiveReturnFormSchema),
     defaultValues: {
-      restock: true,
-      locationId: "",
+      restock: !isDamagedReason(orderReturn.reason),
+      locationId: fallbackLocationId,
     },
+    values: {
+      restock: !isDamagedReason(orderReturn.reason),
+      locationId: fallbackLocationId,
+    },
+    resetOptions: { keepDirtyValues: true },
   });
 
   const restock = watch("restock");
   const locationId = watch("locationId");
-
-  const { data: storeData } = useStoreSettings({ enabled: Boolean(orderReturn) });
-
-  useEffect(() => {
-    if (!orderReturn) {
-      return;
-    }
-
-    const fallbackLocationId =
-      defaultLocationId ?? storeData?.store.defaultLocationId ?? locations[0]?.id ?? "";
-
-    reset({
-      restock: !isDamagedReason(orderReturn.reason),
-      locationId: fallbackLocationId,
-    });
-  }, [orderReturn, defaultLocationId, storeData?.store.defaultLocationId, locations, reset]);
 
   const handleReceive = async (values: ReceiveReturnFormValues) => {
     await onConfirm({
@@ -74,7 +81,7 @@ export function ReceiveReturnModal({
   };
 
   return (
-    <DialogModal open={Boolean(orderReturn)} onClose={onClose} ariaLabel="Receive Returned Items">
+    <DialogModal open onClose={onClose} ariaLabel="Receive Returned Items">
       <div className="border-b border-slate-100 px-6 py-5">
         <h2 className="text-base font-semibold text-slate-900">Receive Return</h2>
         <p className="mt-0.5 text-xs text-slate-500">

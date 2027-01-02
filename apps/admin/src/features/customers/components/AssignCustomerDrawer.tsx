@@ -1,6 +1,6 @@
 import type { CustomerGroupDTO } from "@zay/types";
 import { Button, Combobox, type ComboboxOption, Drawer, Field } from "@zay/ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { QueryErrorState } from "@/shared/components/QueryState";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
@@ -14,27 +14,28 @@ interface AssignCustomerDrawerProps {
   onAssign: (groupId: string, customerId: string) => Promise<void>;
 }
 
-export function AssignCustomerDrawer({
+export function AssignCustomerDrawer(props: AssignCustomerDrawerProps) {
+  if (!props.group) {
+    return null;
+  }
+
+  return <AssignCustomerDrawerContent key={props.group.id} {...props} group={props.group} />;
+}
+
+function AssignCustomerDrawerContent({
   group,
   onClose,
   isPending,
   onAssign,
-}: AssignCustomerDrawerProps) {
+}: Omit<AssignCustomerDrawerProps, "group"> & { group: CustomerGroupDTO }) {
   const [selectedCustomer, setSelectedCustomer] = useState<ComboboxOption | null>(null);
   const [customerSearch, setCustomerSearch] = useState("");
   const debouncedCustomerSearch = useDebouncedValue(customerSearch.trim(), 250);
 
   const customersQuery = useCustomersList(
     { q: debouncedCustomerSearch || undefined, limit: DEFAULT_PAGE_SIZE },
-    Boolean(group),
+    true,
   );
-
-  useEffect(() => {
-    if (group) {
-      setSelectedCustomer(null);
-      setCustomerSearch("");
-    }
-  }, [group]);
 
   const customerOptions: ComboboxOption[] = (customersQuery.data?.customers ?? []).map((c) => {
     const fullName = formatPersonName(c.firstName, c.lastName);
@@ -67,10 +68,10 @@ export function AssignCustomerDrawer({
 
   return (
     <Drawer
-      open={Boolean(group)}
+      open
       onClose={onClose}
       title="Assign Customer to Group"
-      description={group ? `Group: ${group.name}` : undefined}
+      description={`Group: ${group.name}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

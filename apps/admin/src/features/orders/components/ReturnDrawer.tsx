@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { OrderDTO, ReturnReasonDTO } from "@zay/types";
 import { Button, Drawer, Field, Input } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import {
   type CreateReturnFormValues,
@@ -56,15 +56,7 @@ export function computeReturnableLines(order: OrderDTO): ReturnableOrderLine[] {
     .filter((line) => line.returnableQuantity > 0);
 }
 
-export function ReturnDrawer({
-  open,
-  onClose,
-  order,
-  returnableLines,
-  returnReasons = [],
-  isPending,
-  onSubmitReturn,
-}: {
+interface ReturnDrawerProps {
   open: boolean;
   onClose: () => void;
   order: OrderDTO;
@@ -75,40 +67,48 @@ export function ReturnDrawer({
     items: Array<{ orderItemId: string; quantity: number }>;
     reason?: string;
   }) => Promise<void>;
-}) {
+}
+
+export function ReturnDrawer(props: ReturnDrawerProps) {
+  if (!props.open) {
+    return null;
+  }
+
+  return <ReturnDrawerContent {...props} />;
+}
+
+function ReturnDrawerContent({
+  open,
+  onClose,
+  order,
+  returnableLines,
+  returnReasons = [],
+  isPending,
+  onSubmitReturn,
+}: ReturnDrawerProps) {
+  const defaultQuantities = useMemo(() => {
+    const defaults: Record<string, number> = {};
+    for (const line of returnableLines) {
+      defaults[line.orderItemId] = line.returnableQuantity;
+    }
+    return defaults;
+  }, [returnableLines]);
+
   const {
     register,
     watch,
     setValue,
-    reset,
     handleSubmit,
     formState: { errors },
   } = useForm<CreateReturnFormValues>({
     resolver: zodResolver(createReturnFormSchema),
     defaultValues: {
-      quantities: {},
+      quantities: defaultQuantities,
       reason: "",
     },
   });
 
   const quantities = watch("quantities");
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const defaults: Record<string, number> = {};
-
-    for (const line of returnableLines) {
-      defaults[line.orderItemId] = line.returnableQuantity;
-    }
-
-    reset({
-      quantities: defaults,
-      reason: "",
-    });
-  }, [open, returnableLines, reset]);
 
   const selectedItems = useMemo(
     () =>

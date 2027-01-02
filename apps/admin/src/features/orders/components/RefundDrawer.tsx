@@ -2,22 +2,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { OrderDTO, RefundReasonDTO } from "@zay/types";
 import { Button, Drawer, Field, Input } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { type RefundOrderFormValues, refundOrderFormSchema } from "../schemas/order-schema";
 
-export function RefundDrawer({
-  open,
-  onClose,
-  order,
-  isPending,
-  initialAmount,
-  initialReason,
-  maxRefundable,
-  refundReasons = [],
-  onSubmitRefund,
-}: {
+interface RefundDrawerProps {
   open: boolean;
   onClose: () => void;
   order: OrderDTO;
@@ -27,26 +16,36 @@ export function RefundDrawer({
   maxRefundable?: number;
   refundReasons?: RefundReasonDTO[];
   onSubmitRefund: (values: { amount: number; reason: string }) => Promise<void>;
-}) {
+}
+
+export function RefundDrawer(props: RefundDrawerProps) {
+  if (!props.open) {
+    return null;
+  }
+
+  return <RefundDrawerContent {...props} />;
+}
+
+function RefundDrawerContent({
+  open,
+  onClose,
+  order,
+  isPending,
+  initialAmount,
+  initialReason,
+  maxRefundable,
+  refundReasons = [],
+  onSubmitRefund,
+}: RefundDrawerProps) {
   const {
     register,
     handleSubmit,
-    reset,
     setValue,
     formState: { errors },
   } = useForm<RefundOrderFormValues>({
     resolver: zodResolver(refundOrderFormSchema),
     defaultValues: { amount: initialAmount ?? 0, reason: initialReason ?? "" },
   });
-
-  useEffect(() => {
-    if (open) {
-      reset({
-        amount: initialAmount ?? 0,
-        reason: initialReason ?? "",
-      });
-    }
-  }, [open, initialAmount, initialReason, reset]);
 
   const handleRefund = async (values: RefundOrderFormValues) => {
     await onSubmitRefund({

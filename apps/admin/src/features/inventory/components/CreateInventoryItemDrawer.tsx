@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Checkbox, Combobox, type ComboboxOption, Drawer, Field, Input } from "@zay/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useProductsList } from "@/features/products/hooks/useProducts";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -18,7 +18,15 @@ interface CreateInventoryItemDrawerProps {
   onSubmit: (values: CreateInventoryItemFormValues) => Promise<void>;
 }
 
-export function CreateInventoryItemDrawer({
+export function CreateInventoryItemDrawer(props: CreateInventoryItemDrawerProps) {
+  if (!props.open) {
+    return null;
+  }
+
+  return <CreateInventoryItemDrawerContent {...props} />;
+}
+
+function CreateInventoryItemDrawerContent({
   open,
   onClose,
   existingSkus,
@@ -70,14 +78,6 @@ export function CreateInventoryItemDrawer({
     resolver: zodResolver(createInventoryItemFormSchema),
     defaultValues: { variantId: "", title: "", sku: "", requiresShipping: true },
   });
-
-  useEffect(() => {
-    if (open) {
-      form.reset({ variantId: "", title: "", sku: "", requiresShipping: true });
-      setVariantSearch("");
-      setSelectedVariantOption(null);
-    }
-  }, [open, form]);
 
   return (
     <Drawer

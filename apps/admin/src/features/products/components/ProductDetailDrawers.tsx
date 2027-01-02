@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ProductDTO, ProductStatus, ProductVariantDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, Select, Textarea } from "@zay/ui";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { extractVariantPrices } from "../api/products-api";
 import { buildPricesPayload, useActiveCurrencies } from "../hooks/useActiveCurrencies";
@@ -23,13 +23,7 @@ const PRODUCT_STATUS_OPTIONS = [
   { value: "rejected", label: "Rejected" },
 ];
 
-export function EditProductDrawer({
-  open,
-  onClose,
-  product,
-  isPending,
-  onSave,
-}: {
+interface EditProductDrawerProps {
   open: boolean;
   onClose: () => void;
   product: ProductDTO;
@@ -41,12 +35,27 @@ export function EditProductDrawer({
     thumbnail: string | null;
     status: ProductStatus;
   }) => Promise<void>;
-}) {
+}
+
+export function EditProductDrawer(props: EditProductDrawerProps) {
+  if (!props.open) {
+    return null;
+  }
+
+  return <EditProductDrawerContent key={props.product.id} {...props} />;
+}
+
+function EditProductDrawerContent({
+  open,
+  onClose,
+  product,
+  isPending,
+  onSave,
+}: EditProductDrawerProps) {
   const {
     register,
     control,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<EditProductFormValues>({
     resolver: zodResolver(editProductFormSchema),
@@ -58,18 +67,6 @@ export function EditProductDrawer({
       status: product.status,
     },
   });
-
-  useEffect(() => {
-    if (open) {
-      reset({
-        title: product.title,
-        subtitle: product.subtitle ?? "",
-        description: product.description ?? "",
-        thumbnail: product.thumbnail ?? "",
-        status: product.status,
-      });
-    }
-  }, [open, product, reset]);
 
   const handleSave = async (values: EditProductFormValues) => {
     await onSave({
@@ -143,12 +140,7 @@ export function EditProductDrawer({
   );
 }
 
-export function AddVariantDrawer({
-  open,
-  onClose,
-  isPending,
-  onCreate,
-}: {
+interface AddVariantDrawerProps {
   open: boolean;
   onClose: () => void;
   isPending: boolean;
@@ -157,13 +149,22 @@ export function AddVariantDrawer({
     sku: string | null;
     prices: Array<{ currencyCode: string; amount: number }>;
   }) => Promise<void>;
-}) {
+}
+
+export function AddVariantDrawer(props: AddVariantDrawerProps) {
+  if (!props.open) {
+    return null;
+  }
+
+  return <AddVariantDrawerContent {...props} />;
+}
+
+function AddVariantDrawerContent({ open, onClose, isPending, onCreate }: AddVariantDrawerProps) {
   const { currencies } = useActiveCurrencies();
 
   const {
     register,
     handleSubmit,
-    reset,
     watch,
     setValue,
     formState: { errors },
@@ -171,12 +172,6 @@ export function AddVariantDrawer({
     resolver: zodResolver(addVariantFormSchema),
     defaultValues: { title: "", sku: "", prices: {} },
   });
-
-  useEffect(() => {
-    if (open) {
-      reset({ title: "", sku: "", prices: {} });
-    }
-  }, [open, reset]);
 
   const handleCreate = async (values: AddVariantFormValues) => {
     await onCreate({
@@ -230,12 +225,7 @@ export function AddVariantDrawer({
   );
 }
 
-export function VariantPricesDrawer({
-  variant,
-  onClose,
-  isPending,
-  onSavePrices,
-}: {
+interface VariantPricesDrawerProps {
   variant: ProductVariantDTO | null;
   onClose: () => void;
   isPending: boolean;
@@ -243,9 +233,24 @@ export function VariantPricesDrawer({
     variantId: string,
     prices: Array<{ currencyCode: string; amount: number }>,
   ) => Promise<void>;
-}) {
+}
+
+export function VariantPricesDrawer(props: VariantPricesDrawerProps) {
+  if (!props.variant) {
+    return null;
+  }
+
+  return <VariantPricesDrawerContent key={props.variant.id} {...props} variant={props.variant} />;
+}
+
+function VariantPricesDrawerContent({
+  variant,
+  onClose,
+  isPending,
+  onSavePrices,
+}: Omit<VariantPricesDrawerProps, "variant"> & { variant: ProductVariantDTO }) {
   const existingVariantPrices = useMemo(
-    () => (variant ? extractVariantPrices(variant).filter((p) => !p.priceListId) : []),
+    () => extractVariantPrices(variant).filter((p) => !p.priceListId),
     [variant],
   );
   const existingCurrencyCodes = useMemo(
@@ -254,45 +259,34 @@ export function VariantPricesDrawer({
   );
   const { currencies } = useActiveCurrencies(existingCurrencyCodes);
 
+  const initialPrices = useMemo(() => {
+    const initial: Record<string, string> = {};
+    for (const p of existingVariantPrices) {
+      initial[p.currencyCode.toLowerCase()] = String(p.amount);
+    }
+    return initial;
+  }, [existingVariantPrices]);
+
   const {
     handleSubmit,
-    reset,
     watch,
     setValue,
     formState: { errors },
   } = useForm<VariantPricesFormValues>({
     resolver: zodResolver(variantPricesFormSchema),
-    defaultValues: { prices: {} },
+    defaultValues: { prices: initialPrices },
   });
 
-  useEffect(() => {
-    if (!variant) {
-      return;
-    }
-
-    const initial: Record<string, string> = {};
-
-    for (const p of existingVariantPrices) {
-      initial[p.currencyCode.toLowerCase()] = String(p.amount);
-    }
-
-    reset({ prices: initial });
-  }, [existingVariantPrices, reset, variant]);
-
   const handleSave = async (values: VariantPricesFormValues) => {
-    if (!variant) {
-      return;
-    }
-
     await onSavePrices(variant.id, buildPricesPayload(values.prices));
     onClose();
   };
 
   return (
     <Drawer
-      open={Boolean(variant)}
+      open
       onClose={onClose}
-      title={`Edit Prices — ${variant?.title ?? ""}`}
+      title={`Edit Prices — ${variant.title}`}
       description="Update prices across your store and region currencies."
       footer={
         <>
