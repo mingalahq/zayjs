@@ -385,7 +385,7 @@ export function DraftOrdersPage() {
           </Field>
 
           <Field label="Customer Email" required error={form.formState.errors.email?.message}>
-            <Input type="email" {...form.register("email")} placeholder="vip@company.com" />
+            <Input type="email" {...form.register("email")} placeholder="kyawkyaw@example.com" />
           </Field>
 
           <Field label="Line Item Title" required error={form.formState.errors.itemTitle?.message}>

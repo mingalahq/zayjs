@@ -384,7 +384,7 @@ export function UsersSettingsPage() {
           noValidate
         >
           <Field label="Email" required error={form.formState.errors.email?.message}>
-            <Input type="email" {...form.register("email")} placeholder="operator@store.com" />
+            <Input type="email" {...form.register("email")} placeholder="susu@example.com" />
           </Field>
 
           <Field label="Role" required error={form.formState.errors.roleId?.message}>

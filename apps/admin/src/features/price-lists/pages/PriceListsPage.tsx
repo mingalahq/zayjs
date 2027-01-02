@@ -229,7 +229,7 @@ export function PriceListsPage() {
           noValidate
         >
           <Field label="Title" required error={form.formState.errors.title?.message}>
-            <Input {...form.register("title")} placeholder="e.g. Black Friday Sale" />
+            <Input {...form.register("title")} placeholder="e.g. Thingyan Sale" />
           </Field>
           <Field label="Description" htmlFor="price-list-description">
             <Textarea id="price-list-description" rows={2} {...form.register("description")} />

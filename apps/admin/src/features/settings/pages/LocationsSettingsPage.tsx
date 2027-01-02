@@ -232,7 +232,10 @@ export function LocationsSettingsPage() {
             <Input {...form.register("name")} placeholder="e.g. Yangon Fulfillment Hub" />
           </Field>
           <Field label="Street Address">
-            <Input {...form.register("address1")} placeholder="123 Industrial Zone" />
+            <Input
+              {...form.register("address1")}
+              placeholder="No. 15, Hlaing Tharyar Industrial Zone"
+            />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="City">

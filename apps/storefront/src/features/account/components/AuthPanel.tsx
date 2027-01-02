@@ -77,7 +77,11 @@ export function AuthPanel({ auth }: { auth: AuthPanelState }) {
           noValidate
         >
           <Field label="Email" required error={forgotForm.formState.errors.email?.message}>
-            <Input type="email" {...forgotForm.register("email")} placeholder="you@example.com" />
+            <Input
+              type="email"
+              {...forgotForm.register("email")}
+              placeholder="kyawkyaw@example.com"
+            />
           </Field>
           <Button type="submit" size="lg" className="w-full" disabled={forgotMutation.isPending}>
             {forgotMutation.isPending ? "Sending..." : "Send reset link"}
@@ -98,7 +102,7 @@ export function AuthPanel({ auth }: { auth: AuthPanelState }) {
           </Field>
         )}
         <Field label="Email" required error={authForm.formState.errors.email?.message}>
-          <Input type="email" {...authForm.register("email")} placeholder="you@example.com" />
+          <Input type="email" {...authForm.register("email")} placeholder="kyawkyaw@example.com" />
         </Field>
         <Field label="Password" required error={authForm.formState.errors.password?.message}>
           <Input

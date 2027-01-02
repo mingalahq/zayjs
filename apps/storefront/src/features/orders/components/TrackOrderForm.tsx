@@ -66,7 +66,7 @@ export function TrackOrderForm() {
           <Input
             type="email"
             {...form.register("email")}
-            placeholder="you@example.com"
+            placeholder="kyawkyaw@example.com"
             autoComplete="email"
             invalid={Boolean(form.formState.errors.email)}
           />

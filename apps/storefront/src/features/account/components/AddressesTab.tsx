@@ -168,7 +168,7 @@ export function AddressesTab({
             required
             error={addressForm.formState.errors.address1?.message}
           >
-            <Input {...addressForm.register("address1")} placeholder="100 Commerce Way" />
+            <Input {...addressForm.register("address1")} placeholder="No. 42, Pyay Road, Kamayut" />
           </Field>
 
           <Field label="Apartment / Suite (optional)">

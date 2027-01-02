@@ -71,7 +71,7 @@ function ShipFulfillmentModalContent({
           hint="Optional — leave blank to keep existing reference"
           error={form.formState.errors.trackingNumber?.message}
         >
-          <Input {...form.register("trackingNumber")} placeholder="e.g. DHL-99887766" />
+          <Input {...form.register("trackingNumber")} placeholder="e.g. MGL-99887766" />
         </Field>
       </form>
 

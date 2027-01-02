@@ -197,14 +197,14 @@ export function CampaignsPage() {
           noValidate
         >
           <Field label="Campaign Name" required error={form.formState.errors.name?.message}>
-            <Input {...form.register("name")} placeholder="e.g. Launch Sale" />
+            <Input {...form.register("name")} placeholder="e.g. Thingyan Sale" />
           </Field>
           <Field
             label="Identifier"
             required
             error={form.formState.errors.campaignIdentifier?.message}
           >
-            <Input {...form.register("campaignIdentifier")} placeholder="launch-2026" />
+            <Input {...form.register("campaignIdentifier")} placeholder="thingyan-2026" />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Budget Type">

@@ -76,7 +76,7 @@ export function TaxDrawers({
               />
             </Field>
             <Field label="Province / State" hint="Optional">
-              <Input {...regionForm.register("provinceCode")} placeholder="CA" />
+              <Input {...regionForm.register("provinceCode")} placeholder="YGN" />
             </Field>
           </div>
 
