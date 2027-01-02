@@ -1,4 +1,3 @@
-import { IconCircleCheck as CheckCircle2, IconRotate as RotateCcw } from "@tabler/icons-react";
 import type { OrderDTO, OrderReturnDTO } from "@zay/types";
 import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatMinorAmount } from "@/shared/lib/format";
@@ -36,7 +35,6 @@ export function OrderReturnsCard({
         <h2 className="text-sm font-semibold text-slate-900">Returns ({returns.length})</h2>
         {canCreateReturn && (
           <Button size="sm" variant="secondary" onClick={onCreateReturn}>
-            <RotateCcw className="h-3.5 w-3.5" />
             Create
           </Button>
         )}
@@ -72,19 +70,18 @@ export function OrderReturnsCard({
                   <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-200/60 pt-2.5">
                     <Button
                       size="sm"
-                      disabled={isReceiving}
-                      onClick={() => onOpenReceiveReturn(ret)}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Receive
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="danger"
+                      variant="secondary"
                       disabled={isCanceling}
                       onClick={() => onRequestCancelReturn(ret.id)}
                     >
                       Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={isReceiving}
+                      onClick={() => onOpenReceiveReturn(ret)}
+                    >
+                      Receive
                     </Button>
                   </div>
                 )}
@@ -98,7 +95,6 @@ export function OrderReturnsCard({
                         onOpenRefundReturn(suggestedRefund, ret.reason || `Return ${ret.id}`)
                       }
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
                       Refund ({formatMinorAmount(suggestedRefund, order.currencyCode)})
                     </Button>
                   </div>

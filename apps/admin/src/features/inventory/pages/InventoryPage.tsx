@@ -371,8 +371,7 @@ export function InventoryPage() {
               Reservations
             </Button>
             <PermissionGate permission="inventory:write">
-              <Button onClick={() => overlay.open({ type: "create" })}>
-                <Plus className="h-4 w-4" />
+              <Button variant="secondary" onClick={() => overlay.open({ type: "create" })}>
                 Create
               </Button>
             </PermissionGate>

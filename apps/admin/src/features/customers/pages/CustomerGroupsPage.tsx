@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconUserPlus as UserPlus } from "@tabler/icons-react";
+import { IconUserPlus as UserPlus } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { CustomerGroupDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
@@ -101,8 +101,7 @@ export function CustomerGroupsPage() {
         description="Organize customers into groups."
         actions={
           <PermissionGate permission="customers:write">
-            <Button onClick={openCreateDrawer}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openCreateDrawer}>
               Create
             </Button>
           </PermissionGate>

@@ -1,4 +1,4 @@
-import { IconAlertTriangle as AlertTriangle, IconRotate as RotateCcw } from "@tabler/icons-react";
+import { IconAlertTriangle as AlertTriangle } from "@tabler/icons-react";
 import { Button, Card } from "@zay/ui";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { getErrorMessage } from "@/shared/lib/format";
@@ -51,7 +51,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </p>
           <div className="mt-5 flex justify-center">
             <Button variant="secondary" onClick={() => this.setState({ error: null })}>
-              <RotateCcw className="h-3.5 w-3.5" />
               Retry
             </Button>
           </div>

@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   IconPlayerPause as Pause,
   IconPlayerPlay as Play,
-  IconPlus as Plus,
   IconTrash as Trash2,
 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
@@ -135,10 +134,7 @@ export function PriceListDetailPage() {
         </div>
         <PermissionGate permission="products:write">
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={openAddPriceDrawer}>
-              <Plus className="h-4 w-4" />
-              Add
-            </Button>
+            <Button onClick={openAddPriceDrawer}>Add</Button>
             <ActionsMenu
               ariaLabel={`Actions for price list ${priceList.title}`}
               groups={[

@@ -2,9 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   IconPlayerPause as Pause,
   IconPlayerPlay as Play,
-  IconPlus as Plus,
-  IconRefresh as RefreshCw,
-  IconSend as Send,
   IconTrash as Trash2,
 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
@@ -231,8 +228,7 @@ export function WebhooksSettingsPage() {
         description="Deliver HMAC-SHA256 signed domain events to external services."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={openCreateDrawer}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openCreateDrawer}>
               Create
             </Button>
           </PermissionGate>
@@ -267,7 +263,6 @@ export function WebhooksSettingsPage() {
           </div>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="secondary" onClick={() => void outboxQuery.refetch()}>
-              <RefreshCw className="h-3.5 w-3.5" />
               Refresh
             </Button>
             <PermissionGate permission="settings:manage">
@@ -276,7 +271,6 @@ export function WebhooksSettingsPage() {
                 disabled={flushMutation.isPending}
                 onClick={() => flushMutation.mutate()}
               >
-                <Send className="h-3.5 w-3.5" />
                 {flushMutation.isPending ? "Flushing..." : "Flush"}
               </Button>
             </PermissionGate>

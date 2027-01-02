@@ -1,5 +1,4 @@
 import {
-  IconArrowRight as ArrowRight,
   IconCheck as Check,
   IconGlobe as Globe,
   IconPackage as Package,
@@ -88,7 +87,6 @@ function OnboardingStoreStep({
         <div className="flex justify-end pt-2">
           <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
             {isPending ? "Saving..." : "Continue"}
-            <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       </form>
@@ -214,7 +212,6 @@ function OnboardingRegionStep({
       <div className="flex justify-end border-t border-slate-100 pt-4">
         <Button type="button" onClick={onContinue} className="w-full sm:w-auto">
           Continue
-          <ArrowRight className="h-4 w-4" />
         </Button>
       </div>
     </Card>
@@ -275,7 +272,6 @@ function OnboardingProductStep({
           </Button>
           <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
             {getPublishButtonLabel(isPending, Boolean(productTitle.trim()))}
-            <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       </form>

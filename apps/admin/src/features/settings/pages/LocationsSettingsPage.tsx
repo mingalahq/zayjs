@@ -1,10 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconLink as Link2,
-  IconPlus as Plus,
-  IconTrash as Trash2,
-  IconUnlink as Unlink,
-} from "@tabler/icons-react";
+import { IconLink as Link2, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { StockLocationDTO } from "@zay/types";
 import { Button, Combobox, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
@@ -188,8 +183,7 @@ export function LocationsSettingsPage() {
         description="Manage warehouses and fulfillment locations."
         actions={
           <PermissionGate permission="inventory:write">
-            <Button onClick={openCreateDrawer}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openCreateDrawer}>
               Create
             </Button>
           </PermissionGate>
@@ -297,7 +291,6 @@ export function LocationsSettingsPage() {
               disabled={!selectedChannelId || linkChannelMutation.isPending}
               onClick={() => void handleLink()}
             >
-              <Link2 className="h-3.5 w-3.5" />
               {linkChannelMutation.isPending ? "Linking..." : "Link"}
             </Button>
           </div>
@@ -335,7 +328,6 @@ export function LocationsSettingsPage() {
                           disabled={unlinkChannelMutation.isPending}
                           onClick={() => void handleUnlink(scId)}
                         >
-                          <Unlink className="h-3.5 w-3.5 text-rose-500" />
                           Unlink
                         </Button>
                       </div>

@@ -1,10 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconCopy as Copy,
-  IconMailPlus as MailPlus,
-  IconShield as Shield,
-  IconTrash as Trash2,
-} from "@tabler/icons-react";
+import { IconCopy as Copy, IconShield as Shield, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { StaffInviteDTO, StaffUserDTO } from "@zay/types";
 import {
@@ -288,8 +283,7 @@ export function UsersSettingsPage() {
         description="Manage admin staff accounts, RBAC roles, and pending invitations."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={openInviteDrawer}>
-              <MailPlus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openInviteDrawer}>
               Invite
             </Button>
           </PermissionGate>
@@ -313,7 +307,6 @@ export function UsersSettingsPage() {
                 variant="secondary"
                 onClick={() => handleCopyInviteToken(latestInvite)}
               >
-                <Copy className="h-3.5 w-3.5" />
                 Copy
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setLatestInvite(null)}>

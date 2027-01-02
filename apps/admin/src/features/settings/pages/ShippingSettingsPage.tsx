@@ -181,10 +181,7 @@ export function ShippingSettingsPage() {
           description="Add service zones and checkout shipping rates."
           action={
             <PermissionGate permission="settings:manage">
-              <Button onClick={() => overlay.open({ type: "create-set" })}>
-                <Plus className="h-4 w-4" />
-                Create
-              </Button>
+              <Button onClick={() => overlay.open({ type: "create-set" })}>Create</Button>
             </PermissionGate>
           }
         />
@@ -370,8 +367,7 @@ export function ShippingSettingsPage() {
         description="Configure shipping profiles, fulfillment sets, geo zones, and delivery options."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => overlay.open({ type: "create-set" })}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={() => overlay.open({ type: "create-set" })}>
               Create
             </Button>
           </PermissionGate>
@@ -404,7 +400,6 @@ export function ShippingSettingsPage() {
                 variant="secondary"
                 disabled={createProfileMutation.isPending}
               >
-                <Plus className="h-3.5 w-3.5" />
                 Add
               </Button>
             </form>

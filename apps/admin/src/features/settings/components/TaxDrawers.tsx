@@ -1,4 +1,3 @@
-import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { TaxRateDTO, TaxRegionDTO } from "@zay/types";
 import { Button, Checkbox, Drawer, Field, Input, Select } from "@zay/ui";
@@ -151,9 +150,7 @@ export function TaxDrawers({
                           className="shrink-0"
                           disabled={isDeletingRate}
                           onClick={() => onRequestDeleteRate(activeRegion, rate)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                        ></Button>
                       </PermissionGate>
                     </div>
                   );
@@ -202,7 +199,6 @@ export function TaxDrawers({
                 </div>
 
                 <Button type="submit" size="sm" disabled={isCreatingRate}>
-                  <Plus className="h-3.5 w-3.5" />
                   Add
                 </Button>
               </form>

@@ -13,20 +13,22 @@ export interface ButtonProps extends ComponentPropsWithoutRef<typeof BaseButton>
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-primary-fg hover:opacity-90 active:opacity-95",
-  secondary: "bg-surface-muted text-fg hover:opacity-85 active:opacity-95",
+  primary:
+    "border border-primary bg-primary text-primary-fg shadow-xs hover:opacity-90 active:opacity-95",
+  secondary:
+    "border border-border bg-surface-subtle text-fg shadow-xs hover:bg-surface-muted active:bg-surface-muted",
   outline:
     "border border-border bg-surface-subtle text-fg-muted hover:bg-surface-muted hover:text-fg active:bg-surface-muted data-[popup-open]:bg-surface-muted data-[popup-open]:text-fg",
   ghost:
     "text-fg-muted hover:bg-surface-muted hover:text-fg data-[popup-open]:bg-surface-muted data-[popup-open]:text-fg",
-  danger: "bg-danger text-white hover:opacity-90 active:opacity-95",
+  danger: "border border-danger bg-danger text-white shadow-xs hover:opacity-90 active:opacity-95",
   link: "text-fg underline-offset-4 hover:underline",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "px-3 py-1.5 text-xs",
-  md: "px-4 py-2 text-sm",
-  lg: "px-5 py-2.5 text-sm",
+  sm: "px-2.5 py-1 text-xs",
+  md: "px-3 py-1.5 text-xs",
+  lg: "px-4 py-2 text-sm",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -51,7 +53,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 disabled:cursor-not-allowed disabled:opacity-45",
+        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 disabled:cursor-not-allowed disabled:opacity-45",
         variant !== "link" && SIZE_CLASSES[size],
         VARIANT_CLASSES[variant],
         className,

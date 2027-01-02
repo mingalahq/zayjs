@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   IconMapPin as MapPin,
   IconPencil as Pencil,
-  IconPlus as Plus,
   IconTrash as Trash2,
 } from "@tabler/icons-react";
 import { PermissionGate, useCanPermission } from "@/shared/rbac";
@@ -142,7 +141,6 @@ function CustomerAddressesCard({
         </h2>
         <PermissionGate permission="customers:write">
           <Button size="sm" onClick={onAddAddress}>
-            <Plus className="h-3.5 w-3.5" />
             Add
           </Button>
         </PermissionGate>

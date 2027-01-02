@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ReservationItemDTO } from "@zay/types";
 import {
@@ -217,8 +217,7 @@ export function ReservationsPage() {
         description="View and manage reserved stock."
         actions={
           <PermissionGate permission="inventory:write">
-            <Button onClick={openCreateDrawer}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openCreateDrawer}>
               Create
             </Button>
           </PermissionGate>

@@ -1,4 +1,3 @@
-import { IconDownload as Download, IconPrinter as Printer } from "@tabler/icons-react";
 import type { OrderDTO } from "@zay/types";
 import { Button, Card, Drawer, StatusBadge, useToast } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
@@ -89,7 +88,6 @@ export function OrderInvoiceDrawer({ open, storeName, order, onClose }: OrderInv
             disabled={Boolean(exporting)}
             onClick={() => void handleExport("print")}
           >
-            <Printer className="h-4 w-4" />
             {exporting === "print" ? "Preparing..." : "Print"}
           </Button>
           <Button
@@ -97,7 +95,6 @@ export function OrderInvoiceDrawer({ open, storeName, order, onClose }: OrderInv
             disabled={Boolean(exporting)}
             onClick={() => void handleExport("download")}
           >
-            <Download className="h-4 w-4" />
             {exporting === "download" ? "Generating..." : "Download"}
           </Button>
         </>

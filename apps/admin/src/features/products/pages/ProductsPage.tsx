@@ -1,4 +1,3 @@
-import { IconPlus as Plus } from "@tabler/icons-react";
 import { useCanPermission } from "@/shared/rbac";
 import type { ProductDTO } from "@zay/types";
 import { Button, PageHeader, StatusBadge } from "@zay/ui";
@@ -201,8 +200,7 @@ export function ProductsPage() {
         title="Products"
         description="Manage products, variants, and pricing."
         actions={
-          <Button disabled={!canWrite} onClick={createDrawer.open}>
-            <Plus className="h-4 w-4" />
+          <Button variant="secondary" disabled={!canWrite} onClick={createDrawer.open}>
             Create
           </Button>
         }

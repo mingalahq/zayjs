@@ -1,9 +1,4 @@
-import {
-  IconCircleCheck as CheckCircle2,
-  IconPackageImport as PackageCheck,
-  IconSend as Send,
-  IconTruck as Truck,
-} from "@tabler/icons-react";
+import { IconPackageImport as PackageCheck } from "@tabler/icons-react";
 import type { FulfillmentDTO, OrderDTO } from "@zay/types";
 import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatDateTime } from "@/shared/lib/format";
@@ -48,7 +43,6 @@ export function OrderFulfillmentsCard({
             variant={order.paymentStatus === "captured" ? "primary" : "secondary"}
             onClick={onCreateShipment}
           >
-            <Truck className="h-3.5 w-3.5" />
             Create
           </Button>
         )}
@@ -83,9 +77,16 @@ export function OrderFulfillmentsCard({
 
                 {canFulfill && !isCanceled && !isDelivered && (
                   <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-200/60 pt-2.5">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={isCanceling}
+                      onClick={() => onRequestCancel(ful.id)}
+                    >
+                      Cancel
+                    </Button>
                     {!isShipped ? (
                       <Button size="sm" disabled={isShipping} onClick={() => onOpenShip(ful)}>
-                        <Send className="h-3.5 w-3.5" />
                         Ship
                       </Button>
                     ) : (
@@ -94,18 +95,9 @@ export function OrderFulfillmentsCard({
                         disabled={isDelivering}
                         onClick={() => onMarkDelivered(ful.id)}
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
                         Deliver
                       </Button>
                     )}
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      disabled={isCanceling}
-                      onClick={() => onRequestCancel(ful.id)}
-                    >
-                      Cancel
-                    </Button>
                   </div>
                 )}
               </div>

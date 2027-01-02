@@ -2,7 +2,6 @@ import {
   IconCurrencyDollar as DollarSign,
   IconPhoto as ImageIcon,
   IconPencil as Pencil,
-  IconPlus as Plus,
   IconTrash as Trash2,
   IconUpload as Upload,
 } from "@tabler/icons-react";
@@ -130,11 +129,8 @@ function ProductVariantsCard({
   return (
     <Card className="space-y-4">
       <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Variants &amp; Multi-Currency Pricing ({variants.length})
-        </h2>
+        <h2 className="text-sm font-semibold text-slate-900">Variants</h2>
         <Button size="sm" variant="secondary" disabled={!canWrite} onClick={onAddVariant}>
-          <Plus className="h-3.5 w-3.5" />
           Add
         </Button>
       </div>

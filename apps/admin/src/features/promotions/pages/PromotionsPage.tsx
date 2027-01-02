@@ -3,7 +3,6 @@ import {
   IconPlayerPause as Pause,
   IconPencil as Pencil,
   IconPlayerPlay as Play,
-  IconPlus as Plus,
   IconTrash as Trash2,
 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
@@ -256,8 +255,7 @@ export function PromotionsPage() {
         description="Create and manage discount codes."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => openPromotionDrawer()}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={() => openPromotionDrawer()}>
               Create
             </Button>
           </PermissionGate>

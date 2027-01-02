@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPencil as Pencil, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { RoleDefinition } from "@zay/types";
 import { Alert, Button, Checkbox, Drawer, Field, Input, PageHeader, Surface } from "@zay/ui";
@@ -200,8 +200,7 @@ export function RolesSettingsPage() {
         description="Manage staff roles and permissions."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => openRoleDrawer()}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={() => openRoleDrawer()}>
               Create
             </Button>
           </PermissionGate>

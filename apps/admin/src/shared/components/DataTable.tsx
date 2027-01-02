@@ -2,7 +2,6 @@ import {
   IconAlertCircle as AlertCircle,
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
-  IconRefresh as RefreshCw,
   IconSortAscending as SortAscending,
   IconSortDescending as SortDescending,
 } from "@tabler/icons-react";
@@ -399,7 +398,6 @@ export function DataTable<T>({
           <p className="mt-1 max-w-md text-xs text-slate-500">{getErrorMessage(error)}</p>
           {onRetry && (
             <Button size="sm" variant="secondary" className="mt-4" onClick={onRetry}>
-              <RefreshCw className="h-3.5 w-3.5" />
               Retry
             </Button>
           )}

@@ -1,9 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconPercentage as Percent,
-  IconPlus as Plus,
-  IconTrash as Trash2,
-} from "@tabler/icons-react";
+import { IconPercentage as Percent, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate, useCanPermission } from "@/shared/rbac";
 import type { TaxRegionDTO } from "@zay/types";
 import { Button, PageHeader } from "@zay/ui";
@@ -207,8 +203,7 @@ export function TaxSettingsPage() {
         description="Configure country tax rates and product override rules."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={openCreateRegionDrawer}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openCreateRegionDrawer}>
               Create
             </Button>
           </PermissionGate>

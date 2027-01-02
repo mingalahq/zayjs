@@ -1,8 +1,4 @@
-import {
-  IconPhoto as ImageIcon,
-  IconTrash as Trash2,
-  IconUpload as Upload,
-} from "@tabler/icons-react";
+import { IconPhoto as ImageIcon, IconUpload as Upload } from "@tabler/icons-react";
 import { Button, Field, Input, useToast } from "@zay/ui";
 import { useState } from "react";
 import { uploadAdminFile } from "@/shared/api/client";
@@ -85,7 +81,6 @@ export function ProductThumbnailField({
               onClick={() => onChange("")}
               aria-label="Remove thumbnail image"
             >
-              <Trash2 className="h-3.5 w-3.5" />
               Remove
             </Button>
           </div>

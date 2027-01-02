@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTag as Tag, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import { Button, Card, Input, PageHeader } from "@zay/ui";
 import { useForm } from "react-hook-form";
@@ -84,7 +84,6 @@ export function CatalogTaxonomySettingsPage() {
                   className="shrink-0"
                   disabled={createType.isPending}
                 >
-                  <Plus className="h-3.5 w-3.5" />
                   Add
                 </Button>
               </div>
@@ -142,7 +141,6 @@ export function CatalogTaxonomySettingsPage() {
                   placeholder="e.g. Organic, Bestseller"
                 />
                 <Button type="submit" size="sm" className="shrink-0" disabled={createTag.isPending}>
-                  <Tag className="h-3.5 w-3.5" />
                   Add
                 </Button>
               </div>

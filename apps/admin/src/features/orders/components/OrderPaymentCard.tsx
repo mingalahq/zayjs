@@ -1,4 +1,3 @@
-import { IconCircleCheck as CheckCircle2, IconRotate as RotateCcw } from "@tabler/icons-react";
 import type { OrderDTO } from "@zay/types";
 import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatMinorAmount } from "@/shared/lib/format";
@@ -30,7 +29,6 @@ export function OrderPaymentCard({
         <div className="flex flex-wrap items-center gap-2">
           {canWrite && order.paymentStatus === "authorized" && (
             <Button size="sm" disabled={isCapturing} onClick={onCapture}>
-              <CheckCircle2 className="h-3.5 w-3.5" />
               Capture
             </Button>
           )}
@@ -38,7 +36,6 @@ export function OrderPaymentCard({
             (order.paymentStatus === "captured" ||
               order.paymentStatus === "partially_refunded") && (
               <Button size="sm" variant="secondary" onClick={onOpenRefund}>
-                <RotateCcw className="h-3.5 w-3.5" />
                 Refund
               </Button>
             )}

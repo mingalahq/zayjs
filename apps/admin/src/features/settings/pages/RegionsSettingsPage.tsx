@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPencil as Pencil, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { RegionDTO } from "@zay/types";
 import { Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
@@ -165,8 +165,7 @@ export function RegionsSettingsPage() {
         description="Manage currencies, tax rules, and countries."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => openRegionDrawer()}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={() => openRegionDrawer()}>
               Create
             </Button>
           </PermissionGate>

@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { PriceListDTO } from "@zay/types";
 import {
@@ -175,8 +174,7 @@ export function PriceListsPage() {
         description="Manage sale and custom price overrides."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={openCreateDrawer}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openCreateDrawer}>
               Create
             </Button>
           </PermissionGate>

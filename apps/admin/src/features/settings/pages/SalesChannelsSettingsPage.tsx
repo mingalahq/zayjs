@@ -1,10 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconLink as Link2,
-  IconPlus as Plus,
-  IconTrash as Trash2,
-  IconUnlink as Unlink,
-} from "@tabler/icons-react";
+import { IconLink as Link2, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { SalesChannelDTO } from "@zay/types";
 import {
@@ -218,7 +213,6 @@ export function SalesChannelsSettingsPage() {
                 disabled={unlinkProductMutation.isPending}
                 onClick={() => void handleUnlink(product.id)}
               >
-                <Unlink className="h-3.5 w-3.5 text-rose-500" />
                 Unlink
               </Button>
             </div>
@@ -235,8 +229,7 @@ export function SalesChannelsSettingsPage() {
         description="Choose where products are sold."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={openCreateDrawer}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openCreateDrawer}>
               Create
             </Button>
           </PermissionGate>
@@ -345,7 +338,6 @@ export function SalesChannelsSettingsPage() {
               disabled={!selectedProductId || linkProductMutation.isPending}
               onClick={() => void handleLink()}
             >
-              <Link2 className="h-3.5 w-3.5" />
               {linkProductMutation.isPending ? "Linking..." : "Link"}
             </Button>
           </div>

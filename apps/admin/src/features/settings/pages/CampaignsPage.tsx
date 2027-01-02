@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { CampaignDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
@@ -150,8 +150,7 @@ export function CampaignsPage() {
         description="Track promotional budgets, redemption caps, and campaign schedules."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={createDrawer.open}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={createDrawer.open}>
               Create
             </Button>
           </PermissionGate>

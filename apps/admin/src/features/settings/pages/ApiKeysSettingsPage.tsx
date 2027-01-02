@@ -1,10 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconCopy as Copy,
-  IconLink as Link2,
-  IconPlus as Plus,
-  IconTrash as Trash2,
-} from "@tabler/icons-react";
+import { IconCopy as Copy, IconLink as Link2, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import {
   Button,
@@ -256,8 +251,7 @@ export function ApiKeysSettingsPage() {
         description="Manage storefront and backend API keys."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={openCreateDrawer}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openCreateDrawer}>
               Create
             </Button>
           </PermissionGate>
@@ -413,7 +407,6 @@ export function ApiKeysSettingsPage() {
                 toast.info("API token copied to clipboard.");
               }}
             >
-              <Copy className="h-3.5 w-3.5" />
               Copy
             </Button>
           </div>

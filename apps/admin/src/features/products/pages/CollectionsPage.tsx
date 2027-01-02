@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPencil as Pencil, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ProductCollectionDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
@@ -127,8 +127,7 @@ export function CollectionsPage() {
         description="Group products into storefront collections."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => openCollectionDrawer()}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={() => openCollectionDrawer()}>
               Create
             </Button>
           </PermissionGate>

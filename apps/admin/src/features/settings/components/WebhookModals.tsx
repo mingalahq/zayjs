@@ -1,4 +1,3 @@
-import { IconCopy as Copy } from "@tabler/icons-react";
 import type { WebhookEndpointDTO } from "@zay/types";
 import { Button, Checkbox, DialogModal, Drawer, Field, Input } from "@zay/ui";
 import type { UseFormReturn } from "react-hook-form";
@@ -113,7 +112,6 @@ export function WebhookModals({
                 className="shrink-0"
                 onClick={() => onCopySecret(createdSecret.secret)}
               >
-                <Copy className="h-3.5 w-3.5" />
                 Copy
               </Button>
             </div>

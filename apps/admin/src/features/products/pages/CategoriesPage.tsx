@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import { IconPencil as Pencil, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ProductCategoryDTO } from "@zay/types";
 import { Button, Checkbox, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
@@ -166,8 +166,7 @@ export function CategoriesPage() {
         description="Organize products into categories."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => openCategoryDrawer()}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={() => openCategoryDrawer()}>
               Create
             </Button>
           </PermissionGate>

@@ -101,7 +101,6 @@ export function OnboardingChecklistCard({
             variant="secondary"
           >
             Setup Wizard
-            <ArrowRight className="h-3.5 w-3.5" />
           </Button>
           <button
             type="button"

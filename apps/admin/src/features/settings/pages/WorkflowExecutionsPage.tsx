@@ -1,4 +1,3 @@
-import { IconRefresh as RefreshCw } from "@tabler/icons-react";
 import type { WorkflowExecutionDTO } from "@zay/types";
 import { Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -123,7 +122,6 @@ export function WorkflowExecutionsPage() {
         description="Inspect Saga workflow runs, executed steps, and rollback compensations."
         actions={
           <Button size="sm" variant="secondary" onClick={() => void query.refetch()}>
-            <RefreshCw className="h-3.5 w-3.5" />
             Refresh
           </Button>
         }

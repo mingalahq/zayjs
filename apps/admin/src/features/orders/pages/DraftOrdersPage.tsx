@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   IconArrowRight as ArrowRight,
   IconCircleCheck as CheckCircle2,
-  IconPlus as Plus,
   IconCircleX as XCircle,
 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
@@ -318,8 +317,7 @@ export function DraftOrdersPage() {
         description="Create merchant quotes and convert them into live orders."
         actions={
           <PermissionGate permission="orders:write">
-            <Button onClick={openCreateDrawer}>
-              <Plus className="h-4 w-4" />
+            <Button variant="secondary" onClick={openCreateDrawer}>
               Create
             </Button>
           </PermissionGate>
