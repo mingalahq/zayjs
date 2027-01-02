@@ -5,6 +5,7 @@ import type { CampaignDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
 import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { usePromotionsList } from "@/features/promotions/hooks/usePromotions";
 import {
   useCampaignMutations,
   useCampaigns,
@@ -23,6 +24,23 @@ export function CampaignsPage() {
     sort: list.sortKey || undefined,
     direction: list.sortDirection,
   });
+  const promotionsQuery = usePromotionsList({ limit: 100 });
+
+  const promoCodesByCampaignId = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const promo of promotionsQuery.data?.promotions ?? []) {
+      if (!promo.campaignId) {
+        continue;
+      }
+      const existing = map.get(promo.campaignId);
+      if (existing) {
+        existing.push(promo.code);
+      } else {
+        map.set(promo.campaignId, [promo.code]);
+      }
+    }
+    return map;
+  }, [promotionsQuery.data?.promotions]);
 
   const createDrawer = useDisclosure();
 
@@ -70,6 +88,18 @@ export function CampaignsPage() {
         ),
       },
       {
+        key: "promotions",
+        header: "Promotions",
+        render: (c) => {
+          const codes = promoCodesByCampaignId.get(c.id) ?? [];
+          return codes.length === 0 ? (
+            <span className="text-xs text-slate-400">—</span>
+          ) : (
+            <span className="font-mono text-xs text-slate-600">{codes.join(", ")}</span>
+          );
+        },
+      },
+      {
         key: "budget",
         header: "Budget",
         sortable: true,
@@ -109,7 +139,7 @@ export function CampaignsPage() {
         ),
       },
     ],
-    [deleteCampaign],
+    [deleteCampaign, promoCodesByCampaignId],
   );
 
   return (

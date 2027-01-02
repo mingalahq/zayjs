@@ -79,7 +79,7 @@ function ProductThumbnailSection({
         ) : (
           <div className="flex h-40 w-40 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400">
             <ImageIcon className="h-5 w-5" />
-            <span>{thumbnail ? "Image unavailable" : "No product image yet"}</span>
+            <span>{thumbnail ? "Image unavailable" : "No image"}</span>
           </div>
         )}
         {canWrite && (

@@ -7,7 +7,8 @@ export interface UpsertPromotionPayload {
   value: number;
   currencyCode: string | null;
   status: PromotionStatus;
-  usageLimit: number | null;
+  campaignId?: string | null;
+  usageLimit?: number | null;
 }
 
 export const promotionsApi = {

@@ -11,13 +11,7 @@ export const promotionFormSchema = z
     value: z.coerce.number().int().positive("Discount value must be greater than 0"),
     currencyCode: z.string().trim(),
     status: z.enum(["active", "draft", "inactive"]),
-    usageLimit: z
-      .string()
-      .trim()
-      .refine(
-        (v) => v === "" || (Number.isInteger(Number(v)) && Number(v) >= 1),
-        "Usage limit must be a whole number of at least 1",
-      ),
+    campaignId: z.string().trim(),
   })
   .superRefine((data, ctx) => {
     if (data.valueType === "percentage" && data.value > 100) {

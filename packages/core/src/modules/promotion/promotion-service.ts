@@ -96,7 +96,10 @@ function matchesRule(rule: PromotionRuleDTO, ctx: PromotionEvaluationContext): b
   return targets.some((t) => ruleValues.includes(t));
 }
 
-function promotionFieldError(field: "value" | "currencyCode", message: string): ZodError {
+function promotionFieldError(
+  field: "value" | "currencyCode" | "campaignId",
+  message: string,
+): ZodError {
   return new ZodError([{ code: "custom", path: [field], message }]);
 }
 
@@ -122,8 +125,21 @@ export class PromotionService {
     return this.repo.findByCode(code);
   }
 
-  create(rawInput: CreatePromotionInput): Promise<PromotionDTO> {
+  private async assertCampaignExists(campaignId: string | null | undefined): Promise<void> {
+    if (!campaignId || !this.campaignRepo) {
+      return;
+    }
+
+    const campaign = await this.campaignRepo.findCampaignById(campaignId);
+
+    if (!campaign) {
+      throw promotionFieldError("campaignId", "Campaign not found");
+    }
+  }
+
+  async create(rawInput: CreatePromotionInput): Promise<PromotionDTO> {
     const parsed = createPromotionSchema.parse(rawInput);
+    await this.assertCampaignExists(parsed.campaignId);
     return this.repo.create(parsed);
   }
 
@@ -160,6 +176,10 @@ export class PromotionService {
         startsAt: parsed.startsAt === undefined ? existing.startsAt : parsed.startsAt,
         endsAt: parsed.endsAt === undefined ? existing.endsAt : parsed.endsAt,
       });
+    }
+
+    if (parsed.campaignId !== undefined) {
+      await this.assertCampaignExists(parsed.campaignId);
     }
 
     return this.repo.update(id, parsed);

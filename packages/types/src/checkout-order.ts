@@ -48,6 +48,7 @@ const basePromotionSchema = z.object({
   usageLimit: z.number().int().positive().nullable().optional(),
   startsAt: z.string().datetime().nullable().optional(),
   endsAt: z.string().datetime().nullable().optional(),
+  campaignId: z.string().trim().min(1).nullable().optional(),
   metadata: z.record(z.unknown()).optional(),
 });
 

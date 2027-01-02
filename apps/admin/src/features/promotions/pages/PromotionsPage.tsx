@@ -15,6 +15,7 @@ import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatMinorAmount } from "@/shared/lib/format";
+import { useCampaigns } from "@/features/settings/hooks/useCatalogAndOperations";
 import { usePromotionMutations, usePromotionsList } from "../hooks/usePromotions";
 import { type PromotionFormValues, promotionFormSchema } from "../schemas/promotion-schema";
 
@@ -81,6 +82,24 @@ export function PromotionsPage() {
     direction: list.sortDirection,
   });
   const { saveMutation, toggleMutation, deleteMutation } = usePromotionMutations();
+  const campaignsQuery = useCampaigns({});
+  const campaigns = campaignsQuery.data?.campaigns ?? [];
+
+  const campaignNameById = useMemo(
+    () => new Map(campaigns.map((c) => [c.id, c.name])),
+    [campaigns],
+  );
+
+  const campaignOptions = useMemo(
+    () => [
+      { value: "", label: "None" },
+      ...campaigns.map((c) => ({
+        value: c.id,
+        label: `${c.name} (${c.budgetUsed} / ${c.budgetLimit ?? "∞"} ${c.budgetType})`,
+      })),
+    ],
+    [campaigns],
+  );
 
   const form = useForm<PromotionFormValues>({
     resolver: zodResolver(promotionFormSchema),
@@ -90,7 +109,7 @@ export function PromotionsPage() {
       value: 0,
       currencyCode: ADMIN_DEFAULTS.currencyCode,
       status: "active",
-      usageLimit: "",
+      campaignId: "",
     },
   });
 
@@ -105,16 +124,13 @@ export function PromotionsPage() {
       value: editing?.value ?? 0,
       currencyCode: editing?.currencyCode ?? ADMIN_DEFAULTS.currencyCode,
       status: editing?.status ?? "active",
-      usageLimit: editing?.usageLimit ? String(editing.usageLimit) : "",
+      campaignId: editing?.campaignId ?? "",
     });
   }, [isDrawerOpen, editing, form]);
 
   const rows = data?.promotions ?? [];
 
   const handleSubmit = async (vals: PromotionFormValues) => {
-    const parsedLimit = vals.usageLimit
-      ? Math.max(1, Number.parseInt(vals.usageLimit, 10) || 1)
-      : null;
     await saveMutation.mutateAsync({
       id: editing?.id,
       payload: {
@@ -126,7 +142,8 @@ export function PromotionsPage() {
             ? vals.currencyCode.toLowerCase() || ADMIN_DEFAULTS.currencyCode
             : null,
         status: vals.status,
-        usageLimit: parsedLimit,
+        campaignId: vals.campaignId || null,
+        usageLimit: null,
       },
     });
     overlay.close();
@@ -160,14 +177,22 @@ export function PromotionsPage() {
         ),
       },
       {
+        key: "campaign",
+        header: "Campaign",
+        render: (p) => {
+          const name = p.campaignId ? campaignNameById.get(p.campaignId) : undefined;
+          return name ? (
+            <span className="text-xs text-slate-700">{name}</span>
+          ) : (
+            <span className="text-xs text-slate-400">—</span>
+          );
+        },
+      },
+      {
         key: "usage",
-        header: "Usage",
+        header: "Used",
         sortable: true,
-        render: (p) => (
-          <span className="text-xs text-slate-600">
-            {p.usageCount} / {p.usageLimit ?? "∞"}
-          </span>
-        ),
+        render: (p) => <span className="text-xs tabular-nums text-slate-600">{p.usageCount}</span>,
       },
       {
         key: "status",
@@ -215,7 +240,14 @@ export function PromotionsPage() {
         ),
       },
     ],
-    [confirm, deletePromotionAsync, isDeletingPromotion, overlay.open, togglePromotion],
+    [
+      campaignNameById,
+      confirm,
+      deletePromotionAsync,
+      isDeletingPromotion,
+      overlay.open,
+      togglePromotion,
+    ],
   );
 
   return (
@@ -320,24 +352,36 @@ export function PromotionsPage() {
               />
             </Field>
           )}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Status">
-              <Controller
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={(v) => field.onChange(v)}
-                    options={STATUS_OPTIONS}
-                  />
-                )}
-              />
-            </Field>
-            <Field label="Usage Limit" hint="Leave empty for unlimited">
-              <Input type="number" min={1} {...form.register("usageLimit")} placeholder="100" />
-            </Field>
-          </div>
+          <Field
+            label="Campaign"
+            hint="Optional shared budget & schedule across promotions"
+            error={form.formState.errors.campaignId?.message}
+          >
+            <Controller
+              control={form.control}
+              name="campaignId"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={(v) => field.onChange(v)}
+                  options={campaignOptions}
+                />
+              )}
+            />
+          </Field>
+          <Field label="Status">
+            <Controller
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={(v) => field.onChange(v)}
+                  options={STATUS_OPTIONS}
+                />
+              )}
+            />
+          </Field>
         </form>
       </Drawer>
     </div>

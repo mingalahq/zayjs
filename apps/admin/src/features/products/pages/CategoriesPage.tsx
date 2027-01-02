@@ -77,7 +77,7 @@ export function CategoriesPage() {
   };
 
   const parentOptions = [
-    { value: "", label: "None (Top-level)" },
+    { value: "", label: "None" },
     ...categories.filter((c) => c.id !== editing?.id).map((c) => ({ value: c.id, label: c.name })),
   ];
 

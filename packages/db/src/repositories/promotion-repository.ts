@@ -121,6 +121,7 @@ export class PostgresPromotionRepository implements PromotionRepository {
           usageLimit: input.usageLimit ?? null,
           startsAt: input.startsAt ? new Date(input.startsAt) : null,
           endsAt: input.endsAt ? new Date(input.endsAt) : null,
+          campaignId: input.campaignId ?? null,
           metadata: input.metadata ?? null,
         })
         .returning();
@@ -168,6 +169,10 @@ export class PostgresPromotionRepository implements PromotionRepository {
 
     if (input.endsAt !== undefined) {
       values.endsAt = input.endsAt ? new Date(input.endsAt) : null;
+    }
+
+    if (input.campaignId !== undefined) {
+      values.campaignId = input.campaignId;
     }
 
     if (input.metadata !== undefined) {
