@@ -120,6 +120,7 @@ export function registerRemoteQueryAdapters(
       status: true,
       thumbnail: true,
       collectionId: true,
+      categoryIds: true,
       options: true,
       variants: true,
       salesChannels: true,
