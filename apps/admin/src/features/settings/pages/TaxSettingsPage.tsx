@@ -8,7 +8,7 @@ import { PermissionGate } from "@/shared/rbac";
 import type { TaxRegionDTO } from "@zay/types";
 import { Button, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE } from "@zay/utils";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -64,16 +64,15 @@ export function TaxSettingsPage() {
     },
   });
 
-  useEffect(() => {
-    if (regionDrawerOpen) {
-      regionForm.reset({
-        countryCode: DEFAULT_COUNTRY_CODE,
-        provinceCode: "",
-        defaultRate: 5,
-        isTaxInclusive: false,
-      });
-    }
-  }, [regionDrawerOpen, regionForm]);
+  const openCreateRegionDrawer = () => {
+    regionForm.reset({
+      countryCode: DEFAULT_COUNTRY_CODE,
+      provinceCode: "",
+      defaultRate: 5,
+      isTaxInclusive: false,
+    });
+    overlay.open({ type: "create-region" });
+  };
 
   const activeRegion = ratesTarget
     ? (query.data?.tax_regions.find((r) => r.id === ratesTarget.id) ?? ratesTarget)
@@ -221,7 +220,7 @@ export function TaxSettingsPage() {
         description="Configure country tax rates and product override rules."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => overlay.open({ type: "create-region" })}>
+            <Button onClick={openCreateRegionDrawer}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

@@ -4,7 +4,7 @@ import { PermissionGate } from "@/shared/rbac";
 import type { RoleDefinition } from "@zay/types";
 import { Alert, Button, Checkbox, Drawer, Field, Input, PageHeader, Surface } from "@zay/ui";
 import { hasPermissionMatch } from "@zay/utils";
-import { useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -69,17 +69,17 @@ export function RolesSettingsPage() {
     },
   });
 
-  useEffect(() => {
-    if (!drawerOpen) {
-      return;
-    }
-
-    form.reset({
-      name: editing?.name ?? "",
-      description: editing?.description ?? "",
-      permissions: editing ? [...editing.permissions] : ["orders:read", "products:read"],
-    });
-  }, [drawerOpen, editing, form]);
+  const openRoleDrawer = useCallback(
+    (role?: RoleDefinition) => {
+      form.reset({
+        name: role?.name ?? "",
+        description: role?.description ?? "",
+        permissions: role ? [...role.permissions] : ["orders:read", "products:read"],
+      });
+      overlay.open(role ? { type: "edit", role } : { type: "create" });
+    },
+    [form, overlay.open],
+  );
 
   const handleSubmit = async (vals: RoleFormValues) => {
     await saveMutation.mutateAsync({ id: editing?.id, ...vals });
@@ -152,11 +152,7 @@ export function RolesSettingsPage() {
         render: (r) => (
           <PermissionGate permission="settings:manage">
             <div className="flex items-center justify-end gap-1.5">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => overlay.open({ type: "edit", role: r })}
-              >
+              <Button size="sm" variant="secondary" onClick={() => openRoleDrawer(r)}>
                 {r.isSystem ? "View" : "Edit"}
               </Button>
               {!r.isSystem && (
@@ -184,7 +180,7 @@ export function RolesSettingsPage() {
         ),
       },
     ],
-    [confirm, deleteRoleAsync, isDeletingRole, overlay.open],
+    [confirm, deleteRoleAsync, isDeletingRole, openRoleDrawer],
   );
 
   return (
@@ -194,7 +190,7 @@ export function RolesSettingsPage() {
         description="Manage staff roles and permissions."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={() => openRoleDrawer()}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

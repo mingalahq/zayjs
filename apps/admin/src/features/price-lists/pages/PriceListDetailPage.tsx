@@ -13,7 +13,7 @@ import {
   Select,
   StatusBadge,
 } from "@zay/ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useProductDetail, useProductsList } from "@/features/products/hooks/useProducts";
@@ -62,13 +62,12 @@ export function PriceListDetailPage() {
     defaultValues: { priceSetId: "", currencyCode: ADMIN_DEFAULTS.currencyCode, amount: 0 },
   });
 
-  useEffect(() => {
-    if (addPriceDrawer.isOpen) {
-      setSelectedProductOption(null);
-      setProductSearch("");
-      form.reset({ priceSetId: "", currencyCode: ADMIN_DEFAULTS.currencyCode, amount: 0 });
-    }
-  }, [addPriceDrawer.isOpen, form]);
+  const openAddPriceDrawer = () => {
+    setSelectedProductOption(null);
+    setProductSearch("");
+    form.reset({ priceSetId: "", currencyCode: ADMIN_DEFAULTS.currencyCode, amount: 0 });
+    addPriceDrawer.open();
+  };
 
   const priceList = detailQuery.data?.price_list;
 
@@ -143,7 +142,7 @@ export function PriceListDetailPage() {
             >
               {priceList.status === "active" ? "Deactivate" : "Activate"}
             </Button>
-            <Button onClick={addPriceDrawer.open}>
+            <Button onClick={openAddPriceDrawer}>
               <Plus className="h-4 w-4" />
               Add
             </Button>

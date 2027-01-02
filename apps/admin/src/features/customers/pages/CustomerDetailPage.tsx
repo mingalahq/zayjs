@@ -318,23 +318,23 @@ export function CustomerDetailPage() {
     },
   });
 
-  useEffect(() => {
-    if (isEditOpen && customer) {
+  const openEditDrawer = () => {
+    if (customer) {
       editForm.reset(toEditCustomerFormValues(customer));
     }
-  }, [customer, editForm, isEditOpen]);
+    overlay.open({ type: "edit" });
+  };
 
-  useEffect(() => {
-    if (isAddressOpen) {
-      addrForm.reset({
-        addressName: "Home",
-        address1: "",
-        city: "",
-        postalCode: "",
-        countryCode: DEFAULT_COUNTRY_CODE,
-      });
-    }
-  }, [addrForm, isAddressOpen]);
+  const openAddressDrawer = () => {
+    addrForm.reset({
+      addressName: "Home",
+      address1: "",
+      city: "",
+      postalCode: "",
+      countryCode: DEFAULT_COUNTRY_CODE,
+    });
+    overlay.open({ type: "address" });
+  };
 
   useSyncPaginationOffset(
     ordersQuery.isLoading,
@@ -407,7 +407,7 @@ export function CustomerDetailPage() {
         </div>
         <PermissionGate permission="customers:write">
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <Button variant="secondary" onClick={() => overlay.open({ type: "edit" })}>
+            <Button variant="secondary" onClick={openEditDrawer}>
               Edit
             </Button>
             <Button variant="danger" disabled={deleteMutation.isPending} onClick={handleDelete}>
@@ -421,10 +421,7 @@ export function CustomerDetailPage() {
       <div className="space-y-6">
         <CustomerProfileCard customer={customer} />
 
-        <CustomerAddressesCard
-          addresses={customer.addresses}
-          onAddAddress={() => overlay.open({ type: "address" })}
-        />
+        <CustomerAddressesCard addresses={customer.addresses} onAddAddress={openAddressDrawer} />
 
         <CustomerGroupsCard groups={customer.groups} />
 

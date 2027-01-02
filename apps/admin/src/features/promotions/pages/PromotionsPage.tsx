@@ -4,7 +4,7 @@ import { PermissionGate } from "@/shared/rbac";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { PromotionDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
-import { useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
@@ -113,20 +113,20 @@ export function PromotionsPage() {
     },
   });
 
-  useEffect(() => {
-    if (!isDrawerOpen) {
-      return;
-    }
-
-    form.reset({
-      code: editing?.code ?? "",
-      valueType: editing?.valueType ?? "percentage",
-      value: editing?.value ?? 0,
-      currencyCode: editing?.currencyCode ?? ADMIN_DEFAULTS.currencyCode,
-      status: editing?.status ?? "active",
-      campaignId: editing?.campaignId ?? "",
-    });
-  }, [isDrawerOpen, editing, form]);
+  const openPromotionDrawer = useCallback(
+    (promotion?: PromotionDTO) => {
+      form.reset({
+        code: promotion?.code ?? "",
+        valueType: promotion?.valueType ?? "percentage",
+        value: promotion?.value ?? 0,
+        currencyCode: promotion?.currencyCode ?? ADMIN_DEFAULTS.currencyCode,
+        status: promotion?.status ?? "active",
+        campaignId: promotion?.campaignId ?? "",
+      });
+      overlay.open(promotion ? { type: "edit", promotion } : { type: "create" });
+    },
+    [form, overlay.open],
+  );
 
   const rows = data?.promotions ?? [];
 
@@ -210,11 +210,7 @@ export function PromotionsPage() {
               <Button size="sm" variant="secondary" onClick={() => togglePromotion(p)}>
                 {p.status === "active" ? "Pause" : "Activate"}
               </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => overlay.open({ type: "edit", promotion: p })}
-              >
+              <Button size="sm" variant="secondary" onClick={() => openPromotionDrawer(p)}>
                 Edit
               </Button>
               <Button
@@ -245,7 +241,7 @@ export function PromotionsPage() {
       confirm,
       deletePromotionAsync,
       isDeletingPromotion,
-      overlay.open,
+      openPromotionDrawer,
       togglePromotion,
     ],
   );
@@ -257,7 +253,7 @@ export function PromotionsPage() {
         description="Create and manage discount codes."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={() => openPromotionDrawer()}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

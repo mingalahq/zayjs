@@ -3,7 +3,7 @@ import { IconMinus as Minus, IconPlus as Plus, IconTrash as Trash2 } from "@tabl
 import { PermissionGate } from "@/shared/rbac";
 import type { InventoryItemDTO } from "@zay/types";
 import { Button, Drawer, Field, IconButton, Input, PageHeader, Select } from "@zay/ui";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -172,25 +172,17 @@ export function InventoryPage() {
     [isAllLocationsSelected, levelItem, watchedLocationId],
   );
 
-  const lastOpenedLevelItemIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!levelItem) {
-      lastOpenedLevelItemIdRef.current = null;
-      return;
-    }
-
-    if (lastOpenedLevelItemIdRef.current === levelItem.id) {
-      return;
-    }
-
-    lastOpenedLevelItemIdRef.current = levelItem.id;
-    levelForm.reset({
-      locationId: ALL_LOCATIONS_VALUE,
-      stockedQuantity: 0,
-      incomingQuantity: 0,
-    });
-  }, [levelForm, levelItem]);
+  const openLevelDrawer = useCallback(
+    (item: InventoryItemDTO) => {
+      levelForm.reset({
+        locationId: ALL_LOCATIONS_VALUE,
+        stockedQuantity: 0,
+        incomingQuantity: 0,
+      });
+      overlay.open({ type: "level", item });
+    },
+    [levelForm, overlay.open],
+  );
 
   const handleCreateItem = async (vals: CreateInventoryItemFormValues) => {
     await createItemMutation.mutateAsync({
@@ -271,7 +263,7 @@ export function InventoryPage() {
           return (
             <button
               type="button"
-              onClick={() => overlay.open({ type: "level", item })}
+              onClick={() => openLevelDrawer(item)}
               className="cursor-pointer text-xs font-medium text-slate-700 underline-offset-2 hover:underline"
             >
               {scopedLevels.length} locations
@@ -413,11 +405,7 @@ export function InventoryPage() {
         render: (item) => (
           <PermissionGate permission="inventory:write">
             <div className="flex items-center justify-end gap-1.5">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => overlay.open({ type: "level", item })}
-              >
+              <Button size="sm" variant="secondary" onClick={() => openLevelDrawer(item)}>
                 Edit
               </Button>
               <Button
@@ -433,7 +421,7 @@ export function InventoryPage() {
         ),
       },
     ],
-    [adjustStock, handleDeleteItem, locationFilter, locationMap, overlay.open],
+    [adjustStock, handleDeleteItem, locationFilter, locationMap, openLevelDrawer],
   );
 
   const renderAllLocationsList = () => {

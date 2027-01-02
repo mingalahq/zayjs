@@ -13,7 +13,7 @@ import {
   StatusBadge,
   useToast,
 } from "@zay/ui";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -69,11 +69,10 @@ export function ApiKeysSettingsPage() {
 
   const selectedChannelIds = channelForm.watch("channelIds");
 
-  useEffect(() => {
-    if (isCreateOpen) {
-      form.reset({ title: "", type: "publishable" });
-    }
-  }, [isCreateOpen, form]);
+  const openCreateDrawer = () => {
+    form.reset({ title: "", type: "publishable" });
+    overlay.open({ type: "create" });
+  };
 
   const handleOpenChannelDrawer = useCallback(
     (key: ApiKeyWithChannelsDTO) => {
@@ -244,7 +243,7 @@ export function ApiKeysSettingsPage() {
         description="Manage storefront and backend API keys."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={openCreateDrawer}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

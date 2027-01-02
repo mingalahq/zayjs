@@ -12,7 +12,7 @@ import { Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@
 import { formatOrderNumber } from "@zay/utils";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useDraftOrderMutations } from "@/features/settings/hooks/useCatalogAndOperations";
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
 import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
@@ -144,11 +144,12 @@ export function DraftOrdersPage() {
     },
   });
 
-  useEffect(() => {
-    if (createDrawer.isOpen && defaultRegionId && !form.getValues("regionId")) {
+  const openCreateDrawer = () => {
+    if (defaultRegionId && !form.getValues("regionId")) {
       form.setValue("regionId", defaultRegionId);
     }
-  }, [createDrawer.isOpen, defaultRegionId, form]);
+    createDrawer.open();
+  };
 
   const handleCreate = async (vals: DraftOrderFormValues) => {
     const region = regions.find((r) => r.id === vals.regionId) ?? regions[0];
@@ -319,12 +320,7 @@ export function DraftOrdersPage() {
         description="Create merchant quotes and convert them into live orders."
         actions={
           <PermissionGate permission="orders:write">
-            <Button
-              onClick={() => {
-                form.setValue("regionId", regions[0]?.id ?? "");
-                createDrawer.open();
-              }}
-            >
+            <Button onClick={openCreateDrawer}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

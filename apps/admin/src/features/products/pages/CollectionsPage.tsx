@@ -3,7 +3,7 @@ import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ProductCollectionDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
-import { useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -42,13 +42,13 @@ export function CollectionsPage() {
     defaultValues: { title: "", handle: "" },
   });
 
-  useEffect(() => {
-    if (!isDrawerOpen) {
-      return;
-    }
-
-    reset({ title: editing?.title ?? "", handle: editing?.handle ?? "" });
-  }, [isDrawerOpen, editing, reset]);
+  const openCollectionDrawer = useCallback(
+    (collection?: ProductCollectionDTO) => {
+      reset({ title: collection?.title ?? "", handle: collection?.handle ?? "" });
+      overlay.open(collection ? { type: "edit", collection } : { type: "create" });
+    },
+    [overlay.open, reset],
+  );
 
   const handleSave = async (values: CollectionFormValues) => {
     await saveMutation.mutateAsync({
@@ -86,11 +86,7 @@ export function CollectionsPage() {
         render: (col) => (
           <PermissionGate permission="products:write">
             <div className="flex items-center justify-end gap-1.5">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => overlay.open({ type: "edit", collection: col })}
-              >
+              <Button size="sm" variant="secondary" onClick={() => openCollectionDrawer(col)}>
                 Edit
               </Button>
               <Button
@@ -116,7 +112,7 @@ export function CollectionsPage() {
         ),
       },
     ],
-    [confirm, deleteCollectionAsync, isDeletingCollection, overlay.open],
+    [confirm, deleteCollectionAsync, isDeletingCollection, openCollectionDrawer],
   );
 
   return (
@@ -126,7 +122,7 @@ export function CollectionsPage() {
         description="Group products into storefront collections."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={() => openCollectionDrawer()}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

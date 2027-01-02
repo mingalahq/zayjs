@@ -41,39 +41,34 @@ export function DateRangeFilterChip({
   const toInputId = useId();
 
   useEffect(() => {
-    setFromDraft(after);
-  }, [after]);
-
-  useEffect(() => {
-    setToDraft(before);
-  }, [before]);
-
-  useEffect(() => {
     if (!autoOpen) {
       return;
     }
 
     const frameId = requestAnimationFrame(() => {
+      setFromDraft(after);
+      setToDraft(before);
       setOpen(true);
       onAutoOpenHandled();
     });
 
     return () => cancelAnimationFrame(frameId);
-  }, [autoOpen, onAutoOpenHandled]);
+  }, [after, autoOpen, before, onAutoOpenHandled]);
 
-  useEffect(() => {
-    if (preset === "custom") {
-      setShowCustom(true);
-    }
-  }, [preset]);
-
+  const isCustomOpen = showCustom || preset === "custom";
   const valueLabel = formatDateFilterValueLabel(preset, after, before);
-  const activePresetKey: DateFilterPresetKey | "" =
-    showCustom || preset === "custom"
-      ? "custom"
-      : ((DATE_FILTER_PRESETS.find((p) => p.key === preset)?.key ?? "") as
-          | DateFilterPresetKey
-          | "");
+  const activePresetKey: DateFilterPresetKey | "" = isCustomOpen
+    ? "custom"
+    : ((DATE_FILTER_PRESETS.find((p) => p.key === preset)?.key ?? "") as DateFilterPresetKey | "");
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      setFromDraft(after);
+      setToDraft(before);
+    }
+
+    setOpen(nextOpen);
+  };
 
   const handlePresetSelect = (nextPreset: DateFilterPresetKey) => {
     if (nextPreset === "custom") {
@@ -100,7 +95,7 @@ export function DateRangeFilterChip({
     <FilterChipShell
       label={definition.label}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
       onRemove={onRemove}
       triggerContent={
         <>
@@ -142,7 +137,7 @@ export function DateRangeFilterChip({
         })}
       </div>
 
-      {showCustom && (
+      {isCustomOpen && (
         <div className="space-y-2.5 border-t border-slate-100 p-3">
           <div className="space-y-1">
             <label htmlFor={fromInputId} className="block text-[11px] font-medium text-slate-600">

@@ -13,7 +13,6 @@ import {
   StatusBadge,
   Textarea,
 } from "@zay/ui";
-import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -157,11 +156,10 @@ export function PriceListsPage() {
     },
   });
 
-  useEffect(() => {
-    if (createDrawer.isOpen) {
-      form.reset();
-    }
-  }, [createDrawer.isOpen, form]);
+  const openCreateDrawer = () => {
+    form.reset();
+    createDrawer.open();
+  };
 
   const handleCreate = async (vals: CreatePriceListFormValues) => {
     const result = await createMutation.mutateAsync({
@@ -183,7 +181,7 @@ export function PriceListsPage() {
         description="Manage sale and custom price overrides."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={createDrawer.open}>
+            <Button onClick={openCreateDrawer}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

@@ -10,7 +10,6 @@ import {
 import { PermissionGate } from "@/shared/rbac";
 import type { OutboxEventDTO, OutboxStatus, WebhookEndpointDTO } from "@zay/types";
 import { Button, PageHeader, StatusBadge, useToast } from "@zay/ui";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -133,11 +132,10 @@ export function WebhooksSettingsPage() {
     defaultValues: { url: "", description: "", events: ["order.*"] },
   });
 
-  useEffect(() => {
-    if (isCreateOpen) {
-      form.reset({ url: "", description: "", events: ["order.*"] });
-    }
-  }, [isCreateOpen, form]);
+  const openCreateDrawer = () => {
+    form.reset({ url: "", description: "", events: ["order.*"] });
+    overlay.open({ type: "create" });
+  };
 
   const selectedEvents = form.watch("events");
 
@@ -239,7 +237,7 @@ export function WebhooksSettingsPage() {
         description="Deliver HMAC-SHA256 signed domain events to external services."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={openCreateDrawer}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

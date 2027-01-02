@@ -18,7 +18,7 @@ import {
   StatusBadge,
   useToast,
 } from "@zay/ui";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useAuth } from "@/features/auth/context/AuthProvider";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -47,7 +47,6 @@ export function UsersSettingsPage() {
     email: string;
     token: string;
   } | null>(null);
-  const wasInviteOpenRef = useRef(false);
 
   const activeOverlay = overlay.data;
   const inviteOpen = activeOverlay?.type === "invite";
@@ -75,13 +74,10 @@ export function UsersSettingsPage() {
     defaultValues: { email: "", roleId: "store_manager" },
   });
 
-  useEffect(() => {
-    if (inviteOpen && !wasInviteOpenRef.current) {
-      form.reset({ email: "", roleId: roles[0]?.id ?? "store_manager" });
-    }
-
-    wasInviteOpenRef.current = inviteOpen;
-  }, [inviteOpen, form, roles]);
+  const openInviteDrawer = () => {
+    form.reset({ email: "", roleId: roles[0]?.id ?? "store_manager" });
+    overlay.open({ type: "invite" });
+  };
 
   const handleCreateInvite = async (vals: InviteFormValues) => {
     const result = await createInviteMutation.mutateAsync(vals);
@@ -276,7 +272,7 @@ export function UsersSettingsPage() {
         description="Manage admin staff accounts, RBAC roles, and pending invitations."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => overlay.open({ type: "invite" })}>
+            <Button onClick={openInviteDrawer}>
               <MailPlus className="h-4 w-4" />
               Invite
             </Button>

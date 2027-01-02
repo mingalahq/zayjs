@@ -3,7 +3,6 @@ import { IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { CustomerDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -160,11 +159,10 @@ export function CustomersPage() {
     },
   });
 
-  useEffect(() => {
-    if (createDrawer.isOpen) {
-      form.reset();
-    }
-  }, [createDrawer.isOpen, form]);
+  const openCreateDrawer = () => {
+    form.reset();
+    createDrawer.open();
+  };
 
   const handleCreate = async (vals: CreateCustomerFormValues) => {
     const result = await createMutation.mutateAsync({
@@ -193,7 +191,7 @@ export function CustomersPage() {
               Customer Groups
             </Button>
             <PermissionGate permission="customers:write">
-              <Button onClick={createDrawer.open}>
+              <Button onClick={openCreateDrawer}>
                 <Plus className="h-4 w-4" />
                 Create
               </Button>

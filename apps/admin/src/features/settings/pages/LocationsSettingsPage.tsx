@@ -9,7 +9,7 @@ import { PermissionGate } from "@/shared/rbac";
 import type { StockLocationDTO } from "@zay/types";
 import { Button, Combobox, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY_CODE } from "@zay/utils";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -59,11 +59,10 @@ export function LocationsSettingsPage() {
     defaultValues: { name: "", address1: "", city: "", countryCode: DEFAULT_COUNTRY_CODE },
   });
 
-  useEffect(() => {
-    if (isCreateOpen) {
-      form.reset({ name: "", address1: "", city: "", countryCode: DEFAULT_COUNTRY_CODE });
-    }
-  }, [isCreateOpen, form]);
+  const openCreateDrawer = () => {
+    form.reset({ name: "", address1: "", city: "", countryCode: DEFAULT_COUNTRY_CODE });
+    overlay.open({ type: "create" });
+  };
 
   const handleCreate = async (vals: StockLocationFormValues) => {
     await createMutation.mutateAsync({
@@ -195,7 +194,7 @@ export function LocationsSettingsPage() {
         description="Manage warehouses and fulfillment locations."
         actions={
           <PermissionGate permission="inventory:write">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={openCreateDrawer}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

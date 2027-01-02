@@ -3,7 +3,7 @@ import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ProductCategoryDTO } from "@zay/types";
 import { Button, Checkbox, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
-import { useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
@@ -50,19 +50,19 @@ export function CategoriesPage() {
     },
   });
 
-  useEffect(() => {
-    if (!isDrawerOpen) {
-      return;
-    }
-
-    reset({
-      name: editing?.name ?? "",
-      handle: editing?.handle ?? "",
-      parentCategoryId: editing?.parentCategoryId ?? "",
-      isActive: editing?.isActive ?? true,
-      isInternal: editing?.isInternal ?? false,
-    });
-  }, [isDrawerOpen, editing, reset]);
+  const openCategoryDrawer = useCallback(
+    (category?: ProductCategoryDTO) => {
+      reset({
+        name: category?.name ?? "",
+        handle: category?.handle ?? "",
+        parentCategoryId: category?.parentCategoryId ?? "",
+        isActive: category?.isActive ?? true,
+        isInternal: category?.isInternal ?? false,
+      });
+      overlay.open(category ? { type: "edit", category } : { type: "create" });
+    },
+    [overlay.open, reset],
+  );
 
   const handleSave = async (values: CategoryFormValues) => {
     await saveMutation.mutateAsync({
@@ -128,11 +128,7 @@ export function CategoriesPage() {
         render: (cat) => (
           <PermissionGate permission="products:write">
             <div className="flex items-center justify-end gap-1.5">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => overlay.open({ type: "edit", category: cat })}
-              >
+              <Button size="sm" variant="secondary" onClick={() => openCategoryDrawer(cat)}>
                 Edit
               </Button>
               <Button
@@ -158,7 +154,7 @@ export function CategoriesPage() {
         ),
       },
     ],
-    [categories, confirm, deleteCategoryAsync, isDeletingCategory, overlay.open],
+    [categories, confirm, deleteCategoryAsync, isDeletingCategory, openCategoryDrawer],
   );
 
   return (
@@ -168,7 +164,7 @@ export function CategoriesPage() {
         description="Organize products into categories."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={() => openCategoryDrawer()}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

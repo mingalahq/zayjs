@@ -3,7 +3,7 @@ import { IconPlus as Plus, IconUserPlus as UserPlus } from "@tabler/icons-react"
 import { PermissionGate } from "@/shared/rbac";
 import type { CustomerGroupDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -34,11 +34,10 @@ export function CustomerGroupsPage() {
     defaultValues: { name: "" },
   });
 
-  useEffect(() => {
-    if (isCreateOpen) {
-      form.reset({ name: "" });
-    }
-  }, [isCreateOpen, form]);
+  const openCreateDrawer = () => {
+    form.reset({ name: "" });
+    overlay.open({ type: "create" });
+  };
 
   const handleCreateGroup = async (vals: CustomerGroupFormValues) => {
     await createGroupMutation.mutateAsync(vals.name);
@@ -97,7 +96,7 @@ export function CustomerGroupsPage() {
         description="Organize customers into groups."
         actions={
           <PermissionGate permission="customers:write">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={openCreateDrawer}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

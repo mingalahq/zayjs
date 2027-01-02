@@ -13,7 +13,7 @@ import {
   PageHeader,
   Select,
 } from "@zay/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -86,19 +86,18 @@ export function ReservationsPage() {
     return configuredId ?? locations[0]?.id ?? "";
   }, [locations, storeData?.store.defaultLocationId]);
 
-  useEffect(() => {
-    if (createDrawer.isOpen) {
-      setItemSearch("");
-      setSelectedItemOption(null);
-      form.reset({
-        inventoryItemId: "",
-        locationId: defaultLocationId,
-        quantity: 1,
-        description: "",
-        allowBackorder: false,
-      });
-    }
-  }, [createDrawer.isOpen, form, defaultLocationId]);
+  const openCreateDrawer = () => {
+    setItemSearch("");
+    setSelectedItemOption(null);
+    form.reset({
+      inventoryItemId: "",
+      locationId: defaultLocationId,
+      quantity: 1,
+      description: "",
+      allowBackorder: false,
+    });
+    createDrawer.open();
+  };
 
   const handleCreate = async (vals: ReservationFormValues) => {
     await createMutation.mutateAsync({
@@ -211,7 +210,7 @@ export function ReservationsPage() {
         description="View and manage reserved stock."
         actions={
           <PermissionGate permission="inventory:write">
-            <Button onClick={createDrawer.open}>
+            <Button onClick={openCreateDrawer}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

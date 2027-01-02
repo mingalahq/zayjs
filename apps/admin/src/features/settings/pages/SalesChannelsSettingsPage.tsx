@@ -19,7 +19,7 @@ import {
   StatusBadge,
   Textarea,
 } from "@zay/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useProductsList } from "@/features/products/hooks/useProducts";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -71,11 +71,10 @@ export function SalesChannelsSettingsPage() {
     defaultValues: { name: "", description: "", isDefault: false },
   });
 
-  useEffect(() => {
-    if (isCreateOpen) {
-      form.reset({ name: "", description: "", isDefault: false });
-    }
-  }, [isCreateOpen, form]);
+  const openCreateDrawer = () => {
+    form.reset({ name: "", description: "", isDefault: false });
+    overlay.open({ type: "create" });
+  };
 
   const handleCreate = async (vals: SalesChannelFormValues) => {
     await createMutation.mutateAsync({
@@ -234,7 +233,7 @@ export function SalesChannelsSettingsPage() {
         description="Choose where products are sold."
         actions={
           <PermissionGate permission="products:write">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={openCreateDrawer}>
               <Plus className="h-4 w-4" />
               Create
             </Button>

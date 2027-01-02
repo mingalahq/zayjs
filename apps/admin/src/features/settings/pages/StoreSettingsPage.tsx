@@ -3,7 +3,6 @@ import { IconMoon as Moon, IconBuildingStore as Store } from "@tabler/icons-reac
 import { PermissionGate } from "@/shared/rbac";
 import { Button, Card, Field, IconBox, Input, PageHeader, Select, Skeleton, Switch } from "@zay/ui";
 import { DEFAULT_CURRENCY_CODE, DEFAULT_CURRENCY_CODES } from "@zay/utils";
-import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { CurrencyChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
@@ -26,6 +25,8 @@ export function StoreSettingsPage() {
   const locationsQuery = useStockLocationsList();
   const saveMutation = useUpdateStoreSettings();
 
+  const store = storeQuery.data?.store;
+
   const form = useForm<StoreFormValues>({
     resolver: zodResolver(storeFormSchema),
     defaultValues: {
@@ -36,24 +37,18 @@ export function StoreSettingsPage() {
       defaultSalesChannelId: "",
       defaultLocationId: "",
     },
+    values: store
+      ? {
+          name: store.name,
+          defaultCurrencyCode: store.defaultCurrencyCode,
+          supportedCurrencyCodes: store.supportedCurrencyCodes,
+          defaultRegionId: store.defaultRegionId ?? "",
+          defaultSalesChannelId: store.defaultSalesChannelId ?? "",
+          defaultLocationId: store.defaultLocationId ?? "",
+        }
+      : undefined,
+    resetOptions: { keepDirtyValues: true },
   });
-
-  useEffect(() => {
-    const store = storeQuery.data?.store;
-
-    if (!store || form.formState.isDirty) {
-      return;
-    }
-
-    form.reset({
-      name: store.name,
-      defaultCurrencyCode: store.defaultCurrencyCode,
-      supportedCurrencyCodes: store.supportedCurrencyCodes,
-      defaultRegionId: store.defaultRegionId ?? "",
-      defaultSalesChannelId: store.defaultSalesChannelId ?? "",
-      defaultLocationId: store.defaultLocationId ?? "",
-    });
-  }, [form, storeQuery.data]);
 
   const handleSubmit = (vals: StoreFormValues) => {
     const defaultCode = vals.defaultCurrencyCode.toLowerCase();

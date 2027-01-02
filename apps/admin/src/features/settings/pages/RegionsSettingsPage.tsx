@@ -4,7 +4,7 @@ import { PermissionGate } from "@/shared/rbac";
 import type { RegionDTO } from "@zay/types";
 import { Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE, DEFAULT_CURRENCY_CODE, getCountryPreset } from "@zay/utils";
-import { useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CountryChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
@@ -55,21 +55,21 @@ export function RegionsSettingsPage() {
     },
   });
 
-  useEffect(() => {
-    if (!drawerOpen) {
-      return;
-    }
-
-    form.reset({
-      name: editing?.name ?? "",
-      currencyCode: editing?.currencyCode ?? DEFAULT_CURRENCY_CODE,
-      countryCodes: editing
-        ? editing.countries.map((c) => c.iso2.toLowerCase())
-        : [DEFAULT_COUNTRY_CODE],
-      taxInclusive: editing?.taxInclusive ?? false,
-      automaticTaxes: editing?.automaticTaxes ?? true,
-    });
-  }, [drawerOpen, editing, form]);
+  const openRegionDrawer = useCallback(
+    (region?: RegionDTO) => {
+      form.reset({
+        name: region?.name ?? "",
+        currencyCode: region?.currencyCode ?? DEFAULT_CURRENCY_CODE,
+        countryCodes: region
+          ? region.countries.map((c) => c.iso2.toLowerCase())
+          : [DEFAULT_COUNTRY_CODE],
+        taxInclusive: region?.taxInclusive ?? false,
+        automaticTaxes: region?.automaticTaxes ?? true,
+      });
+      overlay.open(region ? { type: "edit", region } : { type: "create" });
+    },
+    [form, overlay.open],
+  );
 
   const handleSubmit = async (vals: RegionFormValues) => {
     await saveMutation.mutateAsync({
@@ -138,11 +138,7 @@ export function RegionsSettingsPage() {
         render: (r) => (
           <PermissionGate permission="settings:manage">
             <div className="flex items-center justify-end gap-1.5">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => overlay.open({ type: "edit", region: r })}
-              >
+              <Button size="sm" variant="secondary" onClick={() => openRegionDrawer(r)}>
                 Edit
               </Button>
               <Button
@@ -168,7 +164,7 @@ export function RegionsSettingsPage() {
         ),
       },
     ],
-    [confirm, deleteRegionAsync, isDeletingRegion, overlay.open],
+    [confirm, deleteRegionAsync, isDeletingRegion, openRegionDrawer],
   );
 
   return (
@@ -178,7 +174,7 @@ export function RegionsSettingsPage() {
         description="Manage currencies, tax rules, and countries."
         actions={
           <PermissionGate permission="settings:manage">
-            <Button onClick={() => overlay.open({ type: "create" })}>
+            <Button onClick={() => openRegionDrawer()}>
               <Plus className="h-4 w-4" />
               Create
             </Button>
