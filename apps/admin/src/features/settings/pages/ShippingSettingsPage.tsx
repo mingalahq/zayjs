@@ -13,6 +13,7 @@ import { Button, Card, EmptyState, Input, PageHeader, Skeleton } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { QueryErrorState } from "@/shared/components/QueryState";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { ShippingDrawers } from "../components/ShippingDrawers";
@@ -213,36 +214,36 @@ export function ShippingSettingsPage() {
               </div>
 
               <PermissionGate permission="settings:manage">
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      overlay.open({ type: "create-zone", fulfillmentSet: fulfillmentSet })
-                    }
-                  >
-                    <Globe className="h-3.5 w-3.5" />
-                    Add
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    aria-label={`Delete fulfillment set ${fulfillmentSet.name}`}
-                    disabled={deleteSetMutation.isPending}
-                    onClick={() => {
-                      void confirm({
-                        title: "Delete Fulfillment Set",
-                        description: `Delete "${fulfillmentSet.name}" and its service zones and shipping options?`,
-                        confirmLabel: "Delete",
-                        onConfirm: async () => {
-                          await deleteSetMutation.mutateAsync(fulfillmentSet.id);
+                <ActionsMenu
+                  ariaLabel={`Actions for fulfillment set ${fulfillmentSet.name}`}
+                  groups={[
+                    [
+                      {
+                        label: "Add Service Zone",
+                        icon: <Globe className="h-3.5 w-3.5" />,
+                        onSelect: () => overlay.open({ type: "create-zone", fulfillmentSet }),
+                      },
+                    ],
+                    [
+                      {
+                        disabled: deleteSetMutation.isPending,
+                        destructive: true,
+                        label: "Delete",
+                        icon: <Trash2 className="h-3.5 w-3.5" />,
+                        onSelect: () => {
+                          void confirm({
+                            title: "Delete Fulfillment Set",
+                            description: `Delete "${fulfillmentSet.name}" and its service zones and shipping options?`,
+                            confirmLabel: "Delete",
+                            onConfirm: async () => {
+                              await deleteSetMutation.mutateAsync(fulfillmentSet.id);
+                            },
+                          });
                         },
-                      });
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                      },
+                    ],
+                  ]}
+                />
               </PermissionGate>
             </div>
 
@@ -268,39 +269,40 @@ export function ShippingSettingsPage() {
                         )}
                       </div>
                       <PermissionGate permission="settings:manage">
-                        <div className="flex items-center gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() =>
-                              overlay.open({ type: "create-option", serviceZone: zone })
-                            }
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            Add
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="danger"
-                            aria-label={`Delete service zone ${zone.name}`}
-                            disabled={deleteZoneMutation.isPending}
-                            onClick={() => {
-                              void confirm({
-                                title: "Delete Service Zone",
-                                description: `Delete service zone "${zone.name}" and its shipping options?`,
-                                confirmLabel: "Delete",
-                                onConfirm: async () => {
-                                  await deleteZoneMutation.mutateAsync({
-                                    fulfillmentSetId: fulfillmentSet.id,
-                                    zoneId: zone.id,
+                        <ActionsMenu
+                          ariaLabel={`Actions for service zone ${zone.name}`}
+                          groups={[
+                            [
+                              {
+                                label: "Add Shipping Option",
+                                icon: <Plus className="h-3.5 w-3.5" />,
+                                onSelect: () =>
+                                  overlay.open({ type: "create-option", serviceZone: zone }),
+                              },
+                            ],
+                            [
+                              {
+                                disabled: deleteZoneMutation.isPending,
+                                destructive: true,
+                                label: "Delete",
+                                icon: <Trash2 className="h-3.5 w-3.5" />,
+                                onSelect: () => {
+                                  void confirm({
+                                    title: "Delete Service Zone",
+                                    description: `Delete service zone "${zone.name}" and its shipping options?`,
+                                    confirmLabel: "Delete",
+                                    onConfirm: async () => {
+                                      await deleteZoneMutation.mutateAsync({
+                                        fulfillmentSetId: fulfillmentSet.id,
+                                        zoneId: zone.id,
+                                      });
+                                    },
                                   });
                                 },
-                              });
-                            }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
+                              },
+                            ],
+                          ]}
+                        />
                       </PermissionGate>
                     </div>
 
@@ -322,24 +324,29 @@ export function ShippingSettingsPage() {
                                 {formatMinorAmount(opt.amount, opt.currencyCode)}
                               </span>
                               <PermissionGate permission="settings:manage">
-                                <button
-                                  type="button"
-                                  aria-label="Delete option"
-                                  disabled={deleteOptionMutation.isPending}
-                                  onClick={() => {
-                                    void confirm({
-                                      title: "Delete Shipping Option",
-                                      description: `Delete shipping option "${opt.name}"?`,
-                                      confirmLabel: "Delete",
-                                      onConfirm: async () => {
-                                        await deleteOptionMutation.mutateAsync(opt.id);
+                                <ActionsMenu
+                                  ariaLabel={`Actions for shipping option ${opt.name}`}
+                                  groups={[
+                                    [
+                                      {
+                                        disabled: deleteOptionMutation.isPending,
+                                        destructive: true,
+                                        label: "Delete",
+                                        icon: <Trash2 className="h-3.5 w-3.5" />,
+                                        onSelect: () => {
+                                          void confirm({
+                                            title: "Delete Shipping Option",
+                                            description: `Delete shipping option "${opt.name}"?`,
+                                            confirmLabel: "Delete",
+                                            onConfirm: async () => {
+                                              await deleteOptionMutation.mutateAsync(opt.id);
+                                            },
+                                          });
+                                        },
                                       },
-                                    });
-                                  }}
-                                  className="cursor-pointer text-slate-400 hover:text-rose-600"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
+                                    ],
+                                  ]}
+                                />
                               </PermissionGate>
                             </div>
                           </div>
@@ -432,24 +439,29 @@ export function ShippingSettingsPage() {
                   <span className="font-medium text-slate-800">{p.name}</span>
                   <span className="text-slate-500">{p.type}</span>
                   <PermissionGate permission="settings:manage">
-                    <button
-                      type="button"
-                      aria-label="Delete profile"
-                      disabled={deleteProfileMutation.isPending}
-                      onClick={() => {
-                        void confirm({
-                          title: "Delete Shipping Profile",
-                          description: `Delete shipping profile "${p.name}"?`,
-                          confirmLabel: "Delete",
-                          onConfirm: async () => {
-                            await deleteProfileMutation.mutateAsync(p.id);
+                    <ActionsMenu
+                      ariaLabel={`Actions for shipping profile ${p.name}`}
+                      groups={[
+                        [
+                          {
+                            disabled: deleteProfileMutation.isPending,
+                            destructive: true,
+                            label: "Delete",
+                            icon: <Trash2 className="h-3.5 w-3.5" />,
+                            onSelect: () => {
+                              void confirm({
+                                title: "Delete Shipping Profile",
+                                description: `Delete shipping profile "${p.name}"?`,
+                                confirmLabel: "Delete",
+                                onConfirm: async () => {
+                                  await deleteProfileMutation.mutateAsync(p.id);
+                                },
+                              });
+                            },
                           },
-                        });
-                      }}
-                      className="cursor-pointer text-slate-400 hover:text-rose-600"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
+                        ],
+                      ]}
+                    />
                   </PermissionGate>
                 </div>
               ))

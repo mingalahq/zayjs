@@ -11,7 +11,7 @@ import { Link } from "react-router-dom";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { ROUTES } from "@/shared/constants/routes";
@@ -329,7 +329,7 @@ export function InventoryPage() {
         align: "right",
         render: (item) => (
           <PermissionGate permission="inventory:write">
-            <RowActionsMenu
+            <ActionsMenu
               ariaLabel={`Actions for inventory item ${item.title ?? item.sku ?? item.id}`}
               groups={[
                 [

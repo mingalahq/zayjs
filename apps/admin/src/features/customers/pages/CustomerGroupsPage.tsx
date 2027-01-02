@@ -6,7 +6,7 @@ import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -75,7 +75,7 @@ export function CustomerGroupsPage() {
         align: "right",
         render: (g) => (
           <PermissionGate permission="customers:write">
-            <RowActionsMenu
+            <ActionsMenu
               ariaLabel={`Actions for customer group ${g.name}`}
               groups={[
                 [

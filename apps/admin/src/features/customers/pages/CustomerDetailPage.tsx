@@ -1,5 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconMapPin as MapPin, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import {
+  IconMapPin as MapPin,
+  IconPencil as Pencil,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate, useCanPermission } from "@/shared/rbac";
 import type { OrderDTO, OrderEventDTO } from "@zay/types";
 import { Button, Card, Drawer, Field, Input, Select, StatusBadge } from "@zay/ui";
@@ -16,6 +21,7 @@ import {
   NotFoundState,
   QueryErrorState,
 } from "@/shared/components/QueryState";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { clampPaginationOffset, DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -383,15 +389,27 @@ export function CustomerDetailPage() {
           <p className="text-xs text-slate-500">{customer.email}</p>
         </div>
         <PermissionGate permission="customers:write">
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <Button variant="secondary" onClick={openEditDrawer}>
-              Edit
-            </Button>
-            <Button variant="danger" disabled={deleteMutation.isPending} onClick={handleDelete}>
-              <Trash2 className="h-4 w-4" />
-              Delete
-            </Button>
-          </div>
+          <ActionsMenu
+            ariaLabel={`Actions for ${customer.email}`}
+            groups={[
+              [
+                {
+                  label: "Edit",
+                  icon: <Pencil className="h-3.5 w-3.5" />,
+                  onSelect: openEditDrawer,
+                },
+              ],
+              [
+                {
+                  disabled: deleteMutation.isPending,
+                  destructive: true,
+                  label: "Delete",
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  onSelect: handleDelete,
+                },
+              ],
+            ]}
+          />
         </PermissionGate>
       </div>
 

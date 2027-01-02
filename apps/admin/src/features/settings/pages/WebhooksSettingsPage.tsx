@@ -13,7 +13,7 @@ import { Button, PageHeader, StatusBadge, useToast } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -184,7 +184,7 @@ export function WebhooksSettingsPage() {
       align: "right",
       render: (w) => (
         <PermissionGate permission="settings:manage">
-          <RowActionsMenu
+          <ActionsMenu
             ariaLabel={`Actions for webhook ${w.url}`}
             groups={[
               [

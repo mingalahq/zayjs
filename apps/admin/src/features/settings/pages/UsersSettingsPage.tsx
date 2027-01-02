@@ -23,7 +23,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useAuth } from "@/features/auth/context/AuthProvider";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -160,7 +160,7 @@ export function UsersSettingsPage() {
       align: "right",
       render: (u) => (
         <PermissionGate permission="settings:manage">
-          <RowActionsMenu
+          <ActionsMenu
             ariaLabel={`Actions for ${u.name || u.email}`}
             groups={[
               [
@@ -241,7 +241,7 @@ export function UsersSettingsPage() {
         const rawToken = inv.token || sessionInviteTokens[inv.id] || "";
         return (
           <PermissionGate permission="settings:manage">
-            <RowActionsMenu
+            <ActionsMenu
               ariaLabel={`Actions for invite ${inv.email}`}
               groups={[
                 ...(!inv.acceptedAt && rawToken

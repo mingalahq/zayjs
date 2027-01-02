@@ -18,7 +18,7 @@ import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 import { buildCreateDraftOrderPayload } from "../lib/order-mappers";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS, UPDATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -260,7 +260,7 @@ export function DraftOrdersPage() {
           if (d.status === "open") {
             return (
               <PermissionGate permission="orders:write">
-                <RowActionsMenu
+                <ActionsMenu
                   ariaLabel={`Actions for draft order ${d.id}`}
                   groups={[
                     [
@@ -289,7 +289,7 @@ export function DraftOrdersPage() {
           if (d.orderId) {
             const orderId = d.orderId;
             return (
-              <RowActionsMenu
+              <ActionsMenu
                 ariaLabel={`Actions for draft order ${d.id}`}
                 groups={[
                   [

@@ -8,7 +8,7 @@ import {
 } from "@zay/ui";
 import { Fragment, type ReactNode } from "react";
 
-export interface RowActionItem {
+export interface ActionMenuItem {
   disabled?: boolean;
   destructive?: boolean;
   label: string;
@@ -16,12 +16,12 @@ export interface RowActionItem {
   onSelect: () => void;
 }
 
-interface RowActionsMenuProps {
+interface ActionsMenuProps {
   ariaLabel?: string;
-  groups: RowActionItem[][];
+  groups: ActionMenuItem[][];
 }
 
-export function RowActionsMenu({ ariaLabel = "Row actions", groups }: RowActionsMenuProps) {
+export function ActionsMenu({ ariaLabel = "Actions", groups }: ActionsMenuProps) {
   const nonEmptyGroups = groups.filter((group) => group.length > 0);
   if (nonEmptyGroups.length === 0) {
     return null;

@@ -1,7 +1,7 @@
 import { IconFileText as FileText, IconCircleX as XCircle } from "@tabler/icons-react";
 import { useCanPermission } from "@/shared/rbac";
 import type { FulfillmentDTO, OrderReturnDTO } from "@zay/types";
-import { Button, Card, StatusBadge } from "@zay/ui";
+import { Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { useMemo } from "react";
 import { useParams } from "react-router-dom";
@@ -9,6 +9,7 @@ import { useStoreSettings } from "@/features/settings/hooks/useSettings";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { NotFoundState, OrderDetailLoading, QueryErrorState } from "@/shared/components/QueryState";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { APP_NAME } from "@/shared/constants/brand";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
@@ -259,32 +260,41 @@ export function OrderDetailPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={() => overlay.open({ kind: "invoice" })}>
-            <FileText className="h-4 w-4" />
-            View
-          </Button>
-          {canCancelOrder && (
-            <Button
-              variant="secondary"
-              disabled={cancelMutation.isPending}
-              onClick={() => {
-                void confirm({
-                  title: `Cancel Order ${formatOrderNumber(order.displayId)}`,
-                  description:
-                    "Canceling this order releases inventory reservations and marks the order as canceled. This action cannot be undone.",
-                  confirmLabel: "Cancel",
-                  onConfirm: async () => {
-                    await cancelMutation.mutateAsync();
-                  },
-                });
-              }}
-            >
-              <XCircle className="h-4 w-4 text-rose-500" />
-              Cancel
-            </Button>
-          )}
-        </div>
+        <ActionsMenu
+          ariaLabel={`Actions for order ${formatOrderNumber(order.displayId)}`}
+          groups={[
+            [
+              {
+                label: "View Invoice",
+                icon: <FileText className="h-3.5 w-3.5" />,
+                onSelect: () => overlay.open({ kind: "invoice" }),
+              },
+            ],
+            ...(canCancelOrder
+              ? [
+                  [
+                    {
+                      disabled: cancelMutation.isPending,
+                      destructive: true,
+                      label: "Cancel Order",
+                      icon: <XCircle className="h-3.5 w-3.5" />,
+                      onSelect: () => {
+                        void confirm({
+                          title: `Cancel Order ${formatOrderNumber(order.displayId)}`,
+                          description:
+                            "Canceling this order releases inventory reservations and marks the order as canceled. This action cannot be undone.",
+                          confirmLabel: "Cancel",
+                          onConfirm: async () => {
+                            await cancelMutation.mutateAsync();
+                          },
+                        });
+                      },
+                    },
+                  ],
+                ]
+              : []),
+          ]}
+        />
       </div>
 
       <div className="space-y-6">

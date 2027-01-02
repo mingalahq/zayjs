@@ -11,7 +11,7 @@ import {
   useCampaigns,
 } from "@/features/settings/hooks/useCatalogAndOperations";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -123,7 +123,7 @@ export function CampaignsPage() {
         align: "right",
         render: (c) => (
           <PermissionGate permission="products:write">
-            <RowActionsMenu
+            <ActionsMenu
               ariaLabel={`Actions for campaign ${c.name}`}
               groups={[
                 [

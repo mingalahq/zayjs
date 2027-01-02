@@ -9,7 +9,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CountryChipSelect, CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useRegionMutations, useRegionsList } from "../hooks/useSettings";
@@ -121,7 +121,7 @@ export function RegionsSettingsPage() {
         align: "right",
         render: (r) => (
           <PermissionGate permission="settings:manage">
-            <RowActionsMenu
+            <ActionsMenu
               ariaLabel={`Actions for region ${r.name}`}
               groups={[
                 [

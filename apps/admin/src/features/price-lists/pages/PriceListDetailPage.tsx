@@ -1,5 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
+import {
+  IconPlayerPause as Pause,
+  IconPlayerPlay as Play,
+  IconPlus as Plus,
+  IconTrash as Trash2,
+} from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import {
@@ -25,6 +30,7 @@ import {
   PriceListDetailLoading,
   QueryErrorState,
 } from "@/shared/components/QueryState";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { ROUTES } from "@/shared/constants/routes";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
@@ -129,26 +135,40 @@ export function PriceListDetailPage() {
         </div>
         <PermissionGate permission="products:write">
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              onClick={() =>
-                updateStatusMutation.mutate(priceList.status === "active" ? "draft" : "active")
-              }
-            >
-              {priceList.status === "active" ? "Deactivate" : "Activate"}
-            </Button>
             <Button onClick={openAddPriceDrawer}>
               <Plus className="h-4 w-4" />
               Add
             </Button>
-            <Button
-              variant="danger"
-              aria-label={`Delete price list ${priceList.title}`}
-              disabled={deleteMutation.isPending}
-              onClick={handleDelete}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            <ActionsMenu
+              ariaLabel={`Actions for price list ${priceList.title}`}
+              groups={[
+                [
+                  {
+                    disabled: updateStatusMutation.isPending,
+                    label: priceList.status === "active" ? "Deactivate" : "Activate",
+                    icon:
+                      priceList.status === "active" ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5" />
+                      ),
+                    onSelect: () =>
+                      updateStatusMutation.mutate(
+                        priceList.status === "active" ? "draft" : "active",
+                      ),
+                  },
+                ],
+                [
+                  {
+                    disabled: deleteMutation.isPending,
+                    destructive: true,
+                    label: "Delete",
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: handleDelete,
+                  },
+                ],
+              ]}
+            />
           </div>
         </PermissionGate>
       </div>

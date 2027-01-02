@@ -18,7 +18,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
@@ -189,7 +189,7 @@ export function ReservationsPage() {
         align: "right",
         render: (r) => (
           <PermissionGate permission="inventory:write">
-            <RowActionsMenu
+            <ActionsMenu
               ariaLabel={`Actions for reservation ${r.id}`}
               groups={[
                 [

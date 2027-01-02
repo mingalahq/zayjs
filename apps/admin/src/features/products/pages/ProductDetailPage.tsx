@@ -1,6 +1,7 @@
 import {
   IconCurrencyDollar as DollarSign,
   IconPhoto as ImageIcon,
+  IconPencil as Pencil,
   IconPlus as Plus,
   IconTrash as Trash2,
   IconUpload as Upload,
@@ -18,6 +19,7 @@ import {
   ProductDetailLoading,
   QueryErrorState,
 } from "@/shared/components/QueryState";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount, getErrorMessage } from "@/shared/lib/format";
@@ -165,15 +167,20 @@ function ProductVariantsCard({
                   <span className="text-xs font-medium tabular-nums text-slate-700">
                     {priceLabel}
                   </span>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={!canWrite}
-                    onClick={() => onEditPrices(variant)}
-                  >
-                    <DollarSign className="h-3.5 w-3.5" />
-                    Edit
-                  </Button>
+                  {canWrite && (
+                    <ActionsMenu
+                      ariaLabel={`Actions for variant ${variant.title}`}
+                      groups={[
+                        [
+                          {
+                            label: "Edit Prices",
+                            icon: <DollarSign className="h-3.5 w-3.5" />,
+                            onSelect: () => onEditPrices(variant),
+                          },
+                        ],
+                      ]}
+                    />
+                  )}
                 </div>
               </div>
             );
@@ -334,23 +341,29 @@ export function ProductDetailPage() {
           </p>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <Button
-            variant="secondary"
-            disabled={!canWrite}
-            onClick={() => overlay.open({ type: "edit" })}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="danger"
-            disabled={!canWrite || deleteMutation.isPending}
-            onClick={handleDelete}
-          >
-            <Trash2 className="h-4 w-4" />
-            Delete
-          </Button>
-        </div>
+        {canWrite && (
+          <ActionsMenu
+            ariaLabel={`Actions for ${product.title}`}
+            groups={[
+              [
+                {
+                  label: "Edit",
+                  icon: <Pencil className="h-3.5 w-3.5" />,
+                  onSelect: () => overlay.open({ type: "edit" }),
+                },
+              ],
+              [
+                {
+                  disabled: deleteMutation.isPending,
+                  destructive: true,
+                  label: "Delete",
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  onSelect: handleDelete,
+                },
+              ],
+            ]}
+          />
+        )}
       </div>
 
       <div className="space-y-6">

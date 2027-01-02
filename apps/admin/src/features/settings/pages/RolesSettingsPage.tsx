@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useRbacPermissions, useRbacRoleMutations, useRbacRoles } from "../hooks/useSettings";
@@ -152,7 +152,7 @@ export function RolesSettingsPage() {
         align: "right",
         render: (r) => (
           <PermissionGate permission="settings:manage">
-            <RowActionsMenu
+            <ActionsMenu
               ariaLabel={`Actions for role ${r.name}`}
               groups={[
                 [

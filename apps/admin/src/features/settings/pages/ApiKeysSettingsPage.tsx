@@ -23,7 +23,7 @@ import { Controller, useForm } from "react-hook-form";
 import { AuditLogSection } from "@/shared/components/AuditLogSection";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { type RowActionItem, RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { type ActionMenuItem, ActionsMenu } from "@/shared/components/ActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
@@ -191,7 +191,7 @@ export function ApiKeysSettingsPage() {
         header: "",
         align: "right",
         render: (k) => {
-          const primaryActions: RowActionItem[] = [];
+          const primaryActions: ActionMenuItem[] = [];
           if (k.type === "publishable" && !k.revokedAt) {
             primaryActions.push({
               label: "Manage Channels",
@@ -207,7 +207,7 @@ export function ApiKeysSettingsPage() {
             });
           }
 
-          const destructiveActions: RowActionItem[] = k.revokedAt
+          const destructiveActions: ActionMenuItem[] = k.revokedAt
             ? []
             : [
                 {
@@ -230,7 +230,7 @@ export function ApiKeysSettingsPage() {
 
           return (
             <PermissionGate permission="settings:manage">
-              <RowActionsMenu
+              <ActionsMenu
                 ariaLabel={`Actions for API key ${k.title}`}
                 groups={[primaryActions, destructiveActions]}
               />

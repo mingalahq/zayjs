@@ -15,7 +15,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { CurrencyCombobox } from "@/shared/components/CurrencyCountryPickers";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
-import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
@@ -195,7 +195,7 @@ export function PromotionsPage() {
         align: "right",
         render: (p) => (
           <PermissionGate permission="products:write">
-            <RowActionsMenu
+            <ActionsMenu
               ariaLabel={`Actions for promotion ${p.code}`}
               groups={[
                 [

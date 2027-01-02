@@ -15,6 +15,7 @@ import {
 } from "@/features/settings/schemas/settings-schema";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { QueryErrorState } from "@/shared/components/QueryState";
+import { ActionsMenu } from "@/shared/components/ActionsMenu";
 
 export function ReturnAndRefundReasonsPage() {
   const confirm = useConfirm();
@@ -112,24 +113,29 @@ export function ReturnAndRefundReasonsPage() {
                   <p className="font-mono text-slate-400">{r.value}</p>
                 </div>
                 <PermissionGate permission="settings:manage">
-                  <button
-                    type="button"
-                    aria-label={`Delete return reason ${r.label}`}
-                    disabled={deleteReturnReason.isPending}
-                    onClick={() => {
-                      void confirm({
-                        title: "Delete Return Reason",
-                        description: `Delete return reason "${r.label}" (${r.value})?`,
-                        confirmLabel: "Delete",
-                        onConfirm: async () => {
-                          await deleteReturnReason.mutateAsync(r.id);
+                  <ActionsMenu
+                    ariaLabel={`Actions for return reason ${r.label}`}
+                    groups={[
+                      [
+                        {
+                          disabled: deleteReturnReason.isPending,
+                          destructive: true,
+                          label: "Delete",
+                          icon: <Trash2 className="h-3.5 w-3.5" />,
+                          onSelect: () => {
+                            void confirm({
+                              title: "Delete Return Reason",
+                              description: `Delete return reason "${r.label}" (${r.value})?`,
+                              confirmLabel: "Delete",
+                              onConfirm: async () => {
+                                await deleteReturnReason.mutateAsync(r.id);
+                              },
+                            });
+                          },
                         },
-                      });
-                    }}
-                    className="cursor-pointer text-slate-400 hover:text-rose-600"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                      ],
+                    ]}
+                  />
                 </PermissionGate>
               </div>
             ))}
@@ -172,24 +178,29 @@ export function ReturnAndRefundReasonsPage() {
               <div key={r.id} className="flex items-center justify-between py-2.5 text-xs">
                 <p className="font-medium text-slate-900">{r.label}</p>
                 <PermissionGate permission="settings:manage">
-                  <button
-                    type="button"
-                    aria-label={`Delete refund reason ${r.label}`}
-                    disabled={deleteRefundReason.isPending}
-                    onClick={() => {
-                      void confirm({
-                        title: "Delete Refund Reason",
-                        description: `Delete refund reason "${r.label}"?`,
-                        confirmLabel: "Delete",
-                        onConfirm: async () => {
-                          await deleteRefundReason.mutateAsync(r.id);
+                  <ActionsMenu
+                    ariaLabel={`Actions for refund reason ${r.label}`}
+                    groups={[
+                      [
+                        {
+                          disabled: deleteRefundReason.isPending,
+                          destructive: true,
+                          label: "Delete",
+                          icon: <Trash2 className="h-3.5 w-3.5" />,
+                          onSelect: () => {
+                            void confirm({
+                              title: "Delete Refund Reason",
+                              description: `Delete refund reason "${r.label}"?`,
+                              confirmLabel: "Delete",
+                              onConfirm: async () => {
+                                await deleteRefundReason.mutateAsync(r.id);
+                              },
+                            });
+                          },
                         },
-                      });
-                    }}
-                    className="cursor-pointer text-slate-400 hover:text-rose-600"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                      ],
+                    ]}
+                  />
                 </PermissionGate>
               </div>
             ))}
