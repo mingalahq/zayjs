@@ -27,7 +27,7 @@ Authoritative TypeScript standards for `packages/`, `plugins/`, `apps/`, and cus
 | Location | Owns | Entry Points |
 |---|---|---|
 | `packages/*` | Core libraries and SDKs (`@zay/types`, `@zay/config`, `@zay/utils`, `@zay/db`, `@zay/core`, `@zay/module-sdk`, `@zay/js-sdk`, `@zay/ui`) | `src/index.ts` (public), `src/internal.ts` (internal) |
-| `plugins/*` | Official infrastructure plugins (`@zay/queue-bullmq`, etc.) | `src/index.ts`, optional `src/admin.tsx` |
+| `plugins/*` | Official plugins (`@zay/queue-bullmq`, etc.) | `src/index.ts` |
 | `apps/*` | Hosts & UIs (`@zay/server`, `@zay/admin`, `@zay/storefront`, `@zay/docs`) | `src/features/<domain>/{api,schemas,hooks,components,pages}` |
 | Custom modules | Business domains built on `@zay/module-sdk` | `src/{index,schema,service,routes}.ts`, `tests/` |
 

@@ -8,7 +8,7 @@ All contributors and AI coding agents must follow the repository's `AGENTS.md` (
 ## Architecture Rules
 
 - Domain isolation: never import another domain's Drizzle tables or run cross-module SQL joins. Use `defineLink(...)` and Remote Query (`RemoteQueryEngine`) instead.
-- Extension ownership: ZayCore owns core modules and official infrastructure plugins (`ZayPlugin`). Custom business features belong in custom modules (`ZayModule` via `@zay/module-sdk`).
+- Extension ownership: ZayCore owns core modules and official plugins (`ZayPlugin`). Custom business features belong in custom modules (`ZayModule` via `@zay/module-sdk`).
 - Workflows: coordinate multi-step state changes with `createWorkflow(...)` and `createStep(...)`, so a failed step runs compensations in reverse order.
 - Responses and SDK: core routes use `respond.*` from `@zay/module-sdk`. Admin and Storefront features send all HTTP traffic through `@zay/js-sdk`.
 - Auth and RBAC: keep the `/auth/admin/*` and `/auth/store/*` Better Auth instances isolated, and guard every Admin route with `requirePermission(...)`.

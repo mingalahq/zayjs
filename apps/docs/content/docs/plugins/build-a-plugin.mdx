@@ -1,6 +1,6 @@
 ---
 title: Build a Plugin
-description: "Build a ZayPlugin with definePlugin from @zay/types that registers a provider, subscribes to events and adds an Admin widget."
+description: "Build a ZayPlugin with definePlugin from @zay/types that registers a provider and subscribes to events."
 ---
 
 <Callout type="info" title="Building a business feature (Member Voucher, Booking, Wishlist, Reviews)?">
@@ -10,12 +10,11 @@ description: "Build a ZayPlugin with definePlugin from @zay/types that registers
 This walkthrough builds a hypothetical `@mgl/order-sms` plugin. The plugin:
 
 - registers an SMS `NotificationProvider`,
-- subscribes to the `order.placed` event,
-- adds a widget to the Admin order details page.
+- subscribes to the `order.placed` event.
 
 None of these steps require changes to core.
 
-To scaffold a plugin package with `src/index.ts` and `src/admin.tsx`, run `zay plugin create <name>`.
+To scaffold a plugin package with `src/index.ts`, run `zay plugin create <name>`.
 
 ## Plugin Layout
 
@@ -23,7 +22,6 @@ To scaffold a plugin package with `src/index.ts` and `src/admin.tsx`, run `zay p
   <Folder name="@mgl/order-sms" defaultOpen>
     <Folder name="src" defaultOpen>
       <File name="index.ts" />
-      <File name="admin.tsx" />
     </Folder>
     <File name="package.json" />
   </Folder>
@@ -34,7 +32,7 @@ To scaffold a plugin package with `src/index.ts` and `src/admin.tsx`, run `zay p
 <Step>
 ### Expose Exports
 
-Export the backend entry (`.`) and the Admin entry (`./admin`) from `package.json`:
+Export the backend entry (`.`) from `package.json`:
 
 ```json
 {
@@ -137,7 +135,6 @@ plugins: [
 - Validate `options` in the factory before `setup` registers anything (for example, `@zay/queue-bullmq` validates positive-integer options such as `attempts`, `backoffDelayMs`, `concurrency`, and `cronConcurrency` up front, and gracefully skips Redis setup when `redisUrl` is unset).
 - Read secrets from `process.env` in `zay.config.ts`. Never pass secrets to `ctx.registerPublicConfig()`.
 - Declare `dependencies` and `optionalDependencies` in `definePlugin(...)`. `PluginLoader` then loads peer plugins first and checks their SemVer ranges.
-- Export `"./admin"` from `package.json` so `@zay/admin` discovers your widgets and routes at build time. Guard each one with `requiredPermission`.
 - Implement `async teardown()` to close SDK connections or flush buffers on `kernel.shutdown()`.
 
 If `setup(ctx)` throws, `PluginLoader` rolls back the providers, listeners and cron jobs the plugin registered. See [Plugin Lifecycle](/docs/plugins#plugin-lifecycle) for the full load order.

@@ -49,7 +49,7 @@ A plain value (such as `status: "published"`) is an exact match. Use an operator
 
 ## Custom Module Links
 
-Business features such as product reviews belong in a custom module (`defineModule` from `@zay/module-sdk`), never in an infrastructure plugin. A custom module links its `mod_<slug>_*` tables to core entities with `defineLink(...)` and a module-prefixed pivot `tableName`:
+Business features such as product reviews belong in a custom module (`defineModule` from `@zay/module-sdk`), never in an official plugin. A custom module links its `mod_<slug>_*` tables to core entities with `defineLink(...)` and a module-prefixed pivot `tableName`:
 
 ```ts
 import { defineLink } from "@zay/db";

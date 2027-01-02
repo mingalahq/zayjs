@@ -89,7 +89,7 @@ export function myGatewayPlugin(provider: PaymentProvider) {
 ## Integration
 
 - `@zay/types` is a leaf package with zero `@zay/*` dependencies (enforced by `pnpm check:imports`).
-- Custom modules import contracts from `@zay/module-sdk`, which re-exports `@zay/types`. Infrastructure plugins import from `@zay/types` directly.
+- Custom modules import contracts from `@zay/module-sdk`, which re-exports `@zay/types`. Official plugins import from `@zay/types` directly.
 
 ## Stability
 

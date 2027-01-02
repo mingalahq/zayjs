@@ -62,14 +62,14 @@ zay db migrate
 
 ## Ownership & Extension Model
 
-- **ZayCore Foundation:** Owns the kernel, core commerce domains (`Products`, `Orders`, `Customers`, `Inventory`), `@zay/module-sdk`, and official infrastructure plugins (`@zay/queue-bullmq`).
+- **ZayCore Foundation:** Owns the kernel, core commerce domains (`Products`, `Orders`, `Customers`, `Inventory`), `@zay/module-sdk`, and official plugins (`@zay/queue-bullmq`).
 - **Custom Business Modules (`ZayModule`):** Developers build business capabilities (Wishlist, Member Voucher, Booking, Subscriptions) with `zay module create` and `@zay/module-sdk`. Private (`src/modules/*`) and public (`@org/*`) modules share the exact same runtime contract.
-- **Infrastructure Plugins (`ZayPlugin`):** Swap storage, payment, notification, or queue adapters via `zay plugin create` and `definePlugin` from `@zay/types`.
+- **Official Plugins (`ZayPlugin`):** Swap storage, payment, notification, or queue adapters via `zay plugin create` and `definePlugin` from `@zay/types`.
 
 ```mermaid
 flowchart LR
   ZAYCORE["<b>ZayCore Foundation</b><br/>Kernel, SDK & Core Domains"]:::ioc
-  PLUGINS["<b>Infrastructure Plugins</b><br/>BullMQ (S3, Email, etc.)"]:::data
+  PLUGINS["<b>Official Plugins</b><br/>BullMQ (S3, Email, etc.)"]:::data
   RUNTIME["<b>ZayJS Runtime</b><br/>ModuleLoader & PluginLoader"]:::app
   PRIV["<b>Private Modules</b><br/>./src/modules/*"]:::entry
   PUB["<b>Public Modules</b><br/>@org/zay-module-*"]:::async

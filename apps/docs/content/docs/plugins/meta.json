@@ -1,5 +1,5 @@
 {
   "title": "Plugins",
-  "description": "Configure official ZayCore infrastructure plugins (ZayPlugin) in zay.config.ts—including the @zay/queue-bullmq Redis scale adapter—and learn how to build custom infrastructure plugins or custom business modules.",
+  "description": "Configure official ZayCore plugins (ZayPlugin) in zay.config.ts—including the @zay/queue-bullmq Redis scale adapter—and learn how to build plugins or custom business modules.",
   "pages": ["index", "queue-bullmq", "build-a-plugin"]
 }

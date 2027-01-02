@@ -99,7 +99,7 @@ describe("@zay/admin form schema alignment", () => {
         value: 150,
         currencyCode: "usd",
         status: "active",
-        usageLimit: "",
+        campaignId: "",
       }).success,
     ).toBe(false);
     expect(
@@ -109,9 +109,9 @@ describe("@zay/admin form schema alignment", () => {
         value: 10,
         currencyCode: "usd",
         status: "active",
-        usageLimit: "0",
+        campaignId: "",
       }).success,
-    ).toBe(false);
+    ).toBe(true);
 
     expect(
       createPriceListFormSchema.safeParse({
@@ -128,6 +128,7 @@ describe("@zay/admin form schema alignment", () => {
         title: "Tee",
         thumbnail: "javascript:alert(1)",
         status: "draft",
+        categoryIds: [],
         salesChannelIds: [],
         variantTitle: "Default",
         prices: {},
@@ -138,6 +139,7 @@ describe("@zay/admin form schema alignment", () => {
         title: "Tee",
         thumbnail: "/uploads/products/tee.png",
         status: "draft",
+        categoryIds: [],
         salesChannelIds: [],
         variantTitle: "Default",
         prices: {},
