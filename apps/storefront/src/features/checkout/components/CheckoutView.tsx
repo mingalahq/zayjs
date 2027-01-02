@@ -318,7 +318,7 @@ export function CheckoutView() {
 
   if (placeOrderMutation.isSuccess) {
     return (
-      <main className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6 sm:pb-20 sm:pt-4">
+      <main className="mx-auto max-w-6xl px-4 pb-12 pt-4 sm:px-6 sm:pb-20 sm:pt-4">
         <Card role="status" className="flex flex-col items-center gap-3 py-12 text-center">
           <Spinner size="md" />
           <h1 className="text-base font-semibold text-neutral-950">Order placed</h1>
@@ -330,7 +330,7 @@ export function CheckoutView() {
 
   if (!cart || cart.items.length === 0) {
     return (
-      <main className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6 sm:pb-20 sm:pt-4">
+      <main className="mx-auto max-w-6xl px-4 pb-12 pt-4 sm:px-6 sm:pb-20 sm:pt-4">
         <h1 className="sr-only">Checkout</h1>
         <EmptyState
           title="Your bag is empty"

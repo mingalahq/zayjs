@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { CustomerDTO } from "@zay/types";
-import { Badge, Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
+import { Button, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
@@ -70,9 +70,7 @@ const CUSTOMER_COLUMNS: DataTableColumn<CustomerDTO>[] = [
     key: "account",
     header: "Account",
     render: (c) => (
-      <Badge variant={c.hasAccount ? "success" : "neutral"}>
-        {c.hasAccount ? "Registered" : "Guest"}
-      </Badge>
+      <span className="text-xs text-slate-600">{c.hasAccount ? "Registered" : "Guest"}</span>
     ),
   },
   {
@@ -82,13 +80,7 @@ const CUSTOMER_COLUMNS: DataTableColumn<CustomerDTO>[] = [
       c.groups.length === 0 ? (
         <span className="text-xs text-slate-400">—</span>
       ) : (
-        <div className="flex flex-wrap gap-1">
-          {c.groups.map((g) => (
-            <Badge key={g.id} variant="accent">
-              {g.name}
-            </Badge>
-          ))}
-        </div>
+        <span className="text-xs text-slate-600">{c.groups.map((g) => g.name).join(", ")}</span>
       ),
   },
   {

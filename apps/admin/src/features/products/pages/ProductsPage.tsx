@@ -1,7 +1,7 @@
 import { IconPlus as Plus } from "@tabler/icons-react";
 import { useCanPermission } from "@/shared/rbac";
 import type { ProductDTO } from "@zay/types";
-import { Badge, Button, PageHeader, StatusBadge } from "@zay/ui";
+import { Button, PageHeader, StatusBadge } from "@zay/ui";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSalesChannelsList } from "@/features/settings/hooks/useSettings";
@@ -84,15 +84,14 @@ const PRODUCT_COLUMNS: DataTableColumn<ProductDTO>[] = [
   {
     key: "channels",
     header: "Sales Channels",
-    render: (p) => (
-      <div className="flex flex-wrap gap-1">
-        {(p.salesChannels ?? []).map((sc) => (
-          <Badge key={sc.id} variant="accent">
-            {sc.name}
-          </Badge>
-        ))}
-      </div>
-    ),
+    render: (p) => {
+      const channels = p.salesChannels ?? [];
+      return channels.length === 0 ? (
+        <span className="text-xs text-slate-400">—</span>
+      ) : (
+        <span className="text-xs text-slate-600">{channels.map((sc) => sc.name).join(", ")}</span>
+      );
+    },
   },
   {
     key: "price",

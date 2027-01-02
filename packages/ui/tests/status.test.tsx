@@ -22,13 +22,25 @@ const STAGES = [
   { color: "violet", statuses: ["shipped"] },
   {
     color: "emerald",
-    statuses: ["delivered", "completed", "captured", "paid", "active", "published", "in_stock"],
+    statuses: [
+      "enabled",
+      "delivered",
+      "completed",
+      "captured",
+      "paid",
+      "active",
+      "published",
+      "in_stock",
+    ],
   },
   {
     color: "rose",
     statuses: ["canceled", "rejected", "refunded", "failed", "error", "out_of_stock"],
   },
-  { color: "slate", statuses: ["draft", "not_paid", "not_fulfilled", "some_custom_status"] },
+  {
+    color: "neutral",
+    statuses: ["disabled", "draft", "not_paid", "not_fulfilled", "some_custom_status"],
+  },
 ];
 
 const CASES = STAGES.flatMap(({ color, statuses }) =>
@@ -40,13 +52,17 @@ describe("StatusBadge colors", () => {
     render(<StatusBadge status={status} />);
 
     const badge = screen.getByLabelText(`Status: ${status.replace(/_/g, " ")}`);
-    expect(badge.className).toContain(`text-${color}-700`);
+    expect(badge.className).toContain("rounded-md");
+    expect(badge.className).toContain("bg-surface-subtle");
     expect(badge.firstElementChild?.className).toContain(`bg-${color}-`);
+    expect(badge.firstElementChild?.className).toContain("rounded-[2.5px]");
   });
 
   it("ignores letter case", () => {
     render(<StatusBadge status="SHIPPED" />);
 
-    expect(screen.getByLabelText("Status: SHIPPED").className).toContain("text-violet-700");
+    expect(screen.getByLabelText("Status: SHIPPED").firstElementChild?.className).toContain(
+      "bg-violet-500",
+    );
   });
 });

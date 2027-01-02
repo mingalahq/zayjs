@@ -1,7 +1,7 @@
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { TaxRateDTO, TaxRegionDTO } from "@zay/types";
-import { Badge, Button, Checkbox, Drawer, Field, Input, Select } from "@zay/ui";
+import { Button, Checkbox, Drawer, Field, Input, Select } from "@zay/ui";
 import { COUNTRY_OPTIONS } from "@zay/utils";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import type { TaxRateFormValues, TaxRegionFormValues } from "../schemas/settings-schema";
@@ -137,9 +137,9 @@ export function TaxDrawers({
                       <div className="min-w-0 flex-1">
                         <p className="break-words font-medium text-slate-900">
                           {rate.name}{" "}
-                          <Badge variant="accent" className="ml-1">
-                            {rate.rate}%
-                          </Badge>
+                          <span className="ml-1 font-normal tabular-nums text-slate-500">
+                            ({rate.rate}%)
+                          </span>
                         </p>
                         <p className="mt-0.5 break-all text-slate-500">{rateDescription}</p>
                       </div>

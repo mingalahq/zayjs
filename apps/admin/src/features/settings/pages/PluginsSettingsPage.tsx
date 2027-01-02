@@ -1,6 +1,6 @@
 import { IconBlocks as Blocks } from "@tabler/icons-react";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
-import { Badge, Card, PageHeader, Skeleton } from "@zay/ui";
+import { Card, PageHeader, Skeleton } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { QueryErrorState } from "@/shared/components/QueryState";
 import { useListParams } from "@/shared/hooks/useListParams";
@@ -23,10 +23,9 @@ const MODULE_LINK_COLUMNS: DataTableColumn<ModuleLinkRow>[] = [
     header: "Source",
     render: (link) =>
       link.left ? (
-        <div className="flex items-center gap-1.5 text-xs">
-          <Badge variant="neutral">{link.left.module}</Badge>
-          <span className="font-mono text-slate-500">{link.left.entity}</span>
-        </div>
+        <span className="font-mono text-xs text-slate-600">
+          <span className="font-medium text-slate-900">{link.left.module}</span>.{link.left.entity}
+        </span>
       ) : (
         <span className="text-xs text-slate-400">—</span>
       ),
@@ -36,10 +35,10 @@ const MODULE_LINK_COLUMNS: DataTableColumn<ModuleLinkRow>[] = [
     header: "Target",
     render: (link) =>
       link.right ? (
-        <div className="flex items-center gap-1.5 text-xs">
-          <Badge variant="accent">{link.right.module}</Badge>
-          <span className="font-mono text-slate-500">{link.right.entity}</span>
-        </div>
+        <span className="font-mono text-xs text-slate-600">
+          <span className="font-medium text-slate-900">{link.right.module}</span>.
+          {link.right.entity}
+        </span>
       ) : (
         <span className="text-xs text-slate-400">—</span>
       ),
@@ -113,7 +112,7 @@ export function PluginsSettingsPage() {
             <Card className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-900">Kernel Runtime</h2>
-                <Badge variant="success">v{data.version}</Badge>
+                <span className="font-mono text-xs text-slate-500">v{data.version}</span>
               </div>
               <dl className="space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2">
@@ -128,10 +127,8 @@ export function PluginsSettingsPage() {
                 </div>
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2">
                   <dt className="text-slate-500">Authentication</dt>
-                  <dd>
-                    <Badge variant={data.authEnabled ? "success" : "neutral"}>
-                      {data.authEnabled ? "Active" : "Dev Header"}
-                    </Badge>
+                  <dd className="font-medium text-slate-900">
+                    {data.authEnabled ? "Active" : "Dev Header"}
                   </dd>
                 </div>
               </dl>
@@ -158,7 +155,7 @@ export function PluginsSettingsPage() {
                           {plugin.name}
                         </span>
                       </div>
-                      <Badge variant="neutral">v{plugin.version}</Badge>
+                      <span className="font-mono text-xs text-slate-500">v{plugin.version}</span>
                     </div>
                   ))
                 )}
@@ -176,9 +173,7 @@ export function PluginsSettingsPage() {
                     className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2"
                   >
                     <dt className="min-w-0 capitalize font-medium text-slate-700">{kind}</dt>
-                    <dd className="shrink-0">
-                      <Badge variant="accent">{id}</Badge>
-                    </dd>
+                    <dd className="shrink-0 font-mono text-slate-600">{id}</dd>
                   </div>
                 )),
               )}

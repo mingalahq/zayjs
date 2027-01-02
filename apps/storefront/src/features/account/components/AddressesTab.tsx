@@ -3,7 +3,6 @@
 import { IconPencil as Edit2, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import type { CustomerDTO } from "@zay/types";
 import {
-  Badge,
   Button,
   Card,
   Checkbox,
@@ -77,7 +76,9 @@ export function AddressesTab({
                     {addr.addressName ||
                       formatPersonName(addr.firstName, addr.lastName, "Shipping address")}
                   </h3>
-                  {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
+                  {addr.isDefaultShipping && (
+                    <span className="text-xs font-medium text-neutral-500">Default</span>
+                  )}
                 </div>
                 <div className="space-y-0.5 text-xs text-neutral-600">
                   <p>{addr.address1}</p>

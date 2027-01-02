@@ -3,7 +3,6 @@ import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import {
-  Badge,
   Button,
   Card,
   Combobox,
@@ -125,9 +124,9 @@ export function PriceListDetailPage() {
         <div className="min-w-0">
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <h1 className="break-words text-2xl font-semibold text-slate-900">{priceList.title}</h1>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={priceList.status} />
-              <Badge variant="accent">{priceList.type}</Badge>
+              <span className="text-xs capitalize text-slate-500">{priceList.type}</span>
             </div>
           </div>
           {priceList.description && (
@@ -180,7 +179,9 @@ export function PriceListDetailPage() {
                   {pr.priceSetId}
                 </p>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Badge variant="neutral">{pr.currencyCode.toUpperCase()}</Badge>
+                  <span className="text-xs font-medium text-slate-500">
+                    {pr.currencyCode.toUpperCase()}
+                  </span>
                   <span className="font-semibold tabular-nums text-slate-900">
                     {formatMinorAmount(pr.amount, pr.currencyCode)}
                   </span>

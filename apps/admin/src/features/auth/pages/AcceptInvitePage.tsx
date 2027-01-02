@@ -3,7 +3,7 @@ import {
   IconAlertCircle as AlertCircle,
   IconShieldCheck as ShieldCheck,
 } from "@tabler/icons-react";
-import { Badge, Button, Card, Field, Input, Skeleton, ZayLogo } from "@zay/ui";
+import { Button, Card, Field, Input, Skeleton, ZayLogo } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 import { APP_NAME } from "@/shared/constants/brand";
@@ -56,10 +56,10 @@ export function AcceptInvitePage() {
             <p className="text-[11px] text-slate-500">Invited account</p>
             <p className="truncate font-semibold text-slate-900">{invite.email}</p>
           </div>
-          <Badge variant="accent">
-            <ShieldCheck className="h-3 w-3" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+            <ShieldCheck className="h-3.5 w-3.5 text-slate-500" />
             {invite.roleName}
-          </Badge>
+          </span>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

@@ -71,7 +71,11 @@ export function ProductCard({
       <div className="relative aspect-[4/3] w-full bg-surface-muted">
         <ProductCardImage src={imageUrl} alt={imageAlt ?? title} />
         {badge && (
-          <Badge variant="accent" size="sm" className="absolute top-3 left-3">
+          <Badge
+            variant="neutral"
+            size="sm"
+            className="absolute top-3 left-3 bg-surface/90 backdrop-blur-sm"
+          >
             {badge}
           </Badge>
         )}

@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { RegionDTO } from "@zay/types";
-import { Badge, Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
+import { Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE, DEFAULT_CURRENCY_CODE, getCountryPreset } from "@zay/utils";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -108,18 +108,18 @@ export function RegionsSettingsPage() {
         key: "currencyCode",
         header: "Currency",
         sortable: true,
-        render: (r) => <Badge variant="accent">{r.currencyCode.toUpperCase()}</Badge>,
+        render: (r) => (
+          <span className="text-xs font-medium text-slate-700">{r.currencyCode.toUpperCase()}</span>
+        ),
       },
       {
         key: "tax",
         header: "Tax Rules",
         render: (r) => (
-          <div className="flex gap-1.5">
-            <Badge variant={r.taxInclusive ? "success" : "neutral"}>
-              {r.taxInclusive ? "Tax Inclusive" : "Tax Exclusive"}
-            </Badge>
-            {r.automaticTaxes && <Badge variant="neutral">Auto Tax</Badge>}
-          </div>
+          <span className="text-xs text-slate-600">
+            {r.taxInclusive ? "Tax Inclusive" : "Tax Exclusive"}
+            {r.automaticTaxes ? " · Auto Tax" : ""}
+          </span>
         ),
       },
       {

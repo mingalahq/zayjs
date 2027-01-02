@@ -6,7 +6,7 @@ import {
   IconSparkles as Sparkles,
   IconBuildingStore as Store,
 } from "@tabler/icons-react";
-import { Badge, Button, Card, Field, Input, Select, ZayLogo } from "@zay/ui";
+import { Button, Card, Field, Input, Select, ZayLogo } from "@zay/ui";
 import { getCurrencyDecimals } from "@zay/utils";
 import { Controller } from "react-hook-form";
 import { APP_NAME } from "@/shared/constants/brand";
@@ -192,7 +192,9 @@ export function OnboardingPage() {
                         {region.countries.map((c) => c.displayName).join(", ") || "All countries"}
                       </p>
                     </div>
-                    <Badge variant="accent">{region.currencyCode.toUpperCase()}</Badge>
+                    <span className="text-xs font-medium text-slate-500">
+                      {region.currencyCode.toUpperCase()}
+                    </span>
                   </div>
                 ))
               )}

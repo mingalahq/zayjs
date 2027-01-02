@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconMinus as Minus, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { InventoryItemDTO } from "@zay/types";
-import { Badge, Button, Drawer, Field, IconButton, Input, PageHeader, Select } from "@zay/ui";
+import { Button, Drawer, Field, IconButton, Input, PageHeader, Select } from "@zay/ui";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
@@ -272,9 +272,9 @@ export function InventoryPage() {
             <button
               type="button"
               onClick={() => overlay.open({ type: "level", item })}
-              className="cursor-pointer transition-opacity hover:opacity-80"
+              className="cursor-pointer text-xs font-medium text-slate-700 underline-offset-2 hover:underline"
             >
-              <Badge variant="neutral">{scopedLevels.length} locations</Badge>
+              {scopedLevels.length} locations
             </button>
           );
         },

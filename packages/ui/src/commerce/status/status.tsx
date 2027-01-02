@@ -21,11 +21,12 @@ const DOT_CLASSES: Record<BadgeVariant, string> = {
   danger: "bg-rose-500",
   info: "bg-sky-500",
   accent: "bg-violet-500",
-  neutral: "bg-slate-400",
-  outline: "bg-slate-400",
+  neutral: "bg-neutral-400 dark:bg-neutral-500",
+  outline: "bg-neutral-400 dark:bg-neutral-500",
 };
 
 const STATUS_VARIANT_MAP: Readonly<Record<string, BadgeVariant>> = {
+  enabled: "success",
   published: "success",
   active: "success",
   captured: "success",
@@ -33,6 +34,7 @@ const STATUS_VARIANT_MAP: Readonly<Record<string, BadgeVariant>> = {
   completed: "success",
   in_stock: "success",
   paid: "success",
+  disabled: "neutral",
   created: "info",
   fulfilled: "info",
   in_transit: "info",
@@ -64,8 +66,15 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
   const label = status.replace(/_/g, " ");
 
   return (
-    <Badge variant={variant} aria-label={`Status: ${label}`} className={className}>
-      <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", DOT_CLASSES[variant])} />
+    <Badge
+      variant="outline"
+      aria-label={`Status: ${label}`}
+      className={cn("bg-surface-subtle text-fg-muted", className)}
+    >
+      <span
+        aria-hidden="true"
+        className={cn("h-2 w-2 shrink-0 rounded-[2.5px]", DOT_CLASSES[variant])}
+      />
       <span>{label}</span>
     </Badge>
   );
@@ -126,8 +135,11 @@ export function StockIndicator({
   const variant = resolveStatusVariant(status);
 
   return (
-    <Badge variant={variant} className={className}>
-      <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", DOT_CLASSES[variant])} />
+    <Badge variant="outline" className={cn("bg-surface-subtle text-fg-muted", className)}>
+      <span
+        aria-hidden="true"
+        className={cn("h-2 w-2 shrink-0 rounded-[2.5px]", DOT_CLASSES[variant])}
+      />
       <span>{label}</span>
     </Badge>
   );

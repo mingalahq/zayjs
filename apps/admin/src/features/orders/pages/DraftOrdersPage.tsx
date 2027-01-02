@@ -8,7 +8,7 @@ import {
 import { PermissionGate } from "@/shared/rbac";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { DraftOrderDTO } from "@zay/types";
-import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
+import { Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
@@ -305,7 +305,7 @@ export function DraftOrdersPage() {
             );
           }
 
-          return <Badge variant="neutral">Closed</Badge>;
+          return <span className="text-xs text-slate-500">Closed</span>;
         },
       },
     ],

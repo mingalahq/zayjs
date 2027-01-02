@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconMapPin as MapPin, IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate, useCanPermission } from "@/shared/rbac";
 import type { OrderDTO, OrderEventDTO } from "@zay/types";
-import { Badge, Button, Card, Drawer, Field, Input, Select, StatusBadge } from "@zay/ui";
+import { Button, Card, Drawer, Field, Input, Select, StatusBadge } from "@zay/ui";
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY_CODE, formatOrderNumber } from "@zay/utils";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -150,7 +150,9 @@ function CustomerAddressesCard({
                   <MapPin className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
                   {addr.addressName ?? "Address"}
                 </span>
-                {addr.isDefaultShipping && <Badge variant="success">Default</Badge>}
+                {addr.isDefaultShipping && (
+                  <span className="text-xs font-medium text-slate-500">Default</span>
+                )}
               </div>
               {addr.company && <p>{addr.company}</p>}
               <p>{addr.address1}</p>
@@ -200,10 +202,8 @@ function CustomerProfileCard({
       <dl className="space-y-3 text-xs">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <dt className="text-slate-500">Account</dt>
-          <dd>
-            <Badge variant={customer.hasAccount ? "success" : "neutral"}>
-              {customer.hasAccount ? "Registered" : "Guest"}
-            </Badge>
+          <dd className="text-right text-slate-800">
+            {customer.hasAccount ? "Registered" : "Guest"}
           </dd>
         </div>
         <div className="flex min-w-0 items-center justify-between gap-3">
@@ -230,13 +230,7 @@ function CustomerGroupsCard({ groups }: { groups: Array<{ id: string; name: stri
       {groups.length === 0 ? (
         <p className="text-xs text-slate-500">Not assigned to any group.</p>
       ) : (
-        <div className="flex flex-wrap gap-1.5">
-          {groups.map((group) => (
-            <Badge key={group.id} variant="accent">
-              {group.name}
-            </Badge>
-          ))}
-        </div>
+        <p className="text-xs text-slate-700">{groups.map((group) => group.name).join(", ")}</p>
       )}
     </Card>
   );

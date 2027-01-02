@@ -6,7 +6,7 @@ import {
 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { TaxRegionDTO } from "@zay/types";
-import { Badge, Button, PageHeader } from "@zay/ui";
+import { Button, PageHeader } from "@zay/ui";
 import { DEFAULT_COUNTRY_CODE } from "@zay/utils";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -155,13 +155,17 @@ export function TaxSettingsPage() {
         key: "defaultRate",
         header: "Default Rate",
         sortable: true,
-        render: (r) => <Badge variant="accent">{r.defaultRate}%</Badge>,
+        render: (r) => (
+          <span className="text-xs font-medium tabular-nums text-slate-700">{r.defaultRate}%</span>
+        ),
       },
       {
         key: "inclusive",
         header: "Pricing Mode",
         render: (r) => (
-          <Badge variant="neutral">{r.isTaxInclusive ? "Tax Inclusive" : "Tax Exclusive"}</Badge>
+          <span className="text-xs text-slate-600">
+            {r.isTaxInclusive ? "Tax Inclusive" : "Tax Exclusive"}
+          </span>
         ),
       },
       {

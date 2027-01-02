@@ -1,6 +1,6 @@
 import { IconHistory as History } from "@tabler/icons-react";
 import type { AuditLogDTO, AuditResourceType } from "@zay/types";
-import { Badge, Button, Drawer } from "@zay/ui";
+import { Button, Drawer } from "@zay/ui";
 import { useMemo, useState } from "react";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { useAuditLogs } from "@/shared/hooks/useAuditLogs";
@@ -34,24 +34,6 @@ const ACTION_LABELS: Record<string, string> = {
 
 export function formatAuditAction(action: string): string {
   return ACTION_LABELS[action] ?? action.replace(/[._]/g, " ");
-}
-
-function actionBadgeVariant(
-  action: string,
-): "success" | "warning" | "danger" | "neutral" | "accent" {
-  if (action.endsWith(".created") || action.endsWith(".prices_added")) {
-    return "success";
-  }
-
-  if (action.endsWith(".deleted") || action.endsWith(".revoked")) {
-    return "danger";
-  }
-
-  if (action.endsWith(".refunded")) {
-    return "warning";
-  }
-
-  return "accent";
 }
 
 function formatAuditValue(value: unknown): string {
@@ -278,9 +260,11 @@ export function AuditLogSection({
         header: "Action",
         render: (log) => (
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={actionBadgeVariant(log.action)}>{formatAuditAction(log.action)}</Badge>
+            <span className="text-xs font-medium text-slate-700">
+              {formatAuditAction(log.action)}
+            </span>
             {!resourceId && log.resourceLabel && (
-              <span className="text-xs font-medium text-slate-800">{log.resourceLabel}</span>
+              <span className="text-xs text-slate-500">{log.resourceLabel}</span>
             )}
           </div>
         ),

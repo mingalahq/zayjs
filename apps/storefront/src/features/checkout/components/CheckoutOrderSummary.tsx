@@ -7,7 +7,7 @@ import {
   IconX as X,
 } from "@tabler/icons-react";
 import type { CartDTO } from "@zay/types";
-import { Badge, Button, Card, Input } from "@zay/ui";
+import { Button, Card, Input } from "@zay/ui";
 import type { UseFormReturn } from "react-hook-form";
 import { TruncatedText } from "@/shared/components/TruncatedText";
 import { formatStorePrice, getInitials } from "@/shared/lib/format";
@@ -111,7 +111,10 @@ export function CheckoutOrderSummary({
       {cart.promoCodes.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {cart.promoCodes.map((code) => (
-            <Badge key={code} variant="success" className="gap-1.5">
+            <span
+              key={code}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2 py-0.5 text-xs font-medium text-fg-muted"
+            >
               <Tag className="h-3 w-3" aria-hidden="true" />
               <span>{code}</span>
               <button
@@ -123,11 +126,11 @@ export function CheckoutOrderSummary({
                     console.warn("[Checkout] Failed to remove promo code", { code, error });
                   });
                 }}
-                className="ml-0.5 cursor-pointer rounded-full p-0.5 transition hover:bg-emerald-200/70 disabled:cursor-not-allowed disabled:opacity-50"
+                className="ml-0.5 cursor-pointer rounded-full p-0.5 transition hover:bg-neutral-200/70 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
               </button>
-            </Badge>
+            </span>
           ))}
         </div>
       )}

@@ -5,7 +5,7 @@ export default function StorefrontNotFound() {
   return (
     <>
       <ZayBreadcrumbs
-        className="mx-auto max-w-lg px-6 pt-4"
+        className="mx-auto max-w-6xl px-4 pt-4 sm:px-6"
         items={[{ label: "Shop", href: ROUTES.catalog }, { label: "Page not found" }]}
       />
       <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-6 py-16 text-center">

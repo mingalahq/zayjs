@@ -7,17 +7,7 @@ import {
 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { StockLocationDTO } from "@zay/types";
-import {
-  Badge,
-  Button,
-  Combobox,
-  Drawer,
-  Field,
-  Input,
-  PageHeader,
-  Select,
-  StatusBadge,
-} from "@zay/ui";
+import { Button, Combobox, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY_CODE } from "@zay/utils";
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -148,13 +138,9 @@ export function LocationsSettingsPage() {
           }
 
           return (
-            <div className="flex flex-wrap gap-1.5">
-              {ids.map((scId) => (
-                <Badge key={scId} variant="neutral">
-                  {channelById.get(scId)?.name ?? scId}
-                </Badge>
-              ))}
-            </div>
+            <span className="text-xs text-slate-600">
+              {ids.map((scId) => channelById.get(scId)?.name ?? scId).join(", ")}
+            </span>
           );
         },
       },

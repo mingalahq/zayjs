@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { CampaignDTO } from "@zay/types";
-import { Badge, Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
+import { Button, Drawer, Field, Input, PageHeader, Select } from "@zay/ui";
 import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
@@ -76,9 +76,9 @@ export function CampaignsPage() {
         sortValue: (c) => c.budgetUsed,
         text: (c) => `${c.budgetUsed} ${c.budgetLimit ?? "unlimited"} ${c.budgetType}`,
         render: (c) => (
-          <Badge variant="accent">
+          <span className="text-xs tabular-nums text-slate-600">
             {c.budgetUsed} / {c.budgetLimit ?? "∞"} ({c.budgetType})
-          </Badge>
+          </span>
         ),
       },
       {

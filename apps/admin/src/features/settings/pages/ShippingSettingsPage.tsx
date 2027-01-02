@@ -9,7 +9,7 @@ import {
 import { PermissionGate } from "@/shared/rbac";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { FulfillmentSetDTO, ServiceZoneDTO } from "@zay/types";
-import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton } from "@zay/ui";
+import { Button, Card, EmptyState, Input, PageHeader, Skeleton } from "@zay/ui";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { QueryErrorState } from "@/shared/components/QueryState";
@@ -215,7 +215,7 @@ export function ShippingSettingsPage() {
                     <h2 className="break-words text-sm font-semibold text-slate-900">
                       {fulfillmentSet.name}
                     </h2>
-                    <Badge variant="accent">{fulfillmentSet.type}</Badge>
+                    <span className="text-xs capitalize text-slate-500">{fulfillmentSet.type}</span>
                   </div>
                   <p className="break-all font-mono text-[11px] text-slate-400">
                     {fulfillmentSet.id}
@@ -272,11 +272,11 @@ export function ShippingSettingsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <MapPin className="h-3.5 w-3.5 text-slate-500" />
                         <span className="text-xs font-semibold text-slate-900">{zone.name}</span>
-                        {zone.geoZones.map((gz) => (
-                          <Badge key={gz.countryCode} variant="neutral">
-                            {gz.countryCode.toUpperCase()}
-                          </Badge>
-                        ))}
+                        {zone.geoZones.length > 0 && (
+                          <span className="text-xs text-slate-500">
+                            {zone.geoZones.map((gz) => gz.countryCode.toUpperCase()).join(", ")}
+                          </span>
+                        )}
                       </div>
                       <PermissionGate permission="settings:manage">
                         <div className="flex items-center gap-1.5">
@@ -441,7 +441,7 @@ export function ShippingSettingsPage() {
                   className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-200/70"
                 >
                   <span className="font-medium text-slate-800">{p.name}</span>
-                  <Badge variant="neutral">{p.type}</Badge>
+                  <span className="text-slate-500">{p.type}</span>
                   <PermissionGate permission="settings:manage">
                     <button
                       type="button"

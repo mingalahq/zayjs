@@ -1,6 +1,6 @@
 import { IconRefresh as RefreshCw } from "@tabler/icons-react";
 import type { WorkflowExecutionDTO } from "@zay/types";
-import { Badge, Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
+import { Button, Card, Drawer, PageHeader, StatusBadge } from "@zay/ui";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
@@ -9,18 +9,6 @@ import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { useWorkflowExecutions } from "../hooks/useSettings";
-
-function getWorkflowStatusVariant(status: string): "success" | "warning" | "danger" {
-  if (status === "completed") {
-    return "success";
-  }
-
-  if (status === "compensated") {
-    return "warning";
-  }
-
-  return "danger";
-}
 
 const FILTER_DEFINITIONS: readonly DataTableFilterDefinition[] = [
   {
@@ -74,19 +62,12 @@ const WORKFLOW_EXECUTION_COLUMNS: DataTableColumn<WorkflowExecutionDTO>[] = [
   {
     key: "steps",
     header: "Steps",
-    render: (w) => (
-      <div className="flex flex-wrap gap-1">
-        {w.executedSteps.length === 0 ? (
-          <span className="text-xs text-slate-400">—</span>
-        ) : (
-          w.executedSteps.map((step) => (
-            <Badge key={step} variant="neutral">
-              {step}
-            </Badge>
-          ))
-        )}
-      </div>
-    ),
+    render: (w) =>
+      w.executedSteps.length === 0 ? (
+        <span className="text-xs text-slate-400">—</span>
+      ) : (
+        <span className="font-mono text-xs text-slate-600">{w.executedSteps.join(", ")}</span>
+      ),
   },
   {
     key: "durationMs",
@@ -185,7 +166,7 @@ export function WorkflowExecutionsPage() {
             <Card className="space-y-2 p-4">
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Status</span>
-                <Badge variant={getWorkflowStatusVariant(selected.status)}>{selected.status}</Badge>
+                <StatusBadge status={selected.status} />
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Duration</span>
@@ -243,12 +224,10 @@ export function WorkflowExecutionsPage() {
                       <span className="min-w-0 break-all font-mono text-slate-800">
                         {comp.stepName}
                       </span>
-                      <Badge
-                        variant={comp.status === "compensated" ? "warning" : "danger"}
+                      <StatusBadge
+                        status={comp.status === "compensated" ? "pending" : "failed"}
                         className="shrink-0"
-                      >
-                        {comp.status}
-                      </Badge>
+                      />
                     </li>
                   ))}
                 </ul>

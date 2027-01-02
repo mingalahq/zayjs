@@ -2,17 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ProductCategoryDTO } from "@zay/types";
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Drawer,
-  Field,
-  Input,
-  PageHeader,
-  Select,
-  StatusBadge,
-} from "@zay/ui";
+import { Button, Checkbox, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -128,9 +118,7 @@ export function CategoriesPage() {
         key: "visibility",
         header: "Visibility",
         render: (cat) => (
-          <Badge variant={cat.isInternal ? "warning" : "accent"}>
-            {cat.isInternal ? "Internal" : "Public"}
-          </Badge>
+          <span className="text-xs text-slate-600">{cat.isInternal ? "Internal" : "Public"}</span>
         ),
       },
       {

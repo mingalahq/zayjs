@@ -3,7 +3,6 @@ import { IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { ReservationItemDTO } from "@zay/types";
 import {
-  Badge,
   Button,
   Checkbox,
   Combobox,
@@ -169,7 +168,11 @@ export function ReservationsPage() {
         header: "Reserved Qty",
         align: "right",
         sortable: true,
-        render: (r) => <Badge variant="warning">{r.quantity} units</Badge>,
+        render: (r) => (
+          <span className="text-xs font-medium tabular-nums text-slate-700">
+            {r.quantity} units
+          </span>
+        ),
       },
       {
         key: "createdAt",

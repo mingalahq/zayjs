@@ -9,7 +9,7 @@ import {
 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { OutboxEventDTO, OutboxStatus, WebhookEndpointDTO } from "@zay/types";
-import { Badge, Button, PageHeader, StatusBadge, useToast } from "@zay/ui";
+import { Button, PageHeader, StatusBadge, useToast } from "@zay/ui";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -174,13 +174,7 @@ export function WebhooksSettingsPage() {
       key: "events",
       header: "Events",
       render: (w) => (
-        <div className="flex flex-wrap gap-1">
-          {w.events.map((ev) => (
-            <Badge key={ev} variant="accent">
-              {ev}
-            </Badge>
-          ))}
-        </div>
+        <span className="font-mono text-xs text-slate-600">{w.events.join(", ")}</span>
       ),
     },
     {

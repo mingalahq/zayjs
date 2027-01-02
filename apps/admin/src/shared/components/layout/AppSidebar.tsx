@@ -6,7 +6,6 @@ import {
   IconX as X,
 } from "@tabler/icons-react";
 import {
-  Badge,
   cn,
   IconButton,
   Popover,
@@ -146,10 +145,10 @@ export function AppSidebar({
                       title={item.label}
                       aria-label={item.label}
                       className={cn(
-                        "flex w-full cursor-pointer items-center justify-center rounded-xl px-2.5 py-2 text-sm font-medium transition",
+                        "flex w-full cursor-pointer items-center justify-center rounded-lg px-2.5 py-2 text-sm font-medium transition",
                         isBranchActive
-                          ? "bg-slate-900 text-white"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                          ? "bg-surface-subtle text-fg shadow-xs ring-1 ring-border"
+                          : "text-fg-muted hover:bg-surface-subtle/70 hover:text-fg",
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
@@ -168,8 +167,8 @@ export function AppSidebar({
                                 cn(
                                   "block rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
                                   isActive
-                                    ? "bg-slate-900 text-white"
-                                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                                    ? "bg-surface-subtle text-fg shadow-xs ring-1 ring-border"
+                                    : "text-fg-muted hover:bg-surface-subtle/70 hover:text-fg",
                                 )
                               }
                             >
@@ -187,8 +186,8 @@ export function AppSidebar({
                                   cn(
                                     "block rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
                                     isActive
-                                      ? "bg-slate-900 text-white"
-                                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                                      ? "bg-surface-subtle text-fg shadow-xs ring-1 ring-border"
+                                      : "text-fg-muted hover:bg-surface-subtle/70 hover:text-fg",
                                   )
                                 }
                               >
@@ -204,17 +203,17 @@ export function AppSidebar({
                   <>
                     <NavLink
                       to={item.to}
-                      end={item.to === "/"}
+                      end={item.to === "/" || Boolean(item.children)}
                       title={collapsed ? item.label : undefined}
                       aria-label={item.label}
                       onClick={onNavigate}
                       className={({ isActive }) =>
                         cn(
-                          "flex items-center rounded-xl py-2 text-sm font-medium transition",
+                          "flex items-center rounded-lg py-2 text-sm font-medium transition",
                           collapsed ? "justify-center px-2.5" : "gap-2.5 px-3",
                           isActive || (!item.children && isBranchActive)
-                            ? "bg-slate-900 text-white"
-                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                            ? "bg-surface-subtle text-fg shadow-xs ring-1 ring-border"
+                            : "text-fg-muted hover:bg-surface-subtle/70 hover:text-fg",
                         )
                       }
                     >
@@ -223,7 +222,7 @@ export function AppSidebar({
                     </NavLink>
 
                     {!collapsed && item.children && isBranchActive && (
-                      <div className="mt-0.5 ml-6 space-y-0.5 border-l border-slate-200 pl-3">
+                      <div className="mt-1 space-y-0.5">
                         {item.children.map((child) => (
                           <NavLink
                             key={child.to}
@@ -231,10 +230,10 @@ export function AppSidebar({
                             onClick={onNavigate}
                             className={({ isActive }) =>
                               cn(
-                                "block rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
+                                "block rounded-lg py-1.5 pl-[38px] pr-3 text-sm font-medium transition",
                                 isActive
-                                  ? "bg-slate-100 text-slate-900"
-                                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900",
+                                  ? "bg-surface-subtle text-fg shadow-xs ring-1 ring-border"
+                                  : "text-fg-muted hover:bg-surface-subtle/70 hover:text-fg",
                               )
                             }
                           >
@@ -300,10 +299,8 @@ export function AppSidebar({
               </button>
             </div>
             <div className="mt-2 flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
-              <Badge variant="accent" className="text-[11px]">
-                {roleLabel}
-              </Badge>
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+              <span className="text-[11px] font-medium text-slate-600">{roleLabel}</span>
             </div>
           </div>
         )}

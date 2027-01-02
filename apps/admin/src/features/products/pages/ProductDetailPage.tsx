@@ -7,7 +7,7 @@ import {
 } from "@tabler/icons-react";
 import { useCanPermission } from "@/shared/rbac";
 import type { ProductVariantDTO } from "@zay/types";
-import { Badge, Button, Card, StatusBadge, useToast } from "@zay/ui";
+import { Button, Card, StatusBadge, useToast } from "@zay/ui";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { uploadAdminFile } from "@/shared/api/client";
@@ -289,15 +289,15 @@ export function ProductDetailPage() {
                     </div>
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       {basePrices.length > 0 ? (
-                        basePrices.map((p) => (
-                          <Badge key={p.id} variant="neutral">
-                            {formatMinorAmount(p.amount, p.currencyCode)}
-                          </Badge>
-                        ))
+                        <span className="text-xs font-medium tabular-nums text-slate-700">
+                          {basePrices
+                            .map((p) => formatMinorAmount(p.amount, p.currencyCode))
+                            .join(" · ")}
+                        </span>
                       ) : (
-                        <Badge variant="neutral">
+                        <span className="text-xs font-medium tabular-nums text-slate-700">
                           {formatMinorAmount(v.calculatedPrice?.calculatedAmount)}
-                        </Badge>
+                        </span>
                       )}
                       <Button
                         size="sm"
@@ -318,17 +318,13 @@ export function ProductDetailPage() {
 
         <Card className="space-y-3">
           <h2 className="text-sm font-semibold text-slate-900">Sales Channels</h2>
-          <div className="flex flex-wrap gap-1.5">
-            {salesChannels.length === 0 ? (
-              <p className="text-xs text-slate-400">Not linked to any sales channel.</p>
-            ) : (
-              salesChannels.map((sc) => (
-                <Badge key={sc.id} variant="accent">
-                  {sc.name}
-                </Badge>
-              ))
-            )}
-          </div>
+          {salesChannels.length === 0 ? (
+            <p className="text-xs text-slate-400">Not linked to any sales channel.</p>
+          ) : (
+            <p className="text-xs text-slate-700">
+              {salesChannels.map((sc) => sc.name).join(", ")}
+            </p>
+          )}
         </Card>
 
         <Card className="space-y-4">
@@ -362,12 +358,10 @@ export function ProductDetailPage() {
                       {variant.sku ? `SKU: ${variant.sku}` : "No SKU"}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <Badge variant={variant.manageInventory ? "accent" : "neutral"}>
-                      {variant.manageInventory ? "Inventory tracked" : "Not tracked"}
-                    </Badge>
-                    {variant.allowBackorder && <Badge variant="neutral">Backorders allowed</Badge>}
-                  </div>
+                  <p className="text-xs text-slate-600">
+                    {variant.manageInventory ? "Inventory tracked" : "Not tracked"}
+                    {variant.allowBackorder ? " · Backorders allowed" : ""}
+                  </p>
                 </div>
               ))}
             </div>

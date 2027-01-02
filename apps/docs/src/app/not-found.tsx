@@ -11,7 +11,7 @@ export default function NotFound() {
         href="/docs"
         className="mt-6 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
       >
-        Back to ZayJS Docs
+        Back to Docs
       </Link>
     </main>
   );

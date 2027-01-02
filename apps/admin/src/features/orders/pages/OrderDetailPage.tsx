@@ -1,7 +1,7 @@
 import { IconFileText as FileText, IconCircleX as XCircle } from "@tabler/icons-react";
 import { useCanPermission } from "@/shared/rbac";
 import type { FulfillmentDTO, OrderDTO, OrderReturnDTO } from "@zay/types";
-import { Badge, Button, Card, StatusBadge } from "@zay/ui";
+import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { useMemo } from "react";
 import { useParams } from "react-router-dom";
@@ -330,10 +330,9 @@ export function OrderDetailPage() {
         <Card className="space-y-3">
           <h2 className="text-sm font-semibold text-slate-900">Customer</h2>
           <p className="break-all text-sm text-slate-700">{order.email ?? "Guest Checkout"}</p>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge variant="neutral">Currency: {order.currencyCode.toUpperCase()}</Badge>
-            <Badge variant="accent">Region: {order.regionId.slice(0, 12)}...</Badge>
-          </div>
+          <p className="text-xs text-slate-500">
+            Currency: {order.currencyCode.toUpperCase()} · Region: {order.regionId.slice(0, 12)}...
+          </p>
         </Card>
 
         <OrderShippingAddressCard address={order.shippingAddress ?? null} />

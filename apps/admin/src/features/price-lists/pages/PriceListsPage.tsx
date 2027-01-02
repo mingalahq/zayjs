@@ -3,7 +3,6 @@ import { IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { PriceListDTO } from "@zay/types";
 import {
-  Badge,
   Button,
   DateTimePicker,
   Drawer,
@@ -59,7 +58,7 @@ const COLUMNS: DataTableColumn<PriceListDTO>[] = [
     key: "type",
     header: "Type",
     sortable: true,
-    render: (pl) => <Badge variant={pl.type === "sale" ? "accent" : "neutral"}>{pl.type}</Badge>,
+    render: (pl) => <span className="text-xs capitalize text-slate-600">{pl.type}</span>,
   },
   {
     key: "status",

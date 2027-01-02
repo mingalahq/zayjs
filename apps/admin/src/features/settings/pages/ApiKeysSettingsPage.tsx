@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconCopy as Copy, IconLink as Link2, IconPlus as Plus } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import {
-  Badge,
   Button,
   Checkbox,
   DialogModal,
@@ -144,9 +143,7 @@ export function ApiKeysSettingsPage() {
         key: "type",
         header: "Type",
         sortable: true,
-        render: (k) => (
-          <Badge variant={k.type === "publishable" ? "accent" : "warning"}>{k.type}</Badge>
-        ),
+        render: (k) => <span className="text-xs capitalize text-slate-600">{k.type}</span>,
       },
       {
         key: "channels",
@@ -163,13 +160,9 @@ export function ApiKeysSettingsPage() {
           }
 
           return (
-            <div className="flex flex-wrap gap-1">
-              {ids.map((id) => (
-                <Badge key={id} variant="neutral">
-                  {channelNameById.get(id) ?? id.slice(0, 8)}
-                </Badge>
-              ))}
-            </div>
+            <span className="text-xs text-slate-600">
+              {ids.map((id) => channelNameById.get(id) ?? id.slice(0, 8)).join(", ")}
+            </span>
           );
         },
       },

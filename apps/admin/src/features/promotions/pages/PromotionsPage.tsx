@@ -3,7 +3,7 @@ import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { PromotionDTO } from "@zay/types";
-import { Badge, Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
+import { Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -152,11 +152,11 @@ export function PromotionsPage() {
         header: "Discount",
         sortable: true,
         render: (p) => (
-          <Badge variant="accent">
+          <span className="text-xs font-medium tabular-nums text-slate-700">
             {p.valueType === "percentage"
               ? `${p.value}% OFF`
               : `${formatMinorAmount(p.value, p.currencyCode ?? ADMIN_DEFAULTS.currencyCode)} OFF`}
-          </Badge>
+          </span>
         ),
       },
       {

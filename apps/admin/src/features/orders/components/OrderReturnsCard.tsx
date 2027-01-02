@@ -1,6 +1,6 @@
 import { IconCircleCheck as CheckCircle2, IconRotate as RotateCcw } from "@tabler/icons-react";
 import type { OrderDTO, OrderReturnDTO } from "@zay/types";
-import { Badge, Button, Card, StatusBadge } from "@zay/ui";
+import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatMinorAmount } from "@/shared/lib/format";
 
 interface OrderReturnsCardProps {
@@ -33,10 +33,7 @@ export function OrderReturnsCard({
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Returns</h2>
-          <Badge variant="neutral">{returns.length}</Badge>
-        </div>
+        <h2 className="text-sm font-semibold text-slate-900">Returns ({returns.length})</h2>
         {canCreateReturn && (
           <Button size="sm" variant="secondary" onClick={onCreateReturn}>
             <RotateCcw className="h-3.5 w-3.5" />

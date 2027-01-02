@@ -8,7 +8,6 @@ import {
 import { PermissionGate } from "@/shared/rbac";
 import type { StaffInviteDTO, StaffUserDTO } from "@zay/types";
 import {
-  Badge,
   Button,
   Checkbox,
   Drawer,
@@ -149,15 +148,7 @@ export function UsersSettingsPage() {
       key: "roles",
       header: "Assigned Roles",
       sortable: true,
-      render: (u) => (
-        <div className="flex flex-wrap gap-1">
-          {u.roles.map((r) => (
-            <Badge key={r} variant="accent">
-              {r}
-            </Badge>
-          ))}
-        </div>
-      ),
+      render: (u) => <span className="text-xs text-slate-600">{u.roles.join(", ")}</span>,
     },
     {
       key: "createdAt",
@@ -223,7 +214,7 @@ export function UsersSettingsPage() {
       key: "roleId",
       header: "Role",
       sortable: true,
-      render: (inv) => <Badge variant="neutral">{inv.roleId}</Badge>,
+      render: (inv) => <span className="text-xs text-slate-600">{inv.roleId}</span>,
     },
     {
       key: "status",

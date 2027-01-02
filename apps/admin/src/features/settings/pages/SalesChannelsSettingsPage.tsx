@@ -8,7 +8,6 @@ import {
 import { PermissionGate } from "@/shared/rbac";
 import type { SalesChannelDTO } from "@zay/types";
 import {
-  Badge,
   Button,
   Checkbox,
   Combobox,
@@ -133,9 +132,9 @@ export function SalesChannelsSettingsPage() {
         header: "Status",
         sortable: true,
         render: (sc) => (
-          <div className="flex gap-1.5">
+          <div className="flex items-center gap-2">
             <StatusBadge status={sc.isDisabled ? "inactive" : "active"} />
-            {sc.isDefault && <Badge variant="accent">Default</Badge>}
+            {sc.isDefault && <span className="text-xs text-slate-500">Default</span>}
           </div>
         ),
       },

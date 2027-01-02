@@ -1,5 +1,5 @@
 import type { AuditLogDTO, AuditResourceType } from "@zay/types";
-import { Badge, Button, Drawer, PageHeader } from "@zay/ui";
+import { Button, Drawer, PageHeader } from "@zay/ui";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AuditLogDiffContent, formatAuditAction } from "@/shared/components/AuditLogSection";
@@ -134,7 +134,11 @@ export function AuditLogsPage() {
       {
         key: "action",
         header: "Action",
-        render: (log) => <Badge variant="accent">{formatAuditAction(log.action)}</Badge>,
+        render: (log) => (
+          <span className="text-xs font-medium text-slate-700">
+            {formatAuditAction(log.action)}
+          </span>
+        ),
       },
       {
         key: "resource",
@@ -145,7 +149,9 @@ export function AuditLogsPage() {
           return (
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <Badge variant="neutral">{RESOURCE_LABELS[log.resourceType]}</Badge>
+                <span className="text-xs text-slate-500">
+                  {RESOURCE_LABELS[log.resourceType]} ·
+                </span>
                 {href ? (
                   <Link
                     to={href}

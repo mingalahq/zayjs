@@ -84,7 +84,7 @@ export function DiscountBadge({ percentage, label, className }: DiscountBadgePro
   }
 
   return (
-    <Badge variant="danger" size="sm" className={className}>
+    <Badge variant="neutral" size="sm" className={className}>
       {text}
     </Badge>
   );

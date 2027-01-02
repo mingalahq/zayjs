@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { IconPlus as Plus, IconTrash as Trash2 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
 import type { RoleDefinition } from "@zay/types";
-import { Alert, Badge, Button, Checkbox, Drawer, Field, Input, PageHeader, Surface } from "@zay/ui";
+import { Alert, Button, Checkbox, Drawer, Field, Input, PageHeader, Surface } from "@zay/ui";
 import { hasPermissionMatch } from "@zay/utils";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -128,7 +128,7 @@ export function RolesSettingsPage() {
           <div>
             <div className="flex items-center gap-2">
               <p className="font-medium text-slate-900">{r.name}</p>
-              {r.isSystem && <Badge variant="neutral">System</Badge>}
+              {r.isSystem && <span className="text-xs text-slate-400">System</span>}
             </div>
             <p className="text-xs text-slate-500">{r.description || r.id}</p>
           </div>
@@ -139,16 +139,10 @@ export function RolesSettingsPage() {
         header: "Permissions",
         sortable: true,
         render: (r) => (
-          <div className="flex flex-wrap gap-1">
-            {r.permissions.slice(0, 5).map((p) => (
-              <Badge key={p} variant="accent">
-                {p}
-              </Badge>
-            ))}
-            {r.permissions.length > 5 && (
-              <Badge variant="neutral">+{r.permissions.length - 5} more</Badge>
-            )}
-          </div>
+          <span className="text-xs text-slate-600">
+            {r.permissions.slice(0, 5).join(", ")}
+            {r.permissions.length > 5 ? ` +${r.permissions.length - 5} more` : ""}
+          </span>
         ),
       },
       {
