@@ -268,6 +268,7 @@ export interface ProductDTO {
   status: ProductStatus;
   thumbnail: string | null;
   collectionId: string | null;
+  categoryIds?: string[];
   options: ProductOptionDTO[];
   variants: ProductVariantDTO[];
   salesChannels?: SalesChannelDTO[];
@@ -368,6 +369,7 @@ export const createProductSchema = z.object({
   status: z.enum(["draft", "proposed", "published", "rejected"]).optional().default("draft"),
   thumbnail: safeMediaUrlSchema.nullable().optional(),
   collectionId: z.string().nullable().optional(),
+  categoryIds: z.array(z.string().min(1)).optional(),
   options: z
     .array(
       z.object({
@@ -394,6 +396,7 @@ export const updateProductSchema = z.object({
   status: z.enum(["draft", "proposed", "published", "rejected"]).optional(),
   thumbnail: safeMediaUrlSchema.nullable().optional(),
   collectionId: z.string().nullable().optional(),
+  categoryIds: z.array(z.string().min(1)).optional(),
   metadata: z.record(z.unknown()).optional(),
 });
 

@@ -30,6 +30,7 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useSalesChannelMutations, useSalesChannelsList } from "../hooks/useSettings";
+import { buildSalesChannelPayload } from "../lib/settings-mappers";
 import { type SalesChannelFormValues, salesChannelFormSchema } from "../schemas/settings-schema";
 
 type SalesChannelOverlay = { type: "create" } | { type: "link-products"; channel: SalesChannelDTO };
@@ -77,12 +78,8 @@ export function SalesChannelsSettingsPage() {
     overlay.open({ type: "create" });
   };
 
-  const handleCreate = async (vals: SalesChannelFormValues) => {
-    await createMutation.mutateAsync({
-      name: vals.name,
-      description: vals.description || null,
-      isDefault: vals.isDefault,
-    });
+  const handleCreate = async (values: SalesChannelFormValues) => {
+    await createMutation.mutateAsync(buildSalesChannelPayload(values));
     overlay.close();
   };
 

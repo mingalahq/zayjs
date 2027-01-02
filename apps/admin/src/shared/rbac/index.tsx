@@ -7,13 +7,13 @@ export interface RbacContextValue {
   roleLabel?: string;
 }
 
-export interface RbacProviderProps {
+interface RbacProviderProps {
   roleLabel?: string;
   permissions: readonly PermissionString[];
   children: ReactNode;
 }
 
-export interface PermissionGateProps {
+interface PermissionGateProps {
   permission: PermissionString;
   fallback?: ReactNode;
   children: ReactNode;

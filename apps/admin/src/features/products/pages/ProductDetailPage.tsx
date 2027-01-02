@@ -27,7 +27,13 @@ import {
   EditProductDrawer,
   VariantPricesDrawer,
 } from "../components/ProductDetailDrawers";
-import { useProductDetail, useProductDetailActions } from "../hooks/useProducts";
+import {
+  useCategoriesList,
+  useCollectionsList,
+  useProductDetail,
+  useProductDetailActions,
+} from "../hooks/useProducts";
+import { resolveCategoryNames } from "../lib/product-mappers";
 
 type ProductDetailOverlay =
   | { type: "edit" }
@@ -108,6 +114,125 @@ function ProductThumbnailSection({
   );
 }
 
+function ProductVariantsCard({
+  canWrite,
+  variants,
+  onAddVariant,
+  onEditPrices,
+}: {
+  canWrite: boolean;
+  variants: ProductVariantDTO[];
+  onAddVariant: () => void;
+  onEditPrices: (variant: ProductVariantDTO) => void;
+}) {
+  return (
+    <Card className="space-y-4">
+      <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
+        <h2 className="text-sm font-semibold text-slate-900">
+          Variants &amp; Multi-Currency Pricing ({variants.length})
+        </h2>
+        <Button size="sm" variant="secondary" disabled={!canWrite} onClick={onAddVariant}>
+          <Plus className="h-3.5 w-3.5" />
+          Add
+        </Button>
+      </div>
+
+      {variants.length === 0 ? (
+        <p className="text-xs text-slate-400">No variants have been added.</p>
+      ) : (
+        <div className="divide-y divide-slate-100">
+          {variants.map((variant) => {
+            const basePrices = extractVariantPrices(variant).filter((price) => !price.priceListId);
+            const priceLabel =
+              basePrices.length > 0
+                ? basePrices
+                    .map((price) => formatMinorAmount(price.amount, price.currencyCode))
+                    .join(" · ")
+                : formatMinorAmount(variant.calculatedPrice?.calculatedAmount);
+
+            return (
+              <div
+                key={variant.id}
+                className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3.5"
+              >
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-medium text-slate-900">{variant.title}</p>
+                  <p className="break-all text-xs text-slate-400">
+                    {variant.sku ? `SKU: ${variant.sku}` : "No SKU"} · {variant.id}
+                  </p>
+                </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium tabular-nums text-slate-700">
+                    {priceLabel}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!canWrite}
+                    onClick={() => onEditPrices(variant)}
+                  >
+                    <DollarSign className="h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function ProductInventoryCard({
+  canReadInventory,
+  variants,
+}: {
+  canReadInventory: boolean;
+  variants: ProductVariantDTO[];
+}) {
+  return (
+    <Card className="space-y-4">
+      <h2 className="text-sm font-semibold text-slate-900">Inventory</h2>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-slate-800">Inventory information</p>
+          <p className="text-xs text-slate-500">Stock availability and location details</p>
+        </div>
+        {canReadInventory && (
+          <Link
+            to={ROUTES.inventory}
+            className="text-sm font-medium text-indigo-700 hover:text-indigo-800"
+          >
+            View inventory
+          </Link>
+        )}
+      </div>
+      {variants.length > 0 && (
+        <div className="divide-y divide-slate-100">
+          {variants.map((variant) => (
+            <div
+              key={variant.id}
+              className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3"
+            >
+              <div className="min-w-0">
+                <p className="break-words text-sm font-medium text-slate-900">{variant.title}</p>
+                <p className="break-all text-xs text-slate-400">
+                  {variant.sku ? `SKU: ${variant.sku}` : "No SKU"}
+                </p>
+              </div>
+              <p className="text-xs text-slate-600">
+                {variant.manageInventory ? "Inventory tracked" : "Not tracked"}
+                {variant.allowBackorder ? " · Backorders allowed" : ""}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -126,6 +251,8 @@ export function ProductDetailPage() {
   const priceVariant = activeOverlay?.type === "variant-prices" ? activeOverlay.variant : null;
 
   const { data, isLoading, error, refetch } = useProductDetail(id);
+  const { data: collectionsData } = useCollectionsList({ limit: 100 });
+  const { data: categoriesData } = useCategoriesList({ limit: 100 });
   const { updateMutation, deleteMutation, addVariantMutation, replacePricesMutation } =
     useProductDetailActions(id ?? "");
 
@@ -161,6 +288,14 @@ export function ProductDetailPage() {
   }
 
   const salesChannels = product.salesChannels ?? [];
+  const collectionName = product.collectionId
+    ? (collectionsData?.collections.find((collection) => collection.id === product.collectionId)
+        ?.title ?? null)
+    : null;
+  const categoryNames = resolveCategoryNames(
+    product.categoryIds,
+    categoriesData?.product_categories ?? [],
+  );
   const thumbnailUploadLabel = resolveThumbnailUploadLabel(
     uploadingThumbnail,
     Boolean(product.thumbnail),
@@ -254,119 +389,36 @@ export function ProductDetailPage() {
           </div>
         </Card>
 
-        <Card className="space-y-4">
-          <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
-            <h2 className="text-sm font-semibold text-slate-900">
-              Variants &amp; Multi-Currency Pricing ({product.variants.length})
-            </h2>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={!canWrite}
-              onClick={() => overlay.open({ type: "add-variant" })}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add
-            </Button>
-          </div>
-
-          {product.variants.length === 0 ? (
-            <p className="text-xs text-slate-400">No variants have been added.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {product.variants.map((v) => {
-                const basePrices = extractVariantPrices(v).filter((p) => !p.priceListId);
-                return (
-                  <div
-                    key={v.id}
-                    className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="break-words text-sm font-medium text-slate-900">{v.title}</p>
-                      <p className="break-all text-xs text-slate-400">
-                        {v.sku ? `SKU: ${v.sku}` : "No SKU"} · {v.id}
-                      </p>
-                    </div>
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      {basePrices.length > 0 ? (
-                        <span className="text-xs font-medium tabular-nums text-slate-700">
-                          {basePrices
-                            .map((p) => formatMinorAmount(p.amount, p.currencyCode))
-                            .join(" · ")}
-                        </span>
-                      ) : (
-                        <span className="text-xs font-medium tabular-nums text-slate-700">
-                          {formatMinorAmount(v.calculatedPrice?.calculatedAmount)}
-                        </span>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        disabled={!canWrite}
-                        onClick={() => overlay.open({ type: "variant-prices", variant: v })}
-                      >
-                        <DollarSign className="h-3.5 w-3.5" />
-                        Edit
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Card>
+        <ProductVariantsCard
+          canWrite={canWrite}
+          variants={product.variants}
+          onAddVariant={() => overlay.open({ type: "add-variant" })}
+          onEditPrices={(variant) => overlay.open({ type: "variant-prices", variant })}
+        />
 
         <Card className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-900">Sales Channels</h2>
-          {salesChannels.length === 0 ? (
-            <p className="text-xs text-slate-400">Not linked to any sales channel.</p>
-          ) : (
-            <p className="text-xs text-slate-700">
-              {salesChannels.map((sc) => sc.name).join(", ")}
-            </p>
-          )}
+          <h2 className="text-sm font-semibold text-slate-900">Organization</h2>
+          <dl className="space-y-2.5 text-xs">
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <dt className="text-slate-500">Collection</dt>
+              <dd className="text-right text-slate-800">{collectionName ?? "—"}</dd>
+            </div>
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <dt className="text-slate-500">Categories</dt>
+              <dd className="text-right text-slate-800">
+                {categoryNames.length > 0 ? categoryNames.join(", ") : "—"}
+              </dd>
+            </div>
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <dt className="text-slate-500">Sales Channels</dt>
+              <dd className="text-right text-slate-800">
+                {salesChannels.length > 0 ? salesChannels.map((sc) => sc.name).join(", ") : "—"}
+              </dd>
+            </div>
+          </dl>
         </Card>
 
-        <Card className="space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">Inventory</h2>
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-800">Inventory information</p>
-              <p className="text-xs text-slate-500">Stock availability and location details</p>
-            </div>
-            {canReadInventory && (
-              <Link
-                to={ROUTES.inventory}
-                className="text-sm font-medium text-indigo-700 hover:text-indigo-800"
-              >
-                View inventory
-              </Link>
-            )}
-          </div>
-          {product.variants.length > 0 && (
-            <div className="divide-y divide-slate-100">
-              {product.variants.map((variant) => (
-                <div
-                  key={variant.id}
-                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="break-words text-sm font-medium text-slate-900">
-                      {variant.title}
-                    </p>
-                    <p className="break-all text-xs text-slate-400">
-                      {variant.sku ? `SKU: ${variant.sku}` : "No SKU"}
-                    </p>
-                  </div>
-                  <p className="text-xs text-slate-600">
-                    {variant.manageInventory ? "Inventory tracked" : "Not tracked"}
-                    {variant.allowBackorder ? " · Backorders allowed" : ""}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
+        <ProductInventoryCard canReadInventory={canReadInventory} variants={product.variants} />
 
         <AuditLogSection
           resourceType="product"

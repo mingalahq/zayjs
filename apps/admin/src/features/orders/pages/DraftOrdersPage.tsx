@@ -6,7 +6,6 @@ import {
   IconCircleX as XCircle,
 } from "@tabler/icons-react";
 import { PermissionGate } from "@/shared/rbac";
-import { ADMIN_DEFAULTS } from "@zay/config/client";
 import type { DraftOrderDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, PageHeader, Select, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
@@ -16,6 +15,7 @@ import { useCallback, useMemo } from "react";
 import { useDraftOrderMutations } from "@/features/settings/hooks/useCatalogAndOperations";
 import { useRegionsList } from "@/features/settings/hooks/useSettings";
 import { useStoreSettings } from "@/features/settings/hooks/useStoreSettings";
+import { buildCreateDraftOrderPayload } from "../lib/order-mappers";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
 import { DataTable, type DataTableColumn } from "@/shared/components/DataTable";
 import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
@@ -152,22 +152,8 @@ export function DraftOrdersPage() {
     createDrawer.open();
   };
 
-  const handleCreate = async (vals: DraftOrderFormValues) => {
-    const region = regions.find((r) => r.id === vals.regionId) ?? regions[0];
-    await createMutation.mutateAsync({
-      regionId: vals.regionId,
-      email: vals.email,
-      currencyCode: region?.currencyCode ?? ADMIN_DEFAULTS.currencyCode,
-      shippingTotal: vals.shippingTotal,
-      note: vals.note || null,
-      items: [
-        {
-          title: vals.itemTitle,
-          unitPrice: vals.unitPrice,
-          quantity: vals.quantity,
-        },
-      ],
-    });
+  const handleCreate = async (values: DraftOrderFormValues) => {
+    await createMutation.mutateAsync(buildCreateDraftOrderPayload(values, regions));
     createDrawer.close();
     form.reset();
   };

@@ -7,6 +7,12 @@ import { storeQueryKeys } from "@/shared/api/query-keys";
 import { useAppMutation } from "@/shared/hooks/useAppMutation";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { accountApi } from "../api/account-api";
+import {
+  buildAddressPayload,
+  buildNewAddressFormValues,
+  DEFAULT_ADDRESS_VALUES,
+  toAddressFormValues,
+} from "../lib/account-mappers";
 import { type AddressFormValues, addressSchema } from "../schemas/account-schema";
 
 function useSaveAddress(options: {
@@ -16,20 +22,8 @@ function useSaveAddress(options: {
   const { editingAddress, onSaved } = options;
 
   return useAppMutation({
-    mutationFn: async (vals: AddressFormValues) => {
-      const payload = {
-        addressName: vals.addressName || null,
-        firstName: vals.firstName || null,
-        lastName: vals.lastName || null,
-        address1: vals.address1,
-        address2: vals.address2 || null,
-        city: vals.city,
-        province: vals.province || null,
-        postalCode: vals.postalCode || null,
-        countryCode: vals.countryCode.toLowerCase(),
-        phone: vals.phone || null,
-        isDefaultShipping: Boolean(vals.isDefaultShipping),
-      };
+    mutationFn: async (values: AddressFormValues) => {
+      const payload = buildAddressPayload(values);
 
       if (editingAddress) {
         return accountApi.updateAddress(editingAddress.id, payload);
@@ -64,19 +58,7 @@ export function useAddressEditor(customer: CustomerDTO | null) {
 
   const addressForm = useForm<AddressFormValues>({
     resolver: zodResolver(addressSchema),
-    defaultValues: {
-      addressName: "",
-      firstName: "",
-      lastName: "",
-      address1: "",
-      address2: "",
-      city: "",
-      province: "",
-      postalCode: "",
-      countryCode: "mm",
-      phone: "",
-      isDefaultShipping: false,
-    },
+    defaultValues: DEFAULT_ADDRESS_VALUES,
   });
 
   const saveAddressMutation = useSaveAddress({
@@ -85,37 +67,13 @@ export function useAddressEditor(customer: CustomerDTO | null) {
   });
 
   const openNewAddressModal = () => {
-    addressForm.reset({
-      addressName: "",
-      firstName: customer?.firstName ?? "",
-      lastName: customer?.lastName ?? "",
-      address1: "",
-      address2: "",
-      city: "",
-      province: "",
-      postalCode: "",
-      countryCode: "mm",
-      phone: customer?.phone ?? "",
-      isDefaultShipping: (customer?.addresses.length ?? 0) === 0,
-    });
+    addressForm.reset(buildNewAddressFormValues(customer));
     modal.open(null);
   };
 
-  const openEditAddressModal = (addr: CustomerAddressDTO) => {
-    addressForm.reset({
-      addressName: addr.addressName ?? "",
-      firstName: addr.firstName ?? "",
-      lastName: addr.lastName ?? "",
-      address1: addr.address1,
-      address2: addr.address2 ?? "",
-      city: addr.city,
-      province: addr.province ?? "",
-      postalCode: addr.postalCode ?? "",
-      countryCode: addr.countryCode,
-      phone: addr.phone ?? "",
-      isDefaultShipping: addr.isDefaultShipping,
-    });
-    modal.open(addr);
+  const openEditAddressModal = (address: CustomerAddressDTO) => {
+    addressForm.reset(toAddressFormValues(address));
+    modal.open(address);
   };
 
   return {

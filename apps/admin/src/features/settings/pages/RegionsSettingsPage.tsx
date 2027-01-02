@@ -3,7 +3,7 @@ import { IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2 } from "@ta
 import { PermissionGate } from "@/shared/rbac";
 import type { RegionDTO } from "@zay/types";
 import { Button, Checkbox, Drawer, Field, Input, PageHeader } from "@zay/ui";
-import { DEFAULT_COUNTRY_CODE, DEFAULT_CURRENCY_CODE, getCountryPreset } from "@zay/utils";
+import { DEFAULT_COUNTRY_CODE, DEFAULT_CURRENCY_CODE } from "@zay/utils";
 import { useCallback, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfirm } from "@/shared/components/ConfirmProvider";
@@ -13,21 +13,10 @@ import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useRegionMutations, useRegionsList } from "../hooks/useSettings";
+import { buildRegionPayload } from "../lib/settings-mappers";
 import { type RegionFormValues, regionFormSchema } from "../schemas/settings-schema";
 
 type RegionOverlay = { type: "create" } | { type: "edit"; region: RegionDTO };
-
-function buildRegionCountries(iso2Codes: string[]) {
-  return iso2Codes
-    .map((raw) => raw.trim().toLowerCase().slice(0, 2))
-    .filter((iso2) => iso2.length === 2)
-    .map((iso2) => {
-      const preset = getCountryPreset(iso2);
-      const name = preset?.name ?? iso2.toUpperCase();
-
-      return { iso2, iso3: preset?.iso3, name, displayName: name };
-    });
-}
 
 export function RegionsSettingsPage() {
   const confirm = useConfirm();
@@ -72,16 +61,10 @@ export function RegionsSettingsPage() {
     [form, overlay.open],
   );
 
-  const handleSubmit = async (vals: RegionFormValues) => {
+  const handleSubmit = async (values: RegionFormValues) => {
     await saveMutation.mutateAsync({
       id: editing?.id,
-      payload: {
-        name: vals.name,
-        currencyCode: vals.currencyCode.toLowerCase(),
-        taxInclusive: vals.taxInclusive,
-        automaticTaxes: vals.automaticTaxes,
-        countries: buildRegionCountries(vals.countryCodes),
-      },
+      payload: buildRegionPayload(values),
     });
     overlay.close();
   };

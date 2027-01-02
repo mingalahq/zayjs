@@ -23,6 +23,11 @@ import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatMinorAmount, formatPersonName } from "@/shared/lib/format";
 import { useCustomerDetail, useCustomerDetailActions } from "../hooks/useCustomers";
 import {
+  buildAddCustomerAddressPayload,
+  buildUpdateCustomerPayload,
+  toEditCustomerFormValues,
+} from "../lib/customer-mappers";
+import {
   type CustomerAddressFormValues,
   customerAddressFormSchema,
   type EditCustomerFormValues,
@@ -236,29 +241,6 @@ function CustomerGroupsCard({ groups }: { groups: Array<{ id: string; name: stri
   );
 }
 
-function toCustomerUpdatePayload(vals: EditCustomerFormValues) {
-  return {
-    firstName: vals.firstName || null,
-    lastName: vals.lastName || null,
-    phone: vals.phone || null,
-    companyName: vals.companyName || null,
-  };
-}
-
-function toEditCustomerFormValues(customer: {
-  firstName?: string | null;
-  lastName?: string | null;
-  phone?: string | null;
-  companyName?: string | null;
-}): EditCustomerFormValues {
-  return {
-    firstName: customer.firstName ?? "",
-    lastName: customer.lastName ?? "",
-    phone: customer.phone ?? "",
-    companyName: customer.companyName ?? "",
-  };
-}
-
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -352,20 +334,15 @@ export function CustomerDetailPage() {
     activityList.setOffset,
   );
 
-  const handleUpdate = async (vals: EditCustomerFormValues) => {
-    await updateMutation.mutateAsync(toCustomerUpdatePayload(vals));
+  const handleUpdate = async (values: EditCustomerFormValues) => {
+    await updateMutation.mutateAsync(buildUpdateCustomerPayload(values));
     overlay.close();
   };
 
-  const handleAddAddress = async (vals: CustomerAddressFormValues) => {
-    await addAddressMutation.mutateAsync({
-      addressName: vals.addressName || null,
-      address1: vals.address1,
-      city: vals.city,
-      postalCode: vals.postalCode || null,
-      countryCode: vals.countryCode.toLowerCase(),
-      isDefaultShipping: (customer?.addresses.length ?? 0) === 0,
-    });
+  const handleAddAddress = async (values: CustomerAddressFormValues) => {
+    await addAddressMutation.mutateAsync(
+      buildAddCustomerAddressPayload(values, (customer?.addresses.length ?? 0) === 0),
+    );
     overlay.close();
   };
 

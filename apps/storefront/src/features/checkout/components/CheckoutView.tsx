@@ -1,11 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconCheck as Check,
-  IconCreditCard as CreditCard,
-  IconTruck as Truck,
-} from "@tabler/icons-react";
 import type { CustomerAddressDTO } from "@zay/types";
 import { Button, Card, EmptyState, Field, Input, Select, Skeleton, Spinner } from "@zay/ui";
 import { COUNTRY_OPTIONS } from "@zay/utils";
@@ -13,8 +8,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useCart } from "@/features/cart/hooks/useCart";
-import { QueryErrorState } from "@/shared/components/QueryErrorState";
-import { TruncatedText } from "@/shared/components/TruncatedText";
 import { ROUTES } from "@/shared/constants/routes";
 import { formatStorePrice } from "@/shared/lib/format";
 import type { StoreShippingOptionDTO } from "../api/checkout-api";
@@ -26,11 +19,17 @@ import {
   useShippingOptions,
 } from "../hooks/useCheckout";
 import {
+  resolveActivePaymentProviderId,
+  resolveDefaultAddress,
+  resolveInitialShippingOption,
+} from "../lib/checkout-mappers";
+import {
   type CheckoutFormValues,
   checkoutFormSchema,
   type PromoCodeFormValues,
   promoCodeFormSchema,
 } from "../schemas/checkout-schema";
+import { PaymentProvidersSection, ShippingOptionsSection } from "./CheckoutMethodSections";
 import { CheckoutOrderSummary } from "./CheckoutOrderSummary";
 import { SavedAddressSelector } from "./SavedAddressSelector";
 
@@ -56,11 +55,10 @@ export function CheckoutView() {
 
   const paymentProvidersQuery = usePaymentProviders();
   const paymentProviders = paymentProvidersQuery.data?.payment_providers ?? [];
-  const activePaymentProviderId =
-    selectedPaymentProviderId ||
-    paymentProviders.find((p) => p.isDefault)?.id ||
-    paymentProviders[0]?.id ||
-    "manual";
+  const activePaymentProviderId = resolveActivePaymentProviderId(
+    selectedPaymentProviderId,
+    paymentProviders,
+  );
 
   const checkoutForm = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),
@@ -97,14 +95,14 @@ export function CheckoutView() {
       return;
     }
 
-    const defaultAddr = savedAddresses.find((a) => a.isDefaultShipping) ?? savedAddresses[0];
+    const defaultAddress = resolveDefaultAddress(savedAddresses);
     checkoutForm.setValue("email", customer.email);
 
-    if (defaultAddr) {
-      setSelectedAddressId(defaultAddr.id);
-      checkoutForm.setValue("address1", defaultAddr.address1);
-      checkoutForm.setValue("city", defaultAddr.city);
-      checkoutForm.setValue("countryCode", defaultAddr.countryCode);
+    if (defaultAddress) {
+      setSelectedAddressId(defaultAddress.id);
+      checkoutForm.setValue("address1", defaultAddress.address1);
+      checkoutForm.setValue("city", defaultAddress.city);
+      checkoutForm.setValue("countryCode", defaultAddress.countryCode);
     }
 
     setCustomerHydrated(true);
@@ -116,10 +114,7 @@ export function CheckoutView() {
     }
 
     const existingName = cart?.shippingMethods[0]?.name;
-    const matched =
-      shippingOptions.find((o) => o.id === selectedOptionId) ??
-      (existingName ? shippingOptions.find((o) => o.name === existingName) : undefined) ??
-      shippingOptions[0];
+    const matched = resolveInitialShippingOption(shippingOptions, selectedOptionId, existingName);
 
     if (matched && matched.id !== selectedOptionId) {
       setSelectedOptionId(matched.id);
@@ -131,167 +126,58 @@ export function CheckoutView() {
   }, [cart?.shippingMethods, selectedOptionId, selectShipping, shippingOptions]);
 
   const activeShippingOption: StoreShippingOptionDTO | null =
-    shippingOptions.find((o) => o.id === selectedOptionId) ?? shippingOptions[0] ?? null;
+    shippingOptions.find((option) => option.id === selectedOptionId) ?? shippingOptions[0] ?? null;
 
-  const handleApplySavedAddress = (addr: CustomerAddressDTO) => {
-    setSelectedAddressId(addr.id);
+  const handleApplySavedAddress = (address: CustomerAddressDTO) => {
+    setSelectedAddressId(address.id);
 
     if (customer?.email) {
       checkoutForm.setValue("email", customer.email);
     }
 
-    checkoutForm.setValue("address1", addr.address1, { shouldValidate: true });
-    checkoutForm.setValue("city", addr.city, { shouldValidate: true });
-    checkoutForm.setValue("countryCode", addr.countryCode, { shouldValidate: true });
+    checkoutForm.setValue("address1", address.address1, { shouldValidate: true });
+    checkoutForm.setValue("city", address.city, { shouldValidate: true });
+    checkoutForm.setValue("countryCode", address.countryCode, { shouldValidate: true });
   };
 
-  const handleSelectShipping = (opt: StoreShippingOptionDTO) => {
-    setSelectedOptionId(opt.id);
-    selectShippingMutation.mutate(opt);
+  const handleSelectShipping = (option: StoreShippingOptionDTO) => {
+    setSelectedOptionId(option.id);
+    selectShippingMutation.mutate(option);
   };
 
-  const handleApplyPromo = async (vals: PromoCodeFormValues) => {
+  const handleApplyPromo = async (values: PromoCodeFormValues) => {
     try {
-      await applyPromo(vals.code);
+      await applyPromo(values.code);
       promoForm.reset({ code: "" });
     } catch {
       // Handled by cart mutation onError toast
     }
   };
 
-  const renderShippingOptions = () => {
-    if (shippingOptionsQuery.isLoading) {
-      return (
-        <div className="space-y-2">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-        </div>
-      );
-    }
+  const handlePlaceOrder = (values: CheckoutFormValues) => {
+    const matchedAddress = savedAddresses.find((address) => address.id === selectedAddressId);
+    const stillMatchesSaved =
+      matchedAddress !== undefined &&
+      matchedAddress.address1 === values.address1 &&
+      matchedAddress.city === values.city &&
+      matchedAddress.countryCode === values.countryCode;
 
-    if (shippingOptionsQuery.isError) {
-      return (
-        <QueryErrorState
-          compact
-          title="Unable to load shipping options"
-          error={shippingOptionsQuery.error}
-          onRetry={() => void shippingOptionsQuery.refetch()}
-        />
-      );
-    }
-
-    if (shippingOptions.length === 0) {
-      return (
-        <div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3.5 text-xs">
-          <Truck className="mt-0.5 h-4 w-4 shrink-0 text-neutral-600" />
-          <div>
-            <p className="font-medium text-neutral-950">Standard delivery</p>
-            <p className="mt-0.5 text-neutral-500">Flat-rate shipping applied automatically</p>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="space-y-2.5">
-        {shippingOptions.map((opt) => {
-          const selected = activeShippingOption?.id === opt.id;
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={selected}
-              disabled={selectShippingMutation.isPending}
-              onClick={() => handleSelectShipping(opt)}
-              className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition ${
-                selected
-                  ? "border-neutral-950 bg-neutral-50"
-                  : "border-neutral-200 hover:border-neutral-400"
-              }`}
-            >
-              <div className="flex min-w-0 items-start gap-3">
-                <span
-                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                    selected
-                      ? "border-neutral-950 bg-neutral-950 text-white"
-                      : "border-neutral-300 bg-white"
-                  }`}
-                >
-                  {selected && <Check className="h-2.5 w-2.5" />}
-                </span>
-                <div className="min-w-0 text-xs">
-                  <TruncatedText className="font-semibold text-neutral-950">
-                    {opt.name}
-                  </TruncatedText>
-                  <p className="mt-0.5 text-neutral-500">
-                    {opt.estimatedDays
-                      ? `Estimated ${opt.estimatedDays} business day(s)`
-                      : `Via ${opt.providerId}`}
-                  </p>
-                </div>
-              </div>
-              <span className="shrink-0 text-xs font-semibold tabular-nums text-neutral-950">
-                {opt.amount === 0 ? "Free" : formatStorePrice(opt.amount, opt.currencyCode)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
-
-  const renderPaymentProviders = () => {
-    if (paymentProvidersQuery.isError) {
-      return (
-        <QueryErrorState
-          compact
-          title="Unable to load payment methods"
-          error={paymentProvidersQuery.error}
-          onRetry={() => void paymentProvidersQuery.refetch()}
-        />
-      );
-    }
-
-    if (paymentProviders.length > 1) {
-      return paymentProviders.map((provider) => {
-        const selected = provider.id === activePaymentProviderId;
-        return (
-          <button
-            key={provider.id}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => setSelectedPaymentProviderId(provider.id)}
-            className={`flex w-full items-start gap-3 rounded-xl p-3.5 text-left transition ${
-              selected
-                ? "bg-neutral-950/5 ring-1 ring-neutral-950"
-                : "bg-neutral-50 hover:bg-neutral-100"
-            }`}
-          >
-            <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-neutral-700" />
-            <div className="text-xs">
-              <p className="font-medium text-neutral-950">{provider.displayName}</p>
-              <p className="mt-0.5 text-neutral-500">
-                {provider.id === "manual"
-                  ? "Authorized immediately, captured on fulfillment"
-                  : `Handled by ${provider.id} payment provider`}
-              </p>
-            </div>
-          </button>
-        );
-      });
-    }
-
-    return (
-      <div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3.5">
-        <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-neutral-600" />
-        <div className="text-xs">
-          <p className="font-medium text-neutral-950">
-            {paymentProviders[0]?.displayName ?? "Manual / Cash on delivery"}
-          </p>
-          <p className="mt-0.5 text-neutral-500">Authorized immediately, captured on fulfillment</p>
-        </div>
-      </div>
-    );
+    placeOrderMutation.mutate({
+      values,
+      customerId: customer?.id ?? null,
+      shippingAddressExtras: stillMatchesSaved
+        ? {
+            firstName: matchedAddress.firstName,
+            lastName: matchedAddress.lastName,
+            address2: matchedAddress.address2,
+            province: matchedAddress.province,
+            postalCode: matchedAddress.postalCode,
+            phone: matchedAddress.phone,
+          }
+        : undefined,
+      shippingOption: activeShippingOption,
+      paymentProviderId: activePaymentProviderId,
+    });
   };
 
   if (isLoading) {
@@ -358,31 +244,7 @@ export function CheckoutView() {
 
       <div className="mt-6 grid items-start gap-6 sm:mt-8 lg:grid-cols-12 lg:gap-10">
         <form
-          onSubmit={checkoutForm.handleSubmit((values) => {
-            const matchedAddress = savedAddresses.find((a) => a.id === selectedAddressId);
-            const stillMatchesSaved =
-              matchedAddress !== undefined &&
-              matchedAddress.address1 === values.address1 &&
-              matchedAddress.city === values.city &&
-              matchedAddress.countryCode === values.countryCode;
-
-            placeOrderMutation.mutate({
-              values,
-              customerId: customer?.id ?? null,
-              shippingAddressExtras: stillMatchesSaved
-                ? {
-                    firstName: matchedAddress.firstName,
-                    lastName: matchedAddress.lastName,
-                    address2: matchedAddress.address2,
-                    province: matchedAddress.province,
-                    postalCode: matchedAddress.postalCode,
-                    phone: matchedAddress.phone,
-                  }
-                : undefined,
-              shippingOption: activeShippingOption,
-              paymentProviderId: activePaymentProviderId,
-            });
-          })}
+          onSubmit={checkoutForm.handleSubmit(handlePlaceOrder)}
           className="space-y-6 lg:col-span-7"
           noValidate
         >
@@ -446,9 +308,27 @@ export function CheckoutView() {
               <h2 className="text-base font-semibold text-neutral-950">Shipping method</h2>
             </div>
 
-            {renderShippingOptions()}
+            <ShippingOptionsSection
+              isLoading={shippingOptionsQuery.isLoading}
+              isError={shippingOptionsQuery.isError}
+              isSelecting={selectShippingMutation.isPending}
+              activeOptionId={activeShippingOption?.id}
+              options={shippingOptions}
+              error={shippingOptionsQuery.error}
+              onRetry={() => void shippingOptionsQuery.refetch()}
+              onSelect={handleSelectShipping}
+            />
 
-            <div className="space-y-2">{renderPaymentProviders()}</div>
+            <div className="space-y-2">
+              <PaymentProvidersSection
+                isError={paymentProvidersQuery.isError}
+                activeProviderId={activePaymentProviderId}
+                providers={paymentProviders}
+                error={paymentProvidersQuery.error}
+                onRetry={() => void paymentProvidersQuery.refetch()}
+                onSelect={setSelectedPaymentProviderId}
+              />
+            </div>
 
             <Button
               type="submit"

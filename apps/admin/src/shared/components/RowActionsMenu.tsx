@@ -16,7 +16,7 @@ export interface RowActionItem {
   onSelect: () => void;
 }
 
-export interface RowActionsMenuProps {
+interface RowActionsMenuProps {
   ariaLabel?: string;
   groups: RowActionItem[][];
 }

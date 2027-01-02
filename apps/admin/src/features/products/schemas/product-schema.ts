@@ -42,6 +42,7 @@ export const createProductFormSchema = z.object({
   thumbnail: optionalThumbnailUrl,
   status: z.enum(["published", "draft"]),
   collectionId: z.string().optional(),
+  categoryIds: z.array(z.string()),
   salesChannelIds: z.array(z.string()),
   variantTitle: z.string().trim().min(1, "Variant title is required"),
   sku: z.string().trim().optional(),
@@ -54,6 +55,8 @@ export const editProductFormSchema = z.object({
   description: z.string().trim().optional(),
   thumbnail: optionalThumbnailUrl,
   status: z.enum(["draft", "proposed", "published", "rejected"]),
+  collectionId: z.string().optional(),
+  categoryIds: z.array(z.string()),
 });
 
 export const addVariantFormSchema = z.object({

@@ -25,6 +25,7 @@ import {
   useWebhookMutations,
   useWebhooksList,
 } from "../hooks/useSettings";
+import { buildCreateWebhookPayload } from "../lib/settings-mappers";
 import { type CreateWebhookFormValues, createWebhookFormSchema } from "../schemas/settings-schema";
 
 type WebhookOverlay = { type: "create" } | { type: "secret"; webhook: WebhookEndpointDTO };
@@ -141,12 +142,7 @@ export function WebhooksSettingsPage() {
   const selectedEvents = form.watch("events");
 
   const handleCreate = async (values: CreateWebhookFormValues) => {
-    const result = await createMutation.mutateAsync({
-      url: values.url,
-      description: values.description || null,
-      events: values.events,
-      isActive: true,
-    });
+    const result = await createMutation.mutateAsync(buildCreateWebhookPayload(values));
     overlay.open({ type: "secret", webhook: result.webhook });
   };
 

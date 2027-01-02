@@ -1,6 +1,6 @@
 import { IconFileText as FileText, IconCircleX as XCircle } from "@tabler/icons-react";
 import { useCanPermission } from "@/shared/rbac";
-import type { FulfillmentDTO, OrderDTO, OrderReturnDTO } from "@zay/types";
+import type { FulfillmentDTO, OrderReturnDTO } from "@zay/types";
 import { Button, Card, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { useMemo } from "react";
@@ -30,6 +30,7 @@ import {
   useRefundReasons,
   useReturnReasons,
 } from "../hooks/useOrders";
+import { computeOrderTotals, isOrderCancelable } from "../lib/order-mappers";
 
 type OrderOverlay =
   | { kind: "invoice" }
@@ -38,28 +39,6 @@ type OrderOverlay =
   | { kind: "return" }
   | { kind: "receive-return"; orderReturn: OrderReturnDTO }
   | { kind: "ship"; fulfillment: FulfillmentDTO };
-
-const NON_CANCELABLE_ORDER_STATUSES = new Set(["canceled", "completed", "archived"]);
-
-const NON_CANCELABLE_PAYMENT_STATUSES = new Set(["captured", "partially_refunded", "refunded"]);
-
-const CANCELABLE_FULFILLMENT_STATUSES = new Set(["not_fulfilled", "canceled"]);
-
-function isOrderCancelable(order: OrderDTO): boolean {
-  if (NON_CANCELABLE_ORDER_STATUSES.has(order.status)) {
-    return false;
-  }
-
-  if (NON_CANCELABLE_PAYMENT_STATUSES.has(order.paymentStatus)) {
-    return false;
-  }
-
-  if (!CANCELABLE_FULFILLMENT_STATUSES.has(order.fulfillmentStatus)) {
-    return false;
-  }
-
-  return (order.fulfillments ?? []).every((ful) => ful.status === "canceled");
-}
 
 function OrderSummaryCard({
   refundedTotal,
@@ -181,22 +160,6 @@ function OrderShippingAddressCard({
       )}
     </Card>
   );
-}
-
-function computeOrderTotals(order: {
-  total: number;
-  paymentCollections?: Array<{ capturedAmount: number; refundedAmount: number }>;
-}) {
-  const paymentCollections = order.paymentCollections ?? [];
-  const capturedTotal = paymentCollections.reduce((sum, col) => sum + col.capturedAmount, 0);
-  const refundedTotal = paymentCollections.reduce((sum, col) => sum + col.refundedAmount, 0);
-
-  return {
-    capturedTotal,
-    refundedTotal,
-    remainingRefundable: Math.max(0, capturedTotal - refundedTotal),
-    netTotal: Math.max(0, order.total - refundedTotal),
-  };
 }
 
 function resolveOrderOverlayState(activeOverlay: OrderOverlay | null | undefined) {

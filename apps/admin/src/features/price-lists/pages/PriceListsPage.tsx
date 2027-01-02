@@ -24,6 +24,7 @@ import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import { useCreatePriceList, usePriceLists } from "../hooks/usePriceLists";
+import { buildCreatePriceListPayload } from "../lib/price-list-mappers";
 import {
   type CreatePriceListFormValues,
   createPriceListFormSchema,
@@ -161,15 +162,8 @@ export function PriceListsPage() {
     createDrawer.open();
   };
 
-  const handleCreate = async (vals: CreatePriceListFormValues) => {
-    const result = await createMutation.mutateAsync({
-      title: vals.title,
-      description: vals.description || null,
-      type: vals.type,
-      status: vals.status,
-      startsAt: vals.startsAt ? new Date(vals.startsAt).toISOString() : null,
-      endsAt: vals.endsAt ? new Date(vals.endsAt).toISOString() : null,
-    });
+  const handleCreate = async (values: CreatePriceListFormValues) => {
+    const result = await createMutation.mutateAsync(buildCreatePriceListPayload(values));
     createDrawer.close();
     navigate(ROUTES.priceListDetail(result.price_list.id));
   };

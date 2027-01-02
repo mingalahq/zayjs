@@ -63,6 +63,7 @@ export const productsApi = {
     thumbnail: string | null;
     status: "draft" | "published";
     collectionId: string | null;
+    categoryIds?: string[];
     salesChannelIds: string[];
     autoCreateInventory?: boolean;
     variants: Array<{
@@ -82,6 +83,8 @@ export const productsApi = {
       description?: string | null;
       thumbnail?: string | null;
       status?: ProductStatus;
+      collectionId?: string | null;
+      categoryIds?: string[];
     },
   ) {
     return adminSdk.admin.products.update(id, payload);

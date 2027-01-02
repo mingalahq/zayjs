@@ -14,6 +14,7 @@ import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime, formatPersonName } from "@/shared/lib/format";
 import { useCreateCustomer, useCustomersList } from "../hooks/useCustomers";
+import { buildCreateCustomerPayload } from "../lib/customer-mappers";
 import {
   type CreateCustomerFormValues,
   createCustomerFormSchema,
@@ -164,14 +165,8 @@ export function CustomersPage() {
     createDrawer.open();
   };
 
-  const handleCreate = async (vals: CreateCustomerFormValues) => {
-    const result = await createMutation.mutateAsync({
-      email: vals.email,
-      firstName: vals.firstName || null,
-      lastName: vals.lastName || null,
-      phone: vals.phone || null,
-      companyName: vals.companyName || null,
-    });
+  const handleCreate = async (values: CreateCustomerFormValues) => {
+    const result = await createMutation.mutateAsync(buildCreateCustomerPayload(values));
     createDrawer.close();
     navigate(ROUTES.customerDetail(result.customer.id));
   };

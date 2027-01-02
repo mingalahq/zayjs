@@ -23,6 +23,11 @@ import {
 } from "../hooks/useOperations";
 import { useStockLocationsList } from "../hooks/useSettings";
 import {
+  buildFulfillmentSetPayload,
+  buildServiceZonePayload,
+  buildShippingOptionPayload,
+} from "../lib/settings-mappers";
+import {
   type FulfillmentSetFormValues,
   fulfillmentSetFormSchema,
   type ServiceZoneFormValues,
@@ -94,52 +99,36 @@ export function ShippingSettingsPage() {
     profileForm.reset({ name: "", type: "custom" });
   };
 
-  const handleCreateSet = async (vals: FulfillmentSetFormValues) => {
-    await createSetMutation.mutateAsync({
-      name: vals.name,
-      type: vals.type,
-      stockLocationId: vals.stockLocationId || undefined,
-    });
+  const handleCreateSet = async (values: FulfillmentSetFormValues) => {
+    await createSetMutation.mutateAsync(buildFulfillmentSetPayload(values));
     overlay.close();
     fulfillmentSetForm.reset({ name: "", type: "shipping", stockLocationId: "" });
   };
 
-  const handleCreateZone = async (vals: ServiceZoneFormValues) => {
+  const handleCreateZone = async (values: ServiceZoneFormValues) => {
     if (!zoneTarget) {
       return;
     }
 
-    const codes = vals.countryCodes
-      .map((s) => s.trim().toLowerCase())
-      .filter((s) => s.length === 2);
-
-    if (codes.length === 0) {
+    const payload = buildServiceZonePayload(values);
+    if (!payload) {
       return;
     }
 
     await createZoneMutation.mutateAsync({
       fulfillmentSetId: zoneTarget.id,
-      payload: {
-        name: vals.name,
-        geoZones: codes.map((countryCode) => ({ type: "country", countryCode })),
-      },
+      payload,
     });
     overlay.close();
     zoneForm.reset({ name: "", countryCodes: ["mm", "us"] });
   };
 
-  const handleCreateOption = async (vals: ShippingOptionFormValues) => {
+  const handleCreateOption = async (values: ShippingOptionFormValues) => {
     if (!optionTarget) {
       return;
     }
 
-    await createOptionMutation.mutateAsync({
-      serviceZoneId: optionTarget.id,
-      name: vals.name,
-      amount: vals.amount,
-      currencyCode: vals.currencyCode.toLowerCase(),
-      shippingProfileId: vals.shippingProfileId || null,
-    });
+    await createOptionMutation.mutateAsync(buildShippingOptionPayload(optionTarget.id, values));
     overlay.close();
     optionForm.reset({
       name: "Standard Delivery",

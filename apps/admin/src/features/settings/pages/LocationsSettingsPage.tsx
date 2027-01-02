@@ -21,6 +21,7 @@ import {
   useStockLocationMutations,
   useStockLocationsList,
 } from "../hooks/useSettings";
+import { buildStockLocationPayload } from "../lib/settings-mappers";
 import { type StockLocationFormValues, stockLocationFormSchema } from "../schemas/settings-schema";
 
 type StockLocationWithChannels = StockLocationDTO & { salesChannelIds?: string[] };
@@ -65,18 +66,8 @@ export function LocationsSettingsPage() {
     overlay.open({ type: "create" });
   };
 
-  const handleCreate = async (vals: StockLocationFormValues) => {
-    await createMutation.mutateAsync({
-      name: vals.name,
-      address:
-        vals.address1 && vals.city
-          ? {
-              address1: vals.address1,
-              city: vals.city,
-              countryCode: vals.countryCode.toLowerCase() || DEFAULT_COUNTRY_CODE,
-            }
-          : null,
-    });
+  const handleCreate = async (values: StockLocationFormValues) => {
+    await createMutation.mutateAsync(buildStockLocationPayload(values));
     overlay.close();
   };
 

@@ -1,10 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { ProductDTO, ProductStatus, ProductVariantDTO } from "@zay/types";
+import type { ProductDTO, ProductVariantDTO } from "@zay/types";
 import { Button, Drawer, Field, Input, Select, Textarea } from "@zay/ui";
 import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { extractVariantPrices } from "../api/products-api";
 import { buildPricesPayload, useActiveCurrencies } from "../hooks/useActiveCurrencies";
+import { useProductFormOptions } from "../hooks/useProducts";
+import {
+  buildCollectionOptions,
+  buildEditProductPayload,
+  type EditProductPayload,
+  extractPriceFieldErrors,
+} from "../lib/product-mappers";
 import {
   type AddVariantFormValues,
   addVariantFormSchema,
@@ -13,6 +20,7 @@ import {
   type VariantPricesFormValues,
   variantPricesFormSchema,
 } from "../schemas/product-schema";
+import { CheckboxOptionList, type ChecklistOption } from "./CheckboxOptionList";
 import { CurrencyPriceFields } from "./CurrencyPriceFields";
 import { ProductThumbnailField } from "./ProductThumbnailField";
 
@@ -28,13 +36,7 @@ interface EditProductDrawerProps {
   isPending: boolean;
   product: ProductDTO;
   onClose: () => void;
-  onSave: (payload: {
-    title: string;
-    subtitle: string | null;
-    description: string | null;
-    thumbnail: string | null;
-    status: ProductStatus;
-  }) => Promise<void>;
+  onSave: (payload: EditProductPayload) => Promise<void>;
 }
 
 export function EditProductDrawer(props: EditProductDrawerProps) {
@@ -52,10 +54,18 @@ function EditProductDrawerContent({
   onClose,
   onSave,
 }: EditProductDrawerProps) {
+  const { collectionsQuery, categoriesQuery } = useProductFormOptions(open);
+  const collectionOptions = buildCollectionOptions(collectionsQuery.data?.collections ?? []);
+  const categoryOptions: ChecklistOption[] = (categoriesQuery.data?.product_categories ?? []).map(
+    (category) => ({ id: category.id, label: category.name }),
+  );
+
   const {
     register,
     control,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<EditProductFormValues>({
     resolver: zodResolver(editProductFormSchema),
@@ -65,17 +75,13 @@ function EditProductDrawerContent({
       description: product.description ?? "",
       thumbnail: product.thumbnail ?? "",
       status: product.status,
+      collectionId: product.collectionId ?? "",
+      categoryIds: product.categoryIds ?? [],
     },
   });
 
   const handleSave = async (values: EditProductFormValues) => {
-    await onSave({
-      title: values.title,
-      subtitle: values.subtitle || null,
-      description: values.description || null,
-      thumbnail: values.thumbnail || null,
-      status: values.status,
-    });
+    await onSave(buildEditProductPayload(values));
     onClose();
   };
 
@@ -118,6 +124,27 @@ function EditProductDrawerContent({
                 options={PRODUCT_STATUS_OPTIONS}
               />
             )}
+          />
+        </Field>
+        <Field label="Collection">
+          <Controller
+            control={control}
+            name="collectionId"
+            render={({ field }) => (
+              <Select
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                options={collectionOptions}
+              />
+            )}
+          />
+        </Field>
+        <Field label="Categories">
+          <CheckboxOptionList
+            emptyMessage="No categories created yet."
+            options={categoryOptions}
+            selectedIds={watch("categoryIds")}
+            onChange={(nextIds) => setValue("categoryIds", nextIds)}
           />
         </Field>
         <Field label="Description" htmlFor="edit-product-description">
@@ -213,9 +240,7 @@ function AddVariantDrawerContent({ open, isPending, onClose, onCreate }: AddVari
         <CurrencyPriceFields
           currencies={currencies}
           values={watch("prices")}
-          errors={Object.fromEntries(
-            Object.entries(errors.prices ?? {}).map(([code, err]) => [code, err?.message]),
-          )}
+          errors={extractPriceFieldErrors(errors.prices)}
           onChange={(code, nextValue) =>
             setValue(`prices.${code}`, nextValue, { shouldDirty: true, shouldValidate: true })
           }
@@ -308,9 +333,7 @@ function VariantPricesDrawerContent({
         <CurrencyPriceFields
           currencies={currencies}
           values={watch("prices")}
-          errors={Object.fromEntries(
-            Object.entries(errors.prices ?? {}).map(([code, err]) => [code, err?.message]),
-          )}
+          errors={extractPriceFieldErrors(errors.prices)}
           onChange={(code, nextValue) =>
             setValue(`prices.${code}`, nextValue, { shouldDirty: true, shouldValidate: true })
           }

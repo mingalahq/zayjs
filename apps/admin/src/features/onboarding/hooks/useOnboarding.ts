@@ -26,7 +26,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { getErrorMessage } from "@/shared/lib/format";
 
-interface OnboardingFormValues {
+export interface OnboardingFormValues {
   storeName: string;
   defaultCurrency: string;
   regionName: string;

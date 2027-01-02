@@ -26,13 +26,19 @@ export function useProductFormOptions(enabled: boolean) {
     enabled,
   });
 
+  const categoriesQuery = useQuery({
+    queryKey: queryKeys.categories.list({ limit: 100 }),
+    queryFn: () => productsApi.listCategories({ limit: 100 }),
+    enabled,
+  });
+
   const channelsQuery = useQuery({
     queryKey: queryKeys.settings.salesChannels(),
     queryFn: productsApi.listSalesChannels,
     enabled,
   });
 
-  return { collectionsQuery, channelsQuery };
+  return { collectionsQuery, categoriesQuery, channelsQuery };
 }
 
 export function useCreateProduct() {

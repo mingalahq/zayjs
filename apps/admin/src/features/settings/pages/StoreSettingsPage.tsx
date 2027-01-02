@@ -15,6 +15,7 @@ import {
   useStoreSettings,
   useUpdateStoreSettings,
 } from "../hooks/useSettings";
+import { buildOptionalSelectOptions, buildStoreSettingsPayload } from "../lib/settings-mappers";
 import { type StoreFormValues, storeFormSchema } from "../schemas/settings-schema";
 
 export function StoreSettingsPage() {
@@ -50,44 +51,13 @@ export function StoreSettingsPage() {
     resetOptions: { keepDirtyValues: true },
   });
 
-  const handleSubmit = (vals: StoreFormValues) => {
-    const defaultCode = vals.defaultCurrencyCode.toLowerCase();
-    const supported = Array.from(
-      new Set([defaultCode, ...vals.supportedCurrencyCodes.map((c) => c.toLowerCase())]),
-    );
-    saveMutation.mutate({
-      name: vals.name,
-      defaultCurrencyCode: defaultCode,
-      supportedCurrencyCodes: supported,
-      defaultRegionId: vals.defaultRegionId || null,
-      defaultSalesChannelId: vals.defaultSalesChannelId || null,
-      defaultLocationId: vals.defaultLocationId || null,
-    });
+  const handleSubmit = (values: StoreFormValues) => {
+    saveMutation.mutate(buildStoreSettingsPayload(values));
   };
 
-  const regionOptions = [
-    { value: "", label: "None" },
-    ...(regionsQuery.data?.regions ?? []).map((r) => ({
-      value: r.id,
-      label: `${r.name}`,
-    })),
-  ];
-
-  const channelOptions = [
-    { value: "", label: "None" },
-    ...(channelsQuery.data?.sales_channels ?? []).map((sc) => ({
-      value: sc.id,
-      label: sc.name,
-    })),
-  ];
-
-  const locationOptions = [
-    { value: "", label: "None" },
-    ...(locationsQuery.data?.stock_locations ?? []).map((loc) => ({
-      value: loc.id,
-      label: loc.name,
-    })),
-  ];
+  const regionOptions = buildOptionalSelectOptions(regionsQuery.data?.regions ?? []);
+  const channelOptions = buildOptionalSelectOptions(channelsQuery.data?.sales_channels ?? []);
+  const locationOptions = buildOptionalSelectOptions(locationsQuery.data?.stock_locations ?? []);
 
   return (
     <div className="space-y-6">

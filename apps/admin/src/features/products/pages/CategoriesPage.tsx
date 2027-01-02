@@ -12,6 +12,7 @@ import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useCategoriesList, useCategoryMutations } from "../hooks/useProducts";
+import { buildCategoryPayload } from "../lib/product-mappers";
 import { type CategoryFormValues, categoryFormSchema } from "../schemas/product-schema";
 
 type CategoryOverlay = { type: "create" } | { type: "edit"; category: ProductCategoryDTO };
@@ -66,14 +67,7 @@ export function CategoriesPage() {
   );
 
   const handleSave = async (values: CategoryFormValues) => {
-    await saveMutation.mutateAsync({
-      id: editing?.id,
-      name: values.name,
-      handle: values.handle ? values.handle.toLowerCase() : undefined,
-      parentCategoryId: values.parentCategoryId || null,
-      isActive: values.isActive,
-      isInternal: values.isInternal,
-    });
+    await saveMutation.mutateAsync(buildCategoryPayload(values, editing?.id));
     overlay.close();
   };
 

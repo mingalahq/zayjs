@@ -15,6 +15,7 @@ import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
+import { buildCreateCampaignPayload } from "../lib/settings-mappers";
 import { type CampaignFormValues, campaignFormSchema } from "../schemas/settings-schema";
 
 export function CampaignsPage() {
@@ -58,14 +59,8 @@ export function CampaignsPage() {
     },
   });
 
-  const handleCreate = async (vals: CampaignFormValues) => {
-    await createMutation.mutateAsync({
-      name: vals.name,
-      campaignIdentifier: vals.campaignIdentifier,
-      description: vals.description || null,
-      budgetType: vals.budgetType,
-      budgetLimit: vals.budgetLimit ?? null,
-    });
+  const handleCreate = async (values: CampaignFormValues) => {
+    await createMutation.mutateAsync(buildCreateCampaignPayload(values));
     createDrawer.close();
     form.reset();
   };

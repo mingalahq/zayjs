@@ -17,6 +17,7 @@ import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { TaxDrawers } from "../components/TaxDrawers";
 import { useTaxMutations, useTaxRegions } from "../hooks/useOperations";
+import { buildTaxRatePayload, buildTaxRegionPayload } from "../lib/settings-mappers";
 import {
   type TaxRateFormValues,
   type TaxRegionFormValues,
@@ -80,39 +81,19 @@ export function TaxSettingsPage() {
     ? (query.data?.tax_regions.find((r) => r.id === ratesTarget.id) ?? ratesTarget)
     : null;
 
-  const handleCreateRegion = async (vals: TaxRegionFormValues) => {
-    await createRegionMutation.mutateAsync({
-      countryCode: vals.countryCode.toLowerCase(),
-      provinceCode: vals.provinceCode?.trim() || null,
-      defaultRate: vals.defaultRate,
-      isTaxInclusive: vals.isTaxInclusive,
-    });
+  const handleCreateRegion = async (values: TaxRegionFormValues) => {
+    await createRegionMutation.mutateAsync(buildTaxRegionPayload(values));
     overlay.close();
   };
 
-  const handleCreateRate = async (vals: TaxRateFormValues) => {
+  const handleCreateRate = async (values: TaxRateFormValues) => {
     if (!activeRegion) {
       return;
     }
 
-    const rules =
-      vals.ruleReference !== "none" && vals.ruleReferenceId?.trim()
-        ? [
-            {
-              reference: vals.ruleReference,
-              referenceId: vals.ruleReferenceId.trim(),
-            },
-          ]
-        : [];
     await createRateMutation.mutateAsync({
       regionId: activeRegion.id,
-      payload: {
-        name: vals.name,
-        code: vals.code || null,
-        rate: vals.rate,
-        isDefault: vals.isDefault,
-        rules,
-      },
+      payload: buildTaxRatePayload(values),
     });
     rateForm.reset({
       name: "",

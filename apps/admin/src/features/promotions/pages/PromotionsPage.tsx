@@ -19,11 +19,15 @@ import { RowActionsMenu } from "@/shared/components/RowActionsMenu";
 import type { DataTableFilterDefinition } from "@/shared/components/DataTableFilters";
 import { CREATED_DATE_FILTER_KEYS } from "@/shared/constants/filters";
 import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
+import { useCampaigns } from "@/features/settings/hooks/useCatalogAndOperations";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
-import { formatMinorAmount } from "@/shared/lib/format";
-import { useCampaigns } from "@/features/settings/hooks/useCatalogAndOperations";
 import { usePromotionMutations, usePromotionsList } from "../hooks/usePromotions";
+import {
+  buildCampaignOptions,
+  buildPromotionPayload,
+  formatPromotionDiscount,
+} from "../lib/promotion-mappers";
 import { type PromotionFormValues, promotionFormSchema } from "../schemas/promotion-schema";
 
 type PromotionOverlay = { type: "create" } | { type: "edit"; promotion: PromotionDTO };
@@ -93,20 +97,11 @@ export function PromotionsPage() {
   const campaigns = campaignsQuery.data?.campaigns ?? [];
 
   const campaignNameById = useMemo(
-    () => new Map(campaigns.map((c) => [c.id, c.name])),
+    () => new Map(campaigns.map((campaign) => [campaign.id, campaign.name])),
     [campaigns],
   );
 
-  const campaignOptions = useMemo(
-    () => [
-      { value: "", label: "None" },
-      ...campaigns.map((c) => ({
-        value: c.id,
-        label: `${c.name} (${c.budgetUsed} / ${c.budgetLimit ?? "∞"} ${c.budgetType})`,
-      })),
-    ],
-    [campaigns],
-  );
+  const campaignOptions = useMemo(() => buildCampaignOptions(campaigns), [campaigns]);
 
   const form = useForm<PromotionFormValues>({
     resolver: zodResolver(promotionFormSchema),
@@ -137,21 +132,10 @@ export function PromotionsPage() {
 
   const rows = data?.promotions ?? [];
 
-  const handleSubmit = async (vals: PromotionFormValues) => {
+  const handleSubmit = async (values: PromotionFormValues) => {
     await saveMutation.mutateAsync({
       id: editing?.id,
-      payload: {
-        code: vals.code,
-        valueType: vals.valueType,
-        value: vals.value,
-        currencyCode:
-          vals.valueType === "fixed"
-            ? vals.currencyCode.toLowerCase() || ADMIN_DEFAULTS.currencyCode
-            : null,
-        status: vals.status,
-        campaignId: vals.campaignId || null,
-        usageLimit: null,
-      },
+      payload: buildPromotionPayload(values),
     });
     overlay.close();
   };
@@ -175,11 +159,9 @@ export function PromotionsPage() {
         key: "discount",
         header: "Discount",
         sortable: true,
-        render: (p) => (
+        render: (promotion) => (
           <span className="text-xs font-medium tabular-nums text-slate-700">
-            {p.valueType === "percentage"
-              ? `${p.value}% OFF`
-              : `${formatMinorAmount(p.value, p.currencyCode ?? ADMIN_DEFAULTS.currencyCode)} OFF`}
+            {formatPromotionDiscount(promotion)}
           </span>
         ),
       },

@@ -29,6 +29,7 @@ import { useListParams } from "@/shared/hooks/useListParams";
 import { formatDateTime } from "@/shared/lib/format";
 import type { ApiKeyWithChannelsDTO } from "../api/settings-api";
 import { useApiKeyMutations, useApiKeysList, useSalesChannelsList } from "../hooks/useSettings";
+import { computeChannelSyncDiff } from "../lib/settings-mappers";
 import { type ApiKeyFormValues, apiKeyFormSchema } from "../schemas/settings-schema";
 
 type ApiKeyOverlay =
@@ -88,15 +89,15 @@ export function ApiKeysSettingsPage() {
     [channelForm, overlay.open],
   );
 
-  const handleSaveKeyChannels = async (vals: { channelIds: string[] }) => {
+  const handleSaveKeyChannels = async (values: { channelIds: string[] }) => {
     if (!channelTarget) {
       return;
     }
 
-    const prev = new Set(channelTarget.salesChannelIds ?? []);
-    const next = new Set(vals.channelIds);
-    const add = vals.channelIds.filter((id) => !prev.has(id));
-    const remove = Array.from(prev).filter((id) => !next.has(id));
+    const { add, remove } = computeChannelSyncDiff(
+      channelTarget.salesChannelIds ?? [],
+      values.channelIds,
+    );
     await syncChannelsMutation.mutateAsync({ id: channelTarget.id, add, remove });
     overlay.close();
   };

@@ -47,49 +47,57 @@ export function ProductThumbnailField({
     }
   };
 
-  const trimmed = value.trim();
+  const trimmedValue = value.trim();
+
+  const renderPreview = () => {
+    if (!trimmedValue) {
+      return (
+        <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400">
+          <span className="inline-flex items-center gap-1.5">
+            <ImageIcon className="h-4 w-4" />
+            No image selected
+          </span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+        {failedSrc !== trimmedValue ? (
+          <img
+            src={trimmedValue}
+            alt="Product thumbnail preview"
+            onError={() => setFailedSrc(trimmedValue)}
+            className="h-36 w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-36 w-full flex-col items-center justify-center gap-1.5 text-xs text-slate-400">
+            <ImageIcon className="h-5 w-5" />
+            <span>Image could not be loaded</span>
+          </div>
+        )}
+        {!disabled && (
+          <div className="absolute top-2 right-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => onChange("")}
+              aria-label="Remove thumbnail image"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Remove
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <Field label="Thumbnail Image" error={error}>
       <div className="space-y-2.5">
-        {trimmed ? (
-          <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-            {failedSrc !== trimmed ? (
-              <img
-                src={trimmed}
-                alt="Product thumbnail preview"
-                onError={() => setFailedSrc(trimmed)}
-                className="h-36 w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-36 w-full flex-col items-center justify-center gap-1.5 text-xs text-slate-400">
-                <ImageIcon className="h-5 w-5" />
-                <span>Image could not be loaded</span>
-              </div>
-            )}
-            {!disabled && (
-              <div className="absolute top-2 right-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => onChange("")}
-                  aria-label="Remove thumbnail image"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Remove
-                </Button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-xs text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <ImageIcon className="h-4 w-4" />
-              No image selected
-            </span>
-          </div>
-        )}
+        {renderPreview()}
 
         <div className="flex items-center gap-3">
           <Input

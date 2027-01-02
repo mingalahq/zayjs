@@ -1,3 +1,5 @@
+export const ALL_OPTION_VALUE = "__all__";
+
 export const CREATED_DATE_FILTER_KEYS = [
   "created_preset",
   "created_after",

@@ -32,6 +32,10 @@ import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { formatMinorAmount } from "@/shared/lib/format";
 import { usePriceListDetail, usePriceListDetailActions } from "../hooks/usePriceLists";
 import {
+  buildAddPriceOverridePayload,
+  buildVariantPriceSetOptions,
+} from "../lib/price-list-mappers";
+import {
   type AddPriceOverrideFormValues,
   addPriceOverrideFormSchema,
 } from "../schemas/price-list-schema";
@@ -71,14 +75,8 @@ export function PriceListDetailPage() {
 
   const priceList = detailQuery.data?.price_list;
 
-  const handleAddPrice = async (vals: AddPriceOverrideFormValues) => {
-    await addPriceMutation.mutateAsync([
-      {
-        priceSetId: vals.priceSetId,
-        currencyCode: vals.currencyCode.toLowerCase(),
-        amount: vals.amount,
-      },
-    ]);
+  const handleAddPrice = async (values: AddPriceOverrideFormValues) => {
+    await addPriceMutation.mutateAsync(buildAddPriceOverridePayload(values));
     addPriceDrawer.close();
   };
 
@@ -110,12 +108,9 @@ export function PriceListDetailPage() {
     return <NotFoundState label="Price list not found." />;
   }
 
-  const variantOptions = (selectedProductQuery.data?.product.variants ?? [])
-    .map((v) => ({
-      value: typeof v.metadata?.priceSetId === "string" ? v.metadata.priceSetId : "",
-      label: `${v.title} (${v.sku ?? "No SKU"})`,
-    }))
-    .filter((opt) => opt.value !== "");
+  const variantOptions = buildVariantPriceSetOptions(
+    selectedProductQuery.data?.product.variants ?? [],
+  );
 
   return (
     <div className="space-y-6">

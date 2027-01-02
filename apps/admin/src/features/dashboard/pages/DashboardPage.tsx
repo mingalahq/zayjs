@@ -1,6 +1,5 @@
 import { IconArrowRight as ArrowRight } from "@tabler/icons-react";
 import { useCanPermission } from "@/shared/rbac";
-import type { OrderDTO } from "@zay/types";
 import { Card, PageHeader, Skeleton, StatusBadge } from "@zay/ui";
 import { formatOrderNumber } from "@zay/utils";
 import { Link } from "react-router-dom";
@@ -11,36 +10,7 @@ import { QueryErrorState } from "@/shared/components/QueryState";
 import { ROUTES } from "@/shared/constants/routes";
 import { formatDateTime, formatMinorAmount } from "@/shared/lib/format";
 import { useDashboardData } from "../hooks/useDashboard";
-
-function formatOrderTotalsByCurrency(orders: OrderDTO[], defaultCurrency: string): string {
-  if (orders.length === 0) {
-    return formatMinorAmount(0, defaultCurrency);
-  }
-
-  const totalsByCurrency = new Map<string, number>();
-
-  for (const order of orders) {
-    const code = order.currencyCode.toLowerCase();
-    totalsByCurrency.set(code, (totalsByCurrency.get(code) ?? 0) + order.total);
-  }
-
-  const normalizedDefault = defaultCurrency.toLowerCase();
-  const orderedCodes = Array.from(totalsByCurrency.keys()).sort((a, b) => {
-    if (a === normalizedDefault) {
-      return -1;
-    }
-
-    if (b === normalizedDefault) {
-      return 1;
-    }
-
-    return a.localeCompare(b);
-  });
-
-  return orderedCodes
-    .map((code) => formatMinorAmount(totalsByCurrency.get(code) ?? 0, code))
-    .join(" · ");
-}
+import { formatOrderTotalsByCurrency } from "../lib/dashboard-utils";
 
 function RecentOrdersBody({
   isLoading,

@@ -160,7 +160,7 @@ export class PostgresProductRepository implements ProductRepository {
 
     const productIds = rows.map((p) => p.id);
 
-    const [optRows, varRows] = await Promise.all([
+    const [optRows, varRows, categoryRows] = await Promise.all([
       this.db.select().from(productOptions).where(inArray(productOptions.productId, productIds)),
       this.db
         .select()
@@ -169,6 +169,10 @@ export class PostgresProductRepository implements ProductRepository {
           and(inArray(productVariants.productId, productIds), isNull(productVariants.deletedAt)),
         )
         .orderBy(asc(productVariants.variantRank)),
+      this.db
+        .select()
+        .from(productCategoryProducts)
+        .where(inArray(productCategoryProducts.productId, productIds)),
     ]);
 
     const optionsByProduct = new Map<string, ProductOptionDTO[]>();
@@ -187,6 +191,14 @@ export class PostgresProductRepository implements ProductRepository {
       variantsByProduct.set(v.productId, list);
     }
 
+    const categoryIdsByProduct = new Map<string, string[]>();
+
+    for (const row of categoryRows) {
+      const list = categoryIdsByProduct.get(row.productId) ?? [];
+      list.push(row.productCategoryId);
+      categoryIdsByProduct.set(row.productId, list);
+    }
+
     return rows.map((p) => ({
       id: p.id,
       title: p.title,
@@ -196,6 +208,7 @@ export class PostgresProductRepository implements ProductRepository {
       status: p.status as ProductStatus,
       thumbnail: p.thumbnail ?? null,
       collectionId: p.collectionId ?? null,
+      categoryIds: categoryIdsByProduct.get(p.id) ?? [],
       options: optionsByProduct.get(p.id) ?? [],
       variants: variantsByProduct.get(p.id) ?? [],
       metadata: p.metadata ?? null,
@@ -408,6 +421,19 @@ export class PostgresProductRepository implements ProductRepository {
           })),
         );
 
+        const uniqueCategoryIds = Array.from(new Set(input.categoryIds ?? []));
+        if (uniqueCategoryIds.length > 0) {
+          await tx
+            .insert(productCategoryProducts)
+            .values(
+              uniqueCategoryIds.map((productCategoryId) => ({
+                productId,
+                productCategoryId,
+              })),
+            )
+            .onConflictDoNothing();
+        }
+
         return productRow;
       }),
     );
@@ -458,11 +484,32 @@ export class PostgresProductRepository implements ProductRepository {
     }
 
     const rows = await withPersistenceErrors(() =>
-      this.db
-        .update(products)
-        .set(values)
-        .where(and(eq(products.id, id), isNull(products.deletedAt)))
-        .returning(),
+      this.db.transaction(async (tx) => {
+        const updatedRows = await tx
+          .update(products)
+          .set(values)
+          .where(and(eq(products.id, id), isNull(products.deletedAt)))
+          .returning();
+
+        if (updatedRows.length > 0 && input.categoryIds !== undefined) {
+          await tx.delete(productCategoryProducts).where(eq(productCategoryProducts.productId, id));
+
+          const uniqueCategoryIds = Array.from(new Set(input.categoryIds));
+          if (uniqueCategoryIds.length > 0) {
+            await tx
+              .insert(productCategoryProducts)
+              .values(
+                uniqueCategoryIds.map((productCategoryId) => ({
+                  productId: id,
+                  productCategoryId,
+                })),
+              )
+              .onConflictDoNothing();
+          }
+        }
+
+        return updatedRows;
+      }),
     );
     const hydrated = await this.hydrateProducts(rows);
 

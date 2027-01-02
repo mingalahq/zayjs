@@ -1,7 +1,7 @@
-import type { StoreShippingOptionDTO } from "@zay/js-sdk";
+import type { StorePaymentProviderDTO, StoreShippingOptionDTO } from "@zay/js-sdk";
 import { getStoreSdk } from "@/shared/api/client";
 
-export type { StoreShippingOptionDTO };
+export type { StorePaymentProviderDTO, StoreShippingOptionDTO };
 
 export const checkoutApi = {
   updateCart(

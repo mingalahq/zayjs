@@ -12,6 +12,7 @@ import { DEFAULT_PAGE_SIZE } from "@/shared/constants/pagination";
 import { useDisclosure } from "@/shared/hooks/useDisclosure";
 import { useListParams } from "@/shared/hooks/useListParams";
 import { useCollectionMutations, useCollectionsList } from "../hooks/useProducts";
+import { buildCollectionPayload } from "../lib/product-mappers";
 import { type CollectionFormValues, collectionFormSchema } from "../schemas/product-schema";
 
 type CollectionOverlay = { type: "create" } | { type: "edit"; collection: ProductCollectionDTO };
@@ -52,11 +53,7 @@ export function CollectionsPage() {
   );
 
   const handleSave = async (values: CollectionFormValues) => {
-    await saveMutation.mutateAsync({
-      id: editing?.id,
-      title: values.title,
-      handle: values.handle ? values.handle.toLowerCase() : undefined,
-    });
+    await saveMutation.mutateAsync(buildCollectionPayload(values, editing?.id));
     overlay.close();
   };
 
